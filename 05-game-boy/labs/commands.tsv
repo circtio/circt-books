@@ -1,0 +1,104 @@
+01_budget.rb	bundle exec ruby BOOK/01_budget.rb
+02_desk.rb	bundle exec ruby BOOK/02_desk.rb	Used by other labs. Prints nothing.
+02_panel.rb	bundle exec ruby BOOK/02_panel.rb	Used by other labs. Prints nothing.
+02_scan.rb	bundle exec ruby BOOK/02_scan.rb	Used by other labs. Prints nothing.
+02_stripes.rb	bundle exec ruby BOOK/02_stripes.rb
+03_tiles.rb	bundle exec ruby BOOK/03_tiles.rb
+04_land.rb	bundle exec ruby BOOK/04_land.rb	Used by other labs. Prints nothing.
+04_map.rb	bundle exec ruby BOOK/04_map.rb
+04_picture.rb	bundle exec ruby BOOK/04_picture.rb	Used by other labs. Prints nothing.
+04_screen.rb	bundle exec ruby BOOK/04_screen.rb	Used by other labs. Prints nothing.
+05_queue.rb	bundle exec ruby BOOK/05_queue.rb
+05_screen.rb	bundle exec ruby BOOK/05_screen.rb	Used by other labs. Prints nothing.
+06_screen.rb	bundle exec ruby BOOK/06_screen.rb	Used by other labs. Prints nothing.
+06_scroll.rb	bundle exec ruby BOOK/06_scroll.rb
+07_letters.rb	bundle exec ruby BOOK/07_letters.rb	Used by other labs. Prints nothing.
+07_screen.rb	bundle exec ruby BOOK/07_screen.rb	Used by other labs. Prints nothing.
+07_window.rb	bundle exec ruby BOOK/07_window.rb
+08_asm.rb	bundle exec ruby BOOK/08_asm.rb	Used by other labs. Prints nothing.
+08_compare.rb	bundle exec ruby BOOK/08_compare.rb
+08_old.rb	bundle exec ruby BOOK/08_old.rb
+09_chart.rb	bundle exec ruby BOOK/09_chart.rb
+09_model.rb	bundle exec ruby BOOK/09_model.rb	Used by other labs. Prints nothing.
+10_plan.rb	bundle exec ruby BOOK/10_plan.rb	Used by other labs. Prints nothing.
+10_plan_rom.rb	bundle exec ruby BOOK/10_plan_rom.rb	Used by other labs. Prints nothing.
+10_steps.rb	bundle exec ruby BOOK/10_steps.rb
+11_alu.rb	bundle exec ruby BOOK/11_alu.rb	Used by other labs. Prints nothing.
+11_test.rb	bundle exec ruby BOOK/11_test.rb
+12_bench.rb	bundle exec ruby BOOK/12_bench.rb	Used by other labs. Prints nothing.
+12_cpu.rb	bundle exec ruby BOOK/12_cpu.rb	Used by other labs. Prints nothing.
+12_first.rb	bundle exec ruby BOOK/12_first.rb
+12_plans.rb	bundle exec ruby BOOK/12_plans.rb	Used by other labs. Prints nothing.
+13_copy.rb	bundle exec ruby BOOK/13_copy.rb
+13_plans.rb	bundle exec ruby BOOK/13_plans.rb	Used by other labs. Prints nothing.
+14_calls.rb	bundle exec ruby BOOK/14_calls.rb
+14_plans.rb	bundle exec ruby BOOK/14_plans.rb	Used by other labs. Prints nothing.
+15_cpu.rb	bundle exec ruby BOOK/15_cpu.rb	Used by other labs. Prints nothing.
+15_multiply.rb	bundle exec ruby BOOK/15_multiply.rb
+15_plans.rb	bundle exec ruby BOOK/15_plans.rb	Used by other labs. Prints nothing.
+16_random.rb	bundle exec ruby BOOK/16_random.rb
+17_board.rb	bundle exec ruby BOOK/17_board.rb	Used by other labs. Prints nothing.
+17_boot.rb	bundle exec ruby BOOK/17_boot.rb	Used by other labs. Prints nothing.
+17_boot_rom.rb	bundle exec ruby BOOK/17_boot_rom.rb	Used by other labs. Prints nothing.
+17_cartridge.rb	bundle exec ruby BOOK/17_cartridge.rb	Used by other labs. Prints nothing.
+17_console.rb	bundle exec ruby BOOK/17_console.rb	Used by other labs. Prints nothing.
+17_memories.rb	bundle exec ruby BOOK/17_memories.rb	Used by other labs. Prints nothing.
+17_start.rb	bundle exec ruby BOOK/17_start.rb
+17_video.rb	bundle exec ruby BOOK/17_video.rb	Used by other labs. Prints nothing.
+18_banks.rb	bundle exec ruby BOOK/18_banks.rb
+18_board.rb	bundle exec ruby BOOK/18_board.rb	Used by other labs. Prints nothing.
+18_cartridge.rb	bundle exec ruby BOOK/18_cartridge.rb	Used by other labs. Prints nothing.
+19_cpu.rb	bundle exec ruby BOOK/19_cpu.rb	Used by other labs. Prints nothing.
+19_ei.rb	bundle exec ruby BOOK/19_ei.rb
+19_interrupts.rb	bundle exec ruby BOOK/19_interrupts.rb	Used by other labs. Prints nothing.
+19_plans.rb	bundle exec ruby BOOK/19_plans.rb	Used by other labs. Prints nothing.
+19_ticker.rb	bundle exec ruby BOOK/19_ticker.rb
+20_lock.rb	bundle exec ruby BOOK/20_lock.rb
+20_split.rb	bundle exec ruby BOOK/20_split.rb
+20_video.rb	bundle exec ruby BOOK/20_video.rb	Used by other labs. Prints nothing.
+21_board.rb	bundle exec ruby BOOK/21_board.rb	Used by other labs. Prints nothing.
+21_buttons.rb	bundle exec ruby BOOK/21_buttons.rb	Used by other labs. Prints nothing.
+21_keys.rb	bundle exec ruby BOOK/21_keys.rb
+21_read.rb	bundle exec ruby BOOK/21_read.rb	Used by other labs. Prints nothing.
+22_figures.rb	bundle exec ruby BOOK/22_figures.rb	Used by other labs. Prints nothing.
+22_find.rb	bundle exec ruby BOOK/22_find.rb
+22_finder.rb	bundle exec ruby BOOK/22_finder.rb	Used by other labs. Prints nothing.
+22_picture.rb	bundle exec ruby BOOK/22_picture.rb	Used by other labs. Prints nothing.
+22_slot.rb	bundle exec ruby BOOK/22_slot.rb	Used by other labs. Prints nothing.
+23_cost.rb	bundle exec ruby BOOK/23_cost.rb
+23_expected.rb	bundle exec ruby BOOK/23_expected.rb	Used by other labs. Prints nothing.
+23_random.rb	bundle exec ruby BOOK/23_random.rb
+23_scene.rb	bundle exec ruby BOOK/23_scene.rb
+23_screen.rb	bundle exec ruby BOOK/23_screen.rb	Used by other labs. Prints nothing.
+24_board.rb	bundle exec ruby BOOK/24_board.rb	Used by other labs. Prints nothing.
+24_copy.rb	bundle exec ruby BOOK/24_copy.rb
+24_dma.rb	bundle exec ruby BOOK/24_dma.rb	Used by other labs. Prints nothing.
+25_clock.rb	bundle exec ruby BOOK/25_clock.rb
+25_timer.rb	bundle exec ruby BOOK/25_timer.rb	Used by other labs. Prints nothing.
+26_link.rb	bundle exec ruby BOOK/26_link.rb	Used by other labs. Prints nothing.
+26_two.rb	bundle exec ruby BOOK/26_two.rb
+27_listen.rb	bundle exec ruby BOOK/27_listen.rb	Used by other labs. Prints nothing.
+27_note.rb	bundle exec ruby BOOK/27_note.rb
+27_square.rb	bundle exec ruby BOOK/27_square.rb	Used by other labs. Prints nothing.
+28_noise.rb	bundle exec ruby BOOK/28_noise.rb	Used by other labs. Prints nothing.
+28_shapes.rb	bundle exec ruby BOOK/28_shapes.rb
+28_wave.rb	bundle exec ruby BOOK/28_wave.rb	Used by other labs. Prints nothing.
+29_board.rb	bundle exec ruby BOOK/29_board.rb	Used by other labs. Prints nothing.
+29_notes.rb	bundle exec ruby BOOK/29_notes.rb	Used by other labs. Prints nothing.
+29_sound.rb	bundle exec ruby BOOK/29_sound.rb	Used by other labs. Prints nothing.
+29_tune.rb	bundle exec ruby BOOK/29_tune.rb
+30_game.rb	bundle exec ruby BOOK/30_game.rb
+30_player.rb	bundle exec ruby BOOK/30_player.rb
+31_day.rb	bundle exec ruby BOOK/31_day.rb
+32_second.rb	bundle exec ruby BOOK/32_second.rb
+32_strangers.rb	bundle exec ruby BOOK/32_strangers.rb
+33_board.rb	bundle exec ruby BOOK/33_board.rb	Used by other labs. Prints nothing.
+33_game.rb	bundle exec ruby BOOK/33_game.rb
+33_palettes.rb	bundle exec ruby BOOK/33_palettes.rb	Used by other labs. Prints nothing.
+33_panel.rb	bundle exec ruby BOOK/33_panel.rb	Used by other labs. Prints nothing.
+33_scene.rb	bundle exec ruby BOOK/33_scene.rb
+33_screen.rb	bundle exec ruby BOOK/33_screen.rb	Used by other labs. Prints nothing.
+34_board.rb	bundle exec ruby BOOK/34_board.rb	Used by other labs. Prints nothing.
+34_carrier.rb	bundle exec ruby BOOK/34_carrier.rb	Used by other labs. Prints nothing.
+34_carry.rb	bundle exec ruby BOOK/34_carry.rb
+34_speed.rb	bundle exec ruby BOOK/34_speed.rb

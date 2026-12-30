@@ -1,0 +1,2 @@
+$pdf_mode = 5;  # XeLaTeX
+@default_files = ('CIRCT-05-game-boy.tex');

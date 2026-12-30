@@ -1,0 +1,3 @@
+saved pictures/24_fly.png
+a copy takes 160 cycles
+from the cartridge: PC is 6F84, running, SP is FFEA

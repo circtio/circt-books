@@ -1,0 +1,121 @@
+\chapter{Eight by Eight}\label{ch03}
+
+Before we can put a picture together from tiles, we have to agree on how a tile is written down.
+
+\section{Two bits for each dot}
+
+A tile has eight rows of eight dots. In Volume 4 each dot of a letter was one bit, so a row was a byte. Now a dot has one of four shades and needs two bits. There are two obvious ways to store a row of eight dots in 16 bits.
+
+\begin{itemize}
+  \item Side by side: the two bits of the first dot, then the two of the second, and so on.
+  \item In two layers: first a byte with the \emph{low} bits of all eight dots, then a byte with the \emph{high} bits.
+\end{itemize}
+
+\noindent The Game Boy does it the second way. The two layers are called \index{bit plane}\emph{bit planes}. It looks clumsy, but it’s convenient for a circuit. To get one dot after the other out of a byte, we have the shift register. With planes we take two of them, one for the low bits and one for the high bits, and shift both. At the end of each there’s a bit, and the two together are the dot.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-planes3}
+\caption{Two bytes in two shift registers. In every tick one dot comes out.}\label{fig-planes3}
+\end{figure}
+
+\noindent The leftmost dot is bit 7 of each byte. (In the Apple II it was bit 0. There’s no reason for either, so everybody who wants to draw has to look it up.)
+
+\begin{example}{A row by hand}\label{exm-leaf3}
+Take the row \code{. . \# \# - - o \#}, with \code{.} for 0, \code{-} for 1, \code{o} for 2 and \code{\#} for 3.
+
+\begin{terminal}
+dot        0  0  3  3  1  1  2  3
+low bit    0  0  1  1  1  1  0  1     = 3D
+high bit   0  0  1  1  0  0  1  1     = 33
+\end{terminal}
+
+\noindent So the two bytes are \code{3D} and \code{33}.
+\end{example}
+
+\noindent A whole tile is 8 × 2 = 16 bytes: low and high byte of the first row, low and high byte of the second, down to the eighth.
+
+\section{Drawing with a typewriter}
+
+We’ll need a few dozen tiles, and we don’t want to work out the bytes by hand. In the labs a tile is drawn with the four signs from the example. Ruby makes the bytes.
+
+\listing{lst-tilebytes3}{From signs to bytes.}{../labs/03_tiles.rb}{1}{10}
+
+\noindent \code{reduce} goes through the eight dots and collects their bits, as we’ve done before: double what you have and add the next bit. It does it for bit 0 of all the dots and then for bit 1. \code{flat\_map} puts the pairs of bytes into one long list.
+
+\code{tile\_rows} does the opposite, and the lab draws a leaf, turns it into bytes and back.
+
+\begin{terminal}
+....####   low 00001111 = 0F   high 00001111 = 0F
+..##--o#   low 00111101 = 3D   high 00110011 = 33
+.#----o#   low 01111101 = 7D   high 01000011 = 43
+.#--o-o#   low 01110101 = 75   high 01001011 = 4B
+#--o--o#   low 11101101 = ED   high 10010011 = 93
+#-o--o#.   low 11011010 = DA   high 10100110 = A6
+#o--o##.   low 10110110 = B6   high 11001110 = CE
+######..   low 11111100 = FC   high 11111100 = FC
+16 bytes: 0F 0F 3D 33 7D 43 75 4B ED 93 DA A6 B6 CE FC FC
+\end{terminal}
+
+\noindent The second row is the one that we did by hand.
+
+\section{A shade isn’t a color yet}
+
+What comes out of the two shift registers is a number from 0 to 3. We could send it straight to the glass. The Game Boy puts a small table in between, called a \index{palette}\emph{palette}. It’s one byte with four entries of two bits, and it says which shade the numbers 0, 1, 2 and 3 should have.
+
+\begin{table}[H]
+\caption{The palette \code{E4}, which leaves everything as it is.}\label{tab-palette3}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Number of the dot & Bits of the palette & In \code{E4} & Shade \\
+\midrule
+  3 & 7 and 6 & \code{11} & dark \\
+  2 & 5 and 4 & \code{10} &  \\
+  1 & 3 and 2 & \code{01} &  \\
+  0 & 1 and 0 & \code{00} & light \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent With \code{1B}, which is \code{00 01 10 11}, light becomes dark and dark becomes light, everywhere at once. A program that writes four palettes in a row, each a bit darker than the one before, lets the picture fade away. The whole effect costs four bytes. It’s the idea from Chapter 1 again: a small number that stands in front of a lot of data.
+
+In circt a palette is a multiplexer with four inputs. We’ll see it in the next chapter.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Work out the two bytes for the row \code{\# o - . . - o \#}.
+\end{exercise}
+
+\begin{exercise}
+The bytes of a row are \code{18} and \code{FF}. Draw it.
+\end{exercise}
+
+\begin{exercise}
+How many bytes do 384 tiles take? The Game Boy has room for exactly that many.
+\end{exercise}
+
+\begin{exercise}
+Which palette makes 0 light and all other dots dark?
+\end{exercise}
+
+\begin{exercise}
+What does a tile look like if both of its bytes are the same in every row?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-turned}
+Draw an arrow that points to the left. How do you get one that points to the right out of its 16 bytes, and one that’s upside down, without drawing it again?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+With bits side by side, what would the circuit look like that takes out one dot in each tick? Is it worse?
+\end{exercise}

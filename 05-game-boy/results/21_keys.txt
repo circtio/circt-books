@@ -1,0 +1,5 @@
+00000000  
+00000001  A
+00001000  start
+00010010  B, right
+11111111  A, B, select, start, right, left, up, down

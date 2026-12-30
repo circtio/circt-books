@@ -18,4 +18,4 @@ show_run(<<~'END', 5, registers: 'A F H L')
   LDH ($80),A
   NOP
 END
-puts "#{PLANS.compact.length} of 500 instructions have a plan"
+puts "#{PLANS.compact.length} of 501 codes have a plan"

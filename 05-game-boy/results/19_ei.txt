@@ -1,0 +1,7 @@
+0000  LD SP,nn       R0000 R0001 R0002
+0003  EI             R0003
+0004  INC B          R0004
+0005  (interrupted)  R0005 - - WCFFF WCFFE
+0040  RETI           R0040 RCFFE RCFFF -
+0005  INC C          R0005
+0006  INC D          R0006

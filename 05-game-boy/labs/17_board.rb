@@ -2,7 +2,7 @@ require_relative '02_scan'
 require_relative '07_screen'
 require_relative '17_boot'
 require_relative '17_cartridge'
-require_relative '17_cpu'
+require_relative '15_cpu'
 require_relative '17_memories'
 require_relative '17_video'
 

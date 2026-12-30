@@ -28,7 +28,8 @@ END
 
 desk = console(TICKER, pins: {keys: 0})
 desk.pictures(5)
-puts "after 5 pictures: #{desk.writes([0xc000], 17_556 * 2).inspect}"
+seen = desk.writes([0xc000], 17_556 * 2)
+puts "in the two pictures after that it writes #{seen.map(&:last).join(' and ')}"
 
 # How long is it from the event to the first instruction?
 desk.run(4) until desk.look(:boy__picture_done) == 1 || desk.look(:boy__line) == 144

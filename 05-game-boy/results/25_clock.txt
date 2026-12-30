@@ -1,0 +1,6 @@
+how = 1, 100 steps: every 400 cycles, 2621.4 times a second
+how = 2, 100 steps: every 1600 cycles, 655.4 times a second
+how = 3, 100 steps: every 6400 cycles, 163.8 times a second
+how = 0, 10 steps: every 2560 cycles, 409.6 times a second
+LDH ($04),A: 2 steps
+LDH ($10),A: 1 steps

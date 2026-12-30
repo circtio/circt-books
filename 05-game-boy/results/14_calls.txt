@@ -1,0 +1,26 @@
+instruction   bus               A  F  B  SP
+LD SP,nn      R 0000 31         00 00 00 0000
+              R 0001 00
+              R 0002 D0
+LD B,n        R 0003 06         00 00 00 D000
+              R 0004 03
+CALL nn       R 0005 CD         00 00 03 D000
+              R 0006 0A
+              R 0007 00
+              -
+              W CFFF 00
+              W CFFE 08
+LD A,B        R 000A 78         00 00 03 CFFE
+ADD A,A       R 000B 87         03 00 03 CFFE
+RET NC        R 000C D0         06 00 03 CFFE
+              -
+              R CFFE 08
+              R CFFF 00
+              -
+JR e          R 0008 18         06 00 03 D000
+              R 0009 FE
+              -
+JR e          R 0008 18         06 00 03 D000
+              R 0009 FE
+              -
+232 of 501 codes have a plan

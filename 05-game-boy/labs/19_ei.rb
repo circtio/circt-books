@@ -19,8 +19,11 @@ with_simulator(SM83) do |s|
     first = bench.log.length
     where = bench.pc
     bench.step
-    puts format('%04X  %s', where,
-                bench.log.drop(first).map { |way, box, _| way == '-' ? '-' : format('%s%04X', way, box) }.join(' '))
+    cycles = bench.log.drop(first)
+    name = cycles.length == 5 ? '(interrupted)' : NAMES[bench.memory[where]]
+    puts format('%04X  %-14s %s', where, name, cycles.map { |way, box, _|
+      way == '-' ? '-' : format('%s%04X', way, box)
+    }.join(' '))
     s.poke(:irq, 0).evaluate if where == 0x40
   end
 end

@@ -1,0 +1,110 @@
+\chapter{A Panel Made of Glass}\label{ch02}
+
+The Apple II sent its picture over one wire to a television, and we built a television to see it. The Game Boy has its own screen, a flat piece of glass with 23,040 dots that can turn dark. It’s called a \emph{liquid crystal display}\index{liquid crystal display}. There’s no spot that flies over the glass. Each dot has a place, with a row and a column, and it’s switched by wires that run along the rows and columns. So the signal can be simpler too. We don’t need gaps in it to tell the panel where a line ends. We can just say so.
+
+\section{Four wires}
+
+The panel in this machine takes a row of dots, one after the other, pushes them into a long shift register, and when the row is complete, it puts all of it on the glass at once. That needs four signals.
+
+\begin{table}[H]
+\caption{What the panel wants to know.}\label{tab-panel2}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Signal & Meaning \\
+\midrule
+  \code{dot} & the shade of a dot, from 0 (light) to 3 (dark) \\
+  \code{shift} & there’s a dot now: push it in \\
+  \code{latch} & the row is complete: put it on the glass and go to the next one \\
+  \code{top} & the next row is the first one \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent With \code{shift}, the circuit in front of it may take its time. If it hasn’t got the next dot yet, it leaves \code{shift} at 0 for a few ticks, and nothing goes wrong. The television of the Apple II would have drawn a black gap. Keep this in mind, because later on we’ll make good use of it.
+
+\section{A panel in circt}
+
+The real panel is a thing of glass, and we can’t describe that. Our \code{Panel} does what our television did in Volume 4: it writes what it sees into a notebook, which is the memory outside, where Ruby can read it. A byte has room for four dots.
+
+\listing{lst-panelbyte2}{Four dots make a byte.}{../labs/02_panel.rb}{22}{26}
+
+\noindent \code{three} holds the last three dots. When the fourth is on the wires, the lowest two bits of \code{count} are 3, and then the byte goes into the notebook. A row has 40 of them, so \code{row\_start} grows by 40 at every \code{latch}.
+
+\listing{lst-panelcount2}{What the panel remembers.}{../labs/02_panel.rb}{30}{34}
+
+\noindent On the outside we use the same desk as in Volume 4. \code{Pocket} is a small extension of it: it puts a machine and the panel on one table, and it has a method \code{save} that makes a picture file out of the notebook, with three dots of the file for each dot of the glass. We won’t go through it here. What you need to know is how it’s used:
+
+\begin{terminal}
+desk = Pocket.new(Stripes)    # Stripes is our machine
+desk.pictures(2)              # run for two pictures
+desk.save('02_stripes')       # and look at the glass
+\end{terminal}
+
+\section{Counting ticks and lines}
+
+Now we need a machine that sends something. As in Volume 4 it has to know where it is, so it begins with counters. A line of the Game Boy takes 456 ticks, and there are 154 lines in a picture. The glass has only 144 rows. In the other ten lines nothing is drawn.
+
+\listing{lst-scan2}{\code{tick} counts to 455, \code{line} to 153.}{../labs/02_scan.rb}{14}{22}
+
+\noindent If \code{on} is 0, both counters stay at the beginning. A program will use that later to switch the picture off.
+
+\begin{quote}
+456 × 154 = 70,224 ticks, and 4,194,304 ÷ 70,224 = 59.7 pictures in a second
+\end{quote}
+
+\noindent A row has 160 dots, and at one dot per tick that takes 160 ticks. Why does a line last 456? The Apple II needed some time at the end of each line for the television. Here nobody needs it, or not yet. We’ll find out what the designers used it for: 80 ticks at the beginning of a line are reserved for something in Part IV, so our drawing begins at tick 80. The rest is a reserve, and it will turn out to be good to have.
+
+\section{Stripes}
+
+Our first machine has no memory at all. It works out the shade of each dot from its position.
+
+\listing{lst-stripes2}{Four stripes, 32 dots wide, with a frame.}{../labs/02_stripes.rb}{26}{32}
+
+\noindent \code{x[7..5]} is the position divided by 32, so it’s 0 for the first stripe, 1 for the second, and so on. The fifth stripe is light again. Around everything there’s a frame, one dot wide.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.50\linewidth]{../results/pictures/02_stripes.png}
+\caption{The first picture. The frame shows that no row and no column is missing.}\label{fig-stripes2}
+\end{figure}
+
+\noindent The frame isn’t there for beauty. If we had started one tick too late, or counted one line too few, a side of it would be missing. It’s a good first test for any screen.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In which tick of a line is the dot with column 100 sent, in our machine?
+\end{exercise}
+
+\begin{exercise}
+How long does a line take, in millionths of a second? And the ten lines in which nothing is drawn?
+\end{exercise}
+
+\begin{exercise}
+The byte in the notebook for four dots with the shades 0, 1, 2, 3 is \code{1B}. Why? Which byte is it for 3, 3, 0, 0?
+\end{exercise}
+
+\begin{exercise}
+Without the frame, what would you see if \code{shift} were 1 for 161 ticks instead of 160? Look at how \code{Panel} handles it.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-checks}
+Draw a chessboard with squares of 16 by 16 dots. It takes one XOR.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Why does the panel need \code{top}, if it could count to 144 by itself?
+\end{exercise}
+
+\begin{exercise}
+A television has to be fed sixty times in a second or the picture disappears. The glass dots fade more slowly. What could a pocket machine gain from drawing fewer pictures?
+\end{exercise}

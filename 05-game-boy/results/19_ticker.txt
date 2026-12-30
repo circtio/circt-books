@@ -1,0 +1,3 @@
+in the two pictures after that it writes 6 and 7
+5 cycles from line 144 to address 0040
+asleep in 17522 of 17556 cycles

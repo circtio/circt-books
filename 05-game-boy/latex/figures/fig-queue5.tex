@@ -1,0 +1,30 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (399,78.07);
+\path[draw,line width=0.85bp] (74.67,33.94) -- (106.92,33.94);
+\path[fill=ink] (106.92,33.94) -- (102.25,31.91) -- (102.25,35.98) -- cycle;
+\path[fill=ink] (74.67,33.94) -- (79.34,35.98) -- (79.34,31.91) -- cycle;
+\path[draw,line width=0.85bp] (178.2,33.94) -- (220.8,33.94);
+\path[fill=ink] (220.8,33.94) -- (216.13,31.91) -- (216.13,35.98) -- cycle;
+\path[draw,line width=0.85bp] (292.08,33.94) -- (324.33,33.94);
+\path[fill=ink] (324.33,33.94) -- (319.66,31.91) -- (319.66,35.98) -- cycle;
+\path[draw,line width=0.85bp] (256.44,50.91) -- (256.44,64.49) -- (142.56,64.49) -- (142.56,50.91);
+\path[fill=ink] (142.56,50.91) -- (140.52,55.58) -- (144.6,55.58) -- cycle;
+\path[draw,line width=0.85bp] (256.44,16.97) -- (256.44,3.39) -- (359.97,3.39) -- (359.97,16.97);
+\path[fill=ink] (359.97,16.97) -- (362,12.3) -- (357.93,12.3) -- cycle;
+\path[draw,line width=0.85bp,fill=memory] (3.39,50.91) rectangle (74.67,16.97);
+\node[lab] at (39.03,35.3) {\bfseries{\fontsize{8.06}{9.67}\selectfont\sffamily picture}};
+\node[lab,text=black!80] at (39.03,26.98) {{\fontsize{6.79}{8.15}\selectfont\sffamily memory}};
+\path[draw,line width=0.85bp,fill=register] (106.92,50.91) rectangle (178.2,16.97);
+\path[draw,line width=0.68bp] (111.16,16.97) -- (115.41,22.91) -- (119.65,16.97);
+\node[lab] at (142.56,31.31) {\bfseries{\fontsize{8.06}{9.67}\selectfont\sffamily fetcher}};
+\path[draw,line width=0.85bp,fill=register] (220.8,50.91) rectangle (292.08,16.97);
+\path[draw,line width=0.68bp] (225.04,16.97) -- (229.28,22.91) -- (233.53,16.97);
+\node[lab] at (256.44,35.3) {\bfseries{\fontsize{8.06}{9.67}\selectfont\sffamily queue}};
+\node[lab,text=black!80] at (256.44,26.98) {{\fontsize{6.79}{8.15}\selectfont\sffamily 8 dots}};
+\path[draw,line width=0.85bp,fill=white] (324.33,50.91) rectangle (395.61,16.97);
+\node[lab] at (359.97,31.31) {\bfseries{\fontsize{8.06}{9.67}\selectfont\sffamily sender}};
+\node[lab,text=black!87] at (199.5,37.34) {{\fontsize{7.21}{8.66}\selectfont\sffamily 8 dots}};
+\node[lab,text=black!87] at (308.2,37.34) {{\fontsize{7.21}{8.66}\selectfont\sffamily 1 dot}};
+\node[lab,text=black!87] at (199.5,67.89) {{\fontsize{7.21}{8.66}\selectfont\sffamily room?}};
+\node[lab,text=black!87] at (308.2,6.79) {{\fontsize{7.21}{8.66}\selectfont\sffamily any?}};
+\end{tikzpicture}%

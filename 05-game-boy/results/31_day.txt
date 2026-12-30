@@ -1,0 +1,14 @@
+asleep   16446   93.7%
+DRAWCOL    175    1.0%
+GO         170    1.0%
+DONE       120    0.7%
+DIGITS     120    0.7%
+TOUCH      100    0.6%
+BEAT        89    0.5%
+LOOP        78    0.4%
+NOTE        73    0.4%
+ONWING      53    0.3%
+SHOWBAT     52    0.3%
+KEYS        42    0.2%
+BUTTONS     22    0.1%
+CRASH       16    0.1%

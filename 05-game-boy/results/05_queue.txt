@@ -1,0 +1,33 @@
+saved pictures/05_queue.png
+tick  fetcher   left  dot
+  80  number      0   -
+  81  number      0   -
+  82  low         0   -
+  83  low         0   -
+  84  high        0   -
+  85  high        0   -
+  86  number      8   0
+  87  number      7   0
+  88  low         6   0
+  89  low         5   0
+  90  high        4   0
+  91  high        3   0
+  92  waits       2   0
+  93  waits       1   0
+  94  number      8   0
+  95  number      7   0
+  96  low         6   0
+  97  low         5   0
+  98  high        4   0
+  99  high        3   0
+ 100  waits       2   0
+ 101  waits       1   0
+ 102  number      8   0
+ 103  number      7   0
+ 104  low         6   0
+ 105  low         5   0
+ 106  high        4   0
+ 107  high        3   0
+ 108  waits       2   0
+ 109  waits       1   0
+a line is ready after 166 ticks

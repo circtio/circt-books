@@ -1,0 +1,3 @@
+slow: 28028 ticks
+fast: 14014 ticks
+FF4D: FE

@@ -12,5 +12,4 @@ show_run(<<~'END', 8)
   INC (HL)
   CP 12
 END
-done = PLANS.compact.length
-puts "#{done} of 500 instructions have a plan"
+puts "#{PLANS.compact.length} of 501 codes have a plan"

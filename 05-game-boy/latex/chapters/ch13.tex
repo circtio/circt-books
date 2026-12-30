@@ -1,0 +1,94 @@
+\chapter{Numbers with Sixteen Bits}\label{ch13}
+
+Registers come in pairs so that they can hold an address. In this chapter the pairs learn to move, to count and to add.
+
+\section{Loading a pair}
+
+\code{LD BC,nn} has a number of 16 bits behind it, low byte first. The plan gets one byte into Z and the other into W, and in the last step both go into the pair at once. That’s what the column \code{whole} is for: \code{whole: :pair} means “take W and Z together, and put them into the pair that the code names”.
+
+\listing{lst-pairs13}{Three instructions for each of the four pairs.}{../labs/13_plans.rb}{4}{7}
+
+\noindent \code{INC BC} doesn’t go near the ALU. The pair is put on the address wires, the little adder makes the number after it, and the result is saved. The memory isn’t used in that cycle. That’s also the reason why \code{INC BC} can’t change the flags, since they come from the ALU. A curiosity of the language turns out to be a property of the circuit.
+
+Two bits of the code choose the pair: 0 is BC, 1 is DE, 2 is HL, and 3 is SP. With \code{PUSH} and \code{POP} number 3 means AF instead. Bit 7 of the code tells the two cases apart.
+
+\listing{lst-pairhi13}{The high byte of the pair.}{../labs/12_cpu.rb}{80}{82}
+
+\section{Adding pairs}
+
+\code{ADD HL,DE} has to add 16 bits, and our ALU has eight. So it’s done in two steps, first the low bytes, then the high bytes with the carry from before.
+
+\listing{lst-addhl13}{Sixteen bits in two steps.}{../labs/13_plans.rb}{8}{12}
+
+\noindent \code{ADC} in the second step uses the flag C, which the first step has just set. It’s the same trick that a program would use, only inside of a single instruction. The program sees C and H as they are after the second step, so H is the carry from bit 11 to bit 12. For addresses nobody needs it, but the real one does it like this, so ours does too.
+
+\roomfor{16}{27}
+\section{Pointers that move}
+
+\listing{lst-point13}{\code{LD (BC),A}, \code{LD A,(DE)}, \code{LD (HL+),A} and so on.}{../labs/13_plans.rb}{16}{23}
+
+\noindent \code{LD A,(HL+)} reads the box while the little adder works out the address behind it, and saves it into HL. The two happen in the same cycle, so moving the pointer costs nothing. That’s why these instructions exist: the adder was idle anyway.
+
+\section{The last page of the memory}
+
+\code{LDH} is an instruction for one page only, \code{FF00} to \code{FFFF}. The code is followed by one byte, and the high byte is always \code{FF}. It’s shorter by a byte than an ordinary address, and quicker by a cycle. It reminds you of page zero in the 6502, only that this page is at the other end.
+
+What’s in that page? In the Game Boy all the devices are there, and 127 boxes of memory. The designers wanted the devices to be quick to reach. We’ll use \code{LDH} all the time.
+
+\roomfor{6}{15}
+\section{A copy}
+
+{\assembly\listing{lst-copy13}{Two bytes from the program into the RAM. The second one doesn’t get further than A.}{../labs/13_copy.rb}{6}{11}}
+
+\begin{terminal}
+instruction   bus               A  D  E  H  L  SP
+LD HL,nn      R 0000 21         00 00 00 00 00 0000
+              R 0001 0A
+              R 0002 00
+LD DE,nn      R 0003 11         00 00 00 00 0A 0000
+              R 0004 00
+              R 0005 C0
+LD A,(HL+)    R 0006 2A         00 C0 00 00 0A 0000
+              R 000A 11
+LD (DE),A     R 0007 12         11 C0 00 00 0B 0000
+              W C000 11
+INC DE        R 0008 13         11 C0 00 00 0B 0000
+              -
+LD A,(HL+)    R 0009 2A         11 C0 01 00 0B 0000
+              R 000B 22
+\end{terminal}
+
+\noindent The \code{-} is the cycle in which the memory isn’t used, while DE goes through the little adder. With the plans of this chapter, 190 of the 501 codes work.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+HL is \code{1FFF} and BC is 1. What do HL, H and C become with \code{ADD HL,BC}? Work it out in the two steps.
+\end{exercise}
+
+\begin{exercise}
+How many cycles does \code{LD A,(\$FF44)} take, and how many \code{LDH A,(\$44)}?
+\end{exercise}
+
+\begin{exercise}
+Write the plan for \code{LD (\$C000),A}, with a table like the ones in Chapter 10.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-invent}
+The code \code{E3} isn’t used. Give it a plan: \code{LD (HL+),n} should write a number into the box at HL and move on. Teach the assembler too, and try it.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+There’s no \code{SUB HL,DE}. How would a program do it with the instructions that there are?
+\end{exercise}
+
+\begin{exercise}
+The address goes through the adder in every fetch, to move PC. On a real chip this adder has 16 bits and has to be done within a cycle. How would you make its carry quick? (Volume 1 had an idea about that.)
+\end{exercise}

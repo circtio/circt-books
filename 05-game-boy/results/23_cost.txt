@@ -1,0 +1,4 @@
+no objects: 174 ticks
+one apple at x = 0 to 7: +11, +10, +9, +8, +7, +6, +6, +6
+ten, side by side: +110
+ten, one on top of the other: +65

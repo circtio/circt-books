@@ -3,8 +3,10 @@ require_relative '10_plan'
 PLANS = empty_plans
 PLANS[0x00] = [finish]
 
-# LD between two registers, or a register and a box
+# LD between two registers, or a register and a box. 76 is HALT.
 (0x40..0x7f).each do |code|
+  next if code == 0x76
+
   y, z = code / 8 % 8, code % 8
   PLANS[code] =
     if z == 6 then [get(:hl), finish(right: :z, op: PASS, to: :reg_y)]

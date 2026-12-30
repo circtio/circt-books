@@ -1,0 +1,114 @@
+\chapter{Jumping and Coming Back}\label{ch14}
+
+A processor that can only go straight on isn’t much good. Now we add the jumps, and with them the stack.
+
+\section{Three ways to jump}
+
+\code{JP nn} goes to an address. It gets the two bytes into Z and W, then spends one cycle putting them into PC, and then fetches from there.
+
+\code{JR e} goes a short distance, up to 127 bytes forward or 128 back. The byte behind the code is a signed number, as with the 6502’s branches. The distance has to be added to PC, and this is a sum with 16 bits.
+
+\listing{lst-hop14}{The sum for a short jump.}{../labs/12_cpu.rb}{119}{120}
+
+\noindent \code{z[7].replicate(8)} repeats the sign eight times, which makes a number with 16 bits out of one with eight. You know this from Volume 1. The result goes back into W and Z, and the next step fetches from there.
+
+\listing{lst-jumps14}{The jumps without a condition. The star puts the steps of one list into another.}{../labs/14_plans.rb}{5}{9}
+
+\noindent (The real processor does this sum with its ALU and the little adder, and saves the wires. The number of cycles is the same.)
+
+\code{JP HL} is the shortest of all. The address is already there, so the next fetch simply uses HL instead of PC, and PC becomes the address behind it. One cycle.
+
+\section{Conditions}
+
+\code{JR NZ,LOOP} jumps if the last result wasn’t zero. In our plans the step that gets the distance has \code{test: 1}. If the condition isn’t true, we go on with step 7 instead of the next one, and this is a plain fetch. So the rest of the plan is skipped.
+
+\listing{lst-cond14}{Conditions for jumps, calls and returns.}{../labs/14_plans.rb}{34}{39}
+
+\noindent Two bits of the code say which condition: bit 4 chooses the flag, Z or C, and bit 3 whether it has to be 0 or 1.
+
+\listing{lst-flag14}{One multiplexer and one comparison for all conditional instructions.}{../labs/12_cpu.rb}{123}{124}
+
+\noindent A jump that’s taken costs a cycle more than one that isn’t. The 6502 was the same.
+
+\section{The stack}
+
+SP points at the last byte that was put on the stack. To put something on it, we first go down by one box and then write. A byte never travels alone here. It’s always a pair, high byte first, so in memory the low byte comes first again, like any other number.
+
+\listing{lst-stack14}{\code{PUSH} and \code{POP} for the four pairs.}{../labs/14_plans.rb}{17}{23}
+
+\noindent \code{PUSH} needs a cycle at the beginning only to move SP down. \code{POP} doesn’t, because it reads first and moves afterwards. That’s why one takes four cycles and the other three.
+
+\code{CALL} is a jump that puts PC on the stack first, and \code{RET} gets it back.
+
+\listing{lst-call14}{Calls are made of the pieces that we have.}{../labs/14_plans.rb}{25}{31}
+
+\noindent Did you notice something? In the 6502, \code{JSR} puts an address on the stack that’s one too small, and \code{RTS} corrects it. Here it’s the address of the next instruction, without any correction. It takes one more cycle to have it right.
+
+\code{RST} is a call to one of eight fixed addresses, \code{0000}, \code{0008}, \code{0010} and so on. The address is in the code itself, in the \code{y} part, so the instruction has only one byte.
+
+\roomfor{6}{18}
+\section{A call in slow motion}
+
+{\assembly\listing{lst-calls14}{Two times 3, in a subroutine.}{../labs/14_calls.rb}{6}{14}}
+
+\begin{terminal}
+CALL nn       R 0005 CD         00 00 03 D000
+              R 0006 0A
+              R 0007 00
+              -
+              W CFFF 00
+              W CFFE 08
+LD A,B        R 000A 78         00 00 03 CFFE
+ADD A,A       R 000B 87         03 00 03 CFFE
+RET NC        R 000C D0         06 00 03 CFFE
+              -
+              R CFFE 08
+              R CFFF 00
+              -
+JR e          R 0008 18         06 00 03 D000
+\end{terminal}
+
+\noindent The registers here are A, F, B and SP. You can see \code{0008} go onto the stack and come back. \code{RET NC} has two quiet cycles: one for the test, and one for moving the address into PC.
+
+\section{Beside the stack}
+
+Two instructions add a signed byte to SP: \code{ADD SP,e} and \code{LD HL,SP+e}. The second one gives you a pointer into the stack, to look at something without taking it off. Compilers like that, because they keep the variables of a subroutine there. The flags are strange: they come from adding the \emph{low} bytes, as if both were unsigned, and Z is always 0. That needed a column of its own, \code{z\_is\_0}. We’d never have thought of it, but it’s how the real one behaves, and there are programs that test it.
+
+232 of 501 codes now have a plan.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+\code{JR NZ,e} stands at \code{0150}, and the byte behind it is \code{FA}. Where does it jump to?
+\end{exercise}
+
+\begin{exercise}
+SP is \code{D000}. What’s in which box after \code{PUSH BC}, if BC is \code{1234}?
+\end{exercise}
+
+\begin{exercise}
+How long do \code{CALL} and \code{RET} take together? What does that say about very short subroutines?
+\end{exercise}
+
+\begin{exercise}
+What does \code{RST \$38} do, and why is it a good choice that its code is \code{FF}? Think of a processor that has run into an empty ROM.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-larger}
+Write a program that puts the larger one of B and C into A.
+\end{exercise}
+
+\begin{exercise}\label{ex-copy14}
+Write a subroutine that copies BC bytes from HL to DE. How many cycles does it take for each byte? Can you make it quicker by counting in another way?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+\code{PUSH AF} puts the flags on the stack, \code{POP AF} gets them back, and the lower four bits of F are always 0. What does a program see that does \code{LD BC,\$12FF}, \code{PUSH BC}, \code{POP AF}, \code{PUSH AF}, \code{POP BC}?
+\end{exercise}

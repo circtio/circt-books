@@ -1,0 +1,113 @@
+\chapter{The First Instructions Run}\label{ch12}
+
+We have the ALU and the ROM for the plans. What’s missing is the rest of the processor: the registers, and the multiplexers that do what the plan says. We’ll build that now, and it will be nearly the last time that we touch it. From the next chapter on we’ll only write plans.
+
+\section{Reading a step}
+
+The address of the plan ROM is made of the page, the code and the step.
+
+\listing{lst-place12}{1 bit, 8 bits, 3 bits.}{../labs/12_cpu.rb}{77}{77}
+
+\noindent \code{second} is 1 after a \code{CB}. The ROM gives back all the columns, and each has a wire with the name of the column. So in the rest of the processor we can write \code{where} and \code{bus} as if they were ordinary signals, and that’s what they are.
+
+\roomfor{93}{109}
+\section{The address}
+
+\listing{lst-addr12}{Where are we, and what’s next to it?}{../labs/12_cpu.rb}{93}{105}
+
+\noindent Here you can see how a plan becomes hardware. The word in the column \code{where} is the control input of a multiplexer. \code{number(:where, :hl)} is Ruby looking up which number the word has. It’s worked out when the circuit is made.
+
+\code{beyond} is the address plus 1, minus 1, or as it is. This small adder is used by everything that moves a pointer: PC, SP, HL with \code{(HL+)}, and \code{INC BC} as well. (\code{ask} belongs to the interrupts. Until Chapter 19 it’s always 0.)
+
+\roomfor{107}{122}
+\section{The ALU’s inputs}
+
+\listing{lst-aluin12}{Two multiplexers. \code{reg\_z} and \code{reg\_y} have been picked by the bits of the code.}{../labs/12_cpu.rb}{107}{118}
+
+\noindent What the ALU gives is always on the pin \code{data\_out}. When the plan says “write”, that’s what’s written. That’s why \code{put} uses the operation \code{PASS}: the byte takes the way through the ALU.
+
+\section{When does a cycle end?}
+
+A cycle of the Game Boy is four ticks, so the processor has the input \code{enable}, as in Volume 3. It’s 1 in the last tick of a cycle. Registers change only then.
+
+\listing{lst-next12}{Which step comes next?}{../labs/12_cpu.rb}{149}{153}
+
+\noindent If the step fetches a code, the next one is step 0 of a new plan. If it was a test and the condition isn’t true, it’s step 7, which is the plain fetch that every plan has at its end. (\code{stays} is for \code{HALT}.) Otherwise the steps are counted.
+
+When the code comes in, it’s put into \code{code}, and in the next cycle its plan is on the wires.
+
+\roomfor{6}{20}
+\section{The first plans}
+
+\listing{lst-ld12}{63 of the copying instructions.}{../labs/12_plans.rb}{6}{16}
+
+\noindent Three cases: from a box, to a box, or between registers. The last one takes a single step, in which the copy is made while the next code is already being fetched.
+
+\listing{lst-sums12}{And 72 sums, with a register, a box or a number.}{../labs/12_plans.rb}{26}{32}
+
+\noindent \code{merge} puts two hashes together. So \code{finish(sum.merge(right: :z))} is the fetch, plus the sum, plus Z as the right number. \code{ZNHC} allows all four flags to change.
+
+\section{Running}
+
+\code{Bench} is the same idea as in Volume 3. It stands in for the memory, runs the processor and writes down what happens in every cycle. \code{show\_run} prints it, with the registers beside it.
+
+{\assembly\listing{lst-first12}{A program with what we have.}{../labs/12_first.rb}{6}{13}}
+
+\begin{terminal}
+instruction   bus               A  F  B  C  D  E  H  L  SP
+LD H,n        R 0000 26         00 00 00 00 00 00 00 00 0000
+              R 0001 C0
+LD L,n        R 0002 2E         00 00 00 00 00 00 C0 00 0000
+              R 0003 00
+LD (HL),n     R 0004 36         00 00 00 00 00 00 C0 00 0000
+              R 0005 07
+              W C000 07
+LD A,n        R 0006 3E         00 00 00 00 00 00 C0 00 0000
+              R 0007 05
+ADD A,(HL)    R 0008 86         05 00 00 00 00 00 C0 00 0000
+              R C000 07
+LD B,A        R 0009 47         0C 00 00 00 00 00 C0 00 0000
+INC (HL)      R 000A 34         0C 00 0C 00 00 00 C0 00 0000
+              R C000 07
+              W C000 08
+CP n          R 000B FE         0C 00 0C 00 00 00 C0 00 0000
+              R 000C 0C
+160 of 501 codes have a plan
+\end{terminal}
+
+\noindent The registers in a line are those \emph{before} the instruction. 5 + 7 is \code{0C}, it’s copied to B, and the 7 in the box becomes an 8.
+
+Compare the lines with the memory column of the plans. \code{INC (HL)} reads its own code, then the box, then writes it. In its last step, the next code is fetched, and that’s the first line of the next instruction.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What’s F after the \code{CP} at the end? It compares \code{0C} with 12.
+\end{exercise}
+
+\begin{exercise}
+How many cycles does \code{LD (HL),n} take from fetch to fetch, and what would it take without the overlap?
+\end{exercise}
+
+\begin{exercise}
+\code{LD (HL),(HL)} was left out of the loop. Which plan would it have got, and what would it do?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-same12}
+Write a program that puts 0 into A if B and C are the same and 1 if they aren’t, using only instructions that have a plan now. There’s no jump among them.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Our processor has a multiplexer in front of the ALU with ten inputs. In the 6502 such things were done with a few shared buses. What’s the price of each way?
+\end{exercise}
+
+\begin{exercise}
+If you wanted to add an instruction that does \code{A = A + B + C}, what would you have to change, the plans or the circuit?
+\end{exercise}

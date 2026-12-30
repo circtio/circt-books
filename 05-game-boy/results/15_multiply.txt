@@ -1,0 +1,5 @@
+13 x 11 = 143, 114 cycles
+255 x 255 = 65025, 119 cycles
+0 x 99 = 0, 111 cycles
+100 x 200 = 20000, 114 cycles
+497 of 501 codes have a plan

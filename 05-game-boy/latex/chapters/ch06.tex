@@ -1,0 +1,85 @@
+\chapter{Larger Than the Screen}\label{ch06}
+
+The map has 32 columns and 32 rows of tiles, 256 dots each way, and the glass shows 160 by 144 of them. In this chapter the glass may be anywhere on the map. Two registers say where: \code{scx} for how far to the right, \code{scy} for how far down.
+
+\section{Down is easy}
+
+If the picture begins \code{scy} dots further down, line 0 of the glass shows row \code{scy} of the map. So we add the two.
+
+\listing{lst-row6}{The row and the column on the map.}{../labs/06_screen.rb}{47}{50}
+
+\noindent \code{row} has eight bits, so after 255 comes 0. The map is joined at its edges, the bottom to the top and the right side to the left. If you walk to the right for long enough, you come back to where you started. In a game this doesn’t show, because the program puts new tiles into the columns that are off the glass, before they come in.
+
+\section{To the right, by eights}
+
+To the right, \code{scx} has two parts. The upper five bits say how many whole tiles we skip. That’s an addition too, this time to \code{across}, the number of the tile. Five bits are enough, and again it goes around at the end.
+
+\section{And the rest}
+
+The lower three bits are the hard part. If \code{scx} is 3, the first tile on the glass has lost its three leftmost dots.
+
+With the queue it’s simple. The fetcher fetches the whole tile, as always, because it can’t do anything else. The dots go into the queue. Then we take three out and throw them away. The sender counts them.
+
+\listing{lst-drop6}{\code{drop} begins with the number of dots to throw away.}{../labs/06_screen.rb}{83}{84}
+
+\listing{lst-shown6}{A dot that’s taken from the queue is shown only if there’s nothing to throw away any more.}{../labs/06_screen.rb}{41}{42}
+
+\noindent That’s all. The fetcher doesn’t know that anything’s different. The panel doesn’t either, since \code{shift} just stays 0 for three ticks longer.
+
+\begin{terminal}
+scx 0: 166 ticks for a line
+scx 3: 169 ticks for a line
+scx 7: 173 ticks for a line
+scx 8: 166 ticks for a line
+\end{terminal}
+
+\noindent A line takes as many ticks longer as there are dots to throw away. In the real machine it’s the same, and there are programs that rely on it.
+
+\section{Is it right everywhere?}
+
+There are 65,536 places where the glass can be. The lab picks twelve at random. For each it makes the picture in Ruby, by putting the whole map together with signs, and cutting out the right piece, and then it compares all 23,040 dots with the glass.
+
+\listing{lst-compare6}{Compare with what Ruby would show. \code{rotate} turns a list around so that it begins somewhere else.}{../labs/06_scroll.rb}{29}{37}
+
+\begin{terminal}
+twelve places on the map, all right to the dot
+\end{terminal}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{../results/pictures/06_scroll.png}
+\caption{The picture at \code{scx} 100 and \code{scy} 240. At the top there are the last rows of the map.}\label{fig-scroll6}
+\end{figure}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+With \code{scx} at 77 and \code{scy} at 130, which tile of the map, by row and column, is in the upper left corner of the glass? How many dots of it are thrown away?
+\end{exercise}
+
+\begin{exercise}
+A train goes past at 60 dots in a second. How long until the same tree comes by again?
+\end{exercise}
+
+\begin{exercise}
+Which column of the map comes in next on the right when \code{scx} changes from 23 to 24?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-wave}
+Change \code{scx} after every line, following a wave, so that the picture looks as if it were under water.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+If you walk to the right, a new column of the map must be filled in every time \code{scx} has grown by eight. How many bytes is that, and how much time does the program have for them?
+\end{exercise}
+
+\begin{exercise}
+Throwing dots away costs time. Could we have loaded only the five dots that we need into the queue? What would be harder then?
+\end{exercise}

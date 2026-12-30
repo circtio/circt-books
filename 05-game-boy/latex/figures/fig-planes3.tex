@@ -1,0 +1,18 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (283,90);
+\path[draw,line width=1bp] (134,72) -- (176.5,72) -- (176.5,51) -- (219,51);
+\path[fill=ink] (219,51) -- (213.5,48.6) -- (213.5,53.4) -- cycle;
+\path[draw,line width=1bp] (134,18) -- (176.5,18) -- (176.5,39) -- (219,39);
+\path[fill=ink] (219,39) -- (213.5,36.6) -- (213.5,41.4) -- cycle;
+\path[draw,line width=1bp,fill=register] (4,86) rectangle (134,58);
+\path[draw,line width=0.8bp] (9,58) -- (14,65) -- (19,58);
+\node[lab] at (69,68.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily low bits}};
+\path[draw,line width=1bp,fill=register] (4,32) rectangle (134,4);
+\path[draw,line width=0.8bp] (9,4) -- (14,11) -- (19,4);
+\node[lab] at (69,14.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily high bits}};
+\path[draw,line width=1bp,fill=white] (219,63) rectangle (279,27);
+\node[lab] at (249,46.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily dot}};
+\node[lab,text=black!80] at (249,36.8) {{\fontsize{8}{9.6}\selectfont\sffamily 0 to 3}};
+\node[lab,text=black!87] at (197.8,55) {{\fontsize{8.5}{10.2}\selectfont\sffamily bit 0}};
+\node[lab,text=black!87] at (197.8,43) {{\fontsize{8.5}{10.2}\selectfont\sffamily bit 1}};
+\end{tikzpicture}%

@@ -1,0 +1,121 @@
+\chapter{A Machine for Moving Pictures}\label{ch01}
+
+At the end of Volume 4 we asked what the Apple II can’t do. It can’t move small figures without redrawing them, it can’t push the whole picture to the side cheaply, and the picture can’t tell the program when it’s finished. Let’s look at the first two with numbers.
+
+\section{The price of moving}
+
+The screen of a Game Boy has 160 dots in a row and 144 rows. Each dot can have one of four shades, from light to dark. That takes two bits, so a picture is
+
+\begin{quote}
+160 × 144 × 2 bits = 46,080 bits = 5760 bytes
+\end{quote}
+
+\noindent and that would fit easily into a small memory. In the Apple II we did it like that: every dot had its bit, and whoever wanted another picture changed the bits.
+
+Now suppose that the picture shows a road with trees, and we want to walk along it. Then everything has to move one dot to the left. There’s hardly a byte that stays the same, so the processor has to write all 5760 of them. Reading a byte, writing it, counting and jumping back takes about eight cycles.
+
+\listing{lst-budget1}{How much work is it to move a picture?}{../labs/01_budget.rb}{1}{11}
+
+\begin{terminal}
+a picture:          5760 bytes
+moving all of them: 46080 cycles with 8 for each byte
+a picture lasts:    17556 cycles
+
+a map of shapes:    360 bytes, 2880 cycles
+one byte that says where the map begins: 8 cycles
+\end{terminal}
+
+\noindent There are about sixty pictures in a second, and the processor has 17,556 cycles for each of them. Moving everything takes nearly three times as long. And in a real case it’s worse, because moving by one dot means moving bits from one byte into the next.
+
+\section{Shapes}
+
+How did we get around this with text? In Volume 4 the picture memory didn’t have dots in it but the \emph{numbers} of letters. A letter was one byte, and the font knew what it looked like. A page of text was 960 bytes instead of 7680.
+
+There’s no reason why the shapes have to be letters. A road is made of the same piece of asphalt again and again, a wall is made of bricks, and trees look alike. So the designers of game machines took the idea over. The picture is put together from small squares, called \index{tile}\emph{tiles}, and a \index{tile map}\emph{tile map} says which tile goes where. If a tile has eight dots by eight, the picture has 20 columns and 18 rows of them. That’s 360 bytes, and rewriting them takes 2880 cycles. The processor can do it and still has five sixths of its time.
+
+\section{Not moving at all}
+
+It gets better. Suppose that the map is larger than the screen, say 256 dots by 256. The screen shows a part of it, like a window in a train. To move along the road, nobody has to touch the map. The circuit only has to know where the window is. Two numbers are enough, one for “how far to the right” and one for “how far down”. If the program adds 1 to the first number, the whole landscape moves by a dot, and that costs eight cycles. In Volume 4, scrolling meant moving 960 bytes.
+
+\begin{table}[H]
+\caption{What it costs to move the picture by one dot.}\label{tab-price1}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  The picture is made of & Bytes to change & Cycles & Share of the time \\
+\midrule
+  dots & 5760 & 46,080 & 262\% \\
+  tiles & 360 & 2880 & 16\% \\
+  tiles, with a window that moves & 1 & 8 & 0.05\% \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Someone still has to look up all those tiles, sixty times in a second, and find the right row of the right tile for each dot. That someone is a circuit, and it does nothing else. For the processor this work would be hopeless. For a circuit it’s about as hard as what we did for the letters in Volume 4.
+
+That’s the pattern of this whole book. Find the thing that has to be done very often and is always the same, and build a circuit for it. Leave the processor what’s different each time.
+
+\section{The parts of a Game Boy}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-boy1}
+\caption{What we’re going to build. The program tells the circuits on the right what to do, and they do it by themselves.}\label{fig-boy1}
+\end{figure}
+
+\begin{table}[H]
+\caption{The Game Boy in numbers.}\label{tab-parts1}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+   &  \\
+\midrule
+  clock & 4,194,304 ticks in a second (2 multiplied by itself 22 times) \\
+  processor & one cycle is four ticks, so about a million cycles in a second \\
+  picture & 160 by 144 dots, four shades, 59.7 pictures in a second \\
+  picture memory & 8K \\
+  working memory & 8K \\
+  program & in a cartridge, 32K or more \\
+  small figures & 40, each 8 dots wide \\
+  sound & four voices \\
+  buttons & eight \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The clock has one tick for each dot. That’s no accident: as with the television, the picture sets the pace and the processor has to fit in.
+
+We’ll build the model of 1989, and near the end we’ll turn it into the one from 1998 that has colors. For each part we first ask what problem it solves, and very often we’ll build something simpler first and see where it isn’t good enough.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many bytes would a picture have with 160 by 144 dots and 32 shades?
+\end{exercise}
+
+\begin{exercise}
+The map has 32 by 32 tiles. How many bytes is that, and how many dots?
+\end{exercise}
+
+\begin{exercise}
+If all 360 tiles of a picture were different from each other, how many bytes would their shapes take, with two bits for each dot? Compare with 5760.
+\end{exercise}
+
+\begin{exercise}
+How many ticks does the clock make during one picture? Use 17,556 cycles. How many ticks are there for each dot that you can see?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+In which games would tiles be of no use? Think of a picture in which no two squares are alike.
+\end{exercise}
+
+\begin{exercise}
+The Apple II’s text screen was a picture made of tiles too. What did it lack for a game?
+\end{exercise}

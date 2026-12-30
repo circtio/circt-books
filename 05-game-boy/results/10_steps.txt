@@ -1,0 +1,14 @@
+7E  LD A,(HL)
+    1  where: hl, bus: read, into: z
+    2  where: pc, bus: read, move: up, save: pc, into: code, right: z, op: PASS, to: reg_y
+36  LD (HL),n
+    1  where: pc, bus: read, move: up, save: pc, into: z
+    2  where: hl, bus: write, op: PASS, right: z
+    3  where: pc, bus: read, move: up, save: pc, into: code
+C5  PUSH BC
+    1  where: sp, move: down, save: sp
+    2  where: sp, bus: write, op: PASS, right: pair_hi, move: down, save: sp
+    3  where: sp, bus: write, op: PASS, right: pair_lo
+    4  where: pc, bus: read, move: up, save: pc, into: code
+497 plans, 762 steps, 99 different ones
+a step has 38 bits

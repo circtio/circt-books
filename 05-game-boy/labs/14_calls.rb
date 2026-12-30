@@ -13,4 +13,4 @@ show_run(<<~'END', 8, registers: 'A F B')
           LD A,255
           RET
 END
-puts "#{PLANS.compact.length} of 500 instructions have a plan"
+puts "#{PLANS.compact.length} of 501 codes have a plan"

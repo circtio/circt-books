@@ -36,6 +36,7 @@ if $PROGRAM_NAME == __FILE__
   desk.pictures(3)
   desk.set(:keys, 0)
   desk.pictures(2)
+  desk.run(100) until desk.look(:boy__line) == 144 # a whole picture
   player = Player.new(desk)
   pictures = (ARGV[0] || 420).to_i
   pictures.times { player.play }

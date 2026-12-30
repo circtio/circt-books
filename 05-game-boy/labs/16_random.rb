@@ -1,9 +1,9 @@
 require_relative '09_model'
-require_relative '19_cpu'
+require_relative '15_cpu'
 require_relative '12_bench'
 
-# HALT and STOP would wait for ever here.
-CODES = (0..255).select { |code| NAMES[code] } - [0x76, 0x10]
+# HALT, STOP, DI and EI don't have a plan yet.
+CODES = (0..255).select { |code| NAMES[code] } - [0x76, 0x10, 0xf3, 0xfb]
 
 # One instruction in five is from the second page, and there any byte
 # may follow.

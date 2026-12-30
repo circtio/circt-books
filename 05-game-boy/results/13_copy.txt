@@ -1,0 +1,28 @@
+instruction   bus               A  D  E  H  L  SP
+LD HL,nn      R 0000 21         00 00 00 00 00 0000
+              R 0001 0A
+              R 0002 00
+LD DE,nn      R 0003 11         00 00 00 00 0A 0000
+              R 0004 00
+              R 0005 C0
+LD A,(HL+)    R 0006 2A         00 C0 00 00 0A 0000
+              R 000A 11
+LD (DE),A     R 0007 12         11 C0 00 00 0B 0000
+              W C000 11
+INC DE        R 0008 13         11 C0 00 00 0B 0000
+              -
+LD A,(HL+)    R 0009 2A         11 C0 01 00 0B 0000
+              R 000B 22
+[17, 0]
+instruction   bus               A  F  H  L  SP
+LD HL,nn      R 0000 21         00 00 00 00 0000
+              R 0001 F0
+              R 0002 12
+ADD HL,HL     R 0003 29         00 00 12 F0 0000
+              -
+LD A,H        R 0004 7C         00 00 25 E0 0000
+LDH (n),A     R 0005 E0         25 00 25 E0 0000
+              R 0006 80
+              W FF80 25
+NOP           R 0007 00         25 00 25 E0 0000
+190 of 501 codes have a plan

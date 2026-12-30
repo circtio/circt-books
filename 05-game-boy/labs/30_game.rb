@@ -2,7 +2,7 @@ require_relative '07_letters'
 require_relative '08_asm'
 require_relative '21_read'
 require_relative '22_figures'
-require_relative '29_tune'
+require_relative '29_notes'
 
 # The variables are at the end of the memory, where LDH reaches them in
 # three cycles.
@@ -693,8 +693,13 @@ END
 GAME = [VARIABLES, VECTORS, SETUP.sub('%PALETTE%', '$E4'), HELPERS, DONE, CAVE,
         PLAY, BATS, SAVING, NOISES, READ_KEYS, WORDS, DATA].join("\n")
 
+# The ROM. For experiments, some pieces of the text can be replaced.
 def game(changes = {})
-  text = changes.reduce(GAME) { |all, (from, to)| all.sub(from, to) }
+  text = changes.reduce(GAME) do |all, (from, to)|
+    raise "#{from} isn't there" unless all.include?(from)
+
+    all.sub(from) { to }
+  end
   asm(text, names = {}, size: 131_072).tap { @game_names = names }
 end
 

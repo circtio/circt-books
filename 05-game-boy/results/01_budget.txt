@@ -1,0 +1,6 @@
+a picture:          5760 bytes
+moving all of them: 46080 cycles with 8 for each byte
+a picture lasts:    17556 cycles
+
+a map of shapes:    360 bytes, 2880 cycles
+one byte that says where the map begins: 8 cycles

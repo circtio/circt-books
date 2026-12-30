@@ -1,0 +1,6 @@
+scx 0: 166 ticks for a line
+scx 3: 169 ticks for a line
+scx 7: 173 ticks for a line
+scx 8: 166 ticks for a line
+twelve places on the map, all right to the dot
+saved pictures/06_scroll.png

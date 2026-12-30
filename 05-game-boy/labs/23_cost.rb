@@ -21,4 +21,4 @@ none = line_time.([])
 puts "no objects: #{none} ticks"
 puts "one apple at x = 0 to 7: +#{(0..7).map { |x| line_time.([apple.(x)]) - none }.join(', +')}"
 puts "ten, side by side: +#{line_time.((0..9).map { |i| apple.(8 * i) }) - none}"
-puts "ten in the same place: +#{line_time.([apple.(40)] * 10) - none}"
+puts "ten, one on top of the other: +#{line_time.([apple.(40)] * 10) - none}"

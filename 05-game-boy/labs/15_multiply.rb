@@ -31,4 +31,4 @@ with_simulator(SM83) do |s|
     raise 'wrong' unless answer == b * c
   end
 end
-puts "#{PLANS.compact.length} of 500 instructions have a plan"
+puts "#{PLANS.compact.length} of 501 codes have a plan"
