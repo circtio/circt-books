@@ -1,5 +1,6 @@
-require_relative '16_model'
-require_relative '16_bench'
+require_relative '09_model'
+require_relative '19_cpu'
+require_relative '12_bench'
 
 # HALT and STOP would wait for ever here.
 CODES = (0..255).select { |code| NAMES[code] } - [0x76, 0x10]

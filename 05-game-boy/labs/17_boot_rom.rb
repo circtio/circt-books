@@ -65,3 +65,10 @@ def boot_rom(word = 'GATE  BOY ', text = BOOT)
 
   bytes
 end
+
+# For experiments: straight on to the cartridge
+QUICK = <<~'END'
+          LD SP,$FFFE
+          JP LEAVE
+END
+def quick_boot = boot_rom('', QUICK)
