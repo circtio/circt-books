@@ -1,0 +1,111 @@
+\chapter{A Computer You Can Look At}\label{ch01}
+
+Think of what’s missing on the board from Chapter 24 of Volume 3. It had a processor, a memory, a timer and a “screen”, which was one address: write a letter there, and our Ruby program printed it. That’s how a printer works. Once a letter is on the paper, the computer can forget it.
+
+A television can’t remember anything. Its picture is painted by a spot of light that runs over the glass, line by line, and a moment later that light is gone. If the picture is to stay, somebody has to send it again, sixty times in every second, for as long as you want to look.
+
+So a computer with a television on it needs a memory that holds the picture, and a circuit that reads that memory over and over again. What could be simpler than to use some of the memory that’s there already? The processor stores a letter in a certain box, and the letter is on the screen. That’s a \emph{memory-mapped} screen, which we met in Chapter 14 of Volume 2. There, Ruby looked into the boxes for us. Now we’ll have to do it with gates.
+
+\section{How much work is it?}
+
+The Apple II shows 24 lines of 40 letters. Every letter is drawn in a small field, seven dots wide and eight high. The usual word for such a dot is \index{pixel}\emph{pixel}, short for \emph{picture element}, but here we’ll go on calling them dots, because a television doesn’t really have any. The lab does the sums.
+
+\listing{lst-budget}{The size of the job.}{../labs/01_budget.rb}{4}{6}
+
+\begin{terminal}
+letters on the screen      960
+dots on the screen         53760
+dots in a second           3225600
+bytes to fetch in a second 460800
+
+one tick of the clock      69.8 ns
+one cycle of the processor 978 ns
+cycles in one picture      17045
+\end{terminal}
+
+\noindent There’s one line that needs explaining. Why do we fetch 960 × 8 bytes for each picture, when there are only 960 letters? The spot goes from left to right across the whole screen. While it does that, it needs the top row of dots of all 40 letters in the line. Then it goes back and paints the second row of the same 40 letters, and so on. So every letter is needed eight times.
+
+Nearly half a million bytes in a second is a lot. Our 6502 makes about a million cycles in a second, and it uses the memory in every one of them. If the picture took the memory away from it, as in the \emph{cycle stealing} of Volume 2, Chapter 15, the processor would lose almost half of its time. And that’s an average. While the spot is on its way across the screen, the picture needs a byte in every single cycle.
+
+Wozniak found a way out, and it’s the first of his tricks: neither of them notices the other. We’ll see how in Part II.
+
+\section{The board}
+
+Here’s where we’re going.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-board1}
+\caption{The computer that we’ll build in this book. Both the screen and the processor read the same memory.}\label{fig-board1}
+\end{figure}
+
+\noindent The boxes with a dashed line are things that you can touch. They hang on the board by one or two wires each. The rest is ours to design.
+
+A \emph{K} is 1024 boxes: that’s 2 to the tenth, the round number nearest to a thousand. So 48K is 49,152 boxes, from address \code{0000} to \code{BFFF}.
+
+\begin{table}[H]
+\caption{Who has which addresses.}\label{tab-map1}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Addresses & What’s there & Chapter \\
+\midrule
+  \code{0000} to \code{01FF} & page zero and the stack, as on every 6502 &  \\
+  \code{0400} to \code{07FF} & the letters on the screen & 5 \\
+  \code{0800} to \code{0BFF} & a second screen & 14 \\
+  \code{2000} to \code{3FFF} & a picture made of dots & 15 \\
+  \code{4000} to \code{5FFF} & and a second one & 15 \\
+  \code{C000} to \code{C07F} & keyboard, switches, loudspeaker, knobs & 12 to 19 \\
+  \code{C080} to \code{CFFF} & the slots & 20 \\
+  \code{D000} to \code{FFFF} & ROM & 8 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The gaps are ordinary RAM, for programs. You don’t have to learn the table. We’ll get to every line of it when we need it.
+
+\section{One clock for everything}
+
+There’s only one clock on the board. It has 14,318,180 rising edges in a second, and we’ll call the time from one edge to the next a \emph{tick}\index{tick, of the clock}. That’s 70 ns.
+
+The odd number comes from American color television, and we’ll find out in Chapter 16 what it has to do with it. For now, two things about it are useful. A dot on the screen is two ticks wide. And fourteen ticks make 978 ns, which is a good cycle for a 6502 that was sold for one million cycles a second. In the time of one cycle, then, the spot paints 14 ÷ 2 = 7 dots, and seven dots is the width of one letter.
+
+So one letter goes past in exactly one cycle of the processor. That isn’t luck, of course. The letters are seven dots wide \emph{because} of it. Hold on to this number, since most of the design follows from it.
+
+\begin{quote}
+1 cycle = 14 ticks = 7 dots = 1 letter
+\end{quote}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many boxes would the screen need if it had 80 letters in a line? How many bytes would have to be fetched in the time of one cycle?
+\end{exercise}
+
+\begin{exercise}
+How long does the spot need for one row of dots across the 40 letters? Give it in cycles and in microseconds (millionths of a second).
+\end{exercise}
+
+\begin{exercise}
+The Apple II’s second screen is at \code{0800}. How many boxes are there from \code{0400} to \code{07FF}, and how many of them does the screen need?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-budget}
+Change the lab so that it works out the same numbers for a modern screen with 1920 × 1080 dots and three bytes for each dot, sixty times a second. How many of our ticks would there be for each dot?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A television forgets, and a printer doesn’t. What about the display of a pocket calculator, a flip chart, and a row of light bulbs that are wired to a register? Which of them needs a circuit that keeps on telling it what to show?
+\end{exercise}
+
+\begin{exercise}
+Suppose that we gave the screen a memory of its own, which the processor can’t read. What would become easier, and what would a program find awkward?
+\end{exercise}

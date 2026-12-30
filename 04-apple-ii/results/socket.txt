@@ -1,4 +1,0 @@
-17 FFFC
-31 FFFD
-45 0200
-Text cell = C1

@@ -1,0 +1,9 @@
+210 ms, 307 per second
+214 ms, 307 per second
+214 ms, 327 per second
+214 ms, 367 per second
+215 ms, 367 per second
+214 ms, 327 per second
+215 ms, 307 per second
+213 ms, 275 per second
+saved tune.wav

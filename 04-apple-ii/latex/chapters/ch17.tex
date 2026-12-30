@@ -1,0 +1,103 @@
+\chapter{Large Colored Blocks}\label{ch17}
+
+Sixteen patterns are possible in the four ticks of a wave, and with dots we got only six of them: black, white, and four colors. The rest need single ticks. The Apple II has another mode that gives us all sixteen, though not with small dots. It shows blocks, 40 in a row and 48 from top to bottom.
+
+It uses the memory of the text page, one byte for each letter’s field. The byte is cut into two halves. The right half says which color the upper four rows of the field have, and the left half the lower four.
+
+\section{Sixteen colors}
+
+The color’s number has four bits, and here’s the nice part: the number \emph{is} the pattern. Bit 0 says whether the wire is 1 at beat 0, bit 1 is for beat 1, and so on. The circuit puts the four bits on the wire one after the other and starts again.
+
+\listing{lst-four17}{The beat chooses one of the four bits.}{../labs/17_screen.rb}{52}{54}
+
+\noindent You could do it with a shift register that goes round in a circle. The original does, with the same chips that hold the dots of the letters. We’ll take a multiplexer. The beat runs free, from line to line and from column to column, so a color looks the same in every column. The seven dots that gave us so much trouble in the last chapter don’t matter here.
+
+\listing{lst-half17}{Which half of the byte? \code{line[2]} is 1 in the lower four rows.}{../labs/17_screen.rb}{71}{72}
+
+\noindent \code{blocks} is decided at the end of a column together with everything else, since the picture is one column late.
+
+\section{All of them}
+
+The program fills columns 4 to 35 with the colors from 0 to F, two columns for each. The row of digits below them is text.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/17_blocks.png}
+\caption{The sixteen colors. The two bars at the sides are spaces: \code{A0} is black above and gray below.}\label{fig-blocks17}
+\end{figure}
+
+\begin{terminal}
+0    0   0   0
+1  135  23  87
+2   51  46 191
+3  186  69 255
+4    0 105  41
+5  127 127 127
+6   43 150 232
+7  179 173 255
+8   77  82   0
+9  212 105  23
+A  127 127 127
+B  255 150 214
+C   69 186   0
+D  204 209  64
+E  120 232 168
+F  255 255 255
+\end{terminal}
+
+\noindent Compare a few with Table~\ref{tab-places16}. Color 1 has only beat 0, and 135, 23 and 87 are 53, 9 and 34 percent of 255. Color 3 has beats 0 and 1, which is the violet from the last chapter. Color 6 is the blue, 9 is the orange and C is the green.
+
+Colors 5 and A are the same gray. \code{0101} and \code{1010} have a light tick in two opposite places of the circle, and the colors cancel out. So there are only fifteen different colors in the end, and that’s what the Apple II was sold with.
+
+The letters below have colored edges, as we said they would.
+
+\section{A cheap picture}
+
+A picture in this mode has 40 × 40 blocks and four lines of text, and it takes only 1K. That’s an eighth of what the dots need. A program can change the whole screen in less than one picture’s time. So this is the mode for games in which many things move, as long as nobody minds that they’re all made of bricks. In Chapter 26 we’ll write one.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which byte makes the upper half of a field orange and the lower half white?
+\end{exercise}
+
+\begin{exercise}
+What do you see if there’s the letter \code{A} on the text screen, \code{C1}, and a program switches to blocks?
+\end{exercise}
+
+\begin{exercise}
+How wide is a block in ticks, and how high in rows? Is it wider than it’s high on the television?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-flag17}
+Draw a flag of your choice.
+\end{exercise}
+
+\begin{exercise}\label{ex-setblock}
+Write a routine that gives one block a color, with the column in X, the row from 0 to 47 in Y and the color in A. The other half of the byte must stay as it is.
+\end{exercise}
+
+\begin{exercise}\label{ex-notlong}
+Take the long column out of \code{Scan} and look at the colors of two lines, one below the other. (With the dots of the last chapter, our television wouldn’t notice, because it counts its beats from the end of the sync. What would a real one show?)
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+In the program, the color goes into both halves, with four times \code{ASL} and an \code{ORA}. How would you do that faster with a table?
+\end{exercise}
+
+\begin{exercise}
+Put a violet block next to a green one. The ticks at the border come from both. What will our television make of the three or four ticks in between?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-double17}
+The machine of 1983 could show 80 columns of blocks. What has to change, if the memory can deliver only one byte in the screen’s half of a cycle? What if there’s a second RAM next to the first?
+\end{exercise}

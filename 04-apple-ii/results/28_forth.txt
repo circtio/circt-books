@@ -1,0 +1,7 @@
+A COMPUTER FROM GATES
+
+&)'-FORTH  1.0
+2 3 + . 5 OK
+: SQUARE DUP * ; OK
+12 SQUARE . 144 OK
+saved pictures/28_forth.png

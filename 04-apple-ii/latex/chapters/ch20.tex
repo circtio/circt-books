@@ -1,0 +1,116 @@
+\chapter{The Slots}\label{ch20}
+
+Nobody can build into a computer everything that people will want. When the Apple II was made there were hardly any disk drives for small computers, and nobody knew yet that they’d want a mouse. So Wozniak left room. At the back of the board there are eight sockets, the \emph{slots}\index{slot, for a card}, and into each of them you can put a \emph{card} with a circuit of your own.
+
+Every slot has the same wires: the address, the data, \code{rw}, the clocks, reset and interrupt. That’s a \emph{bus}, the same idea as in Volume 1, only that it has sockets in it now.
+
+\section{A piece of the map for each}
+
+A card needs addresses. On other computers of the time you had to set little switches on the card, and if two cards had the same setting, neither worked. On the Apple II the board does the choosing. Slot \emph{n} gets
+
+\begin{table}[H]
+\caption{What belongs to slot \emph{n}.}\label{tab-slots20}
+\begin{booktable}
+\begin{tabular}{@{}P{0.22\linewidth}P{0.33\linewidth}ll@{}}
+\toprule
+  Addresses &  & For slot 1 & For slot 6 \\
+\midrule
+  page \code{C0} + \emph{n} & 256 boxes, usually a ROM with a program & \code{C100} to \code{C1FF} & \code{C600} to \code{C6FF} \\
+  \code{C080} + 16 × \emph{n}, and 15 more & 16 boxes for the registers & \code{C090} to \code{C09F} & \code{C0E0} to \code{C0EF} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent And two wires in each slot aren’t shared with the others. The board pulls one of them when an address is in the slot’s page, and the other when it’s in its sixteen boxes. So a card has to look only at the low bits of the address. It works in any slot, and it needn’t know which one it’s in.
+
+\listing{lst-slots20}{Two decoders. In each result, at most one bit is 1, and that’s the slot’s.}{../labs/20_board.rb}{157}{161}
+
+\noindent \code{lit(1, width: 8) <{}< addr[10..8]} pushes a 1 to the place whose number is in the three bits. It’s the decoder from Volume 1 in one line.
+
+A card may also want to remember something in the RAM, and here the 64 holes from Chapter 5 come in handy. Eight of them belong to each slot. No program puts text there, so nobody will write over them.
+
+\section{A program on the card}
+
+The clever part is the ROM. Whoever makes a card knows best how to talk to it, so the program for it is \emph{on the card}. It arrives in the computer when you plug it in, at an address that everybody knows.
+
+Our first card is for a printer. A printer is much slower than a computer. So there’s a register for the letter, \code{paper}, and a flag, \code{printing}, that’s 1 until the printer says that it’s finished.
+
+\listing{lst-printer20}{A letter goes in at box 0. The flag can be read in any of the sixteen.}{../labs/20_printer.rb}{39}{45}
+
+\noindent And here’s the program in its ROM.
+
+{\assembly\listing{lst-printrom20}{Wait for the printer, give it the letter, and go on to the screen.}{../labs/20_printer.rb}{7}{12}}
+
+\noindent It has to do what \code{COUT1} does: take a letter in A and leave X and Y alone. At the end it jumps to \code{COUT1}, so that you see on the screen what’s being printed.
+
+\section{Plugging it in}
+
+How does everything that the computer prints get to this program? In Chapter 9 we put a hook into \code{COUT}, the pointer in boxes \code{36} and \code{37}. We store \code{C100} there, and that’s all. You can even do it by hand, in the monitor.
+
+\begin{terminal}
+On the screen:
+*C100.C10D
+
+C100- 48 AD 91 C0 30 FB 68 8D
+C108- 90 C0 4C F0 FD 00
+*36:00 C1
+
+*300.303
+
+0300- 00 00 00 00
+*
+On paper:
+
+*300.303
+
+0300- 00 00 00 00
+*
+\end{terminal}
+
+\noindent \code{36:00 C1} puts the two bytes into the hook. From the next letter on, \code{COUT} goes by way of the card. The monitor hasn’t changed at all, and it doesn’t know that there’s a printer. It was finished long before anybody thought of one.
+
+If you’ve used an Apple II, you’ll remember \code{PR\#1}. That’s what it did.
+
+\begin{note}{Two pointers and a page}
+The whole arrangement rests on agreements, not on circuits: the program is at \code{Cn00}, it takes a letter in A, it keeps X and Y. People often think of the hardware when they praise the slots. But without the agreements, every program would have to know every card.
+\end{note}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which addresses belong to slot 7?
+\end{exercise}
+
+\begin{exercise}
+The page of slot 0 would be \code{C000}. Why can’t it have one?
+\end{exercise}
+
+\begin{exercise}
+Our printer card can only be used in slot 1. Which instructions in its ROM are to blame?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-anyslot}
+A program on a card can find out which slot it’s in. It calls an \code{RTS} somewhere in the ROM and then looks at the stack, where its own address is still lying. Write the printer’s program in this way. \code{STA \$C080,X} with the slot number times 16 in X will help.
+\end{exercise}
+
+\begin{exercise}\label{ex-clockcard}
+Build a card that counts tenths of a second. Reading box 0 gives the low half and box 1 the high half. Remember what we learned about reading a pair in Volume 3.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Two cards could answer at the same address by mistake. In a computer with shared wires, what happens then? What about our multiplexer?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-moreRom}
+A card might need more than 256 bytes for its program. The Apple II has 2K at \code{C800} that all the slots share, and a rule for whose turn it is. What could the rule be?
+\end{exercise}

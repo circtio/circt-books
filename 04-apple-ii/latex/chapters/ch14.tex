@@ -1,0 +1,121 @@
+\chapter{Switches That Are Addresses}\label{ch14}
+
+The Apple II has 1K of RAM for the letters on the screen, and right behind it, from \code{0800} to \code{0BFF}, there’s a second page that’s laid out in the same way. The screen can show the one or the other. So there must be a switch somewhere, and since the 6502 can only talk to addresses, the switch is an address too. Or rather it’s two: \code{C054} shows page 1, and \code{C055} shows page 2.
+
+As with the keyboard, touching the address is enough. \code{LDA \$C055} turns the switch on, and what ends up in A is of no interest to anybody. Switches like this are called \index{soft switches}\emph{soft switch}.
+
+\section{Four switches and their addresses}
+
+There are four of them, and we’ll build them all now, though two have to wait for the next chapters before they do anything.
+
+\begin{table}[H]
+\caption{The switches of the screen.}\label{tab-switch14}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Off & On & What it does when it’s on \\
+\midrule
+  \code{C050} & \code{C051} & text, instead of a picture \\
+  \code{C052} & \code{C053} & four lines of text below the picture \\
+  \code{C054} & \code{C055} & page 2 \\
+  \code{C056} & \code{C057} & the picture is made of small dots, not of large blocks \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Look at the addresses in binary. \code{C050} to \code{C057} all begin with the same thirteen bits. The next two bits say which switch it is, and the last bit is what goes into it. So the \emph{address} carries the data. It’s a store without a data bus.
+
+\listing{lst-switches14}{The lowest bit of the address goes into the switch that the two others choose.}{../labs/14_switches.rb}{21}{25}
+
+\noindent \code{touched} is 1 for one tick when the processor uses any address in the page \code{C0}. The board makes it with \code{last}, and we’ll see right away why that matters.
+
+In the screen, one line changes. \code{0400} is \code{0000 0100 …} and \code{0800} is \code{0000 1000 …}, so two bits of the address are \code{page2} and its opposite.
+
+\listing{lst-page14}{Page 1 or page 2.}{../labs/14_screen.rb}{36}{36}
+
+\section{A switch without a position}
+
+There’s one more thing in this circuit, and it’s stranger.
+
+\listing{lst-toggle14}{Every touch turns it over.}{../labs/14_switches.rb}{27}{28}
+
+\noindent This is the \emph{toggle flip-flop} from Volume 1. Each time the program touches \code{C030}, \code{speaker} changes from 0 to 1 or from 1 to 0. It’s for the loudspeaker, and we’ll use it in Chapter 18.
+
+Here it matters that a touch counts only once. If \code{touched} were 1 for all fourteen ticks of the cycle, the flip-flop would turn over fourteen times, and an even number of turns brings it back to where it was. The loudspeaker would never move. And think of the instructions that touch an address twice, such as \code{INC}, which writes twice, or \code{STA \$C030,X}, which reads first. We learned about them in Volume 3 because our processor had to copy them exactly. In an Apple II you can hear them.
+
+\section{Why anyone wants two pages}
+
+Suppose that a program shows something that moves: a square of 8 × 8 stars, which goes one place to the right all the time. The program wipes the screen, draws the square in its new place, and starts again.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/14_one_page.png}
+\caption{One picture from a program that draws on the page that’s being shown.}\label{fig-onepage14}
+\end{figure}
+
+\noindent That’s what the television shows at some moment. The square isn’t whole, because the program was still busy with it when the spot came by. The lab looks at 60 pictures and counts the stars in each. There should be 64.
+
+\begin{terminal}
+one page: 60 pictures out of 60 aren't right
+two pages: 11 pictures out of 60 aren't right
+\end{terminal}
+
+\noindent With one page, not a single picture is right. In most of them the screen is empty or half empty. You’d see a pale, flickering square.
+
+With two pages, the program draws on the page that nobody’s looking at. When it’s finished, it touches the switch, and the new picture is there all at once. Then it draws the next one on the page that’s now free. This is called \index{page flipping}\emph{page flipping}, and every game does it to this day.
+
+{\assembly\listing{lst-flip14}{Take the other page. \code{FLIP} is 4, the difference between the high halves of \code{0400} and \code{0800}.}{../labs/14_flip.rb}{16}{18}}
+
+{\assembly\listing{lst-show14}{When the picture is finished, show it.}{../labs/14_flip.rb}{58}{63}}
+
+\section{The eleven others}
+
+And why aren’t they all right? Here’s one that isn’t.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/14_two_pages.png}
+\caption{The switch was touched while the spot was in the middle of the square.}\label{fig-twopages14}
+\end{figure}
+
+\noindent The upper part comes from one page and the lower part from the other. Every row is whole, but they don’t belong together. The switch works at once, and the spot was halfway down the screen. This is called \index{tearing}\emph{tearing}.
+
+The program should wait until the spot is below the picture, in lines 192 to 261, and touch the switch there. That’s plenty of time: 70 lines are 4550 cycles. But how can it know where the spot is? In the Apple II it can’t. There’s no address that says so. Programmers tried all sorts of things to find out, and some of them are very clever. In the model of 1983, Apple added an address, \code{C019}, whose bit 7 tells you whether the spot is in the dark. Exercise~\ref{ex-dark14} asks you to do that. It costs one more input for a multiplexer.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which switches does this program touch? \code{LDX \#\$04}, \code{LDA \$C050,X}, \code{INX}, \code{STA \$C050,X}. Mind the useless reads.
+\end{exercise}
+
+\begin{exercise}
+After a reset, \code{text} is 1 and the other three are 0. Why is that a good choice?
+\end{exercise}
+
+\begin{exercise}
+In which box of page 2 does line 9 begin?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-dark14}
+Give the machine the address \code{C019}, with 1 in bit 7 while the spot is in one of the dark lines at the bottom or top. Use it in the program with the two pages, and count again.
+\end{exercise}
+
+\begin{exercise}\label{ex-split14}
+While the picture is being drawn, a program can touch the switch at the right moment and show the upper half of page 1 above the lower half of page 2. Try it. How does it find the right moment, now that you have \code{C019}?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+\code{last} made sure that a touch counts once. Look at Chapters 7 and 12: where else would something go wrong without it, and where not?
+\end{exercise}
+
+\begin{exercise}
+Programs for the Apple II are full of instructions such as \code{LDA \$C050}, although nobody wants the byte. Why did people prefer \code{LDA}, or even \code{BIT}, to \code{STA}?
+\end{exercise}

@@ -1,0 +1,102 @@
+\chapter{A Machine That Knows What to Do}\label{ch08}
+
+When you turn on the machine from the last chapter, it does nothing sensible. We had to put a program into its RAM first. A real RAM is full of rubbish when the power comes on, and the processor would fetch its reset vector out of the rubbish. So there has to be a memory that keeps its contents, with the vectors in it. We had one on the board in Volume 3. The Apple II has 12K of ROM, at the top of the memory, from \code{D000} to \code{FFFF}.
+
+\section{Dividing up the addresses}
+
+The highest four bits of an address, its first digit in hexadecimal, say which 4K it belongs to.
+
+\begin{table}[H]
+\caption{The first digit decides.}\label{tab-map8}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  First digit & Bits & What answers \\
+\midrule
+  \code{0} to \code{B} & \code{0000} to \code{1011} & RAM, 48K \\
+  \code{C} & \code{1100} & devices, from Chapter 12 on \\
+  \code{D}, \code{E}, \code{F} & \code{1101}, \code{1110}, \code{1111} & ROM, 12K \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent RAM is everything that doesn’t begin with \code{11}. ROM is everything from \code{D} up.
+
+\listing{lst-decode8}{Address decoding, with two memories.}{../labs/08_board.rb}{65}{71}
+
+\noindent All the memories look at the address, and all of them give an answer. The multiplexer picks the right one for the processor. (In a computer with chips, each memory has a pin that tells it whether it may drive the shared wires. A multiplexer does the same job, and it’s what an FPGA has inside.) What must \emph{not} happen is that the wrong memory gets written. That’s why \code{ram\_we} has \code{in\_ram} in it now.
+
+The ROM has 12,288 boxes, with addresses from 0. \code{D000} has to become 0, \code{E000} has to become \code{1000}, and \code{F000} has to become \code{2000}. We could subtract \code{D000}. But only two bits really change, and you can find out how with a small table.
+
+\begin{terminal}
+first digit    bits 13 and 12    wanted
+     D              0 1            0 0
+     E              1 0            0 1
+     F              1 1            1 0
+\end{terminal}
+
+\noindent The left bit is 1 only when both are 1, and the right one when bit 13 is 1 and bit 12 isn’t. That’s two AND gates and an inverter instead of a subtractor, and it’s the line with \code{rom\_addr}.
+
+\roomfor{6}{27}
+\section{Hello}
+
+{\assembly\listing{lst-hello8}{The first program in our ROM.}{../labs/08_hello.rb}{6}{23}}
+
+\noindent The program clears the screen and then takes one letter after the other from the table \code{TEXT} until it finds a 0. \code{ORA \#\$80} sets bit 7, so that the letters are light on dark. It writes them to \code{0400} and the boxes after it, which is the first line of the screen.
+
+At \code{DONE} it tries something that shouldn’t work: it stores a byte in box \code{D000}. Then it reads that box again and puts what it finds on the second line.
+
+\begin{terminal}
+HELLO FROM D000
+"
+\end{terminal}
+
+\noindent \code{\textquotedbl{}} is \code{22} in ASCII. The byte in \code{D000} is \code{A2}, the opcode of \code{LDX \#}, which begins the program. Without bit 7 that’s \code{22}. So the ROM still has what it had before. The store went nowhere.
+
+That’s what you’d expect, since nothing in the circuit can write to the ROM. But it’s worth a test, because if the decoding were wrong, the byte might have landed in the RAM.
+
+\section{Loading without compiling}
+
+In Volume 3 the ROM’s contents were part of the design: they stood behind \code{initial:}. If you changed the program, the whole computer had to be compiled again. We’ll write a lot of programs in this book, so now the ROM is empty in the design, and we fill it when we switch on. It’s as if you pulled a ROM chip out of its socket and put in another one.
+
+\listing{lst-romof8}{From the text of a program to 12,288 bytes.}{../labs/08_memory.rb}{26}{29}
+
+\noindent \code{rom\_of} calls the assembler from Volume 3. The hash \code{names} is filled with the addresses of all the labels, and sometimes we’ll want to look at them.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which memory answers at \code{BFFF}, \code{C000}, \code{D000} and \code{CFFF}?
+\end{exercise}
+
+\begin{exercise}
+What does the processor read at \code{C123} now?
+\end{exercise}
+
+\begin{exercise}
+Work out \code{rom\_addr} for \code{FFFC}, where the reset vector is.
+\end{exercise}
+
+\begin{exercise}
+The program clears the screen in 256 rounds of a loop. How long does that take, in thousandths of a second?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-centre}
+Put the message in the middle of the screen.
+\end{exercise}
+
+\begin{exercise}\label{ex-memtest}
+Write a program for the ROM that finds out how much RAM there is. It should write a byte into the first box of each page and see whether it’s still there. Which pages have to be left alone, and what does it print on our machine?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+If two memories answered at the same address, what would go wrong in our design, and what in a computer in which they share wires?
+\end{exercise}

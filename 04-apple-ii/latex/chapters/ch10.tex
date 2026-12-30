@@ -1,0 +1,124 @@
+\chapter{A Wire from the Keyboard}\label{ch10}
+
+The original Apple II had its keyboard built in, with ten or so wires from the keyboard to the board. You can’t buy a keyboard like that any more. We’ll use one that you can still find in a cupboard: the kind that was sold with PCs from 1987 on. It has two wires that matter, a clock and data, and it sends one bit at a time.
+
+In Chapter 14 of Volume 1 we built a serial link. The two ends shared a clock there, and we said that we’d come back to links that don’t. Here’s one of them. (There’s a harder one in Chapter 22, where the clock wire is missing altogether.) The keyboard has a clock of its own. It rises and falls between ten and seventeen thousand times in a second, whenever the keyboard feels like sending something, and it has nothing to do with our 14 MHz.
+
+\section{What goes over the wire}
+
+When nothing’s happening, both wires are 1. To send a byte, the keyboard makes eleven pulses on its clock. Data changes while the clock is 1, and it can be read when the clock falls.
+
+\begin{table}[H]
+\caption{The eleven bits, in the order in which they come.}\label{tab-frame10}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Bit &  &  \\
+\midrule
+  1 & always 0 & the \emph{start bit}: here comes a byte \\
+  2 to 9 & the byte & the lowest bit first \\
+  10 & parity & makes the number of ones in bits 2 to 10 odd \\
+  11 & always 1 & the \emph{stop bit} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Eleven bits that belong together like this are called a \emph{frame}\index{frame, on a wire}. The parity bit you know from Volume 1. There, we made the number of ones even; here it’s odd. The start bit and the stop bit are there so that the receiver can check whether it has counted right.
+
+Take the byte \code{1C}, which is \code{0001 1100}. With the lowest bit first, that’s 0, 0, 1, 1, 1, 0, 0, 0. It has three ones already, so the parity bit is 0.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-frame10}
+\caption{\code{1C} on its way. The data is read at every falling edge of the keyboard’s clock.}\label{fig-frame10}
+\end{figure}
+
+\section{Somebody else’s clock}
+
+It’s tempting to connect \code{key\_clk} to the clock pin of a shift register and let the keyboard do the shifting. We don’t, for the reasons in Chapter 6. We’d get a byte that belongs to one clock and a computer that belongs to another.
+
+So we treat the keyboard’s clock as what it is, an ordinary signal that changes slowly. In every one of our ticks we look at it. If it was 1 the last time and it’s 0 now, it has fallen, and that’s the moment to take in a bit. Between two falling edges there are about a thousand of our ticks, so we can’t miss one.
+
+The wires come from outside, though, and they can change at any time, even right at our clock’s edge. That’s how you get metastability. In Chapter 19 of Volume 3 we put a synchronizer in front of the interrupt pins, two flip-flops in a row. The same thing goes here.
+
+\listing{lst-sync10}{Two flip-flops for each wire, and a third one to see the edge.}{../labs/10_receiver.rb}{26}{32}
+
+\noindent \code{clk\_1} might be metastable for a moment, so nobody looks at it except \code{clk\_2}. The edge is found by comparing \code{clk\_2} and \code{clk\_3}, which are both safe. Data goes through two flip-flops as well, so that it isn’t ahead of the clock.
+
+\roomfor{34}{40}
+\section{Eleven bits}
+
+\listing{lst-bits10}{\code{all} is what the register would be with the new bit in it.}{../labs/10_receiver.rb}{34}{36}
+
+\noindent The new bit comes in at the top and pushes the others down. After eleven of them, the first bit, the start bit, has arrived at the bottom. So bit 0 is the start bit, bits 8 to 1 are the byte, bit 9 is the parity and bit 10 the stop bit.
+
+\listing{lst-good10}{The check. \code{fresh} is 1 for a single tick when a good byte has come.}{../labs/10_receiver.rb}{45}{49}
+
+\noindent \code{(1..9).map \{ |i| all[i] \}.reduce \{ |a, b| a \textasciicircum{} b \}} writes nine bits next to each other with an XOR between each two. XOR of many bits is 1 if the number of ones is odd, so \code{odd} has to be 1.
+
+\section{Getting lost}
+
+Suppose that a bit gets lost, because somebody pulled the plug halfway through a frame. Our counter stands at 7, and now the next byte comes. The receiver takes its first four bits for the end of the old one, and after that it’s out of step. Every byte from now on is cut in the wrong place. The check would throw most of them away, but it wouldn’t put things right.
+
+How do we find the beginning again? The keyboard’s clock stands still between two bytes, and within a byte it never does. So we need a timer that says “nothing has come for a long time”. \code{quiet} counts the ticks since the last falling edge. When it gets to 4095, which is 0.29 ms or nearly three of the keyboard’s slowest bits, we give up on whatever we had and start counting from 0.
+
+\listing{lst-quiet10}{A long silence means that the next bit is a first bit.}{../labs/10_receiver.rb}{38}{43}
+
+\section{Trying it}
+
+The test plays the keyboard. It sends good frames and bad ones, and prints what comes out.
+
+\begin{terminal}
+1C goes over as 00011100001
+all is well:         ["1C"]
+one bit is wrong:    []
+and the next is:     ["32"]
+only 7 bits come:    []
+straight after that: []
+after a pause:       ["24"]
+all 256 bytes come through
+\end{terminal}
+
+\noindent A frame with a wrong bit is dropped, and the one after it is fine. After seven bits and no pause, the next byte is lost too, because its first four bits were counted with the seven. After a pause everything’s in order again.
+
+If a byte is dropped, a key was pressed and nothing happened. That’s annoying, but it’s much better than the wrong letter. Real keyboards can be asked to send the last byte again. That needs a wire on which both sides may talk, and we’ll leave it out.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write down the eleven bits for \code{F0} and for \code{5A}.
+\end{exercise}
+
+\begin{exercise}
+Two bits of the same byte are wrong. Does the receiver notice?
+\end{exercise}
+
+\begin{exercise}
+How many of our ticks go by between two falling edges if the keyboard’s clock has 10,000 of them in a second? And with 16,700? Is 4095 a good choice for \code{quiet}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-late10}
+In a slow cable, the data arrives later than the clock. How many ticks later may it be before the receiver takes the wrong bit? Try it with a bit that lasts 1200 ticks.
+\end{exercise}
+
+\begin{exercise}\label{ex-spike}
+A short disturbance makes \code{key\_clk} go to 0 for two ticks. What does the receiver do? Change it so that it only believes a level that has been the same for eight ticks.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Why is parity checked when start and stop are checked too? Find a mistake that only the parity finds, and one that only the stop bit finds.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-send10}
+Build the other side: a circuit that has a byte and sends it as a frame, with a clock of 12,000 pulses in a second. Connect it to the receiver, and let it send all 256 bytes.
+\end{exercise}

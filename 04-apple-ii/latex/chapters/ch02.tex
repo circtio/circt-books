@@ -1,0 +1,129 @@
+\chapter{How a Television Draws}\label{ch02}
+
+Inside an old television there’s a thin beam that hits the front glass from behind. Where it hits, the glass glows. The brighter we make the beam, the brighter the spot. That’s the only thing we can control from outside: how bright the spot is \emph{now}. Where the spot is, the television decides by itself.
+
+It moves the way you read a page. It starts in the top left corner and goes to the right. Then it jumps back to the left, a little lower, and draws the next line. When it gets to the bottom, it jumps back up and starts again. This pattern of lines is called a \index{raster}\emph{raster}.
+
+So a picture is really a long row of brightnesses, one after the other, on a single wire. To put a dot in the middle of the screen, we make the wire bright for a moment just when the spot is there. Everything depends on knowing when that is.
+
+\section{The two jumps}
+
+If the television and our circuit each went at their own speed, the picture would slide away. They have to agree when a line begins. So there’s a second signal, \index{sync}\emph{sync}, which tells the television when to jump.
+
+A short pulse on it means: go back to the left. A long one means: go back to the top. It’s one wire, and the television tells the two apart by how long the pulse is. (In the cable of a real television both signals are on the same wire, the picture in the upper half of the voltage and sync in the lower. We’ll keep two wires. Two resistors would join them.)
+
+The jump takes time, and nobody wants to see it, so during that time the picture has to be dark. This is called \index{blanking}\emph{blanking}. It’s a good deal of time, too. A line of an American television takes 63.5 µs, and no more than about 50 of them are for the picture. (µs is short for microseconds, millionths of a second.) There are 262 lines in a picture, and some twenty of them are lost on the way back up.
+
+Let’s put our numbers in. In the last chapter we saw that 40 letters take 40 cycles. We’re free to choose how many cycles a whole line has, as long as it comes out near 63.5 µs. One cycle is 0.978 µs, so 65 of them make 63.6 µs. That’s close enough. A television doesn’t mind a little.
+
+\begin{quote}
+262 lines × 65 cycles × 14 ticks = 238,420 ticks for one picture
+\end{quote}
+
+\noindent At 14,318,180 ticks in a second, that’s 60.05 pictures in a second. Televisions in America expect 59.94, and again, they don’t mind.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-line2}
+\caption{One line, from the point of view of our counters. The numbers above are the columns at which something changes. (The widths aren’t to scale.)}\label{fig-line2}
+\end{figure}
+
+\begin{table}[H]
+\caption{What happens in one line, and in one picture.}\label{tab-line2}
+\begin{booktable}
+\begin{tabular}{@{}lP{0.19\linewidth}lP{0.24\linewidth}@{}}
+\toprule
+  Columns of a line &  & Lines of a picture &  \\
+\midrule
+  0 to 39 & the 40 letters & 0 to 191 & 24 times 8 rows of dots \\
+  40 to 47 & dark: the right margin & 192 to 223 & dark: the bottom margin \\
+  48 to 52 & dark, and sync & 224 to 227 & dark, and sync all the time \\
+  53 to 64 & dark: the left margin & 228 to 261 & dark: the top margin \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent It may surprise you that the left margin comes at the end of the line. We start counting where the letters start, because that’s convenient for the circuit. The television thinks that a line begins with the jump, and it’s right too. It goes round and round, so you can call any place the beginning.
+
+\section{Three counters}
+
+You know what counts to 262. In Volume 1 we built counters that go back to 0 when they’ve reached a limit. Here we need three of them, and each tells the next when to count.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-scan2}
+\caption{Three counters in a row.}\label{fig-scan2}
+\end{figure}
+
+\listing{lst-scan2}{The counters. They count in every tick, but \code{column} only changes in the last tick of a cycle, and \code{line} only at the end of a line.}{../labs/02_scan.rb}{16}{24}
+
+\noindent Read it from the inside out. If it’s the last tick of the last column, \code{column} goes to 0. Otherwise, if it’s the last tick, it goes up by one. Otherwise it stays as it is. \code{line} is made in the same way.
+
+\code{last}, \code{visible} and \code{sync} come from comparing the counters with a few numbers.
+
+\listing{lst-sync2}{When the picture may be light, and when to jump.}{../labs/02_scan.rb}{26}{32}
+
+\noindent The short pulses come in columns 48 to 52, and the long one covers four whole lines.
+
+\begin{note}{Counting on in the old way}
+The Apple II doesn’t compare with 261. Its counter for the lines runs from 250 to 511 and then falls back to 250, because that saves a chip. We’re not short of chips, so we count from 0.
+\end{note}
+
+\section{Is it right?}
+
+Let’s run it for one picture and measure what a television would see.
+
+\listing{lst-lines2}{Count how long \code{sync} stays at 1 each time.}{../labs/02_lines.rb}{8}{22}
+
+\begin{terminal}
+238420 ticks in a picture, 910 in a line
+7680 columns are visible
+sync for 70 ticks: 258 times
+sync for 3640 ticks: 1 times
+60.05 pictures in a second
+15734 lines in a second
+\end{terminal}
+
+\noindent 7680 is 192 × 40, as it should be. There are 262 lines, and 258 short pulses. The other four are swallowed by the long one, which is as long as four lines. A real television would rather have little gaps in it, so that it doesn’t lose its rhythm on the way. Ours won’t need them.
+
+And 70 ticks are 4.9 µs. The books on television say 4.7.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In which tick, column and line is the spot 1000 ticks after the beginning of the picture?
+\end{exercise}
+
+\begin{exercise}
+How many ticks go by from the end of a short sync pulse to the first letter of the next line?
+\end{exercise}
+
+\begin{exercise}
+In Europe a picture has 312 lines, and there are 50 pictures in a second. How long is one line? With our cycles of 978 ns, how many columns would you give it?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-europe}
+Change \code{Scan} for a European television, and put the 192 lines somewhere near the middle. Check it with a copy of \code{02\_lines.rb}.
+\end{exercise}
+
+\begin{exercise}
+Make the lab print the first five moments at which \code{sync} goes from 0 to 1, as column and line.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Our \code{column} changes only when \code{last} is 1. We could have given it a clock of its own, which rises once in 14 ticks. Chapter 6 will say why we don’t. What would you expect to go wrong?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-onecount}
+Do it with a single counter from 0 to 238,419. What would you need, to get the column and the line out of it? Which way would you rather build?
+\end{exercise}

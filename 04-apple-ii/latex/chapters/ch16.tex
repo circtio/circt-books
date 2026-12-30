@@ -1,0 +1,163 @@
+\chapter{Colors from a Black-and-White Signal}\label{ch16}
+
+There’s one wire for the picture, and it’s either 1 or 0. How can that make colors?
+
+It can’t, really. The television makes them, and it does so because of a decision that was taken in 1953. People had millions of black-and-white televisions by then, and color had to be added in such a way that they went on working. So color was hidden \emph{inside} the picture signal, as a pattern of light and dark that’s too fine to be seen: 3,579,545 waves in a second, about 227 of them in each line. On an old set you’d see a gray area, perhaps with a fine shimmer. A color television looks for this pattern. If it finds one, it takes the waves out and paints a color instead.
+
+Which color? That depends on \emph{when} the waves come. The television keeps a clock that swings at exactly the same speed. If the light part of the wave comes together with the clock’s beat, it’s one color; if it comes a quarter of a wave later, it’s another; and so on around a circle.
+
+Now look at our clock. 14,318,180 divided by 3,579,545 is 4. That’s the reason for the odd number: one wave of color is four ticks. Two ticks make a dot. So if a program draws light and dark dots in turns, the wire goes 1, 1, 0, 0, 1, 1, 0, 0, and that’s precisely a wave of color.
+
+A computer that can only do black and white gets four colors, just by drawing stripes. That was the best trick of all.
+
+\section{Four places on the circle}
+
+Let’s number the ticks within a wave from 0 to 3. We’ll call that number the \emph{beat}\index{beat, of the color signal}. In each of the four ticks the signal can be light or dark, so there are sixteen patterns. All 0 is black, all 1 is white, and the others are colors.
+
+We can say what each of the four places contributes. In Table~\ref{tab-places16} there are three numbers for each, in percent: how much red, green and blue it brings. They come from the mathematics of the 1953 system, and we’ll simply take them.
+
+\begin{table}[H]
+\caption{What a light tick adds to the color.}\label{tab-places16}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  Beat & Red & Green & Blue & Alone, it looks \\
+\midrule
+  0 & 53 & 9 & 34 & dark red with some blue \\
+  1 & 20 & 18 & 75 & dark blue \\
+  2 & $-$3 & 41 & 16 & dark green \\
+  3 & 30 & 32 & $-$25 & brown \\
+  together & 100 & 100 & 100 & white \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\begin{example}{The dots \code{1100}}\label{exa-violet}
+Beats 0 and 1 are light. Red is 53 + 20 = 73, green 9 + 18 = 27, and blue 34 + 75 = 109, which is as good as 100. Much red, much blue and little green: that’s violet. The opposite, \code{0011}, has red 27, green 73 and blue $-$9. That’s green.
+\end{example}
+
+\listing{lst-places16}{The same numbers in the lab.}{../labs/16_tint.rb}{5}{5}
+
+\noindent Our television learns to do this in Ruby, when it saves the picture. For every place in a row, it looks at four ticks and adds up what they bring.
+
+\listing{lst-tint16}{Four ticks make a color. \code{transpose} puts the reds together, the greens together and the blues together, so that each can be added up.}{../labs/16_tint.rb}{18}{23}
+
+\section{A line with 228 waves}
+
+There’s a catch. The television’s clock never stops, and it goes on from one line to the next. Our lines have 910 ticks. 910 ÷ 4 is 227.5. So if a dot is at beat 0 in one line, the dot below it is at beat 2, and it has the opposite color. A violet area would come out as violet and green lines in turns.
+
+For ordinary television that’s just what they wanted, because the fine pattern of light and dark then cancels out from line to line, and you see less of it. For us it’s useless. We need a line whose length can be divided by four.
+
+912 can. So one column in each line is two ticks longer than the others. Wozniak made the long cycle the last one in the line. We’ll put it at column 44, where the picture is dark anyway.
+
+\listing{lst-long16}{Column 44 has sixteen ticks.}{../labs/16_scan.rb}{28}{28}
+
+\noindent That has a consequence that you may have wondered about. The processor’s cycle is fourteen ticks, except for one in 65, which is sixteen. So the Apple II doesn’t run at 1.0227 MHz, as you’d expect from 14.318 ÷ 14, but at 1.0205 on average. A program that makes a sound or reads a disk has to live with a cycle that is, now and then, one seventh too long.
+
+With 912 ticks, there are 15,700 lines and 59.92 pictures in a second.
+
+\section{Tuning in}
+
+How does the television know where beat 0 is? The signal has to tell it, at the beginning of each line. In the dark part after sync, the sender puts eight or more waves of the pure rhythm, which is called the \index{color burst}\emph{color burst}. The television sets its clock by them.
+
+\listing{lst-burst16}{Four columns with nothing but the rhythm.}{../labs/16_screen.rb}{48}{49}
+
+\noindent \code{beat} is a counter with two bits that never stops, not even at the end of a line. In columns 56 to 59 its upper bit goes to the picture’s wire: fourteen waves.
+
+You’ll have noticed the \code{\textasciitilde{}text}. When there’s only text on the screen, there’s no burst. A color television that finds no burst believes that it’s looking at an old black-and-white film and turns its color circuits off. That’s what we want, because letters are made of thin strokes, and with the colors on, those strokes have colored edges. With four lines of text below a picture you can’t avoid it.
+
+Our television has a register for this, \code{color}, which says whether there was something on the wire after the last sync. If not, \code{paint} draws in black and white.
+
+\section{Half a dot later}
+
+With dots that are two ticks wide, a program can choose between \code{1100} and \code{0011}: violet and green. The other two, \code{0110} and \code{1001}, would be blue and orange. For these the dots have to start one tick later, and that’s half a dot.
+
+And there’s a bit left over in every byte. If bit 7 is 1, all seven dots of this byte come half a dot late.
+
+\listing{lst-late16}{A delay of one tick. The first half dot is taken from the end of the byte before.}{../labs/16_screen.rb}{61}{64}
+
+\noindent \code{doubled} has fourteen bits, one for each tick. If they’re all pushed along by one, the last one falls out and there’s a gap in front. The real circuit has a flip-flop there which goes on showing the last value, so we do the same with \code{dots[0]}.
+
+\section{What a program has to do}
+
+\begin{table}[H]
+\caption{Pairs of bytes, for an even and an odd column.}\label{tab-hues16}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Bytes & Dots & Color \\
+\midrule
+  \code{55 2A} & \code{1010101 0101010} & violet \\
+  \code{2A 55} & \code{0101010 1010101} & green \\
+  \code{D5 AA} & the same as the first, half a dot late & blue \\
+  \code{AA D5} & the same as the second, half a dot late & orange \\
+  \code{7F 7F} & all light & white \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Why pairs? There are seven dots in a byte, and seven is odd. If the first dot in one byte is at beat 0, the first dot in the next is at beat 2. So for the same color you need a different byte in every other column. Everybody who wrote games for this machine had to deal with that.
+
+The lab fills eight bands with pairs like these and lets the television work out the colors.
+
+\begin{terminal}
+55 2A  1100110011001100110011001100  186  69 255
+2A 55  0011001100110011001100110011   69 186   0
+D5 AA  0110011001100110011001100110   43 150 232
+AA D5  1001100110011001100110011001  212 105  23
+7F 7F  1111111111111111111111111111  255 255 255
+FF FF  1111111111111111111111111111  255 255 255
+33 66  1111000011110000111100001111  255 255 255
+01 00  1100000000000000000000000000  186  69 255
+\end{terminal}
+
+\noindent The three numbers at the end are red, green and blue, from 0 to 255.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/16_colors.png}
+\caption{Eight bands. The program never said a word about colors.}\label{fig-colors16}
+\end{figure}
+
+\noindent The seventh band is \code{33 66}, two dots light and two dots dark. Four ticks light is a whole wave, so it’s white, and no color. And the last band has one light dot in 14, which is violet where it’s at beat 0. A single dot always has a color here. To get a white one you need two next to each other.
+
+So the 280 dots in a row are a bit of a promise. In color, there are only 140 places. The curve from the last chapter would look rather motley, if we hadn’t drawn it on a board without a burst.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Work out red, green and blue for \code{0110} and \code{1001} from Table~\ref{tab-places16}, and compare them with the lab.
+\end{exercise}
+
+\begin{exercise}
+How long does the processor take for 65 cycles, in ticks? How many cycles is that per second, on average?
+\end{exercise}
+
+\begin{exercise}
+Which pair of bytes gives a dark area with thin white lines, one every 14 dots, without any color?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-curve16}
+Draw the curve from Chapter 15 on the board of this chapter. Then draw it in such a way that it’s white everywhere.
+\end{exercise}
+
+\begin{exercise}\label{ex-mix16}
+Make a brown, or a pink, by using different bytes in the even and the odd rows. Your eye will have to do the mixing, so look at it from a distance.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Beside a violet area there’s a blue one, in the next byte. What happens at the border? Which dots belong to which byte, and where does the half dot go?
+\end{exercise}
+
+\begin{exercise}
+European televisions had a different color system, in which the rhythm turns over from line to line. What did people who sold the Apple II in Europe have to do?
+\end{exercise}

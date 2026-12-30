@@ -1,0 +1,109 @@
+\chapter{Letters Made of Dots}\label{ch04}
+
+A letter on the screen is a pattern of dots, and somebody has to draw it. We need the drawings in a memory, and a way to get them onto the wire at the speed of the spot.
+
+\section{The drawings}
+
+Here’s part of the file with our letters. Every letter is five dots wide and seven high.
+
+\listing{lst-font4}{\code{@} and the letters from A to G.}{../labs/04_font.rb}{3}{10}
+
+\noindent A set of drawings like this is called a \index{font}\emph{font}. When the file is loaded, Ruby turns it into numbers, one byte for each row of a letter. The five dots go into bits 1 to 5. Bits 0 and 6 are 0, so that there’s an empty dot on either side and the letters don’t touch. And every letter gets an eighth row with nothing in it, so that the lines don’t touch either.
+
+Take the second row of A, \code{.\#.\#.}. The dot on the left goes into the bit with the lowest number, because that’s the one that we’ll want first. So the dots in bits 1 to 5 are 0, 1, 0, 1, 0, and the byte is \code{0001 0100}, or \code{14}.
+
+There are 64 drawings: the letters, the digits, and the usual signs. There’s no lower case. The Apple II didn’t have any either, until many years later. With 64 letters of 8 bytes, the font takes 512 boxes.
+
+\begin{quote}
+box in the font = 8 × letter + row
+\end{quote}
+
+\noindent Multiplying by 8 is easy: put the letter’s six bits in front of the row’s three.
+
+\section{Which code for which letter?}
+
+In ASCII, A is 65, or \code{41} in hexadecimal. Our drawings are in the order \code{@}, A, B and so on to \code{\_}, and then the space, the digits and the signs. If you take only the lowest six bits of the ASCII code, A becomes 1, and that’s where its drawing is. A digit such as \code{3} is \code{33} in ASCII, and its lowest six bits are \code{33} too. That’s drawing number 51, and it’s in the right place as well. So the circuit can throw away the highest bits, and it doesn’t have to translate anything.
+
+\section{From a byte to a row of dots}
+
+The font gives us seven dots at once. The spot wants them one after the other. In Chapter 14 of Volume 1 we had the same problem with a serial link, and we solved it with a \emph{shift register}: load all the bits together, and then move them along by one place at a time.
+
+There’s one difference. A dot is two ticks wide. We could shift only in every second tick. But then we’d need another signal to say which ticks those are, and in Chapter 16 we’ll be glad if we can move things by a single tick. So we’ll do something that looks wasteful. The shift register gets fourteen bits, with every dot in it twice.
+
+\listing{lst-shift4}{Load in the last tick of a column, and shift in all the others.}{../labs/04_sign.rb}{45}{49}
+
+\noindent \code{6.downto(0).flat\_map} makes the list \code{glyph[6], glyph[6], glyph[5], glyph[5]} and so on, down to bit 0, and \code{cat} joins them. (A \index{glyph}\emph{glyph} is the drawing of one letter.) Bit 0, the left edge, ends up at the right end of the register, and that’s the end where the bits come out.
+
+Follow it through one column. In the last tick of column 7, say, the counters are still at 7, so the font shows the row for letter 7. At the next edge that goes into \code{dots}. So the dots of letter 7 are on the wire while the counters are already at column 8. The picture is one column behind the counters. That’s the column of delay from the last chapter, and it’s the same thing that happened in Volume 3 when we fetched an instruction while the one before was at work.
+
+The blanking has to be late too, or it would cut off the last letter and show something odd in front of the first. That’s why there’s \code{showing}: it’s \code{visible}, taken at the same edge as the dots.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-sign4}
+\caption{From the counters to the wire.}\label{fig-sign4}
+\end{figure}
+
+\section{A sign}
+
+For a first try we’ll have a single line of text in the middle of the screen. The message is in a memory with 40 boxes that never changes, and the column is its address.
+
+\listing{lst-lookup4}{Two look-ups, one after the other.}{../labs/04_sign.rb}{36}{40}
+
+\noindent Rows 96 to 103 are our line. In all of them the bits of \code{line} from 3 upwards say 12, because 12 × 8 = 96, and bits 2 to 0 count the rows of the letter.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/04_sign.png}
+\caption{Forty letters from a memory.}\label{fig-hello4}
+\end{figure}
+
+\noindent Here’s the beginning of it, as the television wrote it down:
+
+\begin{terminal}
+.#...#..#####..#......#.......###..........#####..####....###...#...#.
+.#...#..#......#......#......#...#.........#......#...#..#...#..##.##.
+.#...#..#......#......#......#...#.........#......#...#..#...#..#.#.#.
+.#####..####...#......#......#...#.........####...####...#...#..#.#.#.
+.#...#..#......#......#......#...#.........#......#.#....#...#..#...#.
+.#...#..#......#......#......#...#.........#......#..#...#...#..#...#.
+.#...#..#####..#####..#####...###..........#......#...#...###...#...#.
+......................................................................
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Work out the seven bytes for the letter E from Listing~\ref{lst-font4}. The dot on the left is bit 1.
+\end{exercise}
+
+\begin{exercise}
+In which box of the font is the fourth row of the digit \code{5}? (Its ASCII code is \code{35}.)
+\end{exercise}
+
+\begin{exercise}
+What appears on the screen for the code of a small \code{a}, \code{61}? And for the code 13, which means “go to a new line”?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-glyph}
+Draw a sign of your own, a heart perhaps or a small man, in place of \code{\_}, and show it.
+\end{exercise}
+
+\begin{exercise}\label{ex-mirror}
+Load the shift register with the bits in the opposite order. What do you expect to see? Try it.
+\end{exercise}
+
+\begin{exercise}\label{ex-big}
+Make the letters twice as wide and twice as high, so that there’s room for 20.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The two memories are read one after the other in the same tick. What limits the clock here, and where would you put a register if it were too slow? What else would have to be one tick later?
+\end{exercise}

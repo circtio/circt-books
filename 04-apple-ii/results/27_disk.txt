@@ -1,0 +1,3 @@
+the game begins after 0.9 seconds
+saved pictures/27_disk.png
+  SCORE 01   BALLS 03

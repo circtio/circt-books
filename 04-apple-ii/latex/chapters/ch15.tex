@@ -1,0 +1,113 @@
+\chapter{Dots of Our Own}\label{ch15}
+
+With letters you can draw a square of stars. For a curve, or a face, or a landscape, we want to decide about every dot. There are 280 × 192 of them, which makes 53,760, so it takes 53,760 bits or 6,720 bytes to say which ones are light. The Apple II sets aside 8K for this, from \code{2000} to \code{3FFF}, and another 8K behind it for a second page.
+
+We have nearly everything already. In text mode, the screen fetches one letter in each cycle, looks it up in the font, and gets seven dots. Now it should fetch a byte and take the seven dots right out of that. The byte is the dots.
+
+\roomfor{56}{60}
+\section{The byte is the dots}
+
+\listing{lst-seven15}{Seven dots, from the font or directly from the memory.}{../labs/15_screen.rb}{56}{56}
+
+\noindent That’s the whole difference in the path of the data: one multiplexer. The lowest bit is the dot on the left, just as in the font, and bit 7 isn’t shown. We’ll find out what it’s for in the next chapter.
+
+\section{Finding the byte}
+
+In text mode, all eight rows of a letter come from the same box, so there are 24 different lines of addresses. Now there have to be 192. Each row of dots needs 40 bytes of its own.
+
+\begin{table}[H]
+\caption{How the two addresses are put together.}\label{tab-addr15}
+\begin{booktable}
+\begin{tabular}{@{}llP{0.28\linewidth}P{0.32\linewidth}@{}}
+\toprule
+   & Highest bits & Next three bits & Lowest ten bits \\
+\midrule
+  Letters & \code{0000 01} &  & the place that we worked out in Chapter 5 \\
+  Dots & \code{001} & \code{line[2..0]}, the row within a letter & the same place \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The lowest ten bits are the same as before! The circuit with the two adders is used again, and the row within the letter, which used to go to the font, goes into the address instead. So the 8K are eight pieces of 1K, and each of them is laid out like a page of text.
+
+\listing{lst-addr15}{The two addresses.}{../labs/15_screen.rb}{40}{44}
+
+\noindent It’s a wonderful saving, and it makes the order of the rows even stranger. Row 0 begins at \code{2000}, row 1 at \code{2400}, row 2 at \code{2800}, up to row 7 at \code{3C00}. Then row 8 is back at \code{2080}. If you’ve ever seen an Apple II load a picture from a disk, you’ll remember that it came in like a blind that’s being closed: thin lines first, all over the screen, and then the gaps filled up. Now you know why.
+
+\code{letters} also takes care of the switch at \code{C053}. If it’s on, the lines from 160 downwards are text, so there are four lines of letters at the bottom.
+
+\section{One dot}
+
+Which bit of which box belongs to the dot at \emph{x}, \emph{y}? We’ll write the routine \code{PLOT}, and it’s a good exercise in reading an address layout backwards.
+
+The row \emph{y} gives us the first box of the row. The text line is \emph{y} ÷ 8, and \code{FIND} from Chapter 9 already knows where that begins, for the text page at \code{0400}. To get to the picture, take away \code{0400} and add \code{2000}, which makes \code{1C00}. And for each row within the line, add \code{0400}.
+
+Then \emph{x}. There are seven dots in a byte, so we need \emph{x} ÷ 7 for the box and the remainder for the bit. Seven is an awkward number. There’s no way round a real division, and the simplest is to subtract 7 until it doesn’t go any more.
+
+{\assembly\listing{lst-plot15}{Make the dot in column X and row A light.}{../labs/15_plot.rb}{9}{38}}
+
+\noindent At the end, \code{ORA} puts a 1 into the byte and leaves the other dots as they are. It’s called with X as the column, so it only gets to 255, and the 24 dots on the right are out of reach. A larger column would need two bytes. The original routine does it like that.
+
+\begin{example}{The dot at 100, 77}\label{exa-plot15}
+77 is \code{0100 1101}. Row 77 is in line 9 (72 to 79), and it’s row 5 of that line. Line 9 begins at \code{04A8}. Without \code{0400} and with \code{2000} that’s \code{20A8}, and five times \code{0400} more makes \code{34A8}. 100 ÷ 7 is 14, and 2 is left over. So it’s bit 2 of box \code{34B6}.
+\end{example}
+
+\noindent \code{PLOT} is slow. For a dot on the right, the division alone goes round 36 times, which takes about 250 cycles, and the rest takes another hundred. Real programs had tables with 280 entries for the box and the bit, which cost half a kilobyte and brought it down to less than half.
+
+\section{A curve}
+
+The lab draws a wave that fades away, 256 dots, and a line through the middle. The heights are in a table that Ruby has worked out. The text below comes from \code{COUT}, as usual, with the cursor on line 22.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/15_plot.png}
+\caption{A picture of dots, with room for text.}\label{fig-plot15}
+\end{figure}
+
+\noindent The program has to clear the 8K first. That alone takes about 90,000 cycles, or five pictures. You can watch it happen on a real Apple II.
+
+This also shows what page flipping costs in this mode. To draw everything anew for each picture you’d have to move 8K in 17,000 cycles, and that’s not possible. Games had to find out which few bytes really change and leave the rest alone.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which box and bit belong to the dot at 0, 191? And at 279, 0?
+\end{exercise}
+
+\begin{exercise}
+A program stores \code{7F} in all the boxes from \code{2000} to \code{23FF}. What do you see?
+\end{exercise}
+
+\begin{exercise}
+What do you see if you do the same with \code{01}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-hline}
+Write a routine that draws a level line from one column to another in a given row, a byte at a time in the middle. How much faster is it than \code{PLOT}?
+\end{exercise}
+
+\begin{exercise}\label{ex-shape}
+Draw a small picture, 14 dots wide and 16 rows high, at any row and any \emph{byte}. Then think about what it takes to put it at any dot.
+\end{exercise}
+
+\begin{exercise}\label{ex-table15}
+Give \code{PLOT} two tables for the division, and measure the difference.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+\code{PLOT} makes a dot light. For something that moves, we’d also like to take it away again, and get back whatever was behind it. If you use XOR instead of OR, drawing the same thing twice brings back the old picture. When is that a good solution, and what does it look like when two things cross?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-280}
+Make \code{PLOT} work for all 280 columns. Where do you put the ninth bit?
+\end{exercise}

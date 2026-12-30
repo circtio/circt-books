@@ -1,0 +1,97 @@
+\chapter{Other People’s Programs}\label{ch28}
+
+A machine that runs only the programs of the person who built it hasn’t been tested much. If I misunderstood something, then my program has the same misunderstanding in it, and they’ll get along very well. So let’s look for strangers.
+
+\section{FORTH, again}
+
+In Chapter 27 of Volume 3, our processor ran FORTH, a language that was written by other people around 1980. It had a “screen” at one address then and a “keyboard” at another. Now it can have real ones.
+
+FORTH wants two things of a computer: a routine that prints the letter in A, and one that fetches a letter from the keyboard. Our ROM has both, nearly.
+
+\listing{lst-glue28}{What FORTH wants, made from what we have.}{../labs/28_forth.rb}{11}{22}
+
+\noindent FORTH uses ASCII as it is, with bit 7 at 0, and our ROM wants it at 1. And it sends a “line feed” after every “return”, because printers needed that. Our screen doesn’t. That’s 13 instructions’ worth of difference between two worlds, and a piece of program like this, which sits between two others that weren’t made for each other, is often called \emph{glue}.
+
+Then we put FORTH on a disk with the same loader as the game, and switch on.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/28_forth.png}
+\caption{FORTH, from our disk, on our screen, with our keyboard.}\label{fig-forth28}
+\end{figure}
+
+\noindent The first line says that it’s called \code{\&)\textquotesingle{}-FORTH}. It should say \code{fig-FORTH}. This is the first time that anybody has sent our screen small letters. We have no drawings for them, and since the font only looks at the lowest six bits, \code{f}, which is \code{66}, becomes \code{26}, and that’s \code{\&}. People who used the real machine saw exactly this, whenever a program came from another computer.
+
+Everything else is right. \code{2 3 + .} gives 5, and the new word \code{SQUARE} works.
+
+\section{Two Apple IIs next to each other}
+
+There’s another way to get a second opinion. circt comes with an Apple II among its examples. Somebody else has written it, with another 6502 and another screen, after the original’s circuit. We’ve used the example processor in Volume 3 in the same way.
+
+We can’t expect that the two do the same thing in every tick. The insides are quite different. But a person who sits in front of them shouldn’t be able to tell which is which. So both get our ROM and the same keys, and then we compare what’s on the screen.
+
+\begin{terminal}
+*FC58
+
+FC58- A9
+*F800
+
+F800- 00
+*FDED
+24 lines out of 24 are the same
+ticks from one line to the next: {912=>285}
+lines seen: 286, pictures: 1
+\end{terminal}
+
+\noindent Ours is read from the television’s picture, theirs from the memory of its text page. All 24 lines agree. And the length of a line agrees too: 912 ticks, with one long column in it. (285 lines went by in the time that we measured.)
+
+That says more than one might think. The other machine has its lines at the Apple’s places, or our ROM’s text wouldn’t be in order. It has the keyboard at \code{C000} and \code{C010}. We’d both have to make the same mistake to agree by accident.
+
+\section{A disk from 1980}
+
+The hardest test is a program that knows nothing of us and uses everything. If you own an Apple II and have copied its ROMs and one of your disks into files, you can try them:
+
+\begin{terminal}
+bundle exec ruby "$BOOK/28_stranger.rb" ROM CARD DISK 20
+\end{terminal}
+
+\noindent The first file has the 12K from \code{D000} to \code{FFFF}, the second has the 256 bytes from the disk card, and the third has the 35 tracks with 16 sectors each. The lab makes a disk out of that with \code{disk\_of}, turns on our machine, and saves a picture for each second. Disks with a copy protection won’t work, since a file with sectors in it doesn’t have the tricks that they relied on.
+
+I’ve done it with the files that come with circt, among them a disk with a well-known game from 1984. It’s not ours to print here. But I can say what it found. Our motor stopped the instant it was told to, and the original’s reading program then waited for a second before every sector, because it thought that the disk had to get up to speed. That made the loading painfully slow. It’s how \code{coast} got into Chapter 22. Our own loader had never noticed, because it switches the motor on once and leaves it on.
+
+\begin{note}{What does it prove?}
+The same as in Volume 3: no single test proves that a machine is right. Our own tests know the places where we expected trouble. Strangers find the places where we didn’t. The two are good at different things, so you want both.
+\end{note}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What would our screen make of the text \code{Hello}, if a program sent it in ordinary ASCII with bit 7 set?
+\end{exercise}
+
+\begin{exercise}
+\code{FOROUT} ends with \code{JMP \$FDED} and not with \code{JSR} and \code{RTS}. What does that save?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-lower}
+Add small letters. There are 128 codes with bit 7 at 1, and the font has only 64 drawings. What has to change in the font and in the screen? And in the ROM?
+\end{exercise}
+
+\begin{exercise}\label{ex-more28}
+Send both Apple IIs the program that you typed in Exercise~\ref{ex-timestable}, and compare the screens.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+In the comparison with the other Apple II we looked at the text. What else could one compare without looking inside? What couldn’t one?
+\end{exercise}
+
+\begin{exercise}
+If the two had disagreed, how would you have found out which one was right?
+\end{exercise}

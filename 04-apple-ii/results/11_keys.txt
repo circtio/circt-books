@@ -1,0 +1,9 @@
+press A:          A
+let it go:        nothing
+press shift:      nothing
+press 1:          !
+let 1 go:         nothing
+let shift go:     nothing
+press 1 again:    1
+press F1:         nothing
+S, and D at once: D

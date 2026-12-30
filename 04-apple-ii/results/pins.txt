@@ -1,8 +1,0 @@
-9 inputs, 23 outputs
-timing = TimingGenerator
-video_gen = VideoGenerator
-char_rom = CharacterROM
-speaker_toggle = SpeakerToggle
-cpu = CPU6502
-disk = DiskII
-keyboard = Keyboard

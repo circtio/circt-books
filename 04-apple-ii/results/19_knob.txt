@@ -1,0 +1,5 @@
+knobs at 00 and FF, buttons 0 0:  00 FF
+knobs at 01 and 80, buttons 1 0:  01 80*
+knobs at 32 and C8, buttons 0 1:  32 C8 *
+knobs at C8 and 07, buttons 1 1:  C8 07**
+knobs at FF and 00, buttons 0 0:  FF 00

@@ -1,0 +1,50 @@
+\chapter{What It Can’t Do}\label{ch29}
+
+The Apple II was sold for sixteen years with hardly any changes, and that says something about its design. But after a while with this machine you notice where it pinches. Let’s write that down, since it’ll tell us what to build next.
+
+\textbf{The processor moves every dot.} If something is to move on the screen, the processor has to put back what was behind it, work out the new place, and draw it there. For a figure of 14 × 16 dots that’s about 50 bytes to restore and 50 to draw, and in between there’s the awkward business with the sevens and the colors. We’ve seen in Chapter 9 that moving the \emph{whole} picture up takes a whole picture’s time, and that was only text.
+
+\textbf{It doesn’t know where the spot is.} So there’s tearing, and there’s no steady rhythm for a game. We had to guess with \code{WAIT}.
+
+\textbf{A sound takes the whole computer.} As long as a note lasts, nothing else happens.
+
+\textbf{Nothing can interrupt.} The slots have a wire for it, and a card can use it. The machine itself never does. A program that wants to know something has to ask, again and again.
+
+\textbf{48K, and that’s it.} The 6502 has 16 address wires, and RAM, ROM and devices have to share them. There are later cards with more memory, but then a part of the addresses has to be switched to and fro.
+
+\textbf{Our own limits.} We’ve left a few things out that the real machine had. You can’t write to our disks. There’s no cassette, no BASIC and no second drive. An FPGA board would also need two resistors and a plug for the television, or a circuit that turns the picture into something that a modern screen understands.
+
+\section{The other way}
+
+What if you design a machine from the beginning for one purpose, to move pictures? Then you’d turn things around. A circuit would put the figures on the picture while the spot is drawing it, so that the processor has to store only two numbers to move one: its place from the left and its place from the top. The picture would be larger than the screen, and a register would say which part of it you see. The circuit would tell the processor with an interrupt when the picture is finished. Four small circuits would play notes by themselves. And there’d be a trick for programs that are larger than 64K.
+
+That’s the Game Boy, from 1989. It has a processor that isn’t much faster than ours, and not much more memory, and it runs for a day or more on four batteries. We’ll build it in Volume 5.
+
+\section{What you can do now}
+
+At the beginning of this book, a computer was a processor that added up a list. Now you know how a picture gets out of a memory, and why sync has to come when it does. You’ve shared one memory between two users without either of them noticing. You’ve listened to a wire that has a clock of its own and to a disk that has none, and you’ve got the bytes out of both. You’ve seen how much a program can do for a circuit that has hardly anything in it, and what that costs.
+
+Most of it isn’t about the Apple II at all. There’s something like Chapter 7 in every computer with a screen, a self-sync byte in nearly every cable, and a boot ROM in your telephone.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Choose one of the limits above and think of the cheapest circuit that would remove it. What would it do to the programs that exist already?
+\end{exercise}
+
+\begin{exercise}
+Wozniak saved chips by giving work to the processor. With an FPGA, gates cost next to nothing. Which of his decisions would you make in the same way today?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-scroll29}
+Give the machine a register that says which line of the text page is at the top of the screen. Which part of \code{Screen} changes, and what does \code{SCROLL} look like then? Compare the number of cycles with Chapter 9.
+\end{exercise}
+
+\begin{exercise}\label{ex-write29}
+Make the disk writable. The card has to send a pulse every four cycles, or none. The original does it with the same shift register, the other way round. Which program do you need for it, and what must it do before it can write a sector for the first time?
+\end{exercise}

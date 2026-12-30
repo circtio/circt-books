@@ -1,0 +1,11 @@
+
+*FC58
+
+FC58- A9
+*F800
+
+F800- 00
+*FDED
+24 lines out of 24 are the same
+ticks from one line to the next: {912=>285}
+lines seen: 286, pictures: 1

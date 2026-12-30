@@ -1,0 +1,115 @@
+\chapter{Pulling Itself Up}\label{ch25}
+
+We can read a sector now, but only with a program that’s already in the memory. And where does that come from? It’s on the disk, of course. So the computer needs a program to be able to get a program. People compared it with somebody who pulls himself out of a swamp by his own bootstraps, and that’s why starting a computer is called \index{booting}\emph{boot}.
+
+The way out is a program that’s always there because it’s in a ROM. It only has to be good enough to read one sector. That sector has a program in it, which can read the rest.
+
+\section{256 bytes}
+
+The disk card has room for a ROM of 256 bytes, at \code{C600}. This is what has to fit into it:
+
+\begin{enumerate}
+  \item Find out which slot the card is in.
+  \item Switch on the motor.
+  \item Move the head to track 0.
+  \item Make the table for the codes.
+  \item Read sector 0 into the memory at \code{0800}.
+  \item Jump there.
+\end{enumerate}
+
+\noindent We have 4 and 5 from the last chapter. They take up most of the room.
+
+Let’s look at the beginning, which looks odd.
+
+{\assembly\listing{lst-slot25}{Which slot am I in?}{../labs/25_boot_rom.rb}{20}{33}}
+
+\noindent The first three instructions do nothing useful. X and Y get other values soon after. But their bytes are \code{A2 20 A0 00 A2 03}, and the \code{20}, the \code{00} and the \code{03} are in boxes 1, 3 and 5. The program that runs after a reset looks at those boxes. If it finds the three numbers, there’s a card that can start the computer. If not, it’s a printer or an empty slot.
+
+Then there’s a \code{JSR} to an address in the main ROM where there’s nothing but an \code{RTS}. What’s that good for? \code{JSR} puts the address that it comes from on the stack, and \code{RTS} takes it off again, but it doesn’t wipe it out. So it’s still lying there, just above the top. \code{TSX} and \code{LDA \$0100,X} fetch its high half, and that’s \code{C6}. After four \code{ASL}s, the \code{6} is on the left: \code{60}. That number plus \code{C080} is the first of the card’s sixteen boxes. So with \code{60} in X, \code{LDA \$C089,X} switches the motor on, and the program doesn’t have to know which slot it’s in.
+
+At least that’s how it should be. Our program isn’t quite so free, because further down it calls parts of itself with \code{JSR}, and the \code{C6} is built into those. In another slot it would have to be assembled again. In the original there’s not one \code{JSR} to itself. It gets by with branches, which only say how far to jump.
+
+{\assembly\listing{lst-track0}{Eighty steps outwards, wherever the head was.}{../labs/25_boot_rom.rb}{34}{45}}
+
+\noindent \code{AND \#3} and \code{ASL A} turn the number of the step into 0, 2, 4 or 6, and those are the places of the coils’ switches. \code{WAIT} is a routine in the ROM that does nothing for a certain time; with \code{30} it’s 6 ms.
+
+When I first wrote this ROM it had 293 bytes. It got down to 247 by making the table with a program, and by putting the loop that waits for a byte into a subroutine, wherever there was time for a \code{JSR}.
+
+\roomfor{31}{44}
+\section{Finding the disk}
+
+{\assembly\listing{lst-look25}{After a reset: is there a card in slot 6 that can start the computer?}{../labs/25_reset_rom.rb}{31}{40}}
+
+\noindent If there’s none, we get the monitor. The original looks through all the slots, from 7 down to 1, and takes the first card that has the sign.
+
+\section{The loader}
+
+Sector 0 now lies at \code{0800}, and the ROM jumps to \code{0801}. (The first byte says how many sectors to read. Ours is always 1.) There are 255 bytes there for a program that reads all the rest. It’s called a \index{loader}\emph{loader}.
+
+{\assembly\listing{lst-loader25}{Read one page after another, and then jump into the program.}{../labs/25_loader.rb}{15}{38}}
+
+\noindent It doesn’t have a reading routine of its own. The boot ROM has one, and it left its address behind in the boxes \code{2C} and \code{2D}. \code{CALL} jumps to it by way of this pointer. The words in capitals that aren’t labels, \code{PLACE}, \code{PAGES} and \code{ENTRY}, are filled in by Ruby when it makes the disk.
+
+After sector 15 the loader goes to the next track. That takes two half steps inwards.
+
+\section{The order on the track}
+
+So the sectors are read one after the other: 1, 2, 3. How would you lay them out on the track?
+
+One after the other, you’d say. Let’s see. Sector 1 has just gone past. Now the program has 256 bytes to put together, for which it needs about 30 cycles each. That’s 7700 cycles, or 7.5 ms. A sector takes 12 ms to go past, and it begins with its address and a gap. By the time that our program is ready, the beginning of sector 2 is long gone. It has to wait for a whole turn of the disk, 195 ms, until sector 2 comes back. Then it misses sector 3.
+
+So we put the sectors down so that there’s always another one between two that follow each other.
+
+\listing{lst-order25}{The order in which the sectors stand on the track.}{../labs/25_loader.rb}{54}{54}
+
+\noindent After sector 1 comes 9, and while that goes past, the program has time for its work. Then comes 2. In two turns it has them all. This is known as \index{interleaving}\emph{interleaving}.
+
+\begin{terminal}
+every other sector: ready after 1123 ms
+one after the other: ready after 3115 ms
+\end{terminal}
+
+\noindent Twelve pages take one second in the one case and three in the other, and it’s the same drive, the same circuit and the same program. All we’ve done is to write the sectors down in a different order. More than half of the 1.1 seconds go into pushing the head against the stop.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What’s in A after the \code{ASL}s if the card is in slot 5?
+\end{exercise}
+
+\begin{exercise}
+The program needs 7.5 ms after each sector. What if it needed 15? Which order would you choose then, and how many turns would a track take?
+\end{exercise}
+
+\begin{exercise}
+The loader says \code{BCC SAME} after \code{CMP \#16}. What’s C if \code{SECTOR} is 15?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-orders25}
+Try the orders in which the next sector comes 2, 3, 4, 5 and 7 places later, and measure how long 48 pages take.
+\end{exercise}
+
+\begin{exercise}\label{ex-nodisk}
+What happens if there’s a card in slot 6 but the disk is empty, all zeros? What does the original do, and what would be better?
+\end{exercise}
+
+\begin{exercise}\label{ex-slot7}
+Let the reset program look through all the slots from 7 down to 1.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Our ROM moves the head 80 half steps, no matter what. Could it find out where it is by reading? When wouldn’t that work?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-files}
+A disk with one program on it is a waste. Design a table of contents: what has to be in it, where do you put it, and how do you find a free sector?
+\end{exercise}

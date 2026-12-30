@@ -1,0 +1,8 @@
+1C goes over as 00011100001
+all is well:         ["1C"]
+one bit is wrong:    []
+and the next is:     ["32"]
+only 7 bits come:    []
+straight after that: []
+after a pause:       ["24"]
+all 256 bytes come through

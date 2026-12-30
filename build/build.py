@@ -119,6 +119,12 @@ class Book:
         text = re.sub(r'^```(\w*)[ \t]*(?:#([\w-]+))?[ \t]*(?:\|[ \t]*([^\n]*))?\n(.*?)^```[ \t]*$', fence, text, flags=re.S | re.M)
         text = re.sub(r'^@(?P<kind>lab|src|exr) (?P<path>\S+)(?: (?P<rng>\d+-\d+))?(?: #(?P<label>[\w-]+))?(?: \| (?P<cap>.*))?$',
                       lambda m: put(s.listing(m)), text, flags=re.M)
+        def picture(m):
+            f = os.path.join(s.vol, 'results', 'pictures', m[1])
+            if not os.path.isfile(f): problems.append(f'missing picture {m[1]}'); return ''
+            i, n, c = s.cap('fig', m[3], m[4])
+            return put(f'<figure {i}><img src="file://{f}" data-name="{m[1]}" data-width="{m[2] or 80}" style="width:{m[2] or 80}%"><figcaption>{n}&ensp;{c}</figcaption></figure>')
+        text = re.sub(r'^@pic (\S+)(?: (\d+))?(?: #([\w-]+))? \| (.*)$', picture, text, flags=re.M)
         def table(m):
             label, caption, src = m[1], m[2], m[3]
             h = s.md.render(s.inline(src)); 

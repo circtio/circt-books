@@ -135,6 +135,10 @@ class Latex(Book):
     def figure(s, e):
         lab = e.get('id') or f'fig-{s.key}-{len(s.figs) + 1}'; s.figs.append(lab)
         cap = e.find('figcaption'); cp = s.text(cap, [cap.find('b')]).replace(r'\enspace{}', '', 1).strip()
+        img = e.find('img')
+        if img is not None:  # a picture that a lab made, from results/pictures
+            return (f'\\begin{{figure}}[H]\n\\centering\n\\includegraphics[width={int(img.get("data-width")) / 100:.2f}\\linewidth]{{../results/pictures/{img.get("data-name")}}}\n'
+                    f'\\caption{{{cp}}}\\label{{{lab}}}\n\\end{{figure}}\n\n')
         open(os.path.join(s.out, 'figures', lab + '.tex'), 'w').write(tikz(e.find('svg')))
         return f'\\begin{{figure}}[H]\n\\centering\n\\input{{figures/{lab}}}\n\\caption{{{cp}}}\\label{{{lab}}}\n\\end{{figure}}\n\n'
 

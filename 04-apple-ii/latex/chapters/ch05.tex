@@ -1,0 +1,144 @@
+\chapter{Forty Letters, Twenty-Four Lines}\label{ch05}
+
+A sign with one line is fine for a shop window. We want 24 lines, and they should come from the RAM, so that a program can change them. The font and the shift register stay as they are. What’s new is the question of which box to read.
+
+\section{The obvious way}
+
+Let’s say that the text begins at \code{0400}, and that the lines follow one another. Then the letter in column \emph{c} of line \emph{r} is in box
+
+\begin{quote}
+\code{0400} + 40 × \emph{r} + \emph{c}
+\end{quote}
+
+\noindent Multiplying by 40 isn’t hard. 40 is 32 + 8, so it takes two shifts and an adder, and another adder for the column. In 1977 that would have cost four or five chips, and the whole computer had about eighty.
+
+Wozniak looked for something cheaper, and so will we, though not for the same reason. The Apple II’s programs know where the lines are. If we put them anywhere else, none of those programs will work. So this chapter is about understanding somebody else’s bargain.
+
+\section{The bargain}
+
+Three lines of 40 letters make 120, which is nearly 128. And 128 is a round number: you get it by leaving seven bits free. So put three lines into each group of 128 boxes, and leave the last 8 boxes empty. Eight groups of three make 24 lines, and they fill 1024 boxes.
+
+Which three? If lines 0, 1 and 2 were in the first group, we’d have to divide the line number by 3 to find the group. That’s no better than before. But look at the line number in binary. It has five bits. The lowest three can choose one of eight groups, just as they are. The highest two are 00, 01 or 10, because there are only 24 lines, and they say which part of the group it is. So lines 0, 8 and 16 share a group, and so do 1, 9 and 17.
+
+\begin{quote}
+box = \code{0400} + 128 × (lowest three bits) + 40 × (highest two bits) + column
+\end{quote}
+
+\listing{lst-where5}{The same in Ruby. \code{row \% 8} is the lowest three bits, and \code{row / 8} the others.}{../labs/05_where.rb}{2}{4}
+
+\begin{terminal}
+lines 0 to 7: 0400 0480 0500 0580 0600 0680 0700 0780
+lines 8 to 15: 0428 04A8 0528 05A8 0628 06A8 0728 07A8
+lines 16 to 23: 0450 04D0 0550 05D0 0650 06D0 0750 07D0
+64 boxes are left over, the first at 0478
+\end{terminal}
+
+\noindent For whoever writes a program this is a nuisance. When you go down one line, the address usually goes up by 128, but from line 7 to line 8 it falls by 856. Most programs keep a table with the 24 addresses, and ours will too.
+
+The 64 boxes that are left over are called \index{screen holes}\emph{screen holes}. They’re on no line, so nothing that’s in them can be seen. In Chapter 20 somebody will find a use for them.
+
+\section{Doing it with gates}
+
+40 times the highest two bits is 8 × 5 × \emph{h}, and 5 × \emph{h} is 4 × \emph{h} + \emph{h}. For numbers with two bits, 4 × \emph{h} + \emph{h} needs no adder. It’s just \emph{h} written twice: if \emph{h} is \code{10}, then 5 × \emph{h} is \code{1010}. So the 40 × \emph{h} is a matter of wiring, and the only sum that’s left is the one with the column.
+
+\listing{lst-addr5}{The address of a letter. \code{line[7..3]} is the line of text, and \code{line[2..0]} the row of dots in it.}{../labs/05_screen.rb}{30}{34}
+
+\noindent \code{rows} has the lowest three bits at the place where a 1 counts 128. \code{band} has the highest two bits twice, and then three zeros, which multiply by 8. Then we add the column. \code{here} can’t be more than 1023, so ten bits are enough, and in front of them goes a 1 that stands for \code{0400}.
+
+\begin{example}{Line 17, column 5}\label{exa-addr5}
+17 is \code{10001}, so the lowest three bits are 001 and the highest two are \code{10}. \code{rows} is 128, and \code{band} is \code{1010000}, which is 80. The sum is 128 + 80 + 5 = 213, or \code{D5}, and the box is \code{04D5}. The table says that line 17 begins at \code{04D0}.
+\end{example}
+
+\section{When to read}
+
+The message in the last chapter was in a memory that answers at once. Our RAM is one that waits for the clock. That’s the kind we got to know in Chapter 16 of Volume 2, and the reason is the same: large memories, on an FPGA or on a chip of their own, need a clock. You give it an address, and after the next rising edge it has the byte.
+
+\listing{lst-ram5}{64K of RAM, for now.}{../labs/05_ram.rb}{3}{13}
+
+\noindent We have fourteen ticks for each column, so there’s no hurry. Table 5.1 shows what happens in them.
+
+\begin{table}[H]
+\caption{One column.}\label{tab-ticks5}
+\begin{booktable}
+\begin{tabular}{@{}lP{0.79\linewidth}@{}}
+\toprule
+  Tick & What happens \\
+\midrule
+  0 & \code{column} has just changed, and the address of the new letter is on its way to the RAM \\
+  1 & the RAM shows the letter \\
+  5 & at the end of this tick the letter goes into the register \code{byte} \\
+  6 to 13 & the font has time to find the row of dots \\
+  13 & at the end of it, \code{last} loads the dots into the shift register \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Why do we take the letter in tick 5, when it’s been there since tick 1? We could take it earlier. What matters is that after tick 5 the screen doesn’t need the RAM any more, and that will be worth a lot in the next part.
+
+\listing{lst-byte5}{The registers of the screen.}{../labs/05_screen.rb}{43}{48}
+
+\section{Dark letters on light}
+
+The font only uses six bits of the letter, so there are two left over. The Apple II uses them to say how the letter should look. If bit 7 is 1, it’s light on a dark background, as usual. If it’s 0, the letter is dark on light. That’s \code{.replicate(7)} in the listing: if bit 7 is 0, all seven dots are turned over with XOR.
+
+So a program that wants an ordinary \code{A} on the screen has to store \code{C1} and not \code{41}. It’s strange at first, but you get used to it: ordinary text has bit 7 set.
+
+What about bit 6? That’s for letters that flash. We’ll add it in Chapter 12.
+
+\section{A page}
+
+Let’s fill the 24 lines from Ruby and look at the result. \code{page\_of} in \code{05\_letters.rb} takes a list of lines and puts them where they belong. The machine in \code{05\_page.rb} is only a \code{Scan}, a \code{Screen} and a \code{Ram}, with the wires between them.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/05_page.png}
+\caption{A page of text, with one line dark on light.}\label{fig-page5}
+\end{figure}
+
+\noindent There’s another way to check it, which will be useful all through this book. The method \code{letters}, in the same file, goes through the television’s picture, cuts it up into fields of 7 × 8 dots, and compares each one with the drawings in the font. In other words, it reads the screen. It never looks into the RAM. If what it reads is what we wrote, then the address, the timing, the font, the shift register, the sync and the television are all right.
+
+\listing{lst-read5}{Read the screen, and compare it with what we wanted.}{../labs/05_page.rb}{53}{54}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In which box is the letter in the last column of the last line? And the one in the middle of line 12, column 20?
+\end{exercise}
+
+\begin{exercise}
+Which line and column does box \code{0633} belong to? And \code{067B}?
+\end{exercise}
+
+\begin{exercise}
+Write down \code{rows}, \code{band} and \code{here} for line 23, column 39.
+\end{exercise}
+
+\begin{exercise}
+How many bytes have to be stored to write \code{HELLO} in the ordinary way, and which?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-straight}
+Make a \code{Screen} that has its lines one after the other, 40 × \emph{r} + \emph{c}. How many adders do you need? What does it show when the page is laid out in the Apple’s way?
+\end{exercise}
+
+\begin{exercise}\label{ex-late5}
+Take the letter in tick 0 instead of tick 5. What do you see, and why?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+If the television’s picture is right, \code{letters} finds the right text. Is it also true the other way round? Think of a mistake in the picture that \code{letters} wouldn’t notice.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-cols}
+Give each line a color of its own, or rather its own brightness: a memory with 24 boxes that says, for each line of text, whether it’s shown normally, dark on light, or not at all.
+\end{exercise}

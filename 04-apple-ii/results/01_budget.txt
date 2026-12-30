@@ -1,0 +1,8 @@
+letters on the screen      960
+dots on the screen         53760
+dots in a second           3225600
+bytes to fetch in a second 460800
+
+one tick of the clock      69.8 ns
+one cycle of the processor 978 ns
+cycles in one picture      17045

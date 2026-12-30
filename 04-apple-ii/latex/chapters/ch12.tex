@@ -1,0 +1,121 @@
+\chapter{A Box That Changes When You Look at It}\label{ch12}
+
+The letter from the keyboard has to get to a program. The 6502 has no special instructions for devices. Everything goes through addresses, so the keyboard gets one: \code{C000}. A program that loads from there gets the letter, with bit 7 set if it’s a new one.
+
+And how does the program say that it’s taken it? In Volume 3 our timer was told by a \emph{write} to its address. Wozniak did something cheaper. Any access to \code{C010}, whether it’s a read or a write, clears the flag. The circuit doesn’t look at \code{rw} or at the data. That the address was on the wires is enough.
+
+So there’s a box in this computer that changes something when you look at it. We met this idea in Chapter 12 of Volume 3, when we worried about the useless reads of the 6502, and now you can see why the worry was justified.
+
+\roomfor{94}{98}
+\section{The address decides}
+
+\listing{lst-inkeys12}{The keyboard’s letter is at \code{C000}.}{../labs/12_board.rb}{94}{94}
+
+\listing{lst-taken12}{And \code{C010} takes it.}{../labs/12_board.rb}{100}{100}
+
+\noindent \code{addr[15..4] == 0xc00} leaves out the lowest four bits. So the letter isn’t only at \code{C000} but at all sixteen addresses from \code{C000} to \code{C00F}. With chips, every bit that you don’t look at saves a wire. It does no harm as long as nothing else needs those addresses, and programs always use the first one.
+
+There’s one thing we mustn’t forget: \code{last}. Without it \code{key\_taken} would be 1 for the whole cycle, fourteen ticks long. That wouldn’t matter here, because clearing a flag fourteen times is the same as clearing it once. In Chapter 14 we’ll have a device where it does matter.
+
+\begin{note}{Why two addresses?}
+Couldn’t reading \code{C000} itself clear the flag? Then a program would need only one instruction. But then every program that only wants to know \emph{whether} there’s a letter would lose it. And \code{LDA \$BFFF,X} with X at 1 reads the wrong page first, as we know from Volume 3. A box that clears itself when it’s read doesn’t forgive such accidents. With two addresses, looking and taking are two different things.
+\end{note}
+
+\roomfor{20}{29}
+\section{Getting a letter}
+
+{\assembly\listing{lst-keyin12}{Wait for a key.}{../labs/12_keys_rom.rb}{20}{25}}
+
+\noindent \code{BIT} copies bit 7 of the box to N without touching A. The loop goes round until it’s 1, and that’s \emph{polling}, the oldest way to wait for a device. A person takes a hundred thousand cycles to press the next key. The processor spends them asking.
+
+Before that, the program should show where the letter will go. That’s what the flashing square on old computers is for.
+
+{\assembly\listing{lst-rdkey12}{Let the letter under the cursor flash, and get a key.}{../labs/12_keys_rom.rb}{12}{19}}
+
+\noindent It takes the letter at the cursor, which is usually a space, and stores it again with bit 7 at 0 and bit 6 at 1. The old letter stays in A, and \code{KEYIN} puts it back when a key has come. \code{IN} is a hook, like \code{OUT} in Chapter 9, and it points to \code{KEYIN}.
+
+\section{Flashing}
+
+Bit 7 at 0 and bit 6 at 1 has to make a letter flash, that is, change between dark on light and light on dark. Someone has to change it about four times in a second. Does the processor do that? No, it’s busy waiting for a key.
+
+The screen can do it, if it has a signal that goes slowly up and down. We have pictures sixty times in a second, so let’s count them.
+
+\listing{lst-fields12}{A counter with five bits. \code{fields[4]} changes after every 16 pictures.}{../labs/12_board.rb}{80}{83}
+
+\listing{lst-dark12}{And here’s what the screen does with it.}{../labs/12_screen.rb}{45}{47}
+
+\noindent If bit 7 is 0, the letter is dark on light, unless bit 6 is 1. Then it’s dark on light only while \code{flash} is 1.
+
+\section{Getting a line}
+
+One letter at a time is awkward for a program. Usually it wants a whole line, with the mistakes already corrected.
+
+{\assembly\listing{lst-getln12}{Get a line into the boxes from \code{0200}.}{../labs/12_keys_rom.rb}{27}{47}}
+
+\noindent It prints a letter to show that it’s waiting (called the \index{prompt}\emph{prompt}), and then it puts one key after the other into \code{0200}, \code{0201} and so on. X counts them. \code{COUT} shows each letter on the screen. That’s worth noticing. When you type an \code{A}, it’s not the keyboard that puts an \code{A} on the screen, and not the hardware either. It’s this \code{JSR COUT}. The word for it is \index{echo}\emph{echo}.
+
+The key for “one place back” makes X smaller, and sends the same code to the screen, where the cursor moves back. The old letter stays visible until you type over it. The original did that too.
+
+\section{The first conversation}
+
+A small program for the test: get a line, print it, and begin again.
+
+{\assembly\listing{lst-echo12}{It repeats what you say.}{../labs/12_echo.rb}{8}{18}}
+
+\noindent The desk now has a pair of hands. \code{desk.type(\textquotesingle{}HELLO\textquotesingle{})} looks up the scan codes, presses shift where it’s needed, and sends every key over the two wires, with 22 edges for each byte. Nothing is put into the machine from the side.
+
+\begin{terminal}
+>HELLO
+HELLO
+>2 AND 2 ARE 4!
+2 AND 2 ARE 4!
+>AND NOW
+the cursor in 40 pictures: 0000111111111111111100000000000000001111
+\end{terminal}
+
+\noindent In the second line we typed \code{2 AMD}, went back two places, and typed \code{ND}. The last line shows one of the dots under the cursor, in 40 pictures in a row. It changes every 16 pictures.
+
+It doesn’t look like much, but count what’s taken part. A key goes over the wire as eleven bits and comes together in the receiver. The table makes a letter out of it. The program finds bit 7 set, takes the letter and stores it in the RAM. The screen finds it there while the processor is doing something else, looks it up in the font, and sends it to the television. All of that happened thirty times to make these five lines.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What does a program get if it loads from \code{C005}? And from \code{C01A}?
+\end{exercise}
+
+\begin{exercise}
+A program does \code{LDA \$C010} and never looks at \code{C000}. What does it find in A? Look at how \code{to\_cpu} is made.
+\end{exercise}
+
+\begin{exercise}
+\code{KEYIN} is called with the cursor on an \code{A}. Which byte is in the box while we wait, and which afterwards?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-slowflash}
+Make the cursor flash twice as fast.
+\end{exercise}
+
+\begin{exercise}\label{ex-caps}
+Write an \code{RDKEY} of your own that gives small letters as capitals. (Our keyboard doesn’t make any, but suppose that it did.) Put it into the hook \code{IN}.
+\end{exercise}
+
+\begin{exercise}\label{ex-lost}
+Send the letters \code{A} to \code{Z} without any pauses, and find out whether \code{GETLN} loses any. How long does the wire need for one byte, and which part of the program could take longer than that?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+\code{INC \$C010} would do what to the keyboard? How often is the address on the wires, and does it matter?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-keyirq}
+Polling keeps the processor busy. Connect \code{waiting} to the pin \code{irq\_n}, and write a handler that puts the letters into a queue in page 3. What changes in \code{KEYIN}?
+\end{exercise}

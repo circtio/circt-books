@@ -1,0 +1,123 @@
+\chapter{A Game}\label{ch26}
+
+Every part of the computer has been tested on its own. A game needs all of them at the same time: the screen, the knob, the loudspeaker, and a processor that gets everything done before the picture goes stale. Steve Wozniak said that he put colors, sound and the paddles into the Apple II because he wanted to be able to write a certain game for it. So it seems right that we should write one of that kind too.
+
+There’s a wall at the top, a ball that bounces off it and knocks out bricks, and a bat at the bottom, which you move with the knob. If the ball gets past the bat, it’s lost. You have three.
+
+\section{What’s on the screen}
+
+We’ll use the blocks from Chapter 17, 40 in a row and 40 rows high, with four lines of text below.
+
+\begin{table}[H]
+\caption{The field.}\label{tab-game26}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Rows &  \\
+\midrule
+  4 to 9 & the wall, a color for each row; a brick is two blocks wide \\
+  10 to 37 & the ball \\
+  38 & the bat, five blocks wide \\
+  39 & if the ball gets here, it’s lost \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Where are the bricks kept? One could have a list with a box for each brick. But they’re already in the memory, because they’re on the screen. So the program asks the \emph{screen} what’s in the way of the ball. If the block is black, there’s nothing.
+
+{\assembly\listing{lst-blocks26}{\code{SET} gives a block a color, and \code{GET} tells what color it has.}{../labs/26_game.rb}{92}{123}}
+
+\noindent \code{LOOKUP} is where the two rows in each byte are taken apart. \code{LSR A} divides the row by two, which gives the line of text for \code{FIND}, and the second \code{LSR A} is there only for what it leaves in C: is it the upper or the lower half? \code{LDA (BASE),Y} doesn’t touch C, so whoever called can still ask.
+
+\roomfor{62}{77}
+\section{One turn}
+
+{\assembly\listing{lst-turn26}{This is the whole game, over and over again.}{../labs/26_game.rb}{62}{73}}
+
+\noindent Take the ball away, work out where it goes, and put it down again. Between the two calls of \code{BALL} there’s a moment without a ball. If the spot comes by just then, the ball is missing in one picture. We counted, and it happens in about one picture out of twenty-five. With what you know from Chapter 14, you could mend that.
+
+\code{WAIT} gives us the speed. The best thing would be to do one turn for each picture, exactly, but the Apple II can’t tell us when a picture begins.
+
+\section{Flying and bouncing}
+
+The ball has a place, \code{X} and \code{Y}, and a direction, \code{DX} and \code{DY}. Each of the two is 1 or $-$1. One turn adds the direction to the place.
+
+{\assembly\listing{lst-fly26}{One step, and the walls.}{../labs/26_game.rb}{140}{163}}
+
+\noindent At the left edge, \code{X} goes from 0 to $-$1, which is \code{FF}. At the right edge it goes from 39 to 40. \code{CMP \#40} catches both, since \code{FF} counts as 255 here. Then the direction is turned round.
+
+If there’s something in the new place, it can only be a brick or the bat, and which of the two depends on the row.
+
+{\assembly\listing{lst-brick26}{A brick goes away, and there’s one more point.}{../labs/26_game.rb}{164}{180}}
+
+\noindent \code{AND \#\$FE} makes an even number of the column, and that’s where a brick begins. The points are counted in decimal, as in Volume 3, Chapter 7, so that \code{PRBYTE} can show them as they are.
+
+The bat sends the ball left or right depending on where it’s been hit. That’s the only thing that gives the player any say in the matter. With the middle, the ball keeps its direction.
+
+\section{Who plays?}
+
+The game takes 465 bytes. We could type them into the monitor. The lab puts them straight into the RAM, types \code{C00G}, and then there has to be a player.
+
+The player is a little Ruby class, and it’s treated fairly. It sees only what’s on the television and it can only turn the knob. So it looks for a white block in the picture and turns the knob until the bat is under it.
+
+\listing{lst-player26}{The player. \code{ball} searches the picture.}{../labs/26_play.rb}{29}{38}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/26_play.png}
+\caption{After 110 pictures. Two bricks are gone.}\label{fig-play26}
+\end{figure}
+
+\begin{terminal}
+the ball was seen in 94 pictures
+lowest row 37
+  SCORE 02   BALLS 03
+\end{terminal}
+
+\noindent In the other 16 pictures the ball was up among the bricks, or the game hadn’t quite begun. It was in row 37 and came back up, and there are still three balls. So the bat was where it should be. To get that far, the knob’s timer had to be read, the blocks had to be drawn and read back, the sum had to come out in decimal, and the picture had to be good enough for somebody to play by it.
+
+As tests go, it’s a loose one. If the score were wrong by one, we wouldn’t know unless we counted the bricks. But there’s hardly a part of the machine that it leaves out, and that’s something our careful tests of single parts can’t say.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many bricks are there? What does the program do when the last one is gone?
+\end{exercise}
+
+\begin{exercise}
+What do \code{LSR A}, \code{LSR A}, \code{LSR A} and the few instructions after them make of a knob at 255? And at 100?
+\end{exercise}
+
+\begin{exercise}
+The ball moves up into a brick. Go through \code{FLY} and write down \code{X}, \code{Y} and \code{DY} before and after.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-newwall}
+Build a new wall when the old one is gone, and make the ball a bit faster.
+\end{exercise}
+
+\begin{exercise}\label{ex-flicker26}
+Get rid of the missing ball. There are two ways: draw the new ball before you take the old one away, or wait with \code{C019} from Exercise~\ref{ex-dark14}. Try one of them, and count again.
+\end{exercise}
+
+\begin{exercise}\label{ex-twobats}
+Make it a game for two, with a bat at the top as well and no wall.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The Ruby player hardly ever misses. What would you have to do to make it play like a person?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-sprite26}
+Suppose that you could add one thing to the hardware for this game. What would it be, and how much work would it save the processor in each turn? Write your idea down and keep it until Volume 5.
+\end{exercise}

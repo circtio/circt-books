@@ -1,0 +1,14 @@
+
+*300:A9 C8 20 ED FD A9 C9 4C ED FD
+
+*300.309
+
+0300- A9 C8 20 ED FD A9 C9 4C
+0308- ED FD
+*300G
+HI
+*FDED
+
+FDED- 6C
+*
+saved pictures/13_monitor.png

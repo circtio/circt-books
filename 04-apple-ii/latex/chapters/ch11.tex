@@ -1,0 +1,131 @@
+\chapter{Which Key Was That?}\label{ch11}
+
+We get bytes from the keyboard now. Press the key with the \code{A} on it, and \code{1C} arrives. That isn’t ASCII, or anything like it.
+
+\section{Scan codes}
+
+The keyboard doesn’t know what’s printed on its keys. It only knows which key it was, and each key has a number, its \index{scan code}\emph{scan code}. The numbers were given out in the 1980s, more or less from left to right and with many exceptions. There’s no rule that would get us from \code{1C} to \code{A}. We need a table.
+
+And the keyboard tells us two things: when a key goes down, and when it comes up again. When you press \code{A} and let it go, this is what arrives:
+
+\begin{table}[H]
+\caption{Typing a small word.}\label{tab-codes11}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  What you do & What arrives \\
+\midrule
+  press \code{A} & \code{1C} \\
+  let it go & \code{F0 1C} \\
+  hold the shift key and press \code{1} & \code{12 16} \\
+  let go of \code{1}, and then of shift & \code{F0 16 F0 12} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \code{F0} means that the key in the next byte was released. If you hold a key down, its code comes again and again, about ten times in a second, and there’s no \code{F0} until the end.
+
+So there are two things that our circuit has to remember from one byte to the next. One is whether the last byte was an \code{F0}. The other is whether the shift key is down at the moment.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-kbd11}
+\caption{The keyboard circuit. Two flip-flops remember what came before, and a table does the translating.}\label{fig-kbd11}
+\end{figure}
+
+\section{The table}
+
+The Apple II’s keyboard had keys for the capital letters, the digits and some signs. For each of them there are up to two letters, one without shift and one with it. In the file they’re written in pairs.
+
+\listing{lst-codes11}{What the keys mean. The first of each pair is without shift.}{../labs/11_keyboard.rb}{6}{16}
+
+\noindent The signs are where the Apple II had them, with \code{\textquotedbl{}} above the 2 and \code{*} above the colon, so they don’t all agree with what’s printed on a modern keyboard. Letters give capitals with and without shift, because we have no others.
+
+\listing{lst-table11}{A ROM with 512 boxes, filled by Ruby.}{../labs/11_keyboard.rb}{18}{23}
+
+\noindent The address in the table is the scan code with the shift bit in front. For a key that we don’t use, the box holds 0. That’s a good way to say “no letter”, because nothing on the keyboard has the ASCII code 0.
+
+\roomfor{62}{72}
+\section{What to do with each byte}
+
+\listing{lst-rules11}{The rules. \code{fresh} is 1 in the one tick in which there’s a new byte.}{../labs/11_keyboard.rb}{62}{68}
+
+\noindent Go through the typing of \code{!}, which is shift and 1. First comes \code{12}. It’s a shift key and \code{released} is 0, so \code{shift} becomes 1. The table has nothing for \code{12}, so there’s no letter. Then comes \code{16}. With \code{shift} in front, the table’s box 256 + \code{16} has a \code{!}, and \code{typed} is 1. Then \code{F0} comes, and \code{released} becomes 1. The next \code{16} finds \code{released} at 1, so it isn’t typed again, and \code{released} goes back to 0. Then another \code{F0}, and \code{12}: it’s the shift key, and now \code{\textasciitilde{}released} is 0, so \code{shift} goes to 0.
+
+The first line is a little careless. \emph{Every} byte that isn’t \code{F0} sets \code{released} back to 0. That’s all right, because an \code{F0} is always followed by exactly one code. Some keys on a modern keyboard send an \code{E0} first, for instance the arrows. When you let one of them go, the bytes are \code{E0 F0} and its code, so the \code{F0} still comes right before the code.
+
+\section{Waiting to be read}
+
+The processor may be busy when a letter comes. So the letter is kept in a register, and a flip-flop, \code{waiting}, says that it’s a new one.
+
+\listing{lst-wait11}{A letter stays until it’s taken or until the next one comes.}{../labs/11_keyboard.rb}{67}{68}
+
+\noindent \code{taken} is a pulse from the processor’s side: “I have it”. We’ve met this pattern several times, in the mailbox of Volume 2 and with the timer in Volume 3. One side sets the flag, the other clears it. If a letter arrives in the same tick in which the old one is taken, \code{typed} wins and nothing is lost.
+
+If you type two letters before the program takes the first one, the first is lost. There’s room for only one. That’s how it was in the Apple II, and it’s the reason why some people who typed fast had to wait for their computer.
+
+\listing{lst-key11}{What the processor will see: the flag in bit 7, and the letter in the other seven.}{../labs/11_keyboard.rb}{56}{56}
+
+\noindent Both are in one byte. A program can find out with a single read whether there’s a letter and which one it is. Bit 7 is the N flag after a load, so \code{BPL} and \code{BMI} can test it without a comparison. We’ll use that in the next chapter.
+
+\section{The test}
+
+Let’s send some keys as bytes and see what the circuit makes of them.
+
+\listing{lst-keys11}{The keys go in as scan codes and come out as letters.}{../labs/11_keys.rb}{11}{27}
+
+\begin{terminal}
+press A:          A
+let it go:        nothing
+press shift:      nothing
+press 1:          !
+let 1 go:         nothing
+let shift go:     nothing
+press 1 again:    1
+press F1:         nothing
+S, and D at once: D
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which bytes arrive if you press shift, then \code{A}, let go of shift, and then let go of \code{A}? What does our circuit do with each?
+\end{exercise}
+
+\begin{exercise}
+In which box of the table is the \code{?}?
+\end{exercise}
+
+\begin{exercise}
+Someone has a keyboard with two shift keys and holds both down. Then they let one go. What does our circuit think?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-ctrl}
+Add the \emph{control} key, scan code \code{14}. While it’s down, a letter gives its ASCII code minus 64. So control and \code{C} make 3. Does it need a third set of 256 boxes?
+\end{exercise}
+
+\begin{exercise}\label{ex-arrows}
+The Apple II had two arrow keys. The left one sent 8, which we’ve put on the backspace key, and the right one sent 21. A modern keyboard sends \code{E0 74} for its right arrow. Add it.
+\end{exercise}
+
+\begin{exercise}\label{ex-twokeys}
+Fix the problem in Exercise 3.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A key that’s held down repeats. Would you rather have that done by the keyboard, by our circuit or by the program? What if a game wants to know whether a key is down \emph{now}?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-buffer}
+Make room for eight letters, so that fast typing isn’t lost. A queue like that was the subject of an exercise in Volume 1. What should happen when it’s full?
+\end{exercise}

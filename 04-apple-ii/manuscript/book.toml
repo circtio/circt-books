@@ -1,0 +1,5 @@
+number = "04"
+title = "From the 6502 to an Apple II"
+subtitle = "A picture, a keyboard and a disk: building a whole computer around a processor"
+file = "CIRCT-04-apple-ii.pdf"
+contents = ["front:preface.md", "part:part1.md", "ch01.md", "ch02.md", "ch03.md", "ch04.md", "ch05.md", "part:part2.md", "ch06.md", "ch07.md", "ch08.md", "ch09.md", "part:part3.md", "ch10.md", "ch11.md", "ch12.md", "ch13.md", "part:part4.md", "ch14.md", "ch15.md", "ch16.md", "ch17.md", "ch18.md", "ch19.md", "part:part5.md", "ch20.md", "ch21.md", "ch22.md", "ch23.md", "ch24.md", "ch25.md", "part:part6.md", "ch26.md", "ch27.md", "ch28.md", "ch29.md", "app:setup.md", "app:answers.md", "app:ports.md", "app:labs.md"]

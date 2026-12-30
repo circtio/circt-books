@@ -1,0 +1,131 @@
+\chapter{Looking Around Inside}\label{ch13}
+
+With a screen, a keyboard and a routine that reads lines, we can write the program that every small computer of the 1970s had in its ROM. It lets you look into any box, change it, and start a program. It’s called a \index{monitor}\emph{monitor}. (That has nothing to do with the screen, which people also call a monitor.)
+
+Our Ruby programs could do all that from outside. The monitor does it from inside, and for that it has to be able to read what a person types.
+
+\section{The commands}
+
+\begin{table}[H]
+\caption{What you can type after the star.}\label{tab-cmd13}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  You type & What it does \\
+\midrule
+  \code{300} & shows what’s in box \code{0300} \\
+  \code{300.30F} & shows the boxes from \code{0300} to \code{030F} \\
+  \code{300:A9 C8 20} & puts three bytes into \code{0300}, \code{0301} and \code{0302} \\
+  \code{300G} & does a \code{JSR} to \code{0300} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent That’s the language of the Apple II’s own monitor, or the part of it that we need.
+
+Look at what the four have in common. There’s always a number in hexadecimal, and then a letter that says what to do with it: a full stop, a colon, a \code{G}, a space, or the end of the line. So the program is a loop: read a number, look at the letter behind it, and do something.
+
+\roomfor{18}{45}
+\section{Reading a number}
+
+{\assembly\listing{lst-number13}{Read digits until there’s something that isn’t one.}{../labs/13_monitor_rom.rb}{18}{41}}
+
+\noindent \code{LAST} is a pair of boxes that begins at 0. Each new digit is pushed into it from the right, and the others move over by four bits. If you type more than four digits, the first ones fall out on the left.
+
+How do we know whether a letter is a digit? The line is full of codes with bit 7 set, so \code{0} to \code{9} are \code{B0} to \code{B9}. XOR with \code{B0} turns them into 0 to 9. A to F are \code{C1} to \code{C6}, and the same XOR makes \code{71} to \code{76} of them. Now \code{ADC \#\$88} is reached only if the comparison left C at 1, so it adds \code{89}, and that makes \code{FA} to \code{FF}. Their right halves are A to F, just what we need. Everything else ends up below \code{FA}.
+
+You don’t have to think of such things yourself. This trick is from the monitor that Wozniak wrote for his first computer. It fitted, with everything, into 256 bytes, and people still study it.
+
+\code{GOOD} moves the digit to the left half of A. After that, \code{ASL A} pushes one bit at a time into C, and the two \code{ROL}s pick it up. Four rounds, and the digit is in.
+
+\roomfor{43}{73}
+\section{Doing something with it}
+
+{\assembly\listing{lst-ending13}{What stands behind the number?}{../labs/13_monitor_rom.rb}{43}{69}}
+
+\noindent \code{MODE} is what came \emph{before} the number: 0 for nothing, 1 for a full stop, 2 for a colon. After a colon, all the numbers that follow go into one box after another, until the end of the line.
+
+The rest is a matter of printing. \code{PRBYTE} shows a byte as two digits, and it works the other way round from the reading.
+
+{\assembly\listing{lst-prbyte13}{From a byte to two letters.}{../labs/13_monitor_rom.rb}{124}{136}}
+
+\noindent \code{PRBYTE} calls \code{PRHEX} for the left half and then runs into it for the right half. \code{PRHEX} ends with a letter in A and runs into \code{COUT}, which stands right behind it in the ROM. Two calls and two returns are saved by putting things in the right order. That’s also why this piece has to begin at \code{FDDA}: it’s exactly 19 bytes long.
+
+\begin{note}{Nothing behind the comparison}
+\code{ADC \#6} adds 7, because C is 1 when \code{CMP} has found that A is at least \code{BA}. It saves a \code{CLC}. Once you know it, you’ll find it everywhere in old programs.
+\end{note}
+
+\section{A program typed by hand}
+
+\begin{terminal}
+*300:A9 C8 20 ED FD A9 C9 4C ED FD
+
+*300.309
+
+0300- A9 C8 20 ED FD A9 C9 4C
+0308- ED FD
+*300G
+HI
+*FDED
+
+FDED- 6C
+*
+\end{terminal}
+
+\noindent The first line puts ten bytes into page 3. The second one looks at them. The third starts the program, which is \code{LDA \#\$C8}, \code{JSR \$FDED}, \code{LDA \#\$C9}, \code{JMP \$FDED}. It prints an \code{H} and an \code{I}. \code{COUT}’s own \code{RTS} brings us back to the monitor. The last line looks at the first box of \code{COUT}: it’s \code{6C}, the \code{JMP ( )}.
+
+So here we have a computer that you can program with nothing but the computer. Nobody has to compile anything, and there’s no Ruby in it. In 1976, many people had less than this. They set switches for every bit and pressed a button to store the byte.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/13_monitor.png}
+\caption{The same on the screen, with the cursor behind the star.}\label{fig-monitor13}
+\end{figure}
+
+\section{One ROM}
+
+The pieces are in three files, \code{09\_screen\_rom.rb}, \code{12\_keys\_rom.rb} and \code{13\_monitor\_rom.rb}, because we wrote them in three chapters. In the ROM they sit side by side. About 530 of the 12,288 bytes are used. In the Apple II, the rest was filled by a BASIC, a language that nearly everybody could learn in an afternoon, and it’s the reason why so many people did.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What does \code{XOR \$B0} and then \code{ADC \#\$88} with C at 1 make of the letter \code{G}, which is \code{C7}? And of a space, \code{A0}?
+\end{exercise}
+
+\begin{exercise}
+What does the monitor do if you type \code{12345}? And if you only press Return?
+\end{exercise}
+
+\begin{exercise}
+What do you have to type to clear the screen?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-timestable}
+Type a program into the monitor that prints the letters from A to Z.
+\end{exercise}
+
+\begin{exercise}\label{ex-ascii13}
+Let the monitor show the letters that belong to the bytes, behind the eight numbers.
+\end{exercise}
+
+\begin{exercise}\label{ex-moveblock}
+Add a command \code{M} that copies a piece of memory: \code{400<300.30FM}, as in the original. You’ll need a new mode for \code{<}.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+If you type \code{300G} and the program there has a mistake, the computer may stop answering. What could we have in hardware that brings us back? What would be lost, and what would still be there?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-disasm}
+The original could also show a program as instructions, with their names. How much memory would the names need? Think about how to get 56 names of three letters into as few bytes as you can.
+\end{exercise}

@@ -1,0 +1,6 @@
+238420 ticks in a picture, 910 in a line
+7680 columns are visible
+sync for 70 ticks: 258 times
+sync for 3640 ticks: 1 times
+60.05 pictures in a second
+15734 lines in a second

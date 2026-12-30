@@ -1,0 +1,115 @@
+\chapter{A Television to Test With}\label{ch03}
+
+How do we find out whether a picture is right? We could look at the wire in every tick and write down what we see. But that leaves out the question that matters most: whether a \emph{television} could make sense of it. It doesn’t know our counters. It has only the two wires.
+
+So we’ll build a television. It will be as simple as we can make it, and it will be strict in one way: \code{video} and \code{sync} are all it gets. If our sync comes at the wrong moment, the picture will be in the wrong place, just as in your living room.
+
+\section{Finding the beginning}
+
+The television measures how long each sync pulse is. \code{length} counts the ticks while \code{sync} is 1. When it falls, the pulse has ended, and there are two counters to set. \code{x} says how far the spot is from the left, in ticks. It goes back to 0. \code{row} goes up by one, except after a long pulse, when it goes back to 0 as well.
+
+\listing{lst-tv3}{The counters of the television. Compare them with those of \code{Scan}.}{../labs/03_television.rb}{36}{41}
+
+\noindent \code{ended} is the falling edge: \code{sync} was 1 a tick ago and now it’s 0. A pulse is \code{long} if bit 10 of \code{length} is 1, that is, if it lasted 1024 ticks or more. Our short ones have 70 and the long one 3640, so there’s plenty of room between them. \code{length} stops counting when it’s long, so that it can’t go round and look short again.
+
+Now for the part of the raster that we want to see. After a short pulse there are twelve columns of margin, and 12 × 14 = 168 ticks. Then we give the machine one more column to get its dots ready, which makes 182. We’ll see in the next chapter why it needs that. The register \code{x} is one tick behind the wire, so in the listing it says 181. After that come 560 ticks with 280 dots.
+
+\listing{lst-window3}{The window. A byte is finished in every eighth tick.}{../labs/03_television.rb}{24}{28}
+
+\section{A notebook for the picture}
+
+A real television throws the dots on a glass. Ours writes them down, so that Ruby can look at them afterwards. It gathers eight ticks in a register, and then it writes them into a memory as one byte. A row takes 560 ÷ 8 = 70 bytes and a picture 192 × 70 = 13,440.
+
+Where’s that memory? We’d rather not have Ruby stand by in every tick and take the bytes. A picture is 238,420 ticks long, and at that rate it would take several seconds. But at the end of Volume 3 we used something that helps. The second simulator can play a memory of 64K for a design that has pins with the names \code{addr}, \code{data\_out}, \code{data\_in} and \code{rw}. It was made for testing processors, and that’s how we ran FORTH. The simulator doesn’t ask whether there’s really a processor behind those pins. So our television writes in its notebook over the same four pins, and the simulator runs without stopping, some hundreds of thousands of ticks in a second.
+
+The file \code{03\_desk.rb} puts all this together. \code{Desk.new(Something)} puts your machine on a desk, with a television plugged into it. You don’t have to follow how the file works. What you need to know is what a desk can do:
+
+\begin{table}[H]
+\caption{What you can do at the desk.}\label{tab-desk3}
+\begin{booktable}
+\begin{tabular}{@{}lP{0.55\linewidth}@{}}
+\toprule
+   &  \\
+\midrule
+  \code{desk.pictures(2)} & let the machine run for two pictures \\
+  \code{desk.run(100)} & let it run for a hundred ticks \\
+  \code{desk.set(:pin, 1)} & put a value on one of its pins \\
+  \code{desk.look(:name)} & look at a wire or a register inside it \\
+  \code{desk.load(:name, bytes, at: 0)} & put something into one of its memories \\
+  \code{desk.rows} & what the television has seen: 192 lists of 560 ones and zeros \\
+  \code{desk.save(\textquotesingle{}name\textquotesingle{})} & save that as a picture \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A row of our picture is as wide as 560 half dots and only 192 high. On a real screen the rows are further apart than the dots, so \code{save} writes every row twice to make it look right.
+
+\section{Squares}
+
+Before we get to letters, let’s see something. Here’s a picture that needs no memory: whether a spot is light depends on nothing but the counters.
+
+\listing{lst-squares3}{Squares, and a frame around them.}{../labs/03_squares.rb}{26}{30}
+
+\noindent Column 0, column 39, line 0 and line 191 are light. That’s the frame, and it shows us whether the picture sits in the right place. Inside it, bit 1 of the column makes stripes that are two columns wide. Bit 4 of the line turns them over every 16 lines, and that makes squares.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/03_squares.png}
+\caption{The first picture on our television.}\label{fig-squares3}
+\end{figure}
+
+\noindent It works. Look at the edges. The frame is complete on all four sides, so the picture isn’t shifted, not even by a dot.
+
+\code{video} is a register, and it changes in the last tick of a column. So what you see is always one column behind the counters, and that’s the extra column that our television allows for.
+
+It needn’t be a register. But if it came straight from the gates, it might flicker for a moment whenever the counters change, because some paths are longer than others. (That was in Chapter 8 of Volume 1.) A television is fast enough to show such things. So the last thing before the plug should be a flip-flop.
+
+\section{When sync is wrong}
+
+What does it look like if we make a mistake? Put the short pulse four columns too early, at column 44 instead of 48. The television believes the pulse and starts its line too early.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/03_early.png}
+\caption{Sync comes four columns early, so the picture has moved to the right.}\label{fig-early3}
+\end{figure}
+
+\noindent And if there’s no long pulse, there’s nothing to tell the television where the top is. A real one shows a picture that rolls through the screen without stopping. Ours goes on counting rows and never finds a beginning. It starts writing in the middle of a picture, and the frame is nowhere near the edge. You can try both in Exercise~\ref{ex-shifted}.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many ticks after the end of the long pulse does the first visible row begin? Use the table in Chapter 2.
+\end{exercise}
+
+\begin{exercise}
+Why does the television need \code{before}? What would happen if it set \code{x} to 0 in every tick in which \code{sync} is 0?
+\end{exercise}
+
+\begin{exercise}
+One of the four parts of the frame comes from \code{column == 39}. How many ones does it put into each row of the notebook?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-shifted}
+Make the mistakes from the last section. Then let the pulse come later and later. When does the beginning of the \emph{next} line show up on the right?
+\end{exercise}
+
+\begin{exercise}\label{ex-triangle}
+Draw a triangle that’s light in the lower left half of the screen: one column wide near the top and 40 columns wide at the bottom.
+\end{exercise}
+
+\begin{exercise}\label{ex-ramp}
+The spot can only be light or dark. But from far away, a pattern in which every second dot is light looks gray. Make eight bars, from dark to light, using \code{tick}, \code{column} and \code{line}.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Our television takes a pulse as long if it has 1024 ticks. Real ones use a resistor and a capacitor, and “long” is a matter of degree. What would you do in our circuit if the short pulses were sometimes 60 ticks long and sometimes 90?
+\end{exercise}

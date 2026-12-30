@@ -1,0 +1,13 @@
+D5 AA 96 B7 CE FF, from the beginning:
+D5 AA 96 B7 CE FF
+three bits later:
+AD A9 D6 F9 DF
+five bits later, but after some FFs:
+FF FF FF FF FF FF FF FA B5 A5 AD F3 BF
+five bits later, but after FFs with two extra zeros:
+E7 F9 FE FF FF FF D5 AA 96 B7 CE FF
+a disk that turns too slowly, by one part in eight:
+FF FF FF FF FF FF D5 AA 96 B7 CE FF
+D5 C3 D5 at the right speed, and too slowly:
+FF FF FF D5 C3 D5 FF
+FF FF FF D5 C1 EA FF

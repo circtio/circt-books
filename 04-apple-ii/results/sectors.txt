@@ -1,3 +1,0 @@
-Recovered 560 sectors
-Rejected a modified symbol
-D5 AA 96

@@ -40,6 +40,8 @@ for v in vols:
                 L = open(p).read().split('\n'); a, z = (int(m[3]), int(m[4])) if m[3] else (1, len(L))
                 buf.append('\n'.join(re.sub(r'#(?!\{).*', '', l) for l in L[a-1:z])); flush('code')
                 buf.append(m[5]); flush(); continue
+            m = re.match(r'@pic .*?\| (.*)', line)
+            if m: flush(); start = n; buf.append(m[1]); flush(); continue
             if not line.strip(): flush(); start = n + 1; continue
             if not buf: start = n
             buf.append(line)

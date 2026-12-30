@@ -1,0 +1,101 @@
+\chapter{One Bit of Sound}\label{ch18}
+
+A loudspeaker is a paper cone with a coil of wire. When a current goes through the coil, the cone moves out, and when the current stops, it goes back. It pushes the air each time, and what we hear are the pushes. If it goes out and back 440 times in a second, we hear the note that an orchestra tunes to.
+
+The Apple II’s loudspeaker hangs on one flip-flop. We built that in Chapter 14: each time a program touches \code{C030}, \code{speaker} turns over. That’s all there is. There’s no part that makes notes, and nothing that could make the sound louder or softer. The processor has to move the cone itself, every single time.
+
+\section{A note}
+
+One touch moves the cone out and the next moves it back, so it takes two for one wave. For 440 waves in a second we need 880 touches, one every 1160 cycles. A program that makes a note is a loop that touches \code{C030} and then wastes time.
+
+{\assembly\listing{lst-tone18}{A note. \code{PITCH} says how long to wait between two touches.}{../labs/18_tone_rom.rb}{7}{21}}
+
+\noindent Let’s count. The inner loop goes round three times, which takes 14 cycles. With \code{LDX}, \code{DEY} and \code{BNE} that makes 21 cycles for every 1 in \code{PITCH}. The rest of the program adds 20. So the time from one touch to the next is
+
+\begin{quote}
+20 + 21 × \code{PITCH} cycles
+\end{quote}
+
+\noindent With 78 in \code{PITCH} that’s 1658 cycles, so there are 1,020,484 ÷ (2 × 1658) = 308 waves in a second.
+
+The second half of the program is about how long the note lasts. If it counted the waves, high notes would be shorter than low ones, because their waves are. So after every touch the program takes \code{PITCH} away from a counter of two bytes. A low note takes away more, less often. All notes last for about 215,000 cycles, or a fifth of a second.
+
+\section{Listening}
+
+How do we know whether it’s right? The desk can listen: once in each cycle it notes where the loudspeaker is. \code{pitch} counts how often it moved.
+
+\begin{terminal}
+210 ms, 307 per second
+214 ms, 307 per second
+214 ms, 327 per second
+214 ms, 367 per second
+215 ms, 367 per second
+214 ms, 327 per second
+215 ms, 307 per second
+213 ms, 275 per second
+\end{terminal}
+
+\noindent That’s a tune of eight notes, and you probably know it. The first two should have 311 waves in a second, and we have 307, because \code{PITCH} can only be a whole number. It’s a bit flat, like most small computers.
+
+\code{write\_wav} makes a file, \code{tune.wav}, that you can play. In a sound file there are 22,050 numbers for each second, and each says how far the cone is from the middle. We have a million zeros and ones for each second. So for each of the numbers we take the average of about 46 of them. A real cone does the same. It’s too heavy to follow every movement at once.
+
+\section{Something between out and in}
+
+That average gives us an idea. If the cone is too slow to follow, then we can put it \emph{between} its two places. Let it be out for half the time, very quickly, and it’ll hover in the middle. Let it be out for a quarter of the time, and it stays a quarter of the way out.
+
+This is known as \index{pulse-width modulation}\emph{pulse-width modulation}. The waves are all equally long, but the part of each in which the signal is 1 gets wider or narrower. It works with everything that’s slow: lamps, motors, heaters. With one bit you can say any number, if you may say it over a stretch of time.
+
+\begin{example}{A quarter of the way}\label{exa-pwm18}
+The loop has 46 cycles. The program touches \code{C030} at the beginning and again 11 or 12 cycles later. So the loudspeaker is out for a quarter of the time, 22,000 times in a second. That’s too high for anyone to hear. What you hear is only how the \emph{average} changes from one loop to the next.
+\end{example}
+
+\noindent In 46 cycles, a 6502 can do two touches, load the next number and do little else. But people did it. There are programs from the 1980s in which an Apple II speaks, with nothing but this flip-flop. Exercise~\ref{ex-pwm18} is a small step in that direction.
+
+\section{The price}
+
+While the program plays a note, it can do nothing else. It can’t look at the keyboard and it can’t move anything on the screen, unless that’s worked into the loop and every path through it takes the same time. That’s why games on this machine click and beep, but seldom have music while you play.
+
+Other computers had a chip that makes the sound by itself, once it’s been told what to do. We’ll build one in Volume 5.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which \code{PITCH} comes closest to 440 waves in a second? How far off is it?
+\end{exercise}
+
+\begin{exercise}
+A note is an octave higher if it has twice as many waves. What must happen to the time between two touches? Does half of \code{PITCH} give exactly an octave?
+\end{exercise}
+
+\begin{exercise}
+\code{INC \$C030} touches the loudspeaker how often? What would you hear if you used it in \code{TONE} instead of \code{LDA}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-tune18}
+Write a tune of your own, with notes of different lengths and with rests.
+\end{exercise}
+
+\begin{exercise}\label{ex-siren}
+Make a siren that goes up and down.
+\end{exercise}
+
+\begin{exercise}\label{ex-pwm18}
+Let the loudspeaker stand at one quarter for a while, then at three quarters, and so on, 200 times in a second. Look at the averages with \code{samples}. What will you hear?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The Apple II’s cycle is longer once in each line of the screen. That happens 15,700 times in a second. Can you hear it?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-noteunit}
+Build a component that plays a note by itself. The program writes a number into a register, and the circuit turns the loudspeaker over whenever a counter has counted that far. What should happen when the number changes in the middle of a wave?
+\end{exercise}

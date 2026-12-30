@@ -23,5 +23,6 @@ Teaching order (checked by `build/continuity.py`, which must report 0 before a v
 - Exercises run from pencil checks, to changing a lab, to a design problem. Answers are run, not guessed.
 
 Markup: `@lab file a-b #label | caption`, `@src path a-b`, `@exr file a-b`, `@table #l | cap`,
+`@pic file.png 80 #label | caption` (a picture from `results/pictures`, with its width in percent),
 fenced `blocks`, `wave`, `gates` figures, `:::example #l | title … :::`, `:::note | title … :::`,
 `:::exercises … :::` with `=== level` lines, `{@label}` cross references, `[[term]]` italic + index, `[[|entry]]` index only.

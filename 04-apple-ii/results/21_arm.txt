@@ -1,0 +1,5 @@
+at the beginning: 10
+inwards, four times:  11 12 13 14
+outwards, four times: 13 12 11 10
+the magnet opposite:  10
+inwards, but too fast: 11 11 11 11

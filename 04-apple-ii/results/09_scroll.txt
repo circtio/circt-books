@@ -1,0 +1,9 @@
+THIS IS LINE 16
+THIS IS LINE 17
+THIS IS LINE 18
+...
+THIS IS LINE 37
+THIS IS LINE 38
+THIS IS LINE 39
+saved pictures/09_scroll.png
+one scroll: 16373 cycles, 0.96 pictures

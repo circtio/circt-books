@@ -40,3 +40,13 @@ The right-hand column for volumes 4 to 6 is a plan. It gets refined from the ori
 - `enable` in one cycle out of fourteen, with a clock of 14 MHz (ch. 23).
 - A timer that asks until it's answered, an address map, ROM with initial contents and a critical section (ch. 24).
 - Promised for later: a circuit that multiplies by shifting and adding (ch. 6), cleverer guesses about branches (ch. 13), wider registers, more than one program and protecting them from each other (ch. 28).
+
+## Handed on from volume 4
+
+- The finished computer, `AppleII` in `04-apple-ii/labs/24_board.rb`, with `Desk` (`desk.pictures`, `desk.look`, `desk.save`), a television that writes down what's on the wire, and `change` (`03_change.rb`), which makes a copy of a component with a line replaced.
+- A picture drawn from a memory line by line while the spot moves: counters, margins, sync, a font and a shift register (ch. 2-5). Volume 5 starts from here.
+- One memory with two users who take turns inside a cycle (ch. 7), page flipping and tearing (ch. 14), and switches that are addresses (ch. 14).
+- Sound made by the processor, and why that keeps it busy (ch. 18). Volume 5 has circuits for it.
+- A receiver for somebody else's clock (ch. 10), and one that finds the clock in the bits (ch. 22).
+- A boot ROM, a loader and a disk with sectors (ch. 23-25). Volume 6 comes back to booting.
+- What this machine can't do: move small figures without redrawing, scroll cheaply, be interrupted by the picture (ch. 29). Those are the first questions of volume 5.

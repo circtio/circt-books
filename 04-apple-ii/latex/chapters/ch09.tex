@@ -1,0 +1,116 @@
+\chapter{Printing at the Bottom of the Page}\label{ch09}
+
+A program that wants to say something shouldn’t have to think about addresses on the screen. It should be able to say “print this letter”, and the letter should appear after the last one. In the first half of this chapter we’ll write the program that does it. In the second we’ll find out what it costs.
+
+This program will live in the ROM, and every other program will use it. That makes its addresses part of the machine. We’ll put the routines where the Apple II’s ROM has them, so that programs that were written for one can work with the other.
+
+\section{The cursor}
+
+We have to remember where the next letter goes. The column is in box \code{24} and the line in box \code{25}. That place is called the \index{cursor}\emph{cursor}. And to save time, boxes \code{28} and \code{29} have the address where the cursor’s line begins.
+
+\begin{table}[H]
+\caption{The boxes in page zero that the screen uses.}\label{tab-zp9}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Box & Name &  \\
+\midrule
+  \code{24} & \code{CH} & the column of the cursor, 0 to 39 \\
+  \code{25} & \code{CV} & its line, 0 to 23 \\
+  \code{28}, \code{29} & \code{BASE} & the address of the first letter in that line \\
+  \code{36}, \code{37} & \code{OUT} & the address of the routine that prints \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Whenever \code{CV} changes, \code{BASE} has to change with it. The 24 addresses are in two tables, low halves and high halves.
+
+{\assembly\listing{lst-find9}{\code{FIND} puts the address of line A into \code{BASE}.}{../labs/09_screen_rom.rb}{20}{25}}
+
+\noindent Now \code{STA (BASE),Y} with the column in Y stores a letter at the cursor. This is the addressing mode that Volume 3 praised so highly, and here’s why: the line is in the pointer, and the column in Y.
+
+\roomfor{27}{59}
+\section{Printing a letter}
+
+{\assembly\listing{lst-print9}{Print the letter in A.}{../labs/09_screen_rom.rb}{27}{55}}
+
+\noindent Two codes aren’t letters. \code{8D}, which is ASCII’s 13 with bit 7 set, means “go to a new line”. \code{88} means “one place back”. Everything else is stored at the cursor, and the cursor moves on. After column 39 it goes to the next line by itself, by running into the piece of program that starts a new line.
+
+A and Y are the same at the end as they were at the beginning, and X isn’t touched. Every program that prints will be glad of that. Imagine a loop that uses Y as its counter and prints in the middle.
+
+\section{Scrolling}
+
+What happens after line 23? The 24 lines have to move up by one, so that the top one is lost and the bottom one is free. That’s called \index{scrolling}\emph{scrolling}.
+
+{\assembly\listing{lst-scroll9}{Copy each line to the one above.}{../labs/09_screen_rom.rb}{77}{99}}
+
+\noindent \code{UPPER} always points to the line above the one in \code{BASE}. The loop copies 40 letters from \code{BASE} to \code{UPPER}, and then takes \code{BASE} over as the new \code{UPPER}. At the end, the last line is filled with spaces.
+
+There’s nothing in the hardware that helps with this. The lines don’t really move. 920 bytes are read and written again.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/09_scroll.png}
+\caption{A program that prints lines without stopping.}\label{fig-scroll9}
+\end{figure}
+
+\section{What it costs}
+
+The lab measures one call of \code{SCROLL}.
+
+\begin{terminal}
+one scroll: 16373 cycles, 0.96 pictures
+\end{terminal}
+
+\noindent Let’s check that by hand. The inner loop has \code{LDA (BASE),Y} with 5 cycles, \code{STA (UPPER),Y} with 6, \code{DEY} with 2 and \code{BPL} with 3. That’s 16 for each letter. For 23 × 40 = 920 letters that’s 14,720. Clearing the last line and the work between the lines make up the rest.
+
+So a scroll takes nearly as long as one picture, and the computer can print no more than about sixty lines in a second, however short they are. If you’ve ever watched an old computer list a long program, that’s what you saw.
+
+You’d like it to be faster? There are two ways. One is to spend memory: a separate piece of program for every line, with the addresses built in, so that \code{LDA \$0480,X} and \code{STA \$0400,X} do the work. That’s 4 + 5 cycles instead of 5 + 6. The other way is hardware. If the screen didn’t always begin at \code{0400} but at an address in a register, a program would only have to change the register. The Apple II didn’t have that. The computer in Volume 5 will.
+
+\roomfor{101}{107}
+\section{The way out}
+
+{\assembly\listing{lst-cout9}{The front door.}{../labs/09_screen_rom.rb}{101}{103}}
+
+\noindent \code{COUT} is what programs call to print, short for \emph{character out}. It’s a jump through a pointer in RAM. After a reset, \code{OUT} points to \code{COUT1}, and that goes to the screen. A program can put another address there, and from then on everything that’s printed goes somewhere else: into a memory, to a printer, or to both. We’ll use that in Chapter 20.
+
+It’s worth remembering how this works. The ROM can’t be changed, and the programs that call \code{COUT} aren’t ours. But there’s one pair of boxes in between that anyone may change. Such a pair is called a \index{hook}\emph{hook}.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The cursor is in line 5, column 39. What are \code{CH}, \code{CV} and \code{BASE} before and after printing an \code{A}?
+\end{exercise}
+
+\begin{exercise}
+How many bytes do the two tables take? And how many would a routine take that works the address out as in Chapter 5? (Try to write it.)
+\end{exercise}
+
+\begin{exercise}
+Why does \code{SCREEN} test for \code{8D} \emph{before} it stores anything?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-fastscroll}
+Work out how many cycles a scroll takes with \code{LDA \$0480,X} and \code{STA \$0400,X} in a separate loop for every line, and how many bytes the program has. Let Ruby write the program, and measure it.
+\end{exercise}
+
+\begin{exercise}\label{ex-window}
+Keep the top three lines still, so that a title can stay there. Which boxes will you need?
+\end{exercise}
+
+\begin{exercise}\label{ex-hook}
+Write a routine that turns every \code{E} into a \code{3}, and hook it in.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+While the lines are being copied, the television goes on drawing. What will the picture look like during a scroll? Does it matter whether we copy from top to bottom or the other way round?
+\end{exercise}

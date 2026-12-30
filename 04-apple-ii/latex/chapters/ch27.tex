@@ -1,0 +1,97 @@
+\chapter{From the Switch to the Game}\label{ch27}
+
+Let’s put the game on a disk, put the disk into the drive, and turn on the power. We don’t type anything and nothing is loaded into the RAM.
+
+\listing{lst-disk27}{Turn it on, and wait until there’s a ball.}{../labs/27_disk.rb}{8}{18}
+
+\begin{terminal}
+the game begins after 0.9 seconds
+\end{terminal}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/27_disk.png}
+\caption{One second after that.}\label{fig-disk27}
+\end{figure}
+
+\noindent What happened in those 0.9 seconds? Go through it slowly. There’s something from every part of the book in it, and from the three volumes before it.
+
+\begin{table}[H]
+\caption{From the power switch to the first ball.}\label{tab-story27}
+\begin{booktable}
+\begin{tabular}{@{}lP{0.66\linewidth}P{0.15\linewidth}@{}}
+\toprule
+   & What happens & Where we built it \\
+\midrule
+  1 & \code{rst} puts every register into its first state. The counters of the screen begin at once, and there’s a picture, though it’s full of rubbish. & Volume 1, Chapter 12; Chapter 2 \\
+  2 & The processor fetches its first address from \code{FFFC}. & Volume 3, Chapter 18 \\
+  3 & The ROM sets up the hooks, wipes the screen and prints its name. The letters go through the font and the shift register. & Chapters 4, 5, 8, 9 \\
+  4 & It finds the sign on the card in slot 6 and jumps to \code{C600}. & Chapters 20, 25 \\
+  5 & The motor starts. The coils pull the arm to track 0. & Chapter 21 \\
+  6 & The card finds the ones and zeros by their timing, and falls into step on the self-sync bytes. & Chapter 22 \\
+  7 & The program catches a byte every 32 cycles, looks up its number, and puts the bits together. & Chapters 23, 24 \\
+  8 & Sector 0 is a loader. It fetches two more sectors with the game in them, and jumps to \code{0C00}. & Chapter 25 \\
+  9 & Touching three addresses changes the picture from text to blocks. The burst goes out, and the television turns on its colors. & Chapters 14, 16, 17 \\
+  10 & The game draws the wall and serves the ball. The knob’s timer starts for the first time. & Chapters 19, 26 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent All the while, in every single cycle, the screen has had the RAM for seven ticks and the processor for the other seven.
+
+\section{How much hardware is it?}
+
+It’s worth counting what we’ve built. The processor is the one from Volume 3. Around it there are:
+
+\begin{itemize}
+  \item three counters, an address with two adders, a font, and a shift register;
+  \item a receiver with eleven bits, a table, and a letter that waits;
+  \item four switches, one flip-flop for the loudspeaker, and two timers;
+  \item a decoder for the slots, and a disk card with about sixty flip-flops.
+\end{itemize}
+
+\noindent And three memories. Compared with the processor, it’s not much. Most of what we’d call “the Apple II” is in the programs, and in the agreements about which address does what.
+
+\section{When it doesn’t work}
+
+It didn’t work the first time, of course. You’ll have the same experience when you change something, so here’s how I looked for the mistakes. The machine is too big for a waveform. A second has 14 million ticks.
+
+Work from the back. Is there a picture? If there is, then the clock, the counters and the RAM are fine. Does the text appear? Then the processor runs, and the ROM is all right. After that, ask what the program is \emph{waiting} for. In a computer that has stopped, the processor is nearly always going round in a small loop. \code{desk.look(:cpu\_\_pc\_out)} a few times in a row tells you which one. If it’s between \code{C600} and \code{C6FF}, look at which half track the head is on, and which byte the card is showing.
+
+Then make it smaller. The trouble with the 84 ticks from Chapter 22 showed itself as a program that sometimes hung while it was being loaded. That’s no use to anybody. One sector, read over and over again, is better, and that’s how \code{24\_read.rb} came about. Better still is a test with nothing but the card and a row of bits, where you can see each byte and for how long it’s there. That’s \code{22\_bytes.rb}.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many ticks are 0.9 seconds, and how many cycles? How many pictures did the television draw in that time?
+\end{exercise}
+
+\begin{exercise}
+Which steps in Table~\ref{tab-story27} would still work if the keyboard’s circuit were missing? And without the RAM?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-stations}
+Find out when each step begins, by looking at the program counter, the motor, the half track and the switches.
+\end{exercise}
+
+\begin{exercise}\label{ex-spoil27}
+Change one bit on the disk, in the middle of the game’s first sector. What does the machine do? And in the sync bytes?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Imagine that the power fails for an instant, but the RAM keeps its contents. What does a real Apple II do then? How could a program tell a reset from being switched on?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-menu}
+Put two programs on the disk, and let the loader ask which one you want.
+\end{exercise}

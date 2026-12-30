@@ -1,0 +1,141 @@
+\chapter{Where Does a Byte Begin?}\label{ch22}
+
+The drive gives us pulses. The card in slot 6 has to make bytes out of them. That sounds like the shift register from the keyboard, but two things are missing. There’s no clock wire, and there’s no start bit. Everything has to be worked out from the bits themselves.
+
+\section{Ones without a clock}
+
+A pulse is a 1. A 0 is when nothing happens. But for how long must nothing happen, to be a 0? And if there are two zeros in a row, how do we know that there weren’t three?
+
+We have to measure. Bits are 56 ticks apart. So we count the ticks since the last pulse. If the count gets to one and a half bits, 84 ticks, and there’s been nothing, then that was a 0. For the next one we wait another 56.
+
+\listing{lst-since22}{Measuring the silence.}{../labs/22_card.rb}{45}{50}
+
+\noindent When a 0 has been found, \code{since} doesn’t go back to 0 but to 28, as if there had been a pulse half a bit ago. It gets to 83 again after 56 ticks.
+
+What makes this work is the line with \code{mux(pulse, …)}. Every pulse sets the count to 0, whatever it was. If the disk turns a bit too slowly, the zeros come a bit late, and the error grows with each of them. But the next 1 puts it right. So the disk’s own ones are the clock, and this is called \index{clock recovery}\emph{clock recovery}. It has one condition: there mustn’t be too many zeros in a row.
+
+\begin{example}{How slow may the disk be?}\label{exa-slow22}
+Suppose that there are at most two zeros between ones, as in \code{1001}. The pulses are three bits apart. If the disk is slow and a bit takes \emph{b} ticks, the second pulse comes after 3\emph{b}. We’d take it for another 0 if it came later than 84 + 56 + 56 = 196 ticks. So \emph{b} may be as much as 65 ticks, instead of 56. That’s 16 percent too slow. Real drives are within one or two percent.
+\end{example}
+
+\section{Bytes without a beginning}
+
+Now we’ve got an endless row of bits. Where does a byte start?
+
+There’s a rule, and it’s one of the prettiest ideas in this machine: \emph{every byte on the disk begins with a 1}. We push the bits into a register that starts out as 0. When a 1 has got to the top, eight bits must have come in, because the first of them was a 1. The byte is complete, and the register goes back to 0.
+
+\listing{lst-full22}{The 1 at the front says when it’s finished.}{../labs/22_card.rb}{52}{54}
+
+\noindent If a byte is over and the next bit is a 0, nothing happens, because a 0 in an empty register changes nothing. It simply waits for the next 1.
+
+There’s no counter for the eight bits, and that may look like a trick to save a chip. It’s more than that. Let’s see what happens when we get in somewhere in the middle.
+
+\section{Finding the place}
+
+Let’s take the bytes \code{D5 AA 96 B7 CE FF} and leave out the first three bits.
+
+\begin{terminal}
+D5 AA 96 B7 CE FF, from the beginning:
+D5 AA 96 B7 CE FF
+three bits later:
+AD A9 D6 F9 DF
+\end{terminal}
+
+\noindent All wrong. The register takes the first 1 it sees for the beginning of a byte. From then on it cuts all the bytes in the wrong place, and it will go on like that for ever, for all we know.
+
+So something has to stand before the data that puts the card on the right track, wherever it begins. Let’s try a row of \code{FF}s:
+
+\begin{terminal}
+five bits later, but after some FFs:
+FF FF FF FF FF FF FF FA B5 A5 AD F3 BF
+\end{terminal}
+
+\noindent No good. In a long row of ones, any eight of them make an \code{FF}, so the card doesn’t notice that it’s wrong.
+
+Now the same with two zeros after each \code{FF}.
+
+\begin{terminal}
+five bits later, but after FFs with two extra zeros:
+E7 F9 FE FF FF FF D5 AA 96 B7 CE FF
+\end{terminal}
+
+\noindent After three wrong bytes the card is in step, and it stays there. Why? When it cuts at the right place, the register is empty when the two zeros come, and they’re skipped. If it cuts at the wrong place, the two zeros are inside a byte and take up room there. So the next byte begins two bits closer to the right place. In the end it falls in, like a ball into a hole.
+
+\begin{table}[H]
+\caption{The row \code{1111111100 1111111100 …}, cut from the sixth bit on.}\label{tab-sync22}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  What’s cut off & The byte & The next byte starts \\
+\midrule
+  \code{11100111} & \code{E7} & at the fourth 1 of a group \\
+  \code{11111001} & \code{F9} & at the second 1 \\
+  \code{11111110} & \code{FE} & at the first, after the 0 has been skipped \\
+  \code{11111111} & \code{FF} & in the right place \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent These are called \index{self-sync bytes}\emph{self-sync byte}. The disk has a few of them before everything that matters, and since the head comes down at a random place, every reading begins with them.
+
+\section{Handing it over}
+
+A byte is ready every 32 cycles, and the processor polls box \code{C0EC} to get it. Bit 7 is 1 in every byte, so it can be the flag as well, as with the keyboard. But who clears it? There’s no box to touch here. The program has no time to spare for that.
+
+So the card clears it by itself, after a while. How long should a byte stay? The loop is \code{LDA \$C0EC} and \code{BPL}, which takes 7 cycles. If the byte is there for less than that, the program can miss it by looking just before and just after. If it’s there for too long, a fast program may take the same byte twice.
+
+I got this wrong at first. In the original, a byte stays until the next one begins to come in, so how long it’s there depends on the bits. My first card did it in a similar way, and it showed some bytes for only 84 ticks. That’s 6 cycles. Most bytes were read correctly, and now and then one was missing, with no pattern to it that I could see. It happened whenever the loop came round at just the wrong moment.
+
+\listing{lst-hold22}{Now it’s eight cycles for every byte, one more than the loop takes.}{../labs/22_card.rb}{56}{58}
+
+\section{The rest of the card}
+
+The other boxes are switches. \code{C0E0} to \code{C0E7} turn the four coils off and on, and \code{C0E8} and \code{C0E9} do the same for the motor. The last bit of the address is what goes into the switch, just as in Chapter 14.
+
+When the motor is switched off, it goes on running for another second. That’s done by \code{coast}. A program that reads one sector after another can switch the motor off after each and on again before the next, and the disk doesn’t slow down in between.
+
+And there are 256 bytes of ROM, which we’ll fill in Chapter 25.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The bits \code{0 1 1 0 1 0 1 0 1 0 0 1 1 0 0 1 0 1 1 0} come in, and the register is empty. Which bytes does the card show?
+\end{exercise}
+
+\begin{exercise}
+Do the example again for a disk that’s too \emph{fast}. How short may a bit be?
+\end{exercise}
+
+\begin{exercise}
+What does the card show if somebody writes \code{00} on the disk?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-starts22}
+Start at each of the ten bits of a self-sync byte. How many bytes does it take at most until the card is in step?
+\end{exercise}
+
+\begin{exercise}\label{ex-slowdisk}
+The lab shows that \code{C3} goes wrong if the disk is one eighth too slow. Look at its bits and explain that. Then find out for a few other bytes how slow the disk may be.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Could the self-sync bytes have only one extra zero? Why did people take two?
+\end{exercise}
+
+\begin{exercise}
+Nobody promises that the disk turns at the same speed as when it was written. Where in the card would you notice, and what would be different if every bit had to be measured from the beginning of the track?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-adjust22}
+The original’s circuit is a memory and a register with the state, as in Chapter 19 of Volume 1. It does everything on this page in 256 boxes. Which inputs would you need, and which outputs?
+\end{exercise}

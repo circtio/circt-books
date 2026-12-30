@@ -1,33 +1,14 @@
-require 'circt/examples/apple2'
-ROOTS = {board: CIRCT::Examples::Apple2::Apple2}
+require_relative '24_board'
 require 'json'
 
-# The definition records survive elaboration. Preserve every fan-out endpoint.
-def endpoints(type)
-  type._connection_defs.flat_map do |row|
-    src, dst = row.values_at(:source, :dest)
-    targets = dst.is_a?(Array) && dst.first.is_a?(Array) ? dst : [dst]
-    targets.map { |sink| [src, sink] }
+# The pins of the machines in this book, for the appendix
+TYPES = [AppleII, Scan, Screen, Ram, Rom, Receiver, Keyboard, Switches,
+         Knobs, Printer, DiskCard, Drive, Television]
+result = TYPES.to_h do |type|
+  sides = %i[in out].map do |side|
+    type._ports.select { |port| port.direction == side }
+        .to_h { |port| [port.name, port.width] }
   end
-end
-
-def inspect_part(part, path, result)
-  type = part.class
-  spec = {type: type.name, inputs: part.inputs.transform_values(&:width),
-          outputs: part.outputs.transform_values(&:width), links: endpoints(type)}
-  raise "duplicate #{path}" if result.key?(path)
-  result[path] = spec
-  children = part.instance_variable_get(:@subcomponents)
-  type._instance_defs.each do |definition|
-    name = definition.fetch(:name)
-    child = children.fetch(name)
-    raise 'type mismatch' unless child.is_a?(definition.fetch(:component_class))
-    inspect_part(child, "#{path}.#{name}", result)
-  end
-end
-
-result = {}
-ROOTS.each do |label, type|
-  inspect_part(type.new(label.to_s), label.to_s, result)
+  [type.name, {type: type.name, inputs: sides[0], outputs: sides[1]}]
 end
 puts JSON.pretty_generate(result)

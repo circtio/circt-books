@@ -1,0 +1,28 @@
+\chapter{Setup}\label{setup}
+
+If you’ve done Volume 3, everything is installed already. Otherwise see the Setup appendix of Volume 1.
+
+\section{Running a lab}
+
+\begin{terminal}
+cd circt-books
+export BOOK="$PWD/04-apple-ii/labs"
+cd ../circt-workspace
+bundle exec ruby "$BOOK/05_page.rb"
+\end{terminal}
+
+\noindent The labs of this volume use a few files from Volume 3, among them the processor and the assembler, so the folder \code{03-mos-6502} has to be there too.
+
+Pictures go into a folder called \code{pictures}, below the one that you’re in. They’re ordinary PNG files.
+
+\section{The computer in stages}
+
+There are several files called \code{board} and several called \code{screen}, from \code{07\_board.rb} to \code{24\_board.rb} and from \code{05\_screen.rb} to \code{17\_screen.rb}. The number says after which chapter it looks like that. They all call the machine \code{AppleII} and the screen \code{Screen}, so you can use only one of each at a time. If you write a program of your own, use \code{24\_board.rb}, which has everything.
+
+\section{How long things take}
+
+The simulator needs about a third of a second for one picture. So an emulated second takes about twenty. Most of the labs finish in less than half a minute, and \code{24\_read.rb}, \code{25\_start.rb} and \code{28\_forth.rb} take one or two minutes. At the beginning of each lab the machine is compiled, and that takes a few seconds.
+
+\section{What you should see}
+
+The folder \code{04-apple-ii/results} has what each lab printed when we ran it, and its pictures.

@@ -1,0 +1,123 @@
+\chapter{Taking Turns}\label{ch07}
+
+Each cycle of the processor has fourteen ticks. The RAM needs one tick to find a byte. The screen wants one byte in every cycle, and so does the processor. So we’ll cut the cycle in two: the first seven ticks belong to the screen, and the other seven to the processor.
+
+\section{A multiplexer in front of the memory}
+
+The RAM has only one set of address wires. In Chapter 20 of Volume 1, where two sides wanted the same memory, we put a multiplexer in front of it and let them take turns. It’s the same here, and the counter says whose turn it is.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-share7}
+\caption{Two addresses, one memory. Both sides get the byte, and each knows when it’s the right one.}\label{fig-share7}
+\end{figure}
+
+\listing{lst-board7}{That’s all the logic there is on the board.}{../labs/07_board.rb}{54}{60}
+
+\noindent \code{box} is what the RAM gets as its address. Look at the last two lines too. The processor may only write in \code{last}, and that’s in its own half, so the screen’s address can’t be on the wires at that moment.
+
+\begin{table}[H]
+\caption{One cycle, with two users.}\label{tab-ticks7}
+\begin{booktable}
+\begin{tabular}{@{}llP{0.53\linewidth}@{}}
+\toprule
+  Tick & The address comes from & The RAM shows \\
+\midrule
+  0 & the screen & the processor’s byte, from the cycle before \\
+  1 to 6 & the screen & the screen’s letter; it’s taken at the end of tick 5 \\
+  7 & the processor & still the letter \\
+  8 to 13 & the processor & the processor’s byte; it’s taken at the end of tick 13 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent So the processor gets all of its million bytes in a second, and the screen gets its million too, and neither ever waits. In the 1970s this was unusual. Most computers of the time stopped the processor while the picture was being drawn, or they drew a worse picture whenever the processor was busy.
+
+It only works because the memory is at least twice as fast as the processor needs it to be. That was true of the chips of 1977, and nearly nobody made use of it.
+
+\begin{note}{A second job}
+There’s something else that the screen does for the Apple II. Its RAM chips keep every bit as a tiny charge that leaks away in about two milliseconds. Somebody has to read each of the chip’s 128 rows in that time to refresh them, and most computers had a circuit for that. The screen reads the whole picture memory over and over anyway. The addresses are wired to the chips in such a way that by doing so it passes through all 128 rows often enough. We use another kind of memory, which doesn’t leak. But it explains why the wires in the Apple II’s address circuit are crossed in such a strange fashion.
+\end{note}
+
+\section{The board}
+
+The rest of \code{07\_board.rb} is wiring, and there’s a lot of it. It’ll grow through the book, one device at a time, and the files with \emph{board} in their names are the same machine at different ages.
+
+\listing{lst-wires7}{The wires around the RAM. \code{from\_ram} goes to both of them.}{../labs/07_board.rb}{44}{52}
+
+\noindent For now, all of memory is RAM. It’s 64K, and the program and its reset vector are put into it before we switch on.
+
+\section{A program that changes the picture}
+
+The first test is a program that fills the whole screen with one letter, then with the next, and so on for ever.
+
+{\assembly\listing{lst-fill7}{It writes into four pages at once, 256 times.}{../labs/07_share.rb}{9}{19}}
+
+\noindent We let it run and read the television in four pictures, one after the other. For each of the first twelve lines, here are the letters that were in it:
+
+\begin{terminal}
+~' ' (~ ' ( ' ( (~' ( (~' ( (
+* * * * * * +~ * +~ * + *
+- , - - ~, - - - - - - - -
+/ / 0~ / 0 / 0 ~/ 0 0~/ 0 0
+\end{terminal}
+
+\noindent The program fills the screen more than twice while one picture is drawn. As the spot goes down, the letters are being changed, and so some lines still have the old letter and others the new one. Because of the strange order of the lines in memory, they’re mixed. A \code{\textasciitilde{}} stands for a letter that \code{letters} can’t recognize. There, the upper rows of the drawing are from one letter and the lower rows from another, since the box was changed while the spot was halfway through it.
+
+This isn’t a mistake in the hardware. A picture on a television is never “the picture at this moment”. It’s 262 lines, each of them drawn at a different time. We’ll come back to it in Chapter 14.
+
+\section{If the turns are wrong}
+
+What happens if the processor gets its turn a bit too early? Let it begin at tick 3 instead of tick 7. The screen takes its byte at the end of tick 5, and by then the wires have the other address.
+
+\listing{lst-early7}{One number is changed. \code{change} comes from \code{03\_change.rb}, and makes a copy of a component with a piece of its text replaced.}{../labs/07_snow.rb}{5}{7}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{../results/pictures/07_snow.png}
+\caption{The screen takes the bytes that were meant for the processor.}\label{fig-snow7}
+\end{figure}
+
+\noindent The memory holds 24 lines of text, and there’s nothing wrong with them. But the screen gets whatever the processor is reading: opcodes, operands, pieces of page zero. The program goes on working, by the way, as if nothing had happened.
+
+On some computers you could see a few specks like these whenever a program wrote to the screen. People called it \index{snow}\emph{snow}. There, the designer had decided that the processor should come first, and the picture had to put up with it.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The last tick in which the screen may take its byte is tick 7. Why 7 and not 6?
+\end{exercise}
+
+\begin{exercise}
+How many bytes does the RAM deliver in a second? How many of them does the screen really use? (It also reads in columns 40 to 64 and in lines 192 to 261, and nobody looks at those.)
+\end{exercise}
+
+\begin{exercise}
+In the program Listing~\ref{lst-fill7}, how many cycles does it take to fill the four pages? Compare that with the 17,030 cycles of a picture.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-bounds}
+Find out for which numbers in \code{tick >= 7} everything still works.
+\end{exercise}
+
+\begin{exercise}\label{ex-watch7}
+Write a program that changes only one box on the screen, as fast as it can, and look at that letter. Explain what you see.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+In Volume 2, Chapter 15, a helper stole cycles from our processor. Could it have worked in the way of this chapter? What did we not have then?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-third}
+The ticks 7 to 13 are the processor’s, but it needs only two of them. Could a third user be fitted in between, one that reads one byte per cycle for a sound, say? Draw up the table.
+\end{exercise}
