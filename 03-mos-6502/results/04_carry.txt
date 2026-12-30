@@ -1,0 +1,5 @@
+F8 + 19, carry in 0: 11, carry out 1
+03 + 01, carry in 1: 05, carry out 0
+11 - 19, carry in 1: F8, carry out 0
+05 - 01, carry in 0: 03, carry out 1
+05 - 01, carry in 1: 04, carry out 1

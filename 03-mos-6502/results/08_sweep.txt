@@ -1,0 +1,16 @@
+ORA  65536 cases
+AND  65536 cases
+EOR  65536 cases
+ADC 131072 cases
+BIT  65536 cases
+LDA    256 cases
+CMP  65536 cases
+SBC 131072 cases
+ASL    512 cases
+ROL    512 cases
+LSR    512 cases
+ROR    512 cases
+DEC    512 cases
+INC    512 cases
+ADC in tens 131072 cases
+SBC in tens 131072 cases

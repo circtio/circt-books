@@ -1,0 +1,8 @@
+branch goes on from the wrong page         sum: missed  random: caught
+index always assumed to stay in the page   sum: caught  random: caught
+JMP ($xxFF) gets the right box             sum: missed  random: missed
+PLA leaves N and Z alone                   sum: missed  random: missed
+PHP pushes B as 0                          sum: missed  random: caught
+RTS forgets the last step                  sum: missed  random: caught
+CPY changes the carry only                 sum: missed  random: caught
+(zp),Y goes round in page zero             sum: missed  random: caught

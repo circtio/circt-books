@@ -1,0 +1,22 @@
+       pins                registers
+  0 *  R 0200 A2     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 01     A=00 X=00 Y=00 S=FD P=24
+  2 *  R 0202 BD     A=00 X=00 Y=00 S=FD P=24
+  3    R 0203 FE     A=00 X=01 Y=00 S=FD P=24
+  4    R 0204 02     A=00 X=01 Y=00 S=FD P=24
+  5    R 02FF 01     A=00 X=01 Y=00 S=FD P=24
+  6 *  R 0205 E8     A=00 X=01 Y=00 S=FD P=24
+  7    R 0206 BD     A=01 X=01 Y=00 S=FD P=24
+  8 *  R 0206 BD     A=01 X=01 Y=00 S=FD P=24
+  9    R 0207 FE     A=01 X=02 Y=00 S=FD P=24
+ 10    R 0208 02     A=01 X=02 Y=00 S=FD P=24
+ 11    R 0200 A2     A=01 X=02 Y=00 S=FD P=24
+ 12    R 0300 AA     A=01 X=02 Y=00 S=FD P=24
+ 13 *  R 0209 9D     A=01 X=02 Y=00 S=FD P=24
+ 14    R 020A FE     A=AA X=02 Y=00 S=FD P=A4
+ 15    R 020B 02     A=AA X=02 Y=00 S=FD P=A4
+ 16    R 0200 A2     A=AA X=02 Y=00 S=FD P=A4
+ 17    W 0300 AA     A=AA X=02 Y=00 S=FD P=A4
+ 18 *  R 020C B5     A=AA X=02 Y=00 S=FD P=A4
+ 19    R 020D FF     A=AA X=02 Y=00 S=FD P=A4
+ 20    R 00FF 00     A=AA X=02 Y=00 S=FD P=A4

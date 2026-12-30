@@ -1,2 +1,0 @@
-Operand 8002, item 8003
-Branch target out of range: BNE $8082

@@ -1,0 +1,17 @@
+       pins                registers
+  0 *  R 0200 20     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 00     A=00 X=00 Y=00 S=FD P=24
+  2    R 01FD 00     A=00 X=00 Y=00 S=FD P=24
+  3    W 01FD 02     A=00 X=00 Y=00 S=FD P=24
+  4    W 01FC 02     A=00 X=00 Y=00 S=FC P=24
+  5    R 0202 03     A=00 X=00 Y=00 S=FB P=24
+  6 *  R 0300 A9     A=00 X=00 Y=00 S=FB P=24
+  7    R 0301 07     A=00 X=00 Y=00 S=FB P=24
+  8 *  R 0302 60     A=00 X=00 Y=00 S=FB P=24
+  9    R 0303 00     A=07 X=00 Y=00 S=FB P=24
+ 10    R 01FB 00     A=07 X=00 Y=00 S=FB P=24
+ 11    R 01FC 02     A=07 X=00 Y=00 S=FC P=24
+ 12    R 01FD 02     A=07 X=00 Y=00 S=FD P=24
+ 13    R 0202 03     A=07 X=00 Y=00 S=FD P=24
+ 14 *  R 0203 EA     A=07 X=00 Y=00 S=FD P=24
+ 15    R 0204 00     A=07 X=00 Y=00 S=FD P=24

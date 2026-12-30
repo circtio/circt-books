@@ -1,0 +1,19 @@
+0200  A2 00             LDX #0
+0202  8A                TXA              ; A starts at 0 too
+0203  18        NEXT:   CLC
+0204  7D FE 02          ADC LIST,X
+0207  E8                INX
+0208  E0 03             CPX #3
+020A  D0 F7             BNE NEXT
+020C  85 40             STA ANSWER
+020E  4C 0E 02  STOP:   JMP STOP
+02FE  7F 01 AA  LIST:   .BYTE $7F, 1, $AA
+
+0200  LDX  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0202  TXA  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0203  CLC  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0204  ADC  A=7F X=00 Y=00  N=0 Z=0 C=0  4 cycles
+0207  INX  A=7F X=01 Y=00  N=0 Z=0 C=0  2 cycles
+0208  CPX  A=7F X=01 Y=00  N=1 Z=0 C=0  2 cycles
+020A  BNE  A=7F X=01 Y=00  N=1 Z=0 C=0  3 cycles
+answer 42, 49 cycles

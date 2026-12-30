@@ -1,1 +1,0 @@
-Original sum with interrupt inputs idle, 92 execution clocks

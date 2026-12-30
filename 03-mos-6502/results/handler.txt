@@ -1,3 +1,0 @@
-9123 marker A5, RTI to 8004, result 2A
-A456 marker 5A, RTI to 8004, result 2A
-A456 marker 5A, RTI to 8004, result 2A

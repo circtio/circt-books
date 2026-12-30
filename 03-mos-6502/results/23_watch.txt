@@ -1,0 +1,4 @@
+cycle 6: box 000E holds 00, and 2A is about to go in
+  last instructions at 0200 0202, X=0
+cycle 14: box 000E holds 2A, and 00 is about to go in
+  last instructions at 0204 0206 0208, X=3

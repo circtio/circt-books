@@ -1,0 +1,2 @@
+53 cycles without an interrupt
+interrupted at 53 different moments, and the answer is always 42

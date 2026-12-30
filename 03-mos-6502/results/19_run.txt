@@ -1,0 +1,27 @@
+       pins                registers
+  0    W 01FC 01     A=00 X=02 Y=00 S=FC P=20
+  1    W 01FB 20     A=00 X=02 Y=00 S=FB P=20
+  2    R FFFE 00     A=00 X=02 Y=00 S=FA P=20
+  3    R FFFF 03     A=00 X=02 Y=00 S=FA P=24
+  4 *  R 0300 E6     A=00 X=02 Y=00 S=FA P=24
+  5    R 0301 40     A=00 X=02 Y=00 S=FA P=24
+  6    R 0040 00     A=00 X=02 Y=00 S=FA P=24
+  7    W 0040 00     A=00 X=02 Y=00 S=FA P=24
+  8    W 0040 01     A=00 X=02 Y=00 S=FA P=24
+  9 *  R 0302 40     A=00 X=02 Y=00 S=FA P=24
+ 10    R 0303 00     A=00 X=02 Y=00 S=FA P=24
+ 11    R 01FA 00     A=00 X=02 Y=00 S=FA P=24
+ 12    R 01FB 20     A=00 X=02 Y=00 S=FB P=24
+ 13    R 01FC 01     A=00 X=02 Y=00 S=FC P=20
+ 14    R 01FD 02     A=00 X=02 Y=00 S=FD P=20
+ 15 *  R 0201 E8     A=00 X=02 Y=00 S=FD P=20
+ 16    R 0202 4C     A=00 X=02 Y=00 S=FD P=20
+ 17 *  R 0202 4C     A=00 X=02 Y=00 S=FD P=20
+ 18    R 0203 01     A=00 X=03 Y=00 S=FD P=20
+ 19    R 0204 02     A=00 X=03 Y=00 S=FD P=20
+ 20 *  R 0201 E8     A=00 X=03 Y=00 S=FD P=20
+ 21    R 0202 4C     A=00 X=03 Y=00 S=FD P=20
+ 22 *  R 0202 4C     A=00 X=03 Y=00 S=FD P=20
+ 23    R 0203 01     A=00 X=04 Y=00 S=FD P=20
+ 24    R 0204 02     A=00 X=04 Y=00 S=FD P=20
+box 0040 holds 1

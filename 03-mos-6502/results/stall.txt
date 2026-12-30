@@ -1,3 +1,0 @@
-Raw fetch consumed 20 then 06
-Raw write repeated 80 at 01FD and 01FC
-Three withheld edges, one push, result 2A

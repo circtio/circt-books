@@ -1,0 +1,1 @@
+6 7 TIMES 58 PLUS SHOW gives 100, in 496 cycles

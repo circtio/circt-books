@@ -1,0 +1,9 @@
+       pins                registers
+  0    R FFFC 00     A=00 X=00 Y=00 S=FD P=24
+  1    R FFFD 03     A=00 X=00 Y=00 S=FD P=24
+  2 *  R 0300 A2     A=00 X=00 Y=00 S=FD P=24
+  3    R 0301 FF     A=00 X=00 Y=00 S=FD P=24
+  4 *  R 0302 9A     A=00 X=00 Y=00 S=FD P=24
+  5    R 0303 A9     A=00 X=FF Y=00 S=FD P=A4
+  6 *  R 0303 A9     A=00 X=FF Y=00 S=FD P=A4
+  7    R 0304 2A     A=00 X=FF Y=00 S=FF P=A4

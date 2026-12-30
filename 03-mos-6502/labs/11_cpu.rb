@@ -1,0 +1,146 @@
+require_relative '09_decoder'
+
+class CPU6502 < CIRCT::SequentialComponent
+  include CIRCT::DSL::Behavior
+  include CIRCT::DSL::Sequential
+
+  FETCH = 0
+  SECOND = 1
+  THIRD = 2
+  READ = 3
+  WRITE = 4
+
+  input :clk
+  input :rst
+  input :data_in, width: 8
+  output :addr, width: 16
+  output :data_out, width: 8
+  output :rw
+  output :sync
+  output :a_out, width: 8
+  output :x_out, width: 8
+  output :y_out, width: 8
+  output :s_out, width: 8
+  output :p_out, width: 8
+  output :pc_out, width: 16
+  output :state_out, width: 5
+
+  wire :state, width: 5
+  wire :next_state, width: 5
+  wire :pc, width: 16
+  wire :code, width: 8
+  wire :a, width: 8
+  wire :x, width: 8
+  wire :y, width: 8
+  wire :s, width: 8
+  %i[n v d i z c].each { |flag| wire flag }
+  wire :data, width: 8
+  wire :lo, width: 8
+  wire :hi, width: 8
+
+  # Wires that the block for the registers needs too
+  wire :single
+  wire :writing
+
+  instance :decoder, Decoder65
+  port :code => [:decoder, :code]
+  {way: 4, by_y: 1, stores: 1, changes: 1, to_a: 1, to_x: 1, to_y: 1, to_s: 1,
+   sets_nz: 1, sets_c: 1, sets_v: 1, op: 4, left: 2, right: 3}.each do |name, bits|
+    wire name, width: bits
+    port [:decoder, name] => name
+  end
+
+  instance :alu, Alu65
+  wire :alu_a, width: 8
+  wire :alu_m, width: 8
+  wire :result, width: 8
+  %i[alu_n alu_v alu_z alu_c].each { |name| wire name }
+  port :alu_a => [:alu, :a]
+  port :alu_m => [:alu, :m]
+  port :c => [:alu, :c]
+  port :d => [:alu, :d]
+  port :op => [:alu, :op]
+  port [:alu, :result] => :result
+  port [:alu, :n] => :alu_n
+  port [:alu, :v] => :alu_v
+  port [:alu, :z] => :alu_z
+  port [:alu, :carry] => :alu_c
+
+  behavior do
+    single <= (way == IMPLIED)
+    alu_a <= case_select(left, {1 => x, 2 => y}, default: a)
+    alu_m <= case_select(right, {1 => a, 2 => x, 3 => y, 4 => s}, default: data)
+
+    # What comes next?
+    act = mux(stores, WRITE, READ)
+    go_on = case_select(way, {
+      ZERO => act,
+      ABSOLUTE => THIRD
+    }, default: FETCH)
+    next_state <= case_select(state, {
+      FETCH => SECOND,
+      SECOND => go_on,
+      THIRD => act
+    }, default: FETCH)
+
+    # What's on the pins?
+    box = cat(hi, lo)
+    addr <= case_select(state, {
+      READ => box, WRITE => box
+    }, default: pc)
+    writing <= (state == WRITE)
+    rw <= ~writing
+    register = case_select(code[1..0], {1 => a, 2 => x}, default: y)
+    data_out <= register
+    sync <= (state == FETCH)
+
+    a_out <= a
+    x_out <= x
+    y_out <= y
+    s_out <= s
+    p_out <= cat(n, v, lit(2, width: 2), d, i, z, c)
+    pc_out <= pc
+    state_out <= state
+  end
+
+  sequential clock: :clk, reset: :rst, reset_values: {
+    state: FETCH, pc: 0x0200, code: 0xea, data: 0, a: 0, x: 0, y: 0, s: 0xfd,
+    lo: 0, hi: 0,
+    n: 0, v: 0, d: 0, i: 1, z: 0, c: 0
+  } do
+    fetching = state == FETCH
+
+    # Where we are
+    state <= next_state
+    code <= mux(fetching, data_in, code)
+    onwards = fetching | ((state == SECOND) & ~single) | (state == THIRD)
+    pc <= mux(onwards, pc + 1, pc)
+
+    # The address we're working out
+    lo <= case_select(state, {
+      SECOND => data_in
+    }, default: lo)
+    hi <= case_select(state, {
+      SECOND => lit(0, width: 8), THIRD => data_in
+    }, default: hi)
+
+    # The number, and what's done with it. The answer is written
+    # while the next instruction is being fetched.
+    data <= mux(fetching, data, data_in)
+    a <= mux(fetching & to_a, result, a)
+    x <= mux(fetching & to_x, result, x)
+    y <= mux(fetching & to_y, result, y)
+    s <= mux(fetching & to_s, x, s)
+
+    # The flags
+    flag_op = fetching & (code[4..0] == 0x18) & (code != 0x98)
+    n <= mux(fetching & sets_nz, alu_n, n)
+    z <= mux(fetching & sets_nz, alu_z, z)
+    c <= mux(flag_op & (code[7..6] == 0), code[5],
+         mux(fetching & sets_c, alu_c, c))
+    v <= mux(flag_op & (code == 0xb8), 0,
+         mux(fetching & sets_v, alu_v, v))
+    i <= mux(flag_op & (code[7..6] == 1), code[5], i)
+    d <= mux(flag_op & (code[7..6] == 3), code[5], d)
+  end
+end

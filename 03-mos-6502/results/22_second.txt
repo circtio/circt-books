@@ -1,0 +1,17 @@
+1510 trials, 135 of 151 instructions always the same
+ADC indx: 10 of 10, cycle 3: ours R 00A1 B8, theirs R 0081 DC
+AND indx:  9 of 10, cycle 3: ours R 003F F9, theirs R 006B 73
+CMP indx: 10 of 10, cycle 3: ours R 0000 A1, theirs R 00AD 2F
+EOR indx: 10 of 10, cycle 3: ours R 00DF 2B, theirs R 00AC C2
+LDA indx: 10 of 10, cycle 3: ours R 00C9 6E, theirs R 005C 36
+ORA indx: 10 of 10, cycle 3: ours R 00FB 74, theirs R 00C3 9C
+SBC indx: 10 of 10, cycle 3: ours R 0090 D0, theirs R 0070 69
+STA indx: 10 of 10, cycle 3: ours R 002C 17, theirs R 00B6 DE
+BPL rel :  4 of 10, cycle 3: ours R 02A8 A4, theirs R 01A8 18
+BMI rel :  1 of 10, cycle 3: ours R 029C 51, theirs R 019C C5
+BVS rel :  1 of 10, cycle 3: ours R 02C1 BB, theirs R 01C1 F3
+BCC rel :  2 of 10, cycle 3: ours R 02D5 D1, theirs R 01D5 DA
+BCS rel :  3 of 10, cycle 3: ours R 02BB 83, theirs R 01BB 6E
+BNE rel :  5 of 10, cycle 3: ours R 02B3 D0, theirs R 01B3 E2
+BRK imp : 10 of 10, cycle 4: ours W 0133 B1, theirs W 020F B1
+RTI imp: 10 of 10, only the registers

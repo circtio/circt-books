@@ -1,5 +1,8 @@
-require 'circt/examples/mos6502'
-ROOTS = {cpu: CIRCT::Examples::MOS6502::CPU}
+require_relative '08_alu'
+require_relative '23_cpu'
+require_relative '24_board'
+ROOTS = {alu: Alu65, decoder: Decoder65, cpu: CPU6502, timer: Timer,
+         computer: Computer}
 require 'json'
 
 # The definition records survive elaboration. Preserve every fan-out endpoint.

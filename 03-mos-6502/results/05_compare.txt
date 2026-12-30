@@ -1,0 +1,7 @@
+  a  m   N Z C V
+ 05 03   0 0 1 0
+ 03 05   1 0 0 0
+ 05 05   0 1 1 0
+ FF 01   1 0 1 0
+ 80 01   0 0 1 1
+2916 pairs, and all three questions are answered correctly

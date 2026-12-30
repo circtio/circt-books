@@ -1,697 +1,208 @@
 {
+  "alu": {
+    "type": "Alu65",
+    "inputs": {
+      "a": 8,
+      "m": 8,
+      "c": 1,
+      "d": 1,
+      "op": 4
+    },
+    "outputs": {
+      "result": 8,
+      "n": 1,
+      "v": 1,
+      "z": 1,
+      "carry": 1
+    },
+    "links": []
+  },
+  "decoder": {
+    "type": "Decoder65",
+    "inputs": {
+      "code": 8
+    },
+    "outputs": {
+      "way": 4,
+      "by_y": 1,
+      "stores": 1,
+      "changes": 1,
+      "to_a": 1,
+      "to_x": 1,
+      "to_y": 1,
+      "to_s": 1,
+      "sets_nz": 1,
+      "sets_c": 1,
+      "sets_v": 1,
+      "op": 4,
+      "left": 2,
+      "right": 3
+    },
+    "links": []
+  },
   "cpu": {
-    "type": "RHDL::Examples::MOS6502::CPU",
+    "type": "CPU6502",
     "inputs": {
       "clk": 1,
       "rst": 1,
-      "rdy": 1,
-      "irq": 1,
-      "nmi": 1,
-      "data_in": 8,
-      "ext_pc_load_data": 16,
-      "ext_pc_load_en": 1,
-      "ext_a_load_data": 8,
-      "ext_a_load_en": 1,
-      "ext_x_load_data": 8,
-      "ext_x_load_en": 1,
-      "ext_y_load_data": 8,
-      "ext_y_load_en": 1,
-      "ext_sp_load_data": 8,
-      "ext_sp_load_en": 1
+      "enable": 1,
+      "ready": 1,
+      "irq_n": 1,
+      "nmi_n": 1,
+      "data_in": 8
     },
     "outputs": {
-      "data_out": 8,
       "addr": 16,
+      "data_out": 8,
       "rw": 1,
       "sync": 1,
-      "reg_a": 8,
-      "reg_x": 8,
-      "reg_y": 8,
-      "reg_sp": 8,
-      "reg_pc": 16,
-      "reg_p": 8,
-      "opcode": 8,
-      "state": 8,
-      "halted": 1,
-      "cycle_count": 32
+      "a_out": 8,
+      "x_out": 8,
+      "y_out": 8,
+      "s_out": 8,
+      "p_out": 8,
+      "pc_out": 16,
+      "state_out": 5
     },
     "links": [
       [
-        "clk",
-        [
-          "registers",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "status_reg",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "pc",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "sp",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "ir",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "addr_latch",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "data_latch",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "alu_latch",
-          "clk"
-        ]
-      ],
-      [
-        "clk",
-        [
-          "control",
-          "clk"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "registers",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "status_reg",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "pc",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "sp",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "ir",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "addr_latch",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "data_latch",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "alu_latch",
-          "rst"
-        ]
-      ],
-      [
-        "rst",
-        [
-          "control",
-          "rst"
-        ]
-      ],
-      [
-        "rdy",
-        [
-          "control",
-          "rdy"
-        ]
-      ],
-      [
-        "data_in",
-        [
-          "ir",
-          "data_in"
-        ]
-      ],
-      [
-        [
-          "ir",
-          "opcode"
-        ],
-        "ir_opcode"
-      ],
-      [
-        [
-          "ir",
-          "operand_lo"
-        ],
-        "ir_operand_lo"
-      ],
-      [
-        [
-          "ir",
-          "operand_hi"
-        ],
-        "ir_operand_hi"
-      ],
-      [
-        "ctrl_load_opcode",
-        [
-          "ir",
-          "load_opcode"
-        ]
-      ],
-      [
-        "ctrl_load_operand_lo",
-        [
-          "ir",
-          "load_operand_lo"
-        ]
-      ],
-      [
-        "ctrl_load_operand_hi",
-        [
-          "ir",
-          "load_operand_hi"
-        ]
-      ],
-      [
-        "ir_opcode",
+        "code",
         [
           "decoder",
-          "opcode"
+          "code"
         ]
       ],
       [
         [
           "decoder",
-          "addr_mode"
+          "way"
         ],
-        "dec_addr_mode"
+        "way"
       ],
       [
         [
           "decoder",
-          "alu_op"
+          "by_y"
         ],
-        "dec_alu_op"
+        "by_y"
       ],
       [
         [
           "decoder",
-          "instr_type"
+          "stores"
         ],
-        "dec_instr_type"
+        "stores"
       ],
       [
         [
           "decoder",
-          "src_reg"
+          "changes"
         ],
-        "dec_src_reg"
+        "changes"
       ],
       [
         [
           "decoder",
-          "dst_reg"
+          "to_a"
         ],
-        "dec_dst_reg"
+        "to_a"
       ],
       [
         [
           "decoder",
-          "branch_cond"
+          "to_x"
         ],
-        "dec_branch_cond"
+        "to_x"
       ],
       [
         [
           "decoder",
-          "is_read"
+          "to_y"
         ],
-        "dec_is_read"
+        "to_y"
       ],
       [
         [
           "decoder",
-          "is_write"
+          "to_s"
         ],
-        "dec_is_write"
-      ],
-      [
-        [
-          "decoder",
-          "is_rmw"
-        ],
-        "dec_is_rmw"
+        "to_s"
       ],
       [
         [
           "decoder",
           "sets_nz"
         ],
-        "dec_sets_nz"
+        "sets_nz"
       ],
       [
         [
           "decoder",
           "sets_c"
         ],
-        "dec_sets_c"
+        "sets_c"
       ],
       [
         [
           "decoder",
           "sets_v"
         ],
-        "dec_sets_v"
+        "sets_v"
       ],
       [
         [
           "decoder",
-          "writes_reg"
+          "op"
         ],
-        "dec_writes_reg"
+        "op"
       ],
       [
         [
           "decoder",
-          "is_status_op"
+          "left"
         ],
-        "dec_is_status_op"
+        "left"
       ],
       [
-        "dec_addr_mode",
         [
-          "control",
-          "addr_mode"
+          "decoder",
+          "right"
+        ],
+        "right"
+      ],
+      [
+        "alu_a",
+        [
+          "alu",
+          "a"
         ]
       ],
       [
-        "dec_instr_type",
+        "alu_m",
         [
-          "control",
-          "instr_type"
+          "alu",
+          "m"
         ]
       ],
       [
-        "dec_branch_cond",
+        "c",
         [
-          "control",
-          "branch_cond"
-        ]
-      ],
-      [
-        "dec_is_read",
-        [
-          "control",
-          "is_read"
-        ]
-      ],
-      [
-        "dec_is_write",
-        [
-          "control",
-          "is_write"
-        ]
-      ],
-      [
-        "dec_is_rmw",
-        [
-          "control",
-          "is_rmw"
-        ]
-      ],
-      [
-        "dec_writes_reg",
-        [
-          "control",
-          "writes_reg"
-        ]
-      ],
-      [
-        "dec_is_status_op",
-        [
-          "control",
-          "is_status_op"
-        ]
-      ],
-      [
-        [
-          "control",
-          "state"
-        ],
-        "ctrl_state"
-      ],
-      [
-        [
-          "control",
-          "pc_inc"
-        ],
-        "ctrl_pc_inc"
-      ],
-      [
-        [
-          "control",
-          "pc_load"
-        ],
-        "ctrl_pc_load"
-      ],
-      [
-        [
-          "control",
-          "load_opcode"
-        ],
-        "ctrl_load_opcode"
-      ],
-      [
-        [
-          "control",
-          "load_operand_lo"
-        ],
-        "ctrl_load_operand_lo"
-      ],
-      [
-        [
-          "control",
-          "load_operand_hi"
-        ],
-        "ctrl_load_operand_hi"
-      ],
-      [
-        [
-          "control",
-          "load_addr_lo"
-        ],
-        "ctrl_load_addr_lo"
-      ],
-      [
-        [
-          "control",
-          "load_addr_hi"
-        ],
-        "ctrl_load_addr_hi"
-      ],
-      [
-        [
-          "control",
-          "load_data"
-        ],
-        "ctrl_load_data"
-      ],
-      [
-        [
-          "control",
-          "addr_sel"
-        ],
-        "ctrl_addr_sel"
-      ],
-      [
-        [
-          "control",
-          "data_sel"
-        ],
-        "ctrl_data_sel"
-      ],
-      [
-        [
-          "control",
-          "reg_write"
-        ],
-        "ctrl_reg_write"
-      ],
-      [
-        [
-          "control",
-          "sp_inc"
-        ],
-        "ctrl_sp_inc"
-      ],
-      [
-        [
-          "control",
-          "sp_dec"
-        ],
-        "ctrl_sp_dec"
-      ],
-      [
-        [
-          "control",
-          "update_flags"
-        ],
-        "ctrl_update_flags"
-      ],
-      [
-        [
-          "control",
-          "mem_write"
-        ],
-        "ctrl_mem_write"
-      ],
-      [
-        [
-          "control",
-          "halted"
-        ],
-        "ctrl_halted"
-      ],
-      [
-        [
-          "control",
-          "cycle_count"
-        ],
-        "ctrl_cycle_count"
-      ],
-      [
-        [
-          "status_reg",
-          "n"
-        ],
-        "sr_n"
-      ],
-      [
-        [
-          "status_reg",
-          "v"
-        ],
-        "sr_v"
-      ],
-      [
-        [
-          "status_reg",
-          "z"
-        ],
-        "sr_z"
-      ],
-      [
-        [
-          "status_reg",
+          "alu",
           "c"
-        ],
-        "sr_c"
+        ]
       ],
       [
+        "d",
         [
-          "status_reg",
+          "alu",
           "d"
-        ],
-        "sr_d"
-      ],
-      [
-        [
-          "status_reg",
-          "p"
-        ],
-        "sr_p"
-      ],
-      [
-        "sr_n",
-        [
-          "control",
-          "flag_n"
         ]
       ],
       [
-        "sr_v",
+        "op",
         [
-          "control",
-          "flag_v"
-        ]
-      ],
-      [
-        "sr_z",
-        [
-          "control",
-          "flag_z"
-        ]
-      ],
-      [
-        "sr_c",
-        [
-          "control",
-          "flag_c"
-        ]
-      ],
-      [
-        "actual_load_n",
-        [
-          "status_reg",
-          "load_n"
-        ]
-      ],
-      [
-        "actual_load_z",
-        [
-          "status_reg",
-          "load_z"
-        ]
-      ],
-      [
-        "actual_load_c",
-        [
-          "status_reg",
-          "load_c"
-        ]
-      ],
-      [
-        "actual_load_v",
-        [
-          "status_reg",
-          "load_v"
-        ]
-      ],
-      [
-        "actual_load_i",
-        [
-          "status_reg",
-          "load_i"
-        ]
-      ],
-      [
-        "actual_load_d",
-        [
-          "status_reg",
-          "load_d"
-        ]
-      ],
-      [
-        "flag_n_in",
-        [
-          "status_reg",
-          "n_in"
-        ]
-      ],
-      [
-        "flag_z_in",
-        [
-          "status_reg",
-          "z_in"
-        ]
-      ],
-      [
-        "flag_c_in",
-        [
-          "status_reg",
-          "c_in"
-        ]
-      ],
-      [
-        "flag_v_in",
-        [
-          "status_reg",
-          "v_in"
-        ]
-      ],
-      [
-        "flag_i_in",
-        [
-          "status_reg",
-          "i_in"
-        ]
-      ],
-      [
-        "flag_d_in",
-        [
-          "status_reg",
-          "d_in"
-        ]
-      ],
-      [
-        "actual_load_all",
-        [
-          "status_reg",
-          "load_all"
-        ]
-      ],
-      [
-        "sr_data_in",
-        [
-          "status_reg",
-          "data_in"
-        ]
-      ],
-      [
-        "sr_load_flags",
-        [
-          "status_reg",
-          "load_flags"
-        ]
-      ],
-      [
-        "sr_load_b",
-        [
-          "status_reg",
-          "load_b"
-        ]
-      ],
-      [
-        "sr_b_in",
-        [
-          "status_reg",
-          "b_in"
+          "alu",
+          "op"
         ]
       ],
       [
@@ -699,7 +210,7 @@
           "alu",
           "result"
         ],
-        "alu_result"
+        "result"
       ],
       [
         [
@@ -711,6 +222,13 @@
       [
         [
           "alu",
+          "v"
+        ],
+        "alu_v"
+      ],
+      [
+        [
+          "alu",
           "z"
         ],
         "alu_z"
@@ -718,9 +236,404 @@
       [
         [
           "alu",
-          "c"
+          "carry"
         ],
         "alu_c"
+      ]
+    ]
+  },
+  "cpu.decoder": {
+    "type": "Decoder65",
+    "inputs": {
+      "code": 8
+    },
+    "outputs": {
+      "way": 4,
+      "by_y": 1,
+      "stores": 1,
+      "changes": 1,
+      "to_a": 1,
+      "to_x": 1,
+      "to_y": 1,
+      "to_s": 1,
+      "sets_nz": 1,
+      "sets_c": 1,
+      "sets_v": 1,
+      "op": 4,
+      "left": 2,
+      "right": 3
+    },
+    "links": []
+  },
+  "cpu.alu": {
+    "type": "Alu65",
+    "inputs": {
+      "a": 8,
+      "m": 8,
+      "c": 1,
+      "d": 1,
+      "op": 4
+    },
+    "outputs": {
+      "result": 8,
+      "n": 1,
+      "v": 1,
+      "z": 1,
+      "carry": 1
+    },
+    "links": []
+  },
+  "timer": {
+    "type": "Timer",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "seen": 1
+    },
+    "outputs": {
+      "irq_n": 1
+    },
+    "links": []
+  },
+  "computer": {
+    "type": "Computer",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "button_n": 1
+    },
+    "outputs": {
+      "fresh": 1,
+      "letter": 8
+    },
+    "links": [
+      [
+        "clk",
+        [
+          "cpu",
+          "clk"
+        ]
+      ],
+      [
+        "clk",
+        [
+          "ram",
+          "clk"
+        ]
+      ],
+      [
+        "clk",
+        [
+          "timer",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "cpu",
+          "rst"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "timer",
+          "rst"
+        ]
+      ],
+      [
+        "one",
+        [
+          "cpu",
+          "enable"
+        ]
+      ],
+      [
+        "one",
+        [
+          "cpu",
+          "ready"
+        ]
+      ],
+      [
+        "button_n",
+        [
+          "cpu",
+          "nmi_n"
+        ]
+      ],
+      [
+        [
+          "cpu",
+          "addr"
+        ],
+        "addr"
+      ],
+      [
+        [
+          "cpu",
+          "data_out"
+        ],
+        "from_cpu"
+      ],
+      [
+        [
+          "cpu",
+          "rw"
+        ],
+        "rw"
+      ],
+      [
+        "to_cpu",
+        [
+          "cpu",
+          "data_in"
+        ]
+      ],
+      [
+        "ram_we",
+        [
+          "ram",
+          "we"
+        ]
+      ],
+      [
+        "from_cpu",
+        [
+          "ram",
+          "din"
+        ]
+      ],
+      [
+        [
+          "ram",
+          "dout"
+        ],
+        "from_ram"
+      ],
+      [
+        [
+          "rom",
+          "dout"
+        ],
+        "from_rom"
+      ],
+      [
+        "seen",
+        [
+          "timer",
+          "seen"
+        ]
+      ],
+      [
+        [
+          "timer",
+          "irq_n"
+        ],
+        "irq_n"
+      ],
+      [
+        "irq_n",
+        [
+          "cpu",
+          "irq_n"
+        ]
+      ],
+      [
+        "ram_addr",
+        [
+          "ram",
+          "addr"
+        ]
+      ],
+      [
+        "rom_addr",
+        [
+          "rom",
+          "addr"
+        ]
+      ]
+    ]
+  },
+  "computer.cpu": {
+    "type": "CPU6502",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "enable": 1,
+      "ready": 1,
+      "irq_n": 1,
+      "nmi_n": 1,
+      "data_in": 8
+    },
+    "outputs": {
+      "addr": 16,
+      "data_out": 8,
+      "rw": 1,
+      "sync": 1,
+      "a_out": 8,
+      "x_out": 8,
+      "y_out": 8,
+      "s_out": 8,
+      "p_out": 8,
+      "pc_out": 16,
+      "state_out": 5
+    },
+    "links": [
+      [
+        "code",
+        [
+          "decoder",
+          "code"
+        ]
+      ],
+      [
+        [
+          "decoder",
+          "way"
+        ],
+        "way"
+      ],
+      [
+        [
+          "decoder",
+          "by_y"
+        ],
+        "by_y"
+      ],
+      [
+        [
+          "decoder",
+          "stores"
+        ],
+        "stores"
+      ],
+      [
+        [
+          "decoder",
+          "changes"
+        ],
+        "changes"
+      ],
+      [
+        [
+          "decoder",
+          "to_a"
+        ],
+        "to_a"
+      ],
+      [
+        [
+          "decoder",
+          "to_x"
+        ],
+        "to_x"
+      ],
+      [
+        [
+          "decoder",
+          "to_y"
+        ],
+        "to_y"
+      ],
+      [
+        [
+          "decoder",
+          "to_s"
+        ],
+        "to_s"
+      ],
+      [
+        [
+          "decoder",
+          "sets_nz"
+        ],
+        "sets_nz"
+      ],
+      [
+        [
+          "decoder",
+          "sets_c"
+        ],
+        "sets_c"
+      ],
+      [
+        [
+          "decoder",
+          "sets_v"
+        ],
+        "sets_v"
+      ],
+      [
+        [
+          "decoder",
+          "op"
+        ],
+        "op"
+      ],
+      [
+        [
+          "decoder",
+          "left"
+        ],
+        "left"
+      ],
+      [
+        [
+          "decoder",
+          "right"
+        ],
+        "right"
+      ],
+      [
+        "alu_a",
+        [
+          "alu",
+          "a"
+        ]
+      ],
+      [
+        "alu_m",
+        [
+          "alu",
+          "m"
+        ]
+      ],
+      [
+        "c",
+        [
+          "alu",
+          "c"
+        ]
+      ],
+      [
+        "d",
+        [
+          "alu",
+          "d"
+        ]
+      ],
+      [
+        "op",
+        [
+          "alu",
+          "op"
+        ]
+      ],
+      [
+        [
+          "alu",
+          "result"
+        ],
+        "result"
+      ],
+      [
+        [
+          "alu",
+          "n"
+        ],
+        "alu_n"
       ],
       [
         [
@@ -730,675 +643,95 @@
         "alu_v"
       ],
       [
-        "dec_alu_op",
         [
           "alu",
-          "op"
-        ]
+          "z"
+        ],
+        "alu_z"
       ],
       [
-        "sr_c",
         [
           "alu",
-          "c_in"
-        ]
-      ],
-      [
-        "sr_d",
-        [
-          "alu",
-          "d_flag"
-        ]
-      ],
-      [
-        "alu_a_sel",
-        [
-          "alu",
-          "a"
-        ]
-      ],
-      [
-        "alu_b_sel",
-        [
-          "alu",
-          "b"
-        ]
-      ],
-      [
-        [
-          "registers",
-          "a"
+          "carry"
         ],
-        "regs_a"
-      ],
-      [
-        [
-          "registers",
-          "x"
-        ],
-        "regs_x"
-      ],
-      [
-        [
-          "registers",
-          "y"
-        ],
-        "regs_y"
-      ],
-      [
-        "actual_load_a",
-        [
-          "registers",
-          "load_a"
-        ]
-      ],
-      [
-        "actual_load_x",
-        [
-          "registers",
-          "load_x"
-        ]
-      ],
-      [
-        "actual_load_y",
-        [
-          "registers",
-          "load_y"
-        ]
-      ],
-      [
-        "actual_reg_data",
-        [
-          "registers",
-          "data_in"
-        ]
-      ],
-      [
-        [
-          "pc",
-          "pc"
-        ],
-        "pc_val"
-      ],
-      [
-        "actual_pc_load",
-        [
-          "pc",
-          "load"
-        ]
-      ],
-      [
-        "actual_pc_addr",
-        [
-          "pc",
-          "addr_in"
-        ]
-      ],
-      [
-        "actual_pc_inc",
-        [
-          "pc",
-          "inc"
-        ]
-      ],
-      [
-        [
-          "sp",
-          "sp"
-        ],
-        "sp_val"
-      ],
-      [
-        "actual_sp_load",
-        [
-          "sp",
-          "load"
-        ]
-      ],
-      [
-        "actual_sp_data",
-        [
-          "sp",
-          "data_in"
-        ]
-      ],
-      [
-        "ctrl_sp_inc",
-        [
-          "sp",
-          "inc"
-        ]
-      ],
-      [
-        "ctrl_sp_dec",
-        [
-          "sp",
-          "dec"
-        ]
-      ],
-      [
-        "dec_addr_mode",
-        [
-          "addr_gen",
-          "mode"
-        ]
-      ],
-      [
-        "ir_operand_lo",
-        [
-          "addr_gen",
-          "operand_lo"
-        ]
-      ],
-      [
-        "ir_operand_hi",
-        [
-          "addr_gen",
-          "operand_hi"
-        ]
-      ],
-      [
-        "regs_x",
-        [
-          "addr_gen",
-          "x_reg"
-        ]
-      ],
-      [
-        "regs_y",
-        [
-          "addr_gen",
-          "y_reg"
-        ]
-      ],
-      [
-        "pc_val",
-        [
-          "addr_gen",
-          "pc"
-        ]
-      ],
-      [
-        "sp_val",
-        [
-          "addr_gen",
-          "sp"
-        ]
-      ],
-      [
-        [
-          "addr_gen",
-          "eff_addr"
-        ],
-        "agen_eff_addr"
-      ],
-      [
-        [
-          "addr_gen",
-          "page_cross"
-        ],
-        "agen_page_cross"
-      ],
-      [
-        "agen_page_cross",
-        [
-          "control",
-          "page_cross"
-        ]
-      ],
-      [
-        "dec_addr_mode",
-        [
-          "addr_calc",
-          "mode"
-        ]
-      ],
-      [
-        "ir_operand_lo",
-        [
-          "addr_calc",
-          "operand_lo"
-        ]
-      ],
-      [
-        "ir_operand_hi",
-        [
-          "addr_calc",
-          "operand_hi"
-        ]
-      ],
-      [
-        "regs_x",
-        [
-          "addr_calc",
-          "x_reg"
-        ]
-      ],
-      [
-        [
-          "addr_calc",
-          "ptr_addr_lo"
-        ],
-        "acalc_ptr_addr_lo"
-      ],
-      [
-        [
-          "addr_calc",
-          "ptr_addr_hi"
-        ],
-        "acalc_ptr_addr_hi"
-      ],
-      [
-        [
-          "addr_latch",
-          "addr_lo"
-        ],
-        "alatch_addr_lo"
-      ],
-      [
-        [
-          "addr_latch",
-          "addr_hi"
-        ],
-        "alatch_addr_hi"
-      ],
-      [
-        [
-          "addr_latch",
-          "addr"
-        ],
-        "alatch_addr"
-      ],
-      [
-        "data_in",
-        [
-          "addr_latch",
-          "data_in"
-        ]
-      ],
-      [
-        "agen_eff_addr",
-        [
-          "addr_latch",
-          "addr_in"
-        ]
-      ],
-      [
-        "ctrl_load_addr_lo",
-        [
-          "addr_latch",
-          "load_lo"
-        ]
-      ],
-      [
-        "ctrl_load_addr_hi",
-        [
-          "addr_latch",
-          "load_hi"
-        ]
-      ],
-      [
-        "alatch_addr_lo",
-        [
-          "addr_gen",
-          "indirect_lo"
-        ]
-      ],
-      [
-        "alatch_addr_hi",
-        [
-          "addr_gen",
-          "indirect_hi"
-        ]
-      ],
-      [
-        "addr_latch_load_full_tied_low",
-        [
-          "addr_latch",
-          "load_full"
-        ]
-      ],
-      [
-        [
-          "data_latch",
-          "data"
-        ],
-        "dlatch_data"
-      ],
-      [
-        "data_in",
-        [
-          "data_latch",
-          "data_in"
-        ]
-      ],
-      [
-        "ctrl_load_data",
-        [
-          "data_latch",
-          "load"
-        ]
-      ],
-      [
-        "alu_result",
-        [
-          "alu_latch",
-          "data_in"
-        ]
-      ],
-      [
-        "latch_alu_result",
-        [
-          "alu_latch",
-          "load"
-        ]
-      ],
-      [
-        [
-          "alu_latch",
-          "data"
-        ],
-        "alu_result_latched"
+        "alu_c"
       ]
     ]
   },
-  "cpu.registers": {
-    "type": "RHDL::Examples::MOS6502::Registers",
+  "computer.cpu.decoder": {
+    "type": "Decoder65",
     "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "data_in": 8,
-      "load_a": 1,
-      "load_x": 1,
-      "load_y": 1
+      "code": 8
     },
     "outputs": {
-      "a": 8,
-      "x": 8,
-      "y": 8
+      "way": 4,
+      "by_y": 1,
+      "stores": 1,
+      "changes": 1,
+      "to_a": 1,
+      "to_x": 1,
+      "to_y": 1,
+      "to_s": 1,
+      "sets_nz": 1,
+      "sets_c": 1,
+      "sets_v": 1,
+      "op": 4,
+      "left": 2,
+      "right": 3
     },
-    "links": [
-
-    ]
+    "links": []
   },
-  "cpu.status_reg": {
-    "type": "RHDL::Examples::MOS6502::StatusRegister",
+  "computer.cpu.alu": {
+    "type": "Alu65",
     "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "load_all": 1,
-      "load_flags": 1,
-      "load_n": 1,
-      "load_z": 1,
-      "load_c": 1,
-      "load_v": 1,
-      "load_i": 1,
-      "load_d": 1,
-      "load_b": 1,
-      "n_in": 1,
-      "z_in": 1,
-      "c_in": 1,
-      "v_in": 1,
-      "i_in": 1,
-      "d_in": 1,
-      "b_in": 1,
-      "data_in": 8
-    },
-    "outputs": {
-      "p": 8,
-      "n": 1,
-      "v": 1,
-      "b": 1,
+      "a": 8,
+      "m": 8,
+      "c": 1,
       "d": 1,
-      "i": 1,
-      "z": 1,
-      "c": 1
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.pc": {
-    "type": "RHDL::Examples::MOS6502::ProgramCounter",
-    "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "inc": 1,
-      "load": 1,
-      "addr_in": 16
-    },
-    "outputs": {
-      "pc": 16,
-      "pc_hi": 8,
-      "pc_lo": 8
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.sp": {
-    "type": "RHDL::Examples::MOS6502::StackPointer",
-    "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "inc": 1,
-      "dec": 1,
-      "load": 1,
-      "data_in": 8
-    },
-    "outputs": {
-      "sp": 8,
-      "addr": 16,
-      "addr_plus1": 16
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.ir": {
-    "type": "RHDL::Examples::MOS6502::InstructionRegister",
-    "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "load_opcode": 1,
-      "load_operand_lo": 1,
-      "load_operand_hi": 1,
-      "data_in": 8
-    },
-    "outputs": {
-      "opcode": 8,
-      "operand_lo": 8,
-      "operand_hi": 8,
-      "operand": 16
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.addr_latch": {
-    "type": "RHDL::Examples::MOS6502::AddressLatch",
-    "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "load_lo": 1,
-      "load_hi": 1,
-      "load_full": 1,
-      "data_in": 8,
-      "addr_in": 16
-    },
-    "outputs": {
-      "addr_lo": 8,
-      "addr_hi": 8,
-      "addr": 16
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.data_latch": {
-    "type": "RHDL::Examples::MOS6502::DataLatch",
-    "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "load": 1,
-      "data_in": 8
-    },
-    "outputs": {
-      "data": 8
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.alu_latch": {
-    "type": "RHDL::Examples::MOS6502::DataLatch",
-    "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "load": 1,
-      "data_in": 8
-    },
-    "outputs": {
-      "data": 8
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.control": {
-    "type": "RHDL::Examples::MOS6502::ControlUnit",
-    "inputs": {
-      "clk": 1,
-      "rst": 1,
-      "rdy": 1,
-      "addr_mode": 4,
-      "instr_type": 4,
-      "branch_cond": 3,
-      "is_read": 1,
-      "is_write": 1,
-      "is_rmw": 1,
-      "writes_reg": 1,
-      "is_status_op": 1,
-      "flag_n": 1,
-      "flag_v": 1,
-      "flag_z": 1,
-      "flag_c": 1,
-      "page_cross": 1,
-      "mem_ready": 1
-    },
-    "outputs": {
-      "state": 8,
-      "state_before": 8,
-      "state_pre": 8,
-      "pc_inc": 1,
-      "pc_load": 1,
-      "load_opcode": 1,
-      "load_operand_lo": 1,
-      "load_operand_hi": 1,
-      "load_addr_lo": 1,
-      "load_addr_hi": 1,
-      "load_data": 1,
-      "mem_read": 1,
-      "mem_write": 1,
-      "addr_sel": 3,
-      "data_sel": 3,
-      "alu_enable": 1,
-      "reg_write": 1,
-      "sp_inc": 1,
-      "sp_dec": 1,
-      "update_flags": 1,
-      "done": 1,
-      "halted": 1,
-      "cycle_count": 32,
-      "reset_step": 8
-    },
-    "links": [
-
-    ]
-  },
-  "cpu.alu": {
-    "type": "RHDL::Examples::MOS6502::ALU",
-    "inputs": {
-      "a": 8,
-      "b": 8,
-      "c_in": 1,
-      "d_flag": 1,
       "op": 4
     },
     "outputs": {
       "result": 8,
       "n": 1,
+      "v": 1,
       "z": 1,
-      "c": 1,
-      "v": 1
+      "carry": 1
     },
-    "links": [
-
-    ]
+    "links": []
   },
-  "cpu.decoder": {
-    "type": "RHDL::Examples::MOS6502::InstructionDecoder",
+  "computer.ram": {
+    "type": "Ram",
     "inputs": {
-      "opcode": 8
+      "clk": 1,
+      "we": 1,
+      "addr": 15,
+      "din": 8
     },
     "outputs": {
-      "addr_mode": 4,
-      "alu_op": 4,
-      "instr_type": 4,
-      "src_reg": 2,
-      "dst_reg": 2,
-      "branch_cond": 3,
-      "cycles_base": 3,
-      "is_read": 1,
-      "is_write": 1,
-      "is_rmw": 1,
-      "sets_nz": 1,
-      "sets_c": 1,
-      "sets_v": 1,
-      "writes_reg": 1,
-      "is_status_op": 1,
-      "illegal": 1
+      "dout": 8
     },
-    "links": [
-
-    ]
+    "links": []
   },
-  "cpu.addr_gen": {
-    "type": "RHDL::Examples::MOS6502::AddressGenerator",
+  "computer.rom": {
+    "type": "Rom",
     "inputs": {
-      "mode": 4,
-      "operand_lo": 8,
-      "operand_hi": 8,
-      "x_reg": 8,
-      "y_reg": 8,
-      "pc": 16,
-      "sp": 8,
-      "indirect_lo": 8,
-      "indirect_hi": 8
+      "addr": 13
     },
     "outputs": {
-      "eff_addr": 16,
-      "page_cross": 1,
-      "is_zero_page": 1
+      "dout": 8
     },
-    "links": [
-
-    ]
+    "links": []
   },
-  "cpu.addr_calc": {
-    "type": "RHDL::Examples::MOS6502::IndirectAddressCalc",
+  "computer.timer": {
+    "type": "Timer",
     "inputs": {
-      "mode": 4,
-      "operand_lo": 8,
-      "operand_hi": 8,
-      "x_reg": 8
+      "clk": 1,
+      "rst": 1,
+      "seen": 1
     },
     "outputs": {
-      "ptr_addr_lo": 16,
-      "ptr_addr_hi": 16
+      "irq_n": 1
     },
-    "links": [
-
-    ]
+    "links": []
   }
 }

@@ -1,0 +1,2 @@
+97806 cycles, 21829 instructions, 151 of 151 used
+75 IRQs and 1436 NMIs let in, no difference

@@ -1,0 +1,2 @@
+the third design stores 42 after 73 cycles
+a real 6502 would have done it after 46

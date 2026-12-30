@@ -1,0 +1,14 @@
+56 instructions, 151 bytes
+imp    25
+acc     4
+imm    11
+zp     21
+zpx    16
+zpy     2
+abs    23
+absx   15
+absy    9
+ind     1
+indx    8
+indy    8
+rel     8

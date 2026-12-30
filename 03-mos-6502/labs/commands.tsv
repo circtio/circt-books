@@ -1,42 +1,58 @@
-pins.rb	bundle exec ruby BOOK/pins.rb
-image.rb	bundle exec ruby BOOK/image.rb
-encoding.rb	bundle exec ruby BOOK/encoding.rb
-registers.rb	bundle exec ruby BOOK/registers.rb
-fetch.rb	bundle exec ruby BOOK/fetch.rb
-decode.rb	bundle exec ruby BOOK/decode.rb
-alu.rb	bundle exec ruby BOOK/alu.rb
-add_path.rb	bundle exec ruby BOOK/add_path.rb
-decimal.rb	bundle exec ruby BOOK/decimal.rb
-native.rb	bundle exec ruby BOOK/native.rb	Native simulation required.
-arithmetic.rb	bundle exec ruby BOOK/arithmetic.rb	Native simulation required.
-address.rb	bundle exec ruby BOOK/address.rb
-fetch_unit.rb	bundle exec ruby BOOK/fetch_unit.rb
-schedules.rb	bundle exec ruby BOOK/schedules.rb
-memory.rb	bundle exec ruby BOOK/memory.rb
-reset.rb	bundle exec ruby BOOK/reset.rb
-vector.rb	bundle exec ruby BOOK/vector.rb
-board.rb	bundle exec ruby BOOK/board.rb
-trace.rb	bundle exec ruby BOOK/trace.rb
-branches.rb	bundle exec ruby BOOK/branches.rb
-calls.rb	bundle exec ruby BOOK/calls.rb
-indexed.rb	bundle exec ruby BOOK/indexed.rb
-packed.rb	bundle exec ruby BOOK/packed.rb
-modify.rb	bundle exec ruby BOOK/modify.rb
-stall.rb	bundle exec ruby BOOK/stall.rb
-traps.rb	bundle exec ruby BOOK/traps.rb
-entry.rb	bundle exec ruby BOOK/entry.rb
-frame.rb	bundle exec ruby BOOK/frame.rb
-resume.rb	bundle exec ruby BOOK/resume.rb
-overlay.rb	bundle exec ruby BOOK/overlay.rb
-handler.rb	bundle exec ruby BOOK/handler.rb
-sort.rb	bundle exec ruby BOOK/sort.rb
-native_bus.rb	bundle exec ruby BOOK/native_bus.rb	Native simulation required.
-compare.rb	bundle exec ruby BOOK/compare.rb	Native simulation required.
-effects.rb	bundle exec ruby BOOK/effects.rb	Native simulation required.
-compiled_irq.rb	bundle exec ruby BOOK/compiled_irq.rb	Native simulation required.
-permutations.rb	bundle exec ruby BOOK/permutations.rb	Native simulation required.
-fixture.rb	bundle exec ruby BOOK/fixture.rb	Optional. Native simulation and licensed local firmware and RAM image required.
-handoff.rb	bundle exec ruby BOOK/handoff.rb
+01_meet.rb	bundle exec ruby BOOK/01_meet.rb
+02_ways.rb	bundle exec ruby BOOK/02_ways.rb
+03_asm.rb	bundle exec ruby BOOK/03_asm.rb	Used by other labs. Prints nothing.
+03_chart.rb	bundle exec ruby BOOK/03_chart.rb
+03_model.rb	bundle exec ruby BOOK/03_model.rb	Used by other labs. Prints nothing.
+03_sum.rb	bundle exec ruby BOOK/03_sum.rb
+04_carry.rb	bundle exec ruby BOOK/04_carry.rb
+04_sixteen.rb	bundle exec ruby BOOK/04_sixteen.rb
+05_compare.rb	bundle exec ruby BOOK/05_compare.rb
+06_multiply.rb	bundle exec ruby BOOK/06_multiply.rb
+07_score.rb	bundle exec ruby BOOK/07_score.rb
+07_tens.rb	bundle exec ruby BOOK/07_tens.rb
+08_alu.rb	bundle exec ruby BOOK/08_alu.rb
+08_fast.rb	bundle exec ruby BOOK/08_fast.rb	Used by other labs. Prints nothing.
+08_sweep.rb	bundle exec ruby BOOK/08_sweep.rb	Takes about a minute.
+09_decoder.rb	bundle exec ruby BOOK/09_decoder.rb
+09_table.rb	bundle exec ruby BOOK/09_table.rb
+10_bench.rb	bundle exec ruby BOOK/10_bench.rb	Used by other labs. Prints nothing.
+10_cpu.rb	bundle exec ruby BOOK/10_cpu.rb	The processor as it is after Chapter 10. Prints nothing.
+10_random.rb	bundle exec ruby BOOK/10_random.rb	Add a number from 10 to 23 for another chapter's processor.
+10_run.rb	bundle exec ruby BOOK/10_run.rb
+10_show.rb	bundle exec ruby BOOK/10_show.rb	Used by other labs. Prints nothing.
+11_cpu.rb	bundle exec ruby BOOK/11_cpu.rb	The processor as it is after Chapter 11. Prints nothing.
+11_run.rb	bundle exec ruby BOOK/11_run.rb
+12_cpu.rb	bundle exec ruby BOOK/12_cpu.rb	The processor as it is after Chapter 12. Prints nothing.
+12_run.rb	bundle exec ruby BOOK/12_run.rb
+13_cpu.rb	bundle exec ruby BOOK/13_cpu.rb	The processor as it is after Chapter 13. Prints nothing.
+13_run.rb	bundle exec ruby BOOK/13_run.rb
+14_cpu.rb	bundle exec ruby BOOK/14_cpu.rb	The processor as it is after Chapter 14. Prints nothing.
+14_run.rb	bundle exec ruby BOOK/14_run.rb
+15_cpu.rb	bundle exec ruby BOOK/15_cpu.rb	The processor as it is after Chapter 15. Prints nothing.
+15_run.rb	bundle exec ruby BOOK/15_run.rb
+16_cpu.rb	bundle exec ruby BOOK/16_cpu.rb	The processor as it is after Chapter 16. Prints nothing.
+16_run.rb	bundle exec ruby BOOK/16_run.rb
+17_cpu.rb	bundle exec ruby BOOK/17_cpu.rb	The processor as it is after Chapter 17. Prints nothing.
+17_run.rb	bundle exec ruby BOOK/17_run.rb
+17_word.rb	bundle exec ruby BOOK/17_word.rb
+18_cpu.rb	bundle exec ruby BOOK/18_cpu.rb	The processor as it is after Chapter 18. Prints nothing.
+18_run.rb	bundle exec ruby BOOK/18_run.rb
+19_anytime.rb	bundle exec ruby BOOK/19_anytime.rb
+19_cpu.rb	bundle exec ruby BOOK/19_cpu.rb	The processor as it is after Chapter 19. Prints nothing.
+19_run.rb	bundle exec ruby BOOK/19_run.rb
+20_cpu.rb	bundle exec ruby BOOK/20_cpu.rb	The processor as it is after Chapter 20. Prints nothing.
+20_run.rb	bundle exec ruby BOOK/20_run.rb
+21_everything.rb	bundle exec ruby BOOK/21_everything.rb
+21_mistakes.rb	bundle exec ruby BOOK/21_mistakes.rb
+22_second.rb	bundle exec ruby BOOK/22_second.rb	Compares with the processor of the library's Apple II.
+22_third.rb	bundle exec ruby BOOK/22_third.rb
+23_cpu.rb	bundle exec ruby BOOK/23_cpu.rb	The processor as it is after Chapter 23. Prints nothing.
+23_wait.rb	bundle exec ruby BOOK/23_wait.rb
+23_watch.rb	bundle exec ruby BOOK/23_watch.rb
+24_board.rb	bundle exec ruby BOOK/24_board.rb
+24_program.rb	bundle exec ruby BOOK/24_program.rb	Used by other labs. Prints nothing.
+25_sort.rb	bundle exec ruby BOOK/25_sort.rb
+26_words.rb	bundle exec ruby BOOK/26_words.rb
+27_forth.rb	bundle exec ruby BOOK/27_forth.rb	Reads the FORTH source that comes with circt-workspace.
 trace_42.rb	bundle exec ruby BOOK/trace_42.rb	Set VCD=1 to write a waveform to standard output.
-verify.rb	bundle exec ruby BOOK/verify.rb	SDK breakpoints and signal probes.
 wiring.rb	bundle exec ruby BOOK/wiring.rb	Emits the port and hierarchy map as JSON.

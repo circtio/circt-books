@@ -1,0 +1,8 @@
+LDA #$20     A9 20     from 0201: 20  2 cycles
+LDA $20      A5 20     from 0020: 10  3 cycles
+LDA $20,X    B5 20     from 0024: 30  4 cycles
+LDA $0320    AD 20 03  from 0320: 20  4 cycles
+LDA $0320,X  BD 20 03  from 0324: 24  4 cycles
+LDA $0320,Y  B9 20 03  from 0322: 22  4 cycles
+LDA ($20,X)  A1 20     from 0330: 30  6 cycles
+LDA ($20),Y  B1 20     from 0312: 12  5 cycles

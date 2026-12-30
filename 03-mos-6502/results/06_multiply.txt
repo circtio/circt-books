@@ -1,0 +1,5 @@
+6 x 7 = 42, 174 cycles
+255 x 255 = 65025, 198 cycles
+0 x 200 = 0, 166 cycles
+128 x 3 = 384, 170 cycles
+300 more agree

@@ -1,5 +1,0 @@
-load=0 inc=0 PC=FFFC
-load=0 inc=1 PC=FFFD
-load=1 inc=0 PC=8002
-load=1 inc=1 PC=8003
-Stack wrapped within page one

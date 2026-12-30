@@ -1,103 +1,76 @@
 $timescale 1 ns $end
 $scope module bench $end
-$var wire 16 a reg_pc $end
+$var wire 1 a sync $end
 $var wire 16 b addr $end
-$var wire 1 c sync $end
-$var wire 1 d rw $end
+$var wire 1 c rw $end
+$var wire 8 d data_in $end
 $var wire 8 e data_out $end
-$var wire 8 f reg_a $end
-$var wire 8 g opcode $end
-$var wire 8 h state $end
+$var wire 8 f a_out $end
+$var wire 16 g pc_out $end
+$var wire 5 h state_out $end
 $upscope $end
 $enddefinitions $end
 #0
-b1000000000 a
+1a
 b1000000000 b
 1c
-1d
+b10101001 d
 b0 e
 b0 f
-b0 g
-b1 h
+b1000000000 g
+b0 h
 #1
-b1000000001 a
+0a
 b1000000001 b
-0c
-1d
+1c
+b101010 d
 b0 e
 b0 f
-b10101001 g
-b10 h
+b1000000001 g
+b1 h
 #2
-b1000000001 a
-b1000000001 b
-0c
-1d
-b0 e
-b0 f
-b10101001 g
-b11 h
-#3
-b1000000010 a
-b1000000010 b
-0c
-1d
-b101010 e
-b101010 f
-b10101001 g
-b1000 h
-#4
-b1000000010 a
+1a
 b1000000010 b
 1c
-1d
+b10000101 d
+b0 e
+b0 f
+b1000000010 g
+b0 h
+#3
+0a
+b1000000011 b
+1c
+b1101 d
 b101010 e
 b101010 f
-b10101001 g
+b1000000011 g
 b1 h
-#5
-b1000000011 a
-b1000000011 b
-0c
-1d
-b101010 e
-b101010 f
-b10000101 g
-b10 h
-#6
-b1000000011 a
-b1000000011 b
-0c
-1d
-b101010 e
-b101010 f
-b10000101 g
-b11 h
-#7
-b1000000100 a
+#4
+0a
 b1101 b
 0c
-0d
+b0 d
 b101010 e
 b101010 f
-b10000101 g
-b1001 h
-#8
-b1000000100 a
+b1000000100 g
+b100 h
+#5
+1a
 b1000000100 b
 1c
-1d
+b11101010 d
 b101010 e
 b101010 f
-b10000101 g
-b1 h
-#9
-b1000000101 a
+b1000000100 g
+b0 h
+#6
+0a
 b1000000101 b
-0c
-1d
+1c
+b0 d
 b101010 e
 b101010 f
-b11101010 g
-b10 h
-#10
+b1000000101 g
+b1 h
+#7

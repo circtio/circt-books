@@ -1,0 +1,210 @@
+require_relative '09_decoder'
+
+class CPU6502 < CIRCT::SequentialComponent
+  include CIRCT::DSL::Behavior
+  include CIRCT::DSL::Sequential
+
+  FETCH = 0
+  SECOND = 1
+  THIRD = 2
+  READ = 3
+  WRITE = 4
+  INDEX = 5
+  GUESS = 6
+  HOP = 7
+  FIX = 8
+  CHANGE = 9
+  BACK = 10
+  POINT_LO = 11
+  POINT_HI = 12
+  JUMP_LO = 13
+  JUMP_HI = 14
+
+  input :clk
+  input :rst
+  input :data_in, width: 8
+  output :addr, width: 16
+  output :data_out, width: 8
+  output :rw
+  output :sync
+  output :a_out, width: 8
+  output :x_out, width: 8
+  output :y_out, width: 8
+  output :s_out, width: 8
+  output :p_out, width: 8
+  output :pc_out, width: 16
+  output :state_out, width: 5
+
+  wire :state, width: 5
+  wire :next_state, width: 5
+  wire :pc, width: 16
+  wire :code, width: 8
+  wire :a, width: 8
+  wire :x, width: 8
+  wire :y, width: 8
+  wire :s, width: 8
+  %i[n v d i z c].each { |flag| wire flag }
+  wire :data, width: 8
+  wire :lo, width: 8
+  wire :hi, width: 8
+  wire :crossed
+
+  # Wires that the block for the registers needs too
+  wire :single
+  wire :writing
+  wire :index, width: 8
+  wire :near, width: 9
+  wire :hop, width: 9
+
+  instance :decoder, Decoder65
+  port :code => [:decoder, :code]
+  {way: 4, by_y: 1, stores: 1, changes: 1, to_a: 1, to_x: 1, to_y: 1, to_s: 1,
+   sets_nz: 1, sets_c: 1, sets_v: 1, op: 4, left: 2, right: 3}.each do |name, bits|
+    wire name, width: bits
+    port [:decoder, name] => name
+  end
+
+  instance :alu, Alu65
+  wire :alu_a, width: 8
+  wire :alu_m, width: 8
+  wire :result, width: 8
+  %i[alu_n alu_v alu_z alu_c].each { |name| wire name }
+  port :alu_a => [:alu, :a]
+  port :alu_m => [:alu, :m]
+  port :c => [:alu, :c]
+  port :d => [:alu, :d]
+  port :op => [:alu, :op]
+  port [:alu, :result] => :result
+  port [:alu, :n] => :alu_n
+  port [:alu, :v] => :alu_v
+  port [:alu, :z] => :alu_z
+  port [:alu, :carry] => :alu_c
+
+  behavior do
+    single <= (way == IMPLIED)
+    alu_a <= case_select(left, {1 => x, 2 => y}, default: a)
+    alu_m <= case_select(right, {1 => a, 2 => x, 3 => y, 4 => s}, default: data)
+    jumps = local(:jumps, code == 0x4c, width: 1)
+    far = local(:far, code == 0x6c, width: 1)
+
+    # Adding an index register to the low half of an address
+    index <= mux(by_y, y, x)
+    base = mux(state == POINT_HI, data, lo)
+    near <= cat(lit(0, width: 1), base) + cat(lit(0, width: 1), index)
+
+    # Branches
+    flag = case_select(code[7..6], {0 => n, 1 => v, 2 => c}, default: z)
+    take = local(:take, flag == code[5], width: 1)
+    hop <= cat(lit(0, width: 1), pc[7..0]) + cat(lit(0, width: 1), lo)
+
+    # What comes next?
+    act = mux(stores, WRITE, READ)
+    go_on = case_select(way, {
+      ZERO => act,
+      ZERO_I => INDEX,
+      POINT_X => INDEX,
+      POINT_Y => POINT_LO,
+      ABSOLUTE => THIRD,
+      ABSOLUTE_I => THIRD,
+      RELATIVE => mux(take, HOP, FETCH)
+    }, default: FETCH)
+    next_state <= case_select(state, {
+      FETCH => SECOND,
+      SECOND => go_on,
+      THIRD => mux(jumps, FETCH,
+               mux(far, JUMP_LO,
+               mux(way == ABSOLUTE_I, GUESS, act))),
+      INDEX => mux(way == POINT_X, POINT_LO, act),
+      GUESS => mux(stores, WRITE,
+               mux(changes | crossed, READ, FETCH)),
+      READ => mux(changes, CHANGE, FETCH),
+      CHANGE => BACK,
+      HOP => mux(hop[8] ^ lo[7], FIX, FETCH),
+      POINT_LO => POINT_HI,
+      POINT_HI => mux(way == POINT_Y, GUESS, act),
+      JUMP_LO => JUMP_HI
+    }, default: FETCH)
+
+    # What's on the pins?
+    box = cat(hi, lo)
+    addr <= case_select(state, {
+      READ => box, WRITE => box,
+      INDEX => box, GUESS => box,
+      CHANGE => box, BACK => box,
+      POINT_LO => box, POINT_HI => box,
+      JUMP_LO => box, JUMP_HI => box
+    }, default: pc)
+    writing <= (state == WRITE) | (state == CHANGE) | (state == BACK)
+    rw <= ~writing
+    register = case_select(code[1..0], {1 => a, 2 => x}, default: y)
+    data_out <= case_select(state, {
+      WRITE => register, CHANGE => data, BACK => result
+    }, default: a)
+    sync <= (state == FETCH)
+
+    a_out <= a
+    x_out <= x
+    y_out <= y
+    s_out <= s
+    p_out <= cat(n, v, lit(2, width: 2), d, i, z, c)
+    pc_out <= pc
+    state_out <= state
+  end
+
+  sequential clock: :clk, reset: :rst, reset_values: {
+    state: FETCH, pc: 0x0200, code: 0xea, data: 0, a: 0, x: 0, y: 0, s: 0xfd,
+    lo: 0, hi: 0,
+    crossed: 0,
+    n: 0, v: 0, d: 0, i: 1, z: 0, c: 0
+  } do
+    fetching = state == FETCH
+
+    # Where we are
+    state <= next_state
+    code <= mux(fetching, data_in, code)
+    onwards = fetching | ((state == SECOND) & ~single) |
+              ((state == THIRD) & (code != 0x4c))
+    page = pc[15..8]
+    right_page = mux(lo[7], (page - 1)[7..0], (page + 1)[7..0])
+    pc <= case_select(state, {
+      THIRD => mux(code == 0x4c, cat(data_in, lo), pc + 1),
+      HOP => cat(page, hop[7..0]),
+      FIX => cat(right_page, pc[7..0]),
+      JUMP_HI => cat(data_in, data)
+    }, default: mux(onwards, pc + 1, pc))
+
+    # The address we're working out
+    lo <= case_select(state, {
+      SECOND => data_in,
+      THIRD => mux(way == ABSOLUTE_I, near[7..0], lo),
+      INDEX => near[7..0],
+      POINT_LO => lo + 1, JUMP_LO => lo + 1,
+      POINT_HI => mux(way == POINT_Y, near[7..0], data)
+    }, default: lo)
+    hi <= case_select(state, {
+      SECOND => lit(0, width: 8), THIRD => data_in,
+      GUESS => hi + crossed,
+      POINT_HI => data_in
+    }, default: hi)
+    crossed <= near[8]
+
+    # The number, and what's done with it. The answer is written
+    # while the next instruction is being fetched.
+    data <= mux(fetching | writing, data, data_in)
+    a <= mux(fetching & to_a, result, a)
+    x <= mux(fetching & to_x, result, x)
+    y <= mux(fetching & to_y, result, y)
+    s <= mux(fetching & to_s, x, s)
+
+    # The flags
+    flag_op = fetching & (code[4..0] == 0x18) & (code != 0x98)
+    n <= mux(fetching & sets_nz, alu_n, n)
+    z <= mux(fetching & sets_nz, alu_z, z)
+    c <= mux(flag_op & (code[7..6] == 0), code[5],
+         mux(fetching & sets_c, alu_c, c))
+    v <= mux(flag_op & (code == 0xb8), 0,
+         mux(fetching & sets_v, alu_v, v))
+    i <= mux(flag_op & (code[7..6] == 1), code[5], i)
+    d <= mux(flag_op & (code[7..6] == 3), code[5], d)
+  end
+end
