@@ -1,0 +1,139 @@
+\chapter{Page One}\label{ch16}
+
+In Volume 2 our stack grew downwards from box \code{00FF}, and it held nothing but return addresses. The 6502 has its stack in page one, from box \code{01FF} down to \code{0100}. S holds the low half of the address, and the high half is always \code{01}.
+
+The page is fixed. A program can choose where in it the stack begins, by setting S, but it can’t have the stack anywhere else, and it can’t be longer than 256 bytes. In 1975 a whole computer often had only a few thousand bytes, so that was generous.
+
+\section{Pushing and pulling}
+
+\begin{table}[H]
+\caption{Four instructions for the stack.}\label{tab-stack}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Name & What it does & Cycles \\
+\midrule
+  \code{PHA} & push A & 3 \\
+  \code{PLA} & pull a byte into A, and set N and Z & 4 \\
+  \code{PHP} & push P & 3 \\
+  \code{PLP} & pull a byte into P & 4 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Taking something off is called \emph{pulling} on this processor, and it’s the same as popping.
+
+They’re useful when a subroutine needs A for its own work: push it at the beginning and pull it at the end, and whoever called will find A as it was. There are none for X and Y. To save X, copy it to A first, with \code{TXA} and \code{PHA}.
+
+S isn’t set by the program at the start, unless the program does it. Nearly every program begins with these two:
+
+\begin{terminal}
+        LDX #$FF
+        TXS
+\end{terminal}
+
+\noindent \code{TXS} copies X to S. (\code{TSX} goes the other way and sets the flags. \code{TXS} doesn’t, and it’s the only copy that doesn’t.)
+
+\section{Why pulling takes longer}
+
+S points to the next \emph{free} box. To push, write to that box, and then take one from S. The address is ready in S.
+
+To pull, S must go up first, and only then does it point to the byte that we want. That takes a cycle, and in that cycle the processor reads the box that S points at now, which is of no use to anyone.
+
+\begin{enumerate}
+  \item Fetch the opcode.
+  \item Read the next byte, and throw it away.
+  \item Read the box that S points to, throw that away as well, and add 1 to S.
+  \item Read the byte.
+\end{enumerate}
+
+\noindent Push needs only three. Two of a pull’s four reads are for nothing.
+
+\roomfor{144}{148}
+\section{In circt}
+
+\listing{lst-stacked}{The address of the top of the stack.}{../labs/16_cpu.rb}{144}{144}
+
+\listing{lst-special}{These instructions take another way after \code{SECOND}.}{../labs/16_cpu.rb}{121}{123}
+
+\noindent The decoder says that \code{PHA} is implied, like \code{TAX}. So we have to recognize these four by their opcodes, and send them off to states of their own: \code{PUSH\_A}, \code{PUSH\_P}, \code{PULL}, and then \code{PULL\_A} or \code{PULL\_P}.
+
+\listing{lst-s16}{S counts up and down.}{../labs/16_cpu.rb}{216}{218}
+
+\noindent \code{PLA} is finished in the ordinary way. The byte is in \code{data}, the ALU passes it through, and in the next fetch it goes into A and sets N and Z. The decoder was told about that already.
+
+Pushing A needs no choice of number, since \code{data\_out} is A unless some state wants something else. For \code{PHP} we have to put the byte together.
+
+\listing{lst-php}{P as a byte.}{../labs/16_cpu.rb}{160}{160}
+
+\noindent This is Table~\ref{tab-p}. The two bits in the middle, 5 and 4, are both written as 1. There are no registers behind them.
+
+\code{PLP} does the opposite, and there are only six registers to put anything in. Bits 5 and 4 of the byte are ignored.
+
+\listing{lst-plp}{Every flag can come from the stack.}{../labs/16_cpu.rb}{222}{224}
+
+\section{Saving the flags}
+
+\begin{terminal}
+  6 *  R 0205 48     A=00 X=FF Y=00 S=FF P=A4
+  7    R 0206 08     A=81 X=FF Y=00 S=FF P=A4
+  8    W 01FF 81     A=81 X=FF Y=00 S=FF P=A4
+  9 *  R 0206 08     A=81 X=FF Y=00 S=FE P=A4
+ 10    R 0207 A9     A=81 X=FF Y=00 S=FE P=A4
+ 11    W 01FE B4     A=81 X=FF Y=00 S=FE P=A4
+ 12 *  R 0207 A9     A=81 X=FF Y=00 S=FD P=A4
+ 13    R 0208 00     A=81 X=FF Y=00 S=FD P=A4
+ 14 *  R 0209 28     A=81 X=FF Y=00 S=FD P=A4
+ 15    R 020A 68     A=00 X=FF Y=00 S=FD P=26
+ 16    R 01FD 00     A=00 X=FF Y=00 S=FD P=26
+ 17    R 01FE B4     A=00 X=FF Y=00 S=FE P=26
+ 18 *  R 020A 68     A=00 X=FF Y=00 S=FE P=A4
+\end{terminal}
+
+\noindent The program pushes A, which is \code{81}, and P. In between P is \code{A4}, but the byte that’s written in cycle 11 is \code{B4}, because of the B that’s always written as 1. Then \code{LDA \#0} changes A and the flags, so P is \code{26}. \code{PLP} brings \code{A4} back.
+
+In cycle 16 you can see the useless read, at \code{01FD}, where there’s nothing.
+
+The random test has to be a little careful from now on, since a random program pushes and pulls without any plan. S goes round and round in page one, and nobody minds. That’s another thing the real one does without complaint. Our processor in Volume 2 stopped when the stack was empty. This one just goes on, from \code{0100} to \code{01FF}.
+
+\begin{terminal}
+chapter 16: 147 instructions, 47387 cycles, no difference
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+S is \code{F0}. Which boxes are written by two \code{PHA}s, and what is S afterwards?
+\end{exercise}
+
+\begin{exercise}
+A program does \code{LDA \#\$FF}, \code{PHA}, \code{PLP}. What are the six flags now? What will \code{PHP} write?
+\end{exercise}
+
+\begin{exercise}
+Write the instructions that save A, X and Y on the stack, and the ones that bring them back. In which order?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-exchange}
+Exchange A and X without using a box outside page one.
+\end{exercise}
+
+\begin{exercise}\label{ex-reverse16}
+Turn a list of up to 100 bytes round, by pushing all of it and then pulling it.
+\end{exercise}
+
+\begin{exercise}
+How does a program find out what’s in P? Write one that puts the D flag, as 0 or 1, in box \code{40}.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-fastpull}
+Could \code{PLA} be done in three cycles, if the address pins showed S + 1? What would you need? Why would you not want to do it?
+\end{exercise}

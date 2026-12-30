@@ -1,0 +1,118 @@
+\chapter{To the Memory and Back}\label{ch11}
+
+Our processor can only work with numbers that are in the program. In this chapter it gets to use the memory, with the two simplest kinds of address: page zero and absolute.
+
+\section{Three more states}
+
+\code{LDA \$0A} has to do this:
+
+\begin{enumerate}
+  \item fetch the opcode;
+  \item read the next byte, which is the address;
+  \item read the box.
+\end{enumerate}
+
+\noindent In a fourth cycle, the next fetch, the ALU does its work. For an absolute address there’s one more byte to read, between 2 and 3. A store has a write in place of the last read.
+
+So there are three new states: \code{THIRD}, for the high half of an address, \code{READ} and \code{WRITE}.
+
+\begin{terminal}
+page zero   FETCH  SECOND         READ or WRITE
+absolute    FETCH  SECOND  THIRD  READ or WRITE
+\end{terminal}
+
+\noindent That’s three cycles for page zero and four for absolute, which is what the table in Chapter 2 said.
+
+\listing{lst-next11}{What comes next, with a memory.}{../labs/11_cpu.rb}{75}{84}
+
+\noindent \code{go\_on} says where to go after the second byte. If the mode is immediate or implied, it’s back to \code{FETCH}, as before.
+
+\section{Remembering the address}
+
+The address comes in one byte at a time, so we need two registers for it, \code{lo} and \code{hi}.
+
+\listing{lst-lohi}{The address is collected here.}{../labs/11_cpu.rb}{119}{125}
+
+\noindent In \code{SECOND}, the byte goes into \code{lo}, and \code{hi} becomes 0. If it’s a page zero address, that’s all: \code{hi} is 0 and \code{lo} is what the program said. If it’s an absolute address, the next cycle puts the high half in \code{hi}, in place of the 0.
+
+Notice that \code{SECOND} does this for every instruction, even \code{TAX}. And \code{data} takes the byte as well. We don’t know yet what the byte is, so it goes everywhere it might be needed, and the ones who don’t want it take no notice. In Volume 2 we asked of every register “when must this change?” It’s often simpler to ask “when does it matter if this changes?”
+
+\roomfor{86}{98}
+\section{The pins}
+
+\listing{lst-pins11}{The pins depend on the state now.}{../labs/11_cpu.rb}{86}{94}
+
+\noindent The address is the PC, except in \code{READ} and \code{WRITE}, when it’s \code{hi} and \code{lo} side by side. For a store we have to choose between A, X and Y, and the last two bits of the opcode do that: \code{01} is A, \code{10} is X, and \code{00} is Y.
+
+\section{The sum again}
+
+\code{11\_run.rb} adds \code{F8}, \code{19} and \code{19} once more, with the first two in page zero and the third in box \code{0300}.
+
+\begin{terminal}
+       pins                registers
+  0 *  R 0200 A5     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 0A     A=00 X=00 Y=00 S=FD P=24
+  2    R 000A F8     A=00 X=00 Y=00 S=FD P=24
+  3 *  R 0202 18     A=00 X=00 Y=00 S=FD P=24
+  4    R 0203 65     A=F8 X=00 Y=00 S=FD P=A4
+  5 *  R 0203 65     A=F8 X=00 Y=00 S=FD P=A4
+  6    R 0204 0B     A=F8 X=00 Y=00 S=FD P=A4
+  7    R 000B 19     A=F8 X=00 Y=00 S=FD P=A4
+  8 *  R 0205 18     A=F8 X=00 Y=00 S=FD P=A4
+  9    R 0206 6D     A=11 X=00 Y=00 S=FD P=25
+ 10 *  R 0206 6D     A=11 X=00 Y=00 S=FD P=25
+ 11    R 0207 00     A=11 X=00 Y=00 S=FD P=24
+ 12    R 0208 03     A=11 X=00 Y=00 S=FD P=24
+ 13    R 0300 19     A=11 X=00 Y=00 S=FD P=24
+ 14 *  R 0209 85     A=11 X=00 Y=00 S=FD P=24
+ 15    R 020A 0D     A=2A X=00 Y=00 S=FD P=24
+ 16    W 000D 2A     A=2A X=00 Y=00 S=FD P=24
+ 17 *  R 020B EA     A=2A X=00 Y=00 S=FD P=24
+\end{terminal}
+
+\noindent Look at cycles 13 to 16. In 13 the last number is read. In 14 the store is fetched, and at the same time the sum is done. In 15 the answer is in A, and in 16 it’s written to box \code{0D}. If the answer had been a cycle later, the store would still have been in time, but only just. In Volume 2 we’d have been waiting for each of these things in turn.
+
+And watch P. In cycle 9 it has changed from \code{A4} to \code{25}: N has gone and C has come. The \code{CLC} at \code{0205} is decoded in that cycle, and in cycle 11 C is 0 again. The sum in cycle 14 can use it.
+
+\begin{terminal}
+chapter 11: 63 instructions, 32532 cycles, no difference
+\end{terminal}
+
+\section{Nothing is wasted}
+
+Go down the list and look for a cycle in which the memory isn’t used. There isn’t one. There are cycles in which a byte is read and thrown away, such as 4 and 9, but the pins are always busy. The real chip has no wire that says “I’m not using the memory just now”. It has only \code{rw}, which says “read” or “write”, and there’s no third possibility.
+
+It was cheaper to build it like that, and it has a consequence for whoever builds a computer around it. If something else wants to use the memory, such as a circuit that draws the picture on the screen, there will never be a free cycle. In Volume 4 you’ll see how the Apple II got round it.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many cycles does \code{INC \$40} take if it reads a box, changes the number and writes it back? Make a guess now, and compare it with Chapter 14.
+\end{exercise}
+
+\begin{exercise}
+In cycle 7 of the listing, what are in \code{code}, \code{lo}, \code{hi} and \code{data}? And in cycle 8?
+\end{exercise}
+
+\begin{exercise}
+Why must \code{hi} be cleared in \code{SECOND}? What would go wrong in this program if it weren’t?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-swap}
+Write a program that swaps boxes \code{20} and \code{21}. How few cycles can you do it in, with X and Y to help?
+\end{exercise}
+
+\begin{exercise}
+Take out the \code{lit(0, width: 8)} for \code{hi}, so that it keeps its value. Does \code{11\_run.rb} notice? Does \code{10\_random.rb}?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-guesspage}
+\code{LDA \$000A} and \code{LDA \$0A} do the same, and one takes a cycle longer. Could the processor notice that the high half is 0 and save the cycle? Why wouldn’t it help?
+\end{exercise}

@@ -1,0 +1,140 @@
+\chapter{Saying Where the Number Is}\label{ch02}
+
+An instruction such as \code{ADC} needs a number to add. In Volume 2, we found two ways of saying where a number is: it can come right after the opcode, or the instruction can give the number of a box. Then, in Chapter 11, we had a third way, in which the instruction names a box that holds the \emph{address} of the number.
+
+A way of saying where the number is, is called an \index{addressing mode}\emph{addressing mode}. The 6502 has a lot of them. This chapter goes through them all, because more than half of what makes the 6502 different from our processor is here.
+
+\section{The number itself}
+
+\code{LDA \#\$20} puts the number \code{20} in A. The \code{\#} says \emph{this number}, as opposed to \emph{what’s in box \code{20}}. It’s the immediate mode that you know from Volume 2. Two bytes, two cycles.
+
+If you forget the \code{\#}, you get a perfectly good instruction that does something else. That’s the second most common mistake.
+
+\section{Two sizes of address}
+
+\code{LDA \$0320} loads A from box \code{0320}. The address takes two bytes, so any of the 65,536 boxes can be reached. It’s called \index{absolute addressing}\emph{absolute addressing}.
+
+\code{LDA \$20} loads A from box \code{0020}. It has only one byte of address, and the other half is always \code{00}. So it can reach only the first 256 boxes, the page that’s called \index{page zero}\emph{page zero}. It’s one byte shorter than the absolute kind, and one cycle quicker, since there’s one byte less to fetch.
+
+That makes page zero precious. It works almost like 256 extra registers, and programs keep the things that they use most in it. We had the same idea in Volume 2, where boxes 2 to 15 could be named in the opcode itself.
+
+\section{Adding an index}
+
+Suppose there’s a list of numbers beginning at \code{0320}, and X holds 4. Then \code{LDA \$0320,X} loads from box \code{0324}, number 4 in the list. The processor adds X to the address that’s in the instruction. This is \index{indexed addressing}\emph{indexed addressing}, and X is the index register that we wished for.
+
+To go through a list, count X up:
+
+\begin{terminal}
+        LDX #0
+NEXT:   LDA $0320,X
+        ...
+        INX
+        CPX #10
+        BNE NEXT
+\end{terminal}
+
+\noindent \code{LDX \#0} puts 0 in X. \code{INX} adds 1 to X. \code{CPX \#10} compares X with 10, which sets Z if they’re the same, and \code{BNE} is a jump if Z is 0: \emph{branch if not equal}. Compare that with the mess of pointers in Chapter 11 of Volume 2.
+
+You can use Y instead, \code{LDA \$0320,Y}. There’s also a short form for lists in page zero, \code{LDA \$20,X}. With that one, the sum stays in page zero: if the address is \code{F0} and X is \code{20}, the box is \code{0010}, and not \code{0110}. Whether that was a decision or just what the hardware did, it’s how it is, and programs use it.
+
+\section{The address in a box}
+
+Lists are fine if you know where the list is when you write the program. A subroutine that works on \emph{any} list has to be told where it is, and for that you need a pointer: an address that’s kept in memory.
+
+The 6502 has two ways of following pointers. Both keep the pointer in page zero, in two boxes, with the low half first.
+
+\code{LDA (\$20),Y} takes the address from boxes \code{20} and \code{21}, and \emph{then} adds Y. If box \code{20} holds \code{10} and box \code{21} holds \code{03}, the pointer is \code{0310}, and with 2 in Y we load from box \code{0312}. It’s the one you’ll see most. Put the beginning of the list in the pointer, and count Y up. It’s called \index{indirect indexed addressing}\emph{indirect indexed addressing}, a name that nobody can remember, and most people say “indirect Y”.
+
+\code{LDA (\$20,X)} adds X \emph{first}, to \code{20}, and takes the address from the boxes there. With 4 in X, it would use the pointer in boxes \code{24} and \code{25}, and load from wherever that points. So it chooses one from a table of pointers. This one is \index{indexed indirect addressing}\emph{indexed indirect addressing}, or “indirect X”. It’s less useful, but in Chapter 26 we’ll see a program that keeps numbers there.
+
+The brackets show you what’s done first.
+
+\section{Eight loads}
+
+The lab \code{02\_ways.rb} does a load in all eight ways, with 4 in X and 2 in Y. Pointers to \code{0310} and \code{0330} are waiting in boxes \code{20} and \code{24}, and every box from \code{0300} to \code{03FF} holds the low half of its own address, so that you can see where the number came from.
+
+\begin{terminal}
+LDA #$20     A9 20     from 0201: 20  2 cycles
+LDA $20      A5 20     from 0020: 10  3 cycles
+LDA $20,X    B5 20     from 0024: 30  4 cycles
+LDA $0320    AD 20 03  from 0320: 20  4 cycles
+LDA $0320,X  BD 20 03  from 0324: 24  4 cycles
+LDA $0320,Y  B9 20 03  from 0322: 22  4 cycles
+LDA ($20,X)  A1 20     from 0330: 30  6 cycles
+LDA ($20),Y  B1 20     from 0312: 12  5 cycles
+\end{terminal}
+
+\noindent Work out each address yourself before you look at it.
+
+The cycles nearly follow from the number of bytes to be read. \code{LDA \$0320} reads four: opcode, two halves of the address, and the number. \code{LDA (\$20),Y} reads five: the opcode, the \code{20}, two halves of the pointer and the number. But then there are oddities. \code{LDA \$20,X} reads four bytes in four cycles, and one of them isn’t wanted. We’ll see why when we build it. And \code{LDA \$0320,X} takes four cycles if the list stays inside one page and \emph{five} if adding X takes it into the next. That one has a very good reason, and Chapter 12 is about it.
+
+\section{Eight opcodes}
+
+Each way has a code of its own. Look at them in a different order, and in binary:
+
+\begin{table}[H]
+\caption{The eight kinds of \code{LDA}.}\label{tab-lda}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+   & Code & In binary \\
+\midrule
+  \code{LDA (\$20,X)} & \code{A1} & \code{101 000 01} \\
+  \code{LDA \$20} & \code{A5} & \code{101 001 01} \\
+  \code{LDA \#\$20} & \code{A9} & \code{101 010 01} \\
+  \code{LDA \$0320} & \code{AD} & \code{101 011 01} \\
+  \code{LDA (\$20),Y} & \code{B1} & \code{101 100 01} \\
+  \code{LDA \$20,X} & \code{B5} & \code{101 101 01} \\
+  \code{LDA \$0320,Y} & \code{B9} & \code{101 110 01} \\
+  \code{LDA \$0320,X} & \code{BD} & \code{101 111 01} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Only the three bits in the middle change, and they count from 0 to 7. The first three say \emph{load A}, and the middle three say where. For \code{ADC} the first three are \code{011}, and the middle three mean the same as here. The makers did that so that their decoder would be small, and ours will be small for the same reason.
+
+\section{Three more}
+
+Three other modes finish the list. \code{CLC} and \code{INX} don’t need a number from anywhere, or the opcode says it all. That’s called \index{implied addressing}\emph{implied addressing}, and it takes one byte. Some instructions work on A itself, as in \code{LSR A}, and that’s sometimes counted as a mode of its own, \emph{accumulator}.
+
+\code{JMP (\$1234)} jumps to the address that’s found in boxes \code{1234} and \code{1235}. No other instruction does that with a pointer outside page zero.
+
+And jumps with a condition, such as \code{BNE}, don’t say where to go but \emph{how far}. The byte after the opcode is a signed number, as in Chapter 9 of Volume 1. If it’s \code{05}, go five bytes forwards from the next instruction. If it’s \code{FB}, which is $-$5, go five bytes back. This is \index{relative addressing}\emph{relative addressing}. It reaches 127 bytes forwards and 128 back, and that’s nearly always enough, since most loops are short. On this processor such an instruction is always called a \emph{branch}, and only \code{JMP} is called a jump. We’ll stick to that.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+X is \code{05} and Y is \code{F0}. Which box does each of these use? \code{LDA \$30,X}, \code{LDA \$FE,X}, \code{LDA \$1234,Y}, \code{STA \$0300,X}.
+\end{exercise}
+
+\begin{exercise}
+Box \code{40} holds \code{80}, box \code{41} holds \code{02}, box \code{42} holds \code{00} and box \code{43} holds \code{03}. X is 2 and Y is 7. Which box does \code{LDA (\$40),Y} use? And \code{LDA (\$40,X)}?
+\end{exercise}
+
+\begin{exercise}\label{ex-branch}
+A \code{BNE} stands at \code{0210}, and its second byte is \code{F6}. Where does it go to? What byte would make it jump to itself?
+\end{exercise}
+
+\begin{exercise}
+Using Table~\ref{tab-lda} and the code \code{65} for \code{ADC \$20}, work out the codes for the other seven kinds of \code{ADC}.
+\end{exercise}
+
+\begin{exercise}
+Why is there no \code{STA \#\$20}? Which code would it have had? (For \code{STA} the first three bits are \code{100}.)
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Set X to \code{F0} in \code{02\_ways.rb} and explain what happens to each of the lines that use it.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-copy}
+Write a loop that copies ten bytes from a list at \code{0320} to one at \code{0400}. Then write one that does the same but begins with the last byte. You can run them when you’ve read the next chapter.
+\end{exercise}

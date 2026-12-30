@@ -1,0 +1,138 @@
+\chapter{Looking for Trouble}\label{ch21}
+
+At every stage we ran random programs, and at every stage there was no difference. That sounds good. But how do we know that the test would have found a mistake if there had been one?
+
+You met this question in Volume 2, and the answer was to make mistakes on purpose. We’ll do that again. This time the test will let us down, and it’s worth seeing how.
+
+\section{Interrupts at random}
+
+First, something that’s still missing. \code{10\_random.rb} never touches the two interrupt pins. \code{21\_everything.rb} does. It’s the same idea, a random program on the processor and on the model. But in every cycle there’s a small chance that \code{irq\_n} goes down, and a smaller one for \code{nmi\_n}.
+
+The model doesn’t have pins. How does it know when an interrupt should happen? We tell it. When the processor is about to fetch and \code{ask} is 1, the test calls the model’s \code{interrupt}, with the right vector, and not \code{step}.
+
+\listing{lst-told}{The model is told when an interrupt is let in.}{../labs/21_everything.rb}{16}{25}
+
+\noindent That’s a weakness, and you should know about it. The model can say whether the interrupt was carried out correctly, down to every byte on the stack. It can’t say whether it should have happened \emph{at that moment}. For that we have the little experiments of the last two chapters.
+
+\begin{terminal}
+97806 cycles, 21829 instructions, 151 of 151 used
+75 IRQs and 1436 NMIs let in, no difference
+\end{terminal}
+
+\noindent There are few IRQs because random programs tend to have I set. Each interrupt sets it, and so does every other flag instruction that comes along.
+
+\section{Eight mistakes}
+
+\code{21\_mistakes.rb} makes eight wrong processors. As in Volume 2, it reads the file with the processor in it, swaps one piece of text for another, and gives the result a new name.
+
+\begin{table}[H]
+\caption{Eight mistakes that somebody could easily make.}\label{tab-mistakes}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Mistake & What’s wrong \\
+\midrule
+  branch goes on from the wrong page & the state \code{FIX} is left out \\
+  index stays in the page & a wrong guess isn’t put right \\
+  \code{JMP (\$xxFF)} gets the right box & the famous mistake, “mended” \\
+  \code{PLA} leaves Z alone & somebody forgot that it sets flags \\
+  \code{PHP} pushes B as 0 & only an interrupt should do that \\
+  \code{RTS} forgets the last step & it returns to one box too early \\
+  \code{CPY} changes the carry only & N isn’t set \\
+  \code{(zp),Y} goes round in page zero & the high half of the pointer isn’t put right \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Each of them is given three tests. The first is the adding program from Chapter 3. The second is 25 random programs. We’ll come to the third.
+
+\begin{terminal}
+                                          sum     random  awkward
+nothing changed                           missed  missed  missed
+branch goes on from the wrong page        missed  caught  caught
+index always assumed to stay in the page  caught  caught  caught
+JMP ($xxFF) gets the right box            missed  missed  caught
+PLA leaves Z alone                        missed  missed  caught
+PHP pushes B as 0                         missed  caught  caught
+RTS forgets the last step                 missed  caught  caught
+CPY changes the carry only                missed  caught  caught
+(zp),Y goes round in page zero            missed  caught  caught
+\end{terminal}
+
+\noindent (The first line is the processor with nothing changed. All the tests ought to “miss” it, and if they didn’t we’d have a problem.)
+
+The adding program finds one out of eight. That’s no surprise. The random programs find six, and miss two. Why those two?
+
+\section{Rare things}
+
+\code{JMP (\$xxFF)} needs a \code{6C} followed by an \code{FF}. Our random memory is made of opcodes, and \code{FF} isn’t one. The only way to get one is for the program to store an \code{FF} somewhere and run into it later, just after a \code{6C}. You could run it for a very long time before that happened.
+
+\code{PLA} is different. The wrong processor sets N but not Z. You’d notice if a zero came off the stack while Z was 0, or the other way round. In a random memory, a byte is 0 about once in 151 times, and \code{PLA} itself comes up about once in 151 instructions. If you ran it for long enough, you’d find it. But 25 programs weren’t enough.
+
+A random test is good at finding what you hadn’t thought of, as long as it isn’t rare. It’s bad at coincidences. And the places where hardware goes wrong are mostly coincidences: the end of a page, a zero, the largest number.
+
+So let’s make those more common.
+
+\listing{lst-awkward}{Making the rare things common.}{../labs/21_mistakes.rb}{25}{28}
+
+\noindent In page zero and on the stack there are now only five different numbers: \code{00}, \code{FF}, \code{80}, \code{7F} and \code{01}. They’re the ones at the edges, where a carry comes or a sign changes. And in 1,500 places there’s a \code{6C FF}. (\code{list.sample(random: random)} picks one thing from a list.)
+
+That’s the third column. It finds all eight. A test like this, whose random numbers are steered towards the places where trouble is likely, is called \index{constrained random}\emph{constrained random} testing, and it’s how most processors are tested today.
+
+And the real one, with nothing changed, gets through this harder test as well.
+
+\section{Which is better?}
+
+You now have four kinds of test, and each has found something that the others can’t.
+
+\begin{table}[H]
+\caption{Four ways to test a processor.}\label{tab-tests}
+\begin{booktable}
+\begin{tabular}{@{}P{0.21\linewidth}P{0.28\linewidth}P{0.34\linewidth}@{}}
+\toprule
+  Test & Good at & Bad at \\
+\midrule
+  all cases & leaving no doubt & anything with more than about 25 bits of input \\
+  a program with a known answer & showing that everything works together & nearly every mistake \\
+  random programs & what you didn’t think of & rare coincidences \\
+  random programs, steered & coincidences that you \emph{did} think of & those that you didn’t \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent There’s a gap at the bottom of the right-hand column, and nothing will ever quite close it. If neither we nor our model knows that something odd happens at a certain place, we won’t steer towards it. For that you need somebody else.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In a random memory made of the 151 opcodes, how often does a page crossing happen with \code{LDA \$xxxx,X}, if X is equally likely to be anything? Is it rare?
+\end{exercise}
+
+\begin{exercise}
+\code{ADC} in tens gives a special result when D is 1. How often is D set, in a random program?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-more21}
+Make five more mistakes of your own, and find out which test catches them. Can you make one that gets past all three?
+\end{exercise}
+
+\begin{exercise}\label{ex-fewer}
+How many random programs does it take, on average, to catch each of the six?
+\end{exercise}
+
+\begin{exercise}\label{ex-coverage21}
+Count how often each instruction was carried out with D = 1, and how often each branch was taken and not taken. Are there any gaps?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-when}
+Write a rule, from the description in Chapter 19, that says when an interrupt \emph{should} be let in, from the values of the pin in the cycles before. Then let the model decide by itself, and compare.
+\end{exercise}

@@ -1,0 +1,149 @@
+\chapter{A Tap on the Shoulder}\label{ch19}
+
+Imagine that you’re waiting for a parcel. You can go to the door every minute and look. That’s polling, and it’s what our processor did with the scanner in Volume 2. Or you can get on with your work, and when the bell rings, put a finger in your book, go to the door, take the parcel, come back, and go on reading where you stopped.
+
+A processor can do that too, if it has a doorbell. The bell is called an \index{interrupt request}\emph{interrupt request}, or \index{IRQ}\emph{IRQ}.
+
+\section{What has to happen}
+
+The 6502 has a pin called \code{irq\_n}. It’s 1 most of the time. When a device wants attention, it pulls the pin down to 0. (That’s the usual meaning of the \code{\_n} at the end of a name: it’s the \emph{negative} of what the name says. Such a signal is called \index{active low}\emph{active low}.)
+
+The processor finishes the instruction that it’s on. Then, in place of the next one:
+
+\begin{enumerate}
+  \item it pushes the PC on the stack, high half first;
+  \item it pushes P;
+  \item it sets the I flag;
+  \item it reads the address in \code{FFFE} and \code{FFFF}, and goes there.
+\end{enumerate}
+
+\noindent The program that it finds there is called the \index{interrupt handler}\emph{interrupt handler}. It does whatever the device needs, and ends with \code{RTI}, \emph{return from interrupt}. That pulls P and then the PC, and the processor goes on with the old program as if nothing had happened.
+
+Why push P? Because the interrupt can come at any moment, for example between a \code{CMP} and the \code{BNE} that uses its result. If the handler does so much as an \code{LDA}, Z is changed. A, X and Y are a different matter. The processor doesn’t save those, and the handler has to push them itself, but only the ones that it uses.
+
+And why set I? The device keeps its finger on the bell until somebody comes. When the handler begins, \code{irq\_n} is still 0, so the processor would interrupt the handler at once, and then again, and it would never get anywhere. While I is 1, the bell is ignored. \code{RTI} brings the old P back, with I = 0 in it.
+
+A program can set I too, with \code{SEI}, when it’s doing something that mustn’t be disturbed. \code{CLI} clears it. After a reset I is 1, so that no interrupt can come before the program is ready.
+
+\section{A borrowed instruction}
+
+There’s an instruction that does nearly the same thing: \code{BRK}, \emph{break}, with the opcode \code{00}. It pushes the PC and P, sets I, and goes to the address in \code{FFFE}. It’s an interrupt that a program gives to itself. Debugging tools use it to stop a program at a certain place.
+
+This gives us, and gave the makers of the 6502, a very cheap way to build interrupts. If somebody has rung, then at the next opcode fetch, \emph{put \code{00} in the opcode register, whatever came from the memory}. The processor will do a \code{BRK} by itself.
+
+\listing{lst-arriving}{An interrupt is a \code{BRK} that wasn’t in the program.}{../labs/19_cpu.rb}{229}{230}
+
+\noindent \code{ask} is 1 if somebody has rung and I is 0. Then \code{code} gets \code{00} and not \code{data\_in}. There are only two differences between this and a real \code{BRK}:
+
+\begin{itemize}
+  \item The PC mustn’t move on. The instruction that we’ve just pushed aside must be fetched again later. A real \code{BRK} moves it by two, so that there’s one spare byte after the opcode.
+  \item The B bit in the byte that’s pushed is 0. A real \code{BRK} writes a 1. That’s the whole meaning of B: a handler can pull P, look at it, and find out if it was called by the pin or by a \code{BRK}, since both come to the same address.
+\end{itemize}
+
+\noindent The register \code{forced} remembers that this \code{BRK} isn’t genuine.
+
+\listing{lst-second19}{When does the PC move on now?}{../labs/19_cpu.rb}{232}{234}
+
+\listing{lst-b}{The B bit.}{../labs/19_cpu.rb}{197}{197}
+
+\section{The new road}
+
+\code{BRK} goes \code{PUSH\_HI}, \code{PUSH\_LO}, \code{PUSH\_P}, \code{VECTOR\_LO}, \code{VECTOR\_HI}. All these states existed already. We’ve only connected them in a new order.
+
+\listing{lst-next19}{Old states, new roads.}{../labs/19_cpu.rb}{166}{170}
+
+\noindent \code{RTI} pulls P first and then goes on to pull the PC, as \code{RTS} does, but without the extra 1 at the end. The address that was pushed was exactly right.
+
+\listing{lst-seti}{Interrupts are shut out from here on.}{../labs/19_cpu.rb}{284}{286}
+
+\noindent Altogether an interrupt takes seven cycles to get to the handler, and \code{RTI} takes six.
+
+\section{When does it listen?}
+
+A device can pull the pin at any moment. It doesn’t know about our clock. In Volume 1 we said that a register needs its input to be steady for a little while around the clock edge, and here’s an input that promises nothing of the kind. If it changes at just the wrong moment, the flip-flop that catches it can hang between 0 and 1 for a while before it makes up its mind. That’s called \index{metastability}\emph{metastability}. If two different parts of the processor looked at such a wire, one could see a 0 and the other a 1.
+
+The cure is to let one flip-flop catch the signal, and to look at it only a cycle later, through a second one. By then the first has almost certainly settled. Two flip-flops in a row like this are called a \index{synchronizer}\emph{synchronizer}.
+
+\listing{lst-irq}{Two registers between the pin and the processor.}{../labs/19_cpu.rb}{222}{223}
+
+\noindent \code{irq\_seen} is the first and \code{ask} is the second. So there are always two cycles between the bell and the moment when the processor notices. If the pin goes down in the last cycle of an instruction, it’s too late, and one more instruction is done first. The real 6502 has the same delay, and programs that need their timing to be exact have to allow for it.
+
+It has a curious result. \code{CLI} clears I during its overlap, one cycle too late for the next fetch. So after a \code{CLI}, one more instruction is always done before a waiting interrupt gets in. Our processor does that too, and nobody had to design it.
+
+\roomfor{6}{15}
+\section{Watching it happen}
+
+{\assembly\listing{lst-tap}{A loop, and a handler that counts.}{../labs/19_run.rb}{6}{11}}
+
+\begin{terminal}
+  0    W 01FC 01     A=00 X=02 Y=00 S=FC P=20
+  1    W 01FB 20     A=00 X=02 Y=00 S=FB P=20
+  2    R FFFE 00     A=00 X=02 Y=00 S=FA P=20
+  3    R FFFF 03     A=00 X=02 Y=00 S=FA P=24
+  4 *  R 0300 E6     A=00 X=02 Y=00 S=FA P=24
+  5    R 0301 40     A=00 X=02 Y=00 S=FA P=24
+  6    R 0040 00     A=00 X=02 Y=00 S=FA P=24
+  7    W 0040 00     A=00 X=02 Y=00 S=FA P=24
+  8    W 0040 01     A=00 X=02 Y=00 S=FA P=24
+  9 *  R 0302 40     A=00 X=02 Y=00 S=FA P=24
+ 10    R 0303 00     A=00 X=02 Y=00 S=FA P=24
+ 11    R 01FA 00     A=00 X=02 Y=00 S=FA P=24
+ 12    R 01FB 20     A=00 X=02 Y=00 S=FB P=24
+ 13    R 01FC 01     A=00 X=02 Y=00 S=FC P=20
+ 14    R 01FD 02     A=00 X=02 Y=00 S=FD P=20
+ 15 *  R 0201 E8     A=00 X=02 Y=00 S=FD P=20
+\end{terminal}
+
+\noindent We come in at the moment when the low half of the PC is being pushed. P follows in cycle 1. It’s \code{20}, with B = 0 and I = 0. In cycle 3, P has become \code{24}: I is 1. The handler adds 1 to box \code{40}, and \code{RTI} pulls everything back. In cycle 15 the program goes on at \code{0201}, in the middle of its loop, and X is still 2.
+
+\section{At any moment}
+
+The promise is that the old program goes on \emph{as if nothing had happened}. How do you test such a promise? Interrupt it everywhere.
+
+\code{19\_anytime.rb} takes the adding program from Chapter 3 and lets it run, and rings the bell in cycle 0. Then it starts again from the beginning and rings in cycle 1, and so on for every cycle that the program has. The handler does its best to do damage. It uses A, X, C and V, and puts back A and X from the stack.
+
+\listing{lst-anytime}{Once for every moment at which it could come.}{../labs/19_anytime.rb}{28}{37}
+
+\begin{terminal}
+53 cycles without an interrupt
+interrupted at 53 different moments, and the answer is always 42
+\end{terminal}
+
+\noindent If you leave out the \code{TXA} and \code{PHA} in the handler, or the two that bring X back, some of the 53 go wrong and others don’t. That’s what makes this kind of mistake so nasty in real life. The program works for a week, and then the bell rings between the wrong two instructions.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Why does an interrupt push P last and \code{RTI} pull it first?
+\end{exercise}
+
+\begin{exercise}
+A \code{BRK} is at \code{0300}. Which three bytes are pushed, if S is \code{FF} and only Z is set? To which address does \code{RTI} return?
+\end{exercise}
+
+\begin{exercise}
+A handler takes 40 cycles, with its \code{RTI}, and an interrupt comes every 1000 cycles. What part of the processor’s time does it use? Don’t forget the seven.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-spoil}
+Leave out one of the instructions that save X in \code{19\_anytime.rb}, and count how many moments go wrong.
+\end{exercise}
+
+\begin{exercise}\label{ex-service}
+Use the spare byte after \code{BRK}: write a handler that reads it, and does something different for each number. (The address of the byte has to be worked out from what’s on the stack.) It’s a way for programs to ask for services without knowing where they are.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+What if the handler does a \code{CLI} at the beginning? When would that be useful, and what could go wrong?
+\end{exercise}
+
+\begin{exercise}
+Two devices share the \code{irq\_n} pin. How does the handler find out who rang? What happens if both did?
+\end{exercise}

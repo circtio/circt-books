@@ -1,0 +1,103 @@
+\chapter{A Second Opinion}\label{ch22}
+
+Suppose we’d misread something about the 6502 when we wrote the model. Then the processor would have the same mistake, since we built it from the same understanding, and the two would agree for ever. The cure is to ask somebody who learnt it from another place.
+
+Circt comes with two other 6502s. One is part of its Apple II, and it was made to work like the real chip in every cycle. The other is a teaching model, made to give the right answers and not to keep time. Neither was written by us.
+
+\section{Cycle by cycle}
+
+\code{22\_second.rb} compares our processor with the first. The other one’s pins have other names, so it needs its own little testbench, but the idea is the same as before: the same memory for both, and a row for every cycle.
+
+We could run random programs again. But if there’s a difference, we’d like to know which instruction is to blame, and not be led astray by everything that goes wrong afterwards. So each trial tests \emph{one} instruction. It’s put at the end of a few others that fill the registers with random numbers.
+
+\listing{lst-prepare}{A few instructions to prepare the ground, and then the one that we’re testing.}{../labs/22_second.rb}{32}{36}
+
+\noindent That’s \code{LDX}, \code{TXS}, \code{LDA}, \code{PHA}, \code{PLP}, and then three loads. Every register has a random value by the time we get to \code{code}, and so has every flag but D, which gets a test of its own.
+
+\begin{terminal}
+in tens 27 + 15: ours 42, theirs 3C
+in tens 42 - 17: ours 25, theirs 2B
+1510 trials, 135 of 151 instructions always the same
+ADC indx: 10 of 10, cycle 3: ours R 00A1 B8, theirs R 0081 DC
+AND indx:  9 of 10, cycle 3: ours R 003F F9, theirs R 006B 73
+...
+BPL rel :  4 of 10, cycle 3: ours R 02A8 A4, theirs R 01A8 18
+BCC rel :  2 of 10, cycle 3: ours R 02D5 D1, theirs R 01D5 DA
+...
+BRK imp : 10 of 10, cycle 4: ours W 0133 B1, theirs W 020F B1
+RTI imp: 10 of 10, only the registers
+\end{terminal}
+
+\noindent So 135 instructions are the same in every cycle, and 16 are not, and the sums in tens are different too. There are five different things going on. For each we have to find out who’s right.
+
+\section{Who’s right?}
+
+\textbf{The eight with \code{(zp,X)}.} In cycle 3, we read the pointer from one place and they read it from another. By hand: take the byte after the opcode, add X, and keep it in page zero. Ours is what you get. Theirs is something else. If you look at their source, you’ll find that they add X to a register that holds the byte from the \emph{previous} instruction, because the new one hasn’t arrived yet. They’re wrong. A program that uses this mode would go astray on their processor.
+
+\textbf{The branches.} A branch that goes to another page takes four cycles, and in the fourth, as we saw in Chapter 13, the real one looks at a wrong address: the new low half with the old high half. Ours does. Theirs shows the right address, and shows it twice. The program does the same and the time is the same. Only somebody who watches the pins could tell.
+
+\textbf{\code{BRK}.} Third write: ours goes to the stack, at \code{0133}, and theirs goes to \code{020F}, where the program is. The byte is the same, \code{B1}. They write P over the program. That’s a serious mistake, and it would show the first time that anyone used an interrupt.
+
+\textbf{\code{RTI}.} The pins agree, but the registers are different afterwards. They take P from the wrong one of the three bytes.
+
+\textbf{Tens.} 27 + 15 is 42. Theirs has a D flag, and you can set it and clear it and push it on the stack, but the adder doesn’t know about it.
+
+So in all five cases, the other design is at fault and not ours. You mustn’t take that for granted. When we began the comparison, any of them might have been our mistake, and each had to be worked out by hand from what’s known about the real chip. When two machines disagree, all you know is that at least one of them is wrong.
+
+It’s also worth asking why nobody had noticed. The Apple II that it’s part of starts up and runs programs. Presumably the programs that were tried on it don’t use \code{(zp,X)}, don’t need interrupts and don’t count in tens. “It runs the software” was the only test, and that’s the second row of Table~\ref{tab-tests}.
+
+(If somebody has put this right by the time you read it, the lab will print fewer lines.)
+
+\section{Right answers, wrong time}
+
+The third 6502 comes with a testbench of its own. \code{22\_third.rb} runs the adding program on it.
+
+\begin{terminal}
+the third design stores 42 after 73 cycles
+a real 6502 would have done it after 46
+\end{terminal}
+
+\noindent It gets 42. But it takes about one and a half times as long, because it does one thing after another, like our processor in Volume 2, with no overlap.
+
+Is it a 6502? A program that only does sums can’t tell. A program that draws a picture while the screen is being scanned, or that listens to a cassette recorder, would fail completely. “Compatible” is a promise about some things and not about others, and whoever makes the promise ought to say which.
+
+\section{The 105 that mean nothing}
+
+What does a 6502 do with a byte that isn’t an instruction? The makers said nothing about it. On the real chip, something happens. The wires carry whatever they carry. \code{A7}, for instance, is in the family \code{11}, which is the first two families at once, \code{LDA} and \code{LDX}. It loads A \emph{and} X. Programmers found that out by trying, and some used it, to save a few cycles or to make their programs hard to copy. Twelve others make the chip stop dead until it’s reset.
+
+Ours treats the family \code{11} as instructions that do nothing, in two cycles. The rest of the unused bytes get whatever our equations say. We’ve checked that they do no harm to the state machine, which always finds its way back to \code{FETCH}, and that’s all we promise.
+
+If you want to run every program ever written, you need these too, and there are lists of what each one does. We won’t build them. It’s in the description of what we’ve made: \emph{all 151 documented instructions, with the pins right in every cycle; undocumented ones not supported.}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The byte after an \code{LDA (\$20,X)} is \code{20}, X is \code{05} and the byte before the opcode was \code{77}. Which pointer does their processor use, by the explanation above?
+\end{exercise}
+
+\begin{exercise}
+Explain why their processor shows the same address twice for a branch into another page, if it works out the whole new PC in one cycle.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-trials}
+The list says that \code{BCC} differs in 2 trials of 10, and \code{BPL} in 4. Is there a reason, or is it chance? Do 200 trials for each branch.
+\end{exercise}
+
+\begin{exercise}\label{ex-lost}
+Do our equations load A and X for \code{A7}? What would you change in the decoder, so that they do? (\code{A7} is in page zero. Its relations \code{B7}, \code{AF}, \code{BF}, \code{A3} and \code{B3} are the other modes.)
+\end{exercise}
+
+\begin{exercise}\label{ex-harmless}
+Check the claim about the state machine: start each of the 105 bytes, and see whether \code{sync} comes back within eight cycles.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+If you find a mistake in somebody else’s design, what should your report say so that they can find it quickly?
+\end{exercise}

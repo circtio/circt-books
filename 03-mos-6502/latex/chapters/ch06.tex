@@ -1,0 +1,147 @@
+\chapter{One Bit at a Time, Again}\label{ch06}
+
+How do you multiply on the 6502? There’s no instruction for it. Our own processor had one that worked on small numbers, and before that we multiplied by adding again and again, which took thousands of cycles. There’s a much better way, and it uses the carry for something that has nothing to do with carrying.
+
+\section{Shifts that go through C}
+
+In Chapter 11 of Volume 1 we saw shifts. All the bits move one place, and a bit falls off the end. On the 6502, the bit that falls off goes into C.
+
+\begin{table}[H]
+\caption{The four shifts.}\label{tab-shifts}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Name & The bits move & What comes in & What goes into C \\
+\midrule
+  \code{ASL} & left & 0 & the leftmost bit \\
+  \code{LSR} & right & 0 & the rightmost bit \\
+  \code{ROL} & left & C & the leftmost bit \\
+  \code{ROR} & right & C & the rightmost bit \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \code{ASL} is \emph{arithmetic shift left} and \code{LSR} is \emph{logical shift right}. The other two are \emph{rotate left} and \emph{rotate right}. They take C in at one end and put the bit that falls off back in C, so it’s a ring of nine bits, eight in the byte and one in the flag.
+
+What’s a rotate for? The same as \code{ADC}: for numbers that are longer than a byte. To double a 16-bit number, use \code{ASL} on the low half and then \code{ROL} on the high half. The bit that falls off the first goes through C into the second.
+
+\begin{terminal}
+C  high       low
+   0000 0011  1100 0000     03C0, which is 960
+1  0000 0011  1000 0000     after ASL on the low half
+0  0000 0111  1000 0000     after ROL on the high half: 0780, which is 1920
+\end{terminal}
+
+\noindent These instructions can work on A or straight on a box in memory. \code{ASL A} is one byte long.
+
+\section{Multiplying}
+
+On paper, to multiply \code{1101} by \code{1011} in binary, you write down the first number once for each 1 in the second, moved along by one place each time, and add everything up. In binary there are no tables to learn, because each digit is 0 or 1. Either you write the number down or you don’t.
+
+\begin{table}[H]
+\caption{13 × 11, long multiplication.}\label{tab-long}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+   &  \\
+\midrule
+  \code{1101} & the last digit of \code{1011} is 1 \\
+  \code{1101 } & the next is 1 \\
+  \code{    } & the next is 0 \\
+  \code{1101   } & the first is 1 \\
+  \code{10001111} & the total, 143 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A machine would rather not write everything down first. It can add as it goes along. And there’s a trick that saves a lot of work: instead of moving the number to the left each time, keep it where it is and move the \emph{total} to the right.
+
+{\assembly\listing{lst-multiply}{Eight bits times eight bits.}{../labs/06_multiply.rb}{8}{18}}
+
+\noindent \code{LSR ONE} pushes the rightmost bit of the first number into C. If it’s a 1, add the other number to A. Then shift the total one place to the right: \code{ROR A} moves A, with the carry of the addition coming in at the left, and \code{ROR LOW} catches the bit that fell out. After eight rounds, the total has sixteen bits: the high half is in A and the low half is in \code{LOW}.
+
+Look at what C does in one round. First it holds a bit of the number. Then it’s cleared for the addition, and holds the carry. That goes into A by \code{ROR}, and at the same moment C becomes the bit that fell out of A, and that goes into \code{LOW}. That’s four jobs in one round. And if the branch is taken, \code{ROR} brings in the 0 that \code{BCC} has just found there, which is exactly what we want.
+
+\code{DEX} leaves C alone, though it doesn’t matter here.
+
+\begin{terminal}
+6 x 7 = 42, 174 cycles
+255 x 255 = 65025, 198 cycles
+0 x 200 = 0, 166 cycles
+128 x 3 = 384, 170 cycles
+300 more agree
+\end{terminal}
+
+\noindent In Volume 2, 255 × 255 would have taken 255 rounds, and there’d have been nowhere to put the answer. Here it’s always eight rounds. This way of multiplying is called \index{shift and add}\emph{shift and add}. If you built it as a circuit, with a register for the total and a counter to 8, you’d have a multiplier that needs only one adder, and we’ll do that in a later volume.
+
+\section{The logic instructions}
+
+These three are short. \code{AND}, \code{ORA} and \code{EOR} do what their names say with A and a number, bit by bit, as in Chapter 11 of Volume 1. The names have three letters because all 6502 names do. Programs use them to look at some bits of a byte and leave the others alone.
+
+\begin{itemize}
+  \item \code{AND \#\$0F} clears the left half. What stays is wherever the number after it, the mask, has a 1.
+  \item \code{ORA \#\$80} sets the leftmost bit.
+  \item \code{EOR \#\$FF} inverts everything.
+\end{itemize}
+
+\noindent There’s no NOT, since \code{EOR \#\$FF} does it.
+
+\section{An instruction for looking}
+
+\code{BIT} is an odd one, and it’s there for the sake of devices. It looks at a box and changes nothing but flags. Z is set as if you had ANDed the box with A. N is a copy of the box’s leftmost bit, and V is a copy of the next one.
+
+So \code{BIT \$D001} followed by \code{BMI} tests the leftmost bit of a device’s status, and \code{BVS} the next, and A is still what it was. Here V has nothing to do with sums. We’ll use it in Chapter 27.
+
+\listing{lst-bitm}{Looking at a box, in the model.}{../labs/03_model.rb}{118}{121}
+
+\section{One circuit for the shifts}
+
+A shift by one place is only wiring, so four shifts are four ways of putting a byte together.
+
+\begin{terminal}
+8  => cat(m[6..0], lit(0, width: 1))    # ASL
+9  => cat(m[6..0], c)                   # ROL
+10 => cat(lit(0, width: 1), m[7..1])    # LSR
+11 => cat(c, m[7..1])                   # ROR
+\end{terminal}
+
+\noindent Those four lines are from the ALU that we’ll finish in Chapter 8. The carry out is \code{m[7]} for the first two and \code{m[0]} for the others.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+A is \code{81} and C is 1. What are A and C after each of the four shifts?
+\end{exercise}
+
+\begin{exercise}
+Which single instruction sets C to the leftmost bit of A, and leaves A as it was? (Think of a comparison.)
+\end{exercise}
+
+\begin{exercise}
+Follow Listing~\ref{lst-multiply} for 3 × 5, writing down C, A and \code{LOW} after each round.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-ten}
+Multiply A by ten without a loop. (Ten is eight plus two.)
+\end{exercise}
+
+\begin{exercise}\label{ex-dividing}
+Division is the same thing backwards. Shift the number that’s being divided to the left, one bit at a time, into a second byte. Whenever that byte is at least as large as the divisor, take the divisor away and put a 1 in the answer. Write it for 8 bits divided by 8, and check it against Ruby.
+\end{exercise}
+
+\begin{exercise}\label{ex-ones}
+Count the 1s in a byte. How many cycles does it take for \code{00} and \code{FF}?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The first 6502s that were sold in 1975 had no \code{ROR}, because of a mistake in the design. How would you do without it, in the multiplying program?
+\end{exercise}

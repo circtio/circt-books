@@ -1,0 +1,124 @@
+\chapter{Holding Still}\label{ch23}
+
+In Volume 2 we gave our processor an input called \code{mem\_ready}, so that it could wait for a slow memory. The 6502 has something like it. In this chapter we’ll add it, and one more pin that the original didn’t need. Then the processor is finished.
+
+\section{Two reasons to stop}
+
+\code{ready} is the 6502’s \code{RDY} pin. While it’s 0, the processor stays where it is, with the same address on its pins. It’s meant for slow memories and for devices that want the processor out of the way for a moment.
+
+It has an odd limit. The real one takes notice of it only while it’s \emph{reading}. If it’s in the middle of writing, it goes on until the writes are finished, and stops at the next read. There are never more than three writes in a row, so whoever pulls the pin has to wait for up to three cycles.
+
+\code{enable} is ours. The real chip had its own clock pin, and if you wanted it to run more slowly you gave it a slower clock. In circt, and in an FPGA, it’s better to have one fast clock for everything, as we said in Volume 1, and to tell each part in which cycles it should do something. In the next volume there’ll be a clock of 14 MHz, and the processor will be enabled in one cycle out of fourteen.
+
+\listing{lst-go}{One wire that says whether to go on.}{../labs/23_cpu.rb}{209}{209}
+
+\noindent And then \emph{every} register waits for \code{go}.
+
+\listing{lst-goregs}{Each register keeps its value unless \code{go} is 1.}{../labs/23_cpu.rb}{245}{247}
+
+\noindent In Volume 2 we only held the registers that count, and let the others take what they liked. Here we hold them all. It’s a little more hardware, and there’s less to think about: if \code{go} is 0, nothing has happened.
+
+\section{Does it make any difference?}
+
+If both are always 1, it must be the old processor. The random test says so.
+
+\begin{terminal}
+chapter 23: 151 instructions, 47697 cycles, no difference
+\end{terminal}
+
+\noindent If the memory is slow, the answers must be the same and only the time different. \code{23\_wait.rb} runs the subroutines from Chapter 17 with a memory that takes a few extra cycles for each read, and puts \code{FF} on the wires until it’s ready.
+
+\listing{lst-slow}{A memory that keeps the processor waiting.}{../labs/23_wait.rb}{11}{19}
+
+\noindent (\code{class SlowBench < Bench} makes a new kind of \code{Bench} that has everything the old one has. It has its own \code{cycle}, and \code{super} in there means “now do what the old one did”.)
+
+\begin{terminal}
+0 extra: 24 and 10, 75 cycles
+1 extra: 24 and 10, 140 cycles
+5 extra: 24 and 10, 400 cycles
+\end{terminal}
+
+\noindent There are 65 reads and 10 writes. With one extra cycle for each read it’s 75 + 65 = 140, and with five it’s 75 + 325 = 400.
+
+\section{Watching a box}
+
+Now that we can stop the processor whenever we like, we can build a tool that every programmer has wished for.
+
+Here’s a program with a mistake. It puts 42 in box \code{0E}, which it wants to keep. Then it clears three boxes, from \code{0B} to \code{0D}.
+
+{\assembly\listing{lst-bug}{It ought to clear three boxes.}{../labs/23_watch.rb}{6}{13}}
+
+\noindent At the end, box \code{0E} holds 0. Who did that? In a program of nine lines you can find it by reading. In a program of nine thousand lines, that somebody else wrote, you can’t.
+
+But we know how the crime was committed. Somebody \emph{wrote} to box \code{0E}. So let the processor run, and look at its pins. When it’s about to write, with that address, stop. That’s called a \index{watchpoint}\emph{watchpoint}. (If you stop when a certain instruction is reached, by looking at the address while \code{sync} is 1, it’s a \index{breakpoint}\emph{breakpoint}.)
+
+\listing{lst-stopbefore}{Stop when a certain box is about to be written.}{../labs/23_watch.rb}{20}{29}
+
+\begin{terminal}
+cycle 6: box 000E holds 00, and 2A is about to go in
+  last instructions at 0200 0202, X=0
+cycle 14: box 000E holds 2A, and 00 is about to go in
+  last instructions at 0204 0206 0208, X=3
+\end{terminal}
+
+\noindent The first is the store that we wanted. The second is the culprit: the instruction at \code{0208}, with X = 3. The loop begins with 3, does 2, 1 and 0, and that’s \emph{four} boxes. It should have begun with 2.
+
+Notice \emph{when} we stopped. The address, the 0 and the \code{rw} are on the pins, but the clock edge hasn’t come yet, and box \code{0E} still holds \code{2A}. If we’d stopped one edge later, the old number would have been gone, and with a different mistake that might have been the clue we needed.
+
+It’s possible because of something that we decided long ago, in Volume 1: a memory changes only at the edge. Everything on the wires before the edge is only a proposal.
+
+A simulator makes this easy. But the comparison \code{address == box \& \textasciitilde{}rw} is only a few gates, and it could be built into the hardware, with its output connected to \code{ready}. Modern processors have several such watchpoints built in.
+
+\section{One store, on the wires}
+
+To finish, here’s every pin during the smallest interesting program: load 42, store it in box \code{0D}.
+
+\begin{terminal}
+cycle sync addr rw data_in data_out a_out pc_out state_out
+0 01 200 01 A9 00 00 200 00
+1 00 201 01 2A 00 00 201 01
+2 01 202 01 85 00 00 202 00
+3 00 203 01 0D 2A 2A 203 01
+4 00 0D 00 00 2A 2A 204 04
+5 01 204 01 EA 2A 2A 204 00
+6 00 205 01 00 2A 2A 205 01
+\end{terminal}
+
+\noindent You should be able to explain every number in that table, even the 0 in \code{data\_in} in cycle 4. That’s what was in box \code{0D} before, and nobody is looking at it. The lab is \code{trace\_42.rb}, and with \code{VCD=1} in front it writes a file for a waveform viewer, as in Chapter 12 of Volume 1. If you’ve come this far, look at it in the viewer. This is what an engineer in 1975 would have seen with an oscilloscope, and if you connected one to a real 6502 that was running this program, you’d see the same.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The processor reads one byte in every cycle except when it writes. With a memory that needs two extra cycles for each read, how long does \code{INC \$40} take? And \code{NOP}?
+\end{exercise}
+
+\begin{exercise}
+Which instruction has three writes in a row? Which have two?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-both23}
+Pull \code{ready} down at random moments, and check that \code{10\_random.rb}’s programs still go right. You’ll have to leave the waiting cycles out of the log.
+\end{exercise}
+
+\begin{exercise}\label{ex-break23}
+Write a breakpoint in the style of Listing~\ref{lst-stopbefore}, that stops when a certain instruction is reached for the \emph{n}th time.
+\end{exercise}
+
+\begin{exercise}\label{ex-range23}
+Find every instruction in the program of Chapter 17 that writes to page one.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-hardwatch}
+Build the watchpoint in circt, as a component that sits next to the processor. It has an input for the address to watch and holds \code{ready} down when it has caught something. But look at when \code{ready} works. What’s the difficulty, and what can you do about it?
+\end{exercise}
+
+\begin{exercise}\label{ex-singlestep}
+Design a circuit with a push button that makes the processor do one instruction each time it’s pressed.
+\end{exercise}

@@ -1,0 +1,36 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (399,143.39);
+\path[draw,line width=0.87bp] (53.85,72) -- (95.19,72.09);
+\path[fill=ink] (95.19,72.09) -- (90.41,69.92) -- (90.41,74.17) -- cycle;
+\path[draw,line width=0.87bp] (53.85,66.79) -- (68.35,66.79) -- (68.35,18.24) -- (95.19,18.24);
+\path[fill=ink] (95.19,18.24) -- (90.41,16.15) -- (90.41,20.32) -- cycle;
+\path[draw,line width=0.87bp] (95.19,128.63) -- (78.69,128.63) -- (78.69,73.74) -- (53.85,73.74);
+\path[fill=ink] (53.85,73.74) -- (58.63,75.82) -- (58.63,71.65) -- cycle;
+\path[draw,line width=0.87bp] (166.41,72.09) -- (216.78,72.09);
+\path[fill=ink] (216.78,72.09) -- (212.01,70) -- (212.01,74.17) -- cycle;
+\path[draw,line width=0.87bp] (252.39,57.32) -- (252.39,33);
+\path[fill=ink] (252.39,33) -- (250.31,37.78) -- (254.48,37.78) -- cycle;
+\path[draw,line width=0.87bp] (166.41,18.24) -- (216.78,18.24);
+\path[fill=ink] (216.78,18.24) -- (212.01,16.15) -- (212.01,20.32) -- cycle;
+\path[draw,line width=0.87bp] (288,18.24) -- (332.99,18.24);
+\path[fill=ink] (332.99,18.24) -- (328.22,16.15) -- (328.22,20.32) -- cycle;
+\path[draw,line width=0.87bp,fill=white,dash pattern=on 1.74bp off 1.74bp] (3.47,121.51) rectangle (53.85,17.28);
+\node[lab] at (28.66,66.7) {\bfseries{\fontsize{8.25}{9.9}\selectfont\sffamily Memory}};
+\path[draw,line width=0.87bp,fill=register] (95.19,139.92) rectangle (166.41,117.34);
+\path[draw,line width=0.69bp] (99.53,117.34) -- (103.88,123.42) -- (108.22,117.34);
+\node[lab] at (130.8,125.94) {\bfseries{\fontsize{8.25}{9.9}\selectfont\sffamily PC}};
+\path[draw,line width=0.87bp,fill=register] (95.19,83.38) rectangle (166.41,60.8);
+\path[draw,line width=0.69bp] (99.53,60.8) -- (103.88,66.88) -- (108.22,60.8);
+\node[lab] at (130.8,69.4) {\bfseries{\fontsize{8.58}{10.29}\selectfont\ttfamily code}};
+\path[draw,line width=0.87bp,fill=white] (216.78,86.85) rectangle (288,57.32);
+\node[lab] at (252.39,69.4) {\bfseries{\fontsize{8.25}{9.9}\selectfont\sffamily Decoder}};
+\path[draw,line width=0.87bp,fill=register] (95.19,29.53) rectangle (166.41,6.95);
+\path[draw,line width=0.69bp] (99.53,6.95) -- (103.88,13.03) -- (108.22,6.95);
+\node[lab] at (130.8,15.55) {\bfseries{\fontsize{8.58}{10.29}\selectfont\ttfamily data}};
+\path[draw,line width=0.87bp,fill=white] (216.78,33) rectangle (288,3.47);
+\node[lab] at (252.39,15.55) {\bfseries{\fontsize{8.25}{9.9}\selectfont\sffamily ALU}};
+\path[draw,line width=0.87bp,fill=register] (332.99,33) rectangle (395.53,3.47);
+\path[draw,line width=0.69bp] (337.33,3.47) -- (341.68,9.55) -- (346.02,3.47);
+\node[lab] at (364.26,19.63) {\bfseries{\fontsize{8.25}{9.9}\selectfont\sffamily A, X, Y, S}};
+\node[lab,text=black!80] at (364.26,11.12) {{\fontsize{6.95}{8.34}\selectfont\sffamily and flags}};
+\end{tikzpicture}%

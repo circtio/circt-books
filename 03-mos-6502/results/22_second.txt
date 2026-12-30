@@ -1,3 +1,5 @@
+in tens 27 + 15: ours 42, theirs 3C
+in tens 42 - 17: ours 25, theirs 2B
 1510 trials, 135 of 151 instructions always the same
 ADC indx: 10 of 10, cycle 3: ours R 00A1 B8, theirs R 0081 DC
 AND indx:  9 of 10, cycle 3: ours R 003F F9, theirs R 006B 73

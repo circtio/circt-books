@@ -1,0 +1,165 @@
+\chapter{A Model in Ruby}\label{ch03}
+
+In Volume 2 we could always ask CPU8 what the right answer was. We need something like that here, and it has to be something that we trust. So we’ll write it ourselves, as plainly as we can: a Ruby program that does what a 6502 does. It’s the third time we’ve made a reference model, after Chapter 21 of Volume 1 and Chapter 13 of Volume 2, and it’s the largest.
+
+The labs of the last two chapters used it already. Now we’ll look inside.
+
+\roomfor{4}{35}
+\section{A thing with a memory of its own}
+
+\listing{lst-model}{The registers and the memory of the model.}{../labs/03_model.rb}{4}{31}
+
+\begin{note}{Ruby: classes of your own}
+You’ve seen \code{class} in every circt file. In ordinary Ruby it describes a kind of thing that remembers something and can do something. \code{Model.new(memory, 0x0200)} makes one, and Ruby runs its \code{initialize} at that moment.
+
+A name with \code{@} in front belongs to the thing itself. It keeps its value for as long as the thing exists, and every \code{def} inside the class can use it. So \code{@a} is the model’s A register. \code{attr\_accessor :a} lets people outside look at it and change it, by writing \code{model.a}, while \code{attr\_reader} only lets them look. \code{@a = @x = @y = 0} sets all three to 0.
+
+\code{\%w[STA STX STY]} is a short way to write a list of words, \code{[\textquotesingle{}STA\textquotesingle{}, \textquotesingle{}STX\textquotesingle{}, \textquotesingle{}STY\textquotesingle{}]}.
+\end{note}
+
+\noindent You can make several models, and each has its own registers.
+
+\code{look} reads a box and \code{put} writes one, and they do something else as well. Each adds a row to \code{@log}, saying what was read or written, where, and what the byte was. In Chapter 1 we noticed that the 6502 uses the memory in every cycle. So a row in the log \emph{is} a cycle, and the length of the log is the time. We don’t have to count cycles separately, as long as the model reads and writes just what a 6502 does, including the odd reads that nobody needs.
+
+Those odd reads are described in books about the 6502, and in measurements that people have made with real ones. We’ll meet each of them when we build the part that it belongs to.
+
+\roomfor{33}{45}
+\section{Finding the number}
+
+\listing{lst-next}{The next byte of the program, and the next two.}{../labs/03_model.rb}{33}{41}
+
+\listing{lst-place}{Where is the number?}{../labs/03_model.rb}{46}{78}
+
+\noindent This is Chapter 2 in Ruby. \code{place} gives back the address of the number, whatever the mode. The names are short: \code{:zp} is page zero, \code{:zpx} is page zero with X, \code{:abs} is absolute, \code{:absx} is absolute with X, \code{:indx} is indirect X and \code{:indy} is indirect Y.
+
+Look at \code{:indy}. It reads the byte after the opcode, follows the pointer that it finds there, and adds Y. And \code{:indx} adds X in page zero first, and then follows the pointer. The brackets in \code{LDA (\$20),Y} and \code{LDA (\$20,X)} have turned into the order in which Ruby does things.
+
+\code{\% 256} in the last line but one keeps the sum in page zero. Leave out the rest of \code{in\_page\_zero} and all of \code{indexed} for now, except to see that they work out an address from a base and an index. They do a little more than that, and what the extra line in each is for will be the subject of Chapter 12.
+
+\roomfor{83}{105}
+\section{Doing the instruction}
+
+\listing{lst-step3}{One instruction.}{../labs/03_model.rb}{83}{101}
+
+\noindent \code{MEANING} is a table that says what each code means. \code{MEANING[0xA5]} is \code{[\textquotesingle{}LDA\textquotesingle{}, :zp]}. It’s made from a chart in \code{03\_chart.rb} with a line for each of the 56 instructions, and in the chart there’s a code for each way it can be used. Altogether there are 151. A byte can have 256 values, so 105 of them have no meaning. Our model treats those as instructions that do nothing, and we’ll come back to them in Chapter 22.
+
+After that, it depends. Instructions with nothing after the opcode go to \code{alone}, and branches go to \code{branch}. Those that store put a register in the box. Those that \emph{change} a box, such as adding 1 to it, read it, and write it back twice. (Twice? We’ll see.) All the rest take a number and do something with it.
+
+\listing{lst-use}{Some of the instructions that take a number.}{../labs/03_model.rb}{105}{115}
+
+\listing{lst-seen}{The two flags that nearly everything sets.}{../labs/03_model.rb}{126}{130}
+
+\noindent \code{seen} sets N and Z to suit a number, and gives the number back. So \code{@a = seen(byte)} means “put it in A and set the flags”.
+
+We’ll stop here. The rest of the model is about sums, jumps, the stack and interrupts. Each of the next chapters explains a part of the 6502 and then shows you the piece of the model that goes with it. The whole file is about 300 lines.
+
+\section{An assembler for real programs}
+
+We’d also like to write programs with names instead of bytes. The assembler in Chapter 9 of Volume 2 was made for our own processor. \code{03\_asm.rb} is one for the 6502, and it works in the same way, in two passes. You needn’t read it, but you do need to know how to write for it.
+
+{\assembly\listing{lst-sum}{Three numbers again, with a loop.}{../labs/03_sum.rb}{5}{17}}
+
+\begin{table}[H]
+\caption{What you can write.}\label{tab-asm}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+   &  \\
+\midrule
+  \code{ANSWER = \$40} & a name for a number \\
+  \code{NEXT:} & a label: the address of what follows \\
+  \code{.ORG \$0200} & carry on from this address \\
+  \code{.BYTE \$7F, 1, \textquotedbl{}HELLO\textquotedbl{}} & put these bytes here \\
+  \code{.WORD NEXT, 1000} & put these numbers here, in two bytes each, low half first \\
+  \code{\$7F}, \code{\%1010}, \code{127}, \code{\textquotesingle{}A\textquotesingle{}} & numbers in hexadecimal, binary and decimal, and a letter \\
+  \code{LIST+1}, \code{*-3} & small sums; \code{*} is the address of this line \\
+  \code{\#<LIST}, \code{\#>LIST} & the low half and the high half of an address \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent These ways of writing are the usual ones for the 6502, so that programs in books and magazines will need few changes.
+
+If a label can be in page zero, the assembler uses the short form. \code{STA ANSWER} becomes \code{85 40}. It does that only if it knows the address already when it gets there, because the length of the instruction depends on it.
+
+\begin{note}{Ruby: quotes round END}
+In Volume 2 we wrote \code{<{}<\textasciitilde{}END}. Here it’s \code{<{}<\textasciitilde{}\textquotesingle{}END\textquotesingle{}}, with quotes. Without them, Ruby looks for \code{\#\{ \}} and a few other things in the text and puts something else in their place. And \code{\#\$} is one of them, so \code{LDA \#\$20} would come out as nonsense.
+\end{note}
+
+\section{The program with a loop}
+
+The program in Listing~\ref{lst-sum} adds a list of three numbers, with X as the index. The numbers are \code{7F}, \code{01} and \code{AA}, and they’re at \code{02FE}, \code{02FF} and \code{0300}, so that the last one is in another page. Those numbers aren’t as random as they look, and we’ll use them again.
+
+\begin{terminal}
+0200  A2 00             LDX #0
+0202  8A                TXA              ; A starts at 0 too
+0203  18        NEXT:   CLC
+0204  7D FE 02          ADC LIST,X
+0207  E8                INX
+0208  E0 03             CPX #3
+020A  D0 F7             BNE NEXT
+020C  85 40             STA ANSWER
+020E  4C 0E 02  STOP:   JMP STOP
+02FE  7F 01 AA  LIST:   .BYTE $7F, 1, $AA
+\end{terminal}
+
+\noindent \code{TXA} copies X to A. It’s one byte shorter than \code{LDA \#0}. The branch at \code{020A} has \code{F7} as its second byte, which is $-$9. The next instruction is at \code{020C}, and \code{020C} $-$ 9 is \code{0203}. That’s \code{NEXT}.
+
+\code{7F} + \code{01} + \code{AA} is \code{12A}, so the byte that’s left is \code{2A}.
+
+\begin{terminal}
+0200  LDX  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0202  TXA  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0203  CLC  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0204  ADC  A=7F X=00 Y=00  N=0 Z=0 C=0  4 cycles
+0207  INX  A=7F X=01 Y=00  N=0 Z=0 C=0  2 cycles
+0208  CPX  A=7F X=01 Y=00  N=1 Z=0 C=0  2 cycles
+020A  BNE  A=7F X=01 Y=00  N=1 Z=0 C=0  3 cycles
+answer 42, 49 cycles
+\end{terminal}
+
+\noindent A helper called \code{finish} runs a model until an instruction jumps to itself, and gives back the number of cycles. The program takes 49. Is that right? Two for \code{LDX}, two for \code{TXA}. A round takes 2 + 4 + 2 + 2 + 3 = 13. The last round takes one less, because the branch isn’t taken, and one more, because the third number is in another page. So 4 + 39 + 3 for the store and 3 for the jump is 49.
+
+\section{Can we trust it?}
+
+The model is a program that we wrote. If we misunderstood something about the 6502, then the model has it wrong, and a processor that agrees with it is wrong in the same way. What can we do?
+
+First, keep the two apart. The model does its sums in ordinary numbers, with remainders and comparisons. The circuit will do them with bits. It isn’t likely that we’d make the same slip in both. Second, look for other opinions. In Chapter 22 we’ll compare with a processor that somebody else made, and in Chapter 27 we’ll run a program that somebody else wrote. If there’s a mistake, those are what will find it.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What does the model’s log hold after \code{LDA \$20}, if the instruction is at \code{0200} and box \code{20} holds \code{07}? Write down the three rows.
+\end{exercise}
+
+\begin{exercise}
+Which mode is \code{:zpy}, and which instructions use it? Look in \code{03\_chart.rb}.
+\end{exercise}
+
+\begin{exercise}
+In \code{03\_sum.rb}, what would the program do if the \code{CPX \#3} came before the \code{INX}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Run your two copying loops from Exercise~\ref{ex-copy}, with \code{fill}, \code{Model.new} and \code{finish}. How many cycles does each take?
+\end{exercise}
+
+\begin{exercise}\label{ex-longest}
+Which is the longest instruction, in cycles? Try all 151, by putting each at \code{0200} with a few zeros after it, doing one \code{step}, and looking at the length of the log. Try different values of X and Y too.
+\end{exercise}
+
+\begin{exercise}\label{ex-largest}
+Write a program that finds the largest number in a list of sixteen. (You’ll need to compare: \code{CMP \$0320,X} sets C if A is at least as large as the number in the box, and \code{BCS} is a branch if C is 1.)
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Our model reads a byte from the memory even when it’s of no use, because the real one does. Think of a box where a useless read \emph{would} do something. (Remember Chapter 14 of Volume 2.)
+\end{exercise}

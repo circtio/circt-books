@@ -67,13 +67,15 @@
   keywordstyle=\bfseries,commentstyle=\itshape\color{black!65},stringstyle=\color{black!80},showstringspaces=false,
   numbers=left,numberstyle=\ttfamily\fontsize{7.5}{10}\selectfont\color{black!40},numbersep=8pt,xleftmargin=22pt,
   breaklines=true,breakindent=14pt,aboveskip=2pt,belowskip=2pt,morekeywords={require_relative,input,output,wire,instance,port,parameter,behavior,sequential,raise}}
+% programs in assembly language: only the comments are marked
+\newcommand{\assembly}{\lstset{language={},morecomment=[l]{;}}}
 \newcounter{listing}[chapter]
 \renewcommand{\thelisting}{\thechapter.\arabic{listing}}
 \newcommand{\listinghead}[2]{\par\addvspace{9pt}\noindent\rule{\linewidth}{.7pt}\par\nobreak\vskip2pt
   \noindent{\sans\small #1\hfill\footnotesize\code{#2}}\par\nobreak\vskip1pt\noindent{\color{black!35}\rule{\linewidth}{.3pt}}\par\nobreak}
 \newcommand{\listingfoot}{\nobreak\vskip-2pt\noindent\rule{\linewidth}{.7pt}\par\addvspace{8pt}}
-\newcommand{\roomfor}[2]{\begingroup\count@=#2\advance\count@ by-#1\advance\count@ by5
-  \ifnum\count@>34\count@=8\fi\if@nobreak\else\needspace{\count@\baselineskip}\fi\endgroup}
+\newcommand{\roomfor}[2]{\begingroup\count@=#2\advance\count@ by-#1\advance\count@ by7
+  \ifnum\count@>34\count@=8\fi\if@nobreak\else\Needspace{\count@\baselineskip}\fi\endgroup}
 \newcommand{\listing}[5]{\roomfor{#4}{#5}\refstepcounter{listing}\label{#1}%
   \listinghead{\textbf{Listing \thelisting}\quad #2}{\filename{#3}}%
   \lstinputlisting[firstline=#4,lastline=#5,firstnumber=#4]{#3}\listingfoot}

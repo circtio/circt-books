@@ -1,0 +1,139 @@
+\chapter{The Map of the Opcodes}\label{ch09}
+
+Our first decoder looked at four bits. It worked because we’d laid out the opcodes so that the left half said what to do and the right half said which box. The 6502 has 151 opcodes that look, when you first see them, as if they’d been given out by lottery. \code{A9} is a load, \code{AA} copies A to X, \code{A8} copies it to Y and \code{AC} loads Y.
+
+You could make a table with 256 rows and put it in a memory. People do that, and it works. But in 1975 every transistor cost money, and the makers of the 6502 didn’t have room for such a table. They laid the opcodes out so that a small circuit could read them, and if you look at them in the right way, the lottery disappears.
+
+\section{Three fields}
+
+Divide the eight bits like this:
+
+\begin{terminal}
+  7 6 5    4 3 2    1 0
+  a a a    b b b    c c
+\end{terminal}
+
+\noindent We’ll call the three parts \code{aaa}, \code{bbb} and \code{cc}, because that’s what everybody calls them. You saw it in Table~\ref{tab-lda} for the loads. \code{bbb} was the addressing mode and \code{aaa} stayed the same.
+
+\code{cc} divides the instructions into families.
+
+\begin{table}[H]
+\caption{The families, by the last two bits.}\label{tab-cc}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  \code{cc} & Family & \code{aaa} from 0 to 7 \\
+\midrule
+  \code{01} & sums with A & \code{ORA}, \code{AND}, \code{EOR}, \code{ADC}, \code{STA}, \code{LDA}, \code{CMP}, \code{SBC} \\
+  \code{10} & shifts and X & \code{ASL}, \code{ROL}, \code{LSR}, \code{ROR}, \code{STX}, \code{LDX}, \code{DEC}, \code{INC} \\
+  \code{00} & the rest & branches, \code{BIT}, \code{JMP}, Y, comparisons with X and Y \\
+  \code{11} & nothing & not used \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Now look at the numbers that we gave to the ALU in Table~\ref{tab-op}. 0 is \code{ORA}, 1 is \code{AND}, 3 is \code{ADC}, 6 is \code{CMP}, 7 is \code{SBC}: it’s \code{aaa}. And 8 is \code{ASL}, 9 is \code{ROL}, 14 is \code{DEC}, 15 is \code{INC}: it’s \code{aaa} again, with 8 added. So for the first two families the ALU’s \code{op} is simply a bit that says “second family”, followed by \code{aaa}. There’s nothing to decode. The bits go straight in.
+
+That’s why the ALU’s table looked so odd, and it’s the sort of thing to look for when somebody hands you a set of codes. The code itself often says what to do, if you connect it to the right wires.
+
+\section{Where is the number?}
+
+\code{bbb} gives the mode. It means nearly the same in all three families, and the exceptions are at 0, 2, 4 and 6.
+
+\begin{table}[H]
+\caption{What \code{bbb} says.}\label{tab-bbb}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  \code{bbb} & family \code{01} & the others \\
+\midrule
+  0 & indirect X & immediate \\
+  1 & page zero & page zero \\
+  2 & immediate & one byte only \\
+  3 & absolute & absolute \\
+  4 & indirect Y & branch, in family \code{00} \\
+  5 & page zero with an index & the same \\
+  6 & absolute with Y & one byte only \\
+  7 & absolute with X & the same \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent In circt it’s one \code{case\_select}.
+
+\listing{lst-how}{The addressing mode, from \code{bbb}.}{../labs/09_decoder.rb}{33}{43}
+
+\noindent The nine names in capitals are numbers for the modes, from \code{IMPLIED}, which is 0, to \code{RELATIVE}. There are two kinds of page zero with an index and two of absolute with an index, one for X and one for Y. We treat them as the same mode, and use a separate wire, \code{by\_y}, to say which register to add.
+
+\listing{lst-byy}{X or Y?}{../labs/09_decoder.rb}{44}{44}
+
+\noindent The second half of that line is for \code{LDX \$20,Y} and \code{STX \$20,Y}. It would make little sense to load X from a place that depends on X.
+
+\section{What does it do to the memory?}
+
+An instruction can read a box, write one, or do both.
+
+\listing{lst-boxed}{Storing and changing.}{../labs/09_decoder.rb}{47}{49}
+
+\noindent \code{boxed} is 1 if there’s a box at all, which you can tell from \code{bbb}. In every family, \code{aaa} = 4 is a store: \code{STA}, \code{STX}, \code{STY}. In the second family everything except \code{STX} and \code{LDX} reads a box, changes the number and writes it back.
+
+\section{The odd ones out}
+
+The third part of the decoder deals with one-byte instructions such as \code{TAX}. There’s little pattern here, so they’re recognized one by one: \code{tax = code == 0xAA}. There are ten of them, and a comparison with a constant is only a handful of gates.
+
+Then there’s what to do with the answer.
+
+\listing{lst-to}{Where the answer goes, and which flags change.}{../labs/09_decoder.rb}{75}{83}
+
+\noindent Read the first line aloud: the answer goes to A if it’s one of the first family but not a store or a comparison, or if it’s a shift of A, or a copy from X or Y, or a pull from the stack. Each line is a sentence like that. \code{sets\_c} and \code{sets\_v} are what the ALU was missing in the last chapter: which flags to keep.
+
+\listing{lst-op}{What the ALU does, and with what.}{../labs/09_decoder.rb}{86}{91}
+
+\noindent \code{cat(second, aaa)} at the end of the third line is the discovery that we made above. In front of it are the exceptions. \code{CPX} compares, though its \code{aaa} is 7. \code{DEX} goes down by one, though its \code{aaa} is 6 in a family where that means something else, and so on. \code{left} and \code{right} choose what the ALU gets: usually A and the number from memory, but \code{INX} needs X, and \code{TAX} needs A where the number usually goes.
+
+\section{Did we get it right?}
+
+\code{09\_table.rb} goes through the chart from Chapter 3, gives each byte to the decoder, and checks \code{way}, \code{stores}, \code{changes} and \code{by\_y} against the name and the mode in the chart.
+
+\begin{terminal}
+141 instructions, and the decoder finds the number in the right way for all of them
+\end{terminal}
+
+\noindent The other ten are the ones that use the stack and the two kinds of \code{JMP}. They have ways of their own, and the controller will recognize them itself.
+
+It doesn’t check \code{to\_a}, \code{op} and the rest. We’ll find out about those as soon as there’s a processor around them. And what does the decoder say for the 105 bytes that have no meaning? For the family \code{11} it says \code{IMPLIED}, and then the answer to every other question is 0, so those will do nothing. The others get whatever the equations happen to give. Our model says that they do nothing at all, so here the two may differ. We’ll look at that in Chapter 22.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Split \code{91}, \code{C6}, \code{E0} and \code{7D} into \code{aaa}, \code{bbb} and \code{cc}, and work out what they are.
+\end{exercise}
+
+\begin{exercise}
+Which byte would \code{STA \#\$20} be, by this scheme? What do the equations for \code{boxed} and \code{stores} make of it?
+\end{exercise}
+
+\begin{exercise}
+The branches are \code{10}, \code{30}, \code{50}, \code{70}, \code{90}, \code{B0}, \code{D0} and \code{F0}. What does bit 5 say? What do bits 7 and 6 say? (Use the chart and Table~\ref{tab-branches}.)
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-unused}
+How many of the 105 unused bytes are in each family?
+\end{exercise}
+
+\begin{exercise}\label{ex-table9}
+Make the decoder in the other way, as a memory of 256 rows. Use Ruby to fill it from the chart, with the four outputs that \code{09\_table.rb} checks. How many bits is that?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-stz}
+A later version of the 6502 has \code{STZ}, which stores a zero. It’s \code{64} for page zero, \code{74} with X, \code{9C} for absolute and \code{9E} with X. Look at where those are on the map. What would you change in the decoder?
+\end{exercise}

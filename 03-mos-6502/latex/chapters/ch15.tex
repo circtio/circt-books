@@ -1,0 +1,148 @@
+\chapter{Pointers, and a Famous Mistake}\label{ch15}
+
+There are two addressing modes left, and one jump. They all read an address out of the memory, and then use it.
+
+\section{Two more bytes to read}
+
+\code{LDA (\$20),Y} has to read box \code{20} and box \code{21}, put them together and add Y. So there are two new states, \code{POINT\_LO} and \code{POINT\_HI}, one for each half of the pointer.
+
+\begin{table}[H]
+\caption{The two kinds of pointer, cycle by cycle.}\label{tab-point}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Cycle & \code{LDA (\$20),Y} & \code{LDA (\$20,X)} \\
+\midrule
+  1 & fetch the opcode & fetch the opcode \\
+  2 & read \code{20} & read \code{20} \\
+  3 & read box \code{20} & read box \code{20}, and add X \\
+  4 & read box \code{21}; add Y to the low half & read box \code{20} + X \\
+  5 & read; is it the right page? & read box \code{21} + X \\
+  6 & if not, read again & read the number \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent On the left you’ll recognize the guess from Chapter 12. In cycle 4 the high half of the pointer is coming in, and Y is added to the low half meanwhile. So it takes five cycles, or six over the edge of a page. On the right there’s nothing to guess, because X has been added before.
+
+We have most of this already. \code{INDEX} adds an index in page zero, and \code{GUESS} deals with the page.
+
+\listing{lst-idx15}{With a pointer, the sum in page zero isn’t the end.}{../labs/15_cpu.rb}{117}{117}
+
+\listing{lst-next15}{Following a pointer.}{../labs/15_cpu.rb}{123}{124}
+
+\noindent Where does the low half of the pointer go while the high half is being read? \code{lo} is still busy: it has to say that the high half is in box \code{21}. But \code{data} takes everything that comes in, so it has it.
+
+\listing{lst-lohi15}{The address registers, for the last time.}{../labs/15_cpu.rb}{177}{188}
+
+\noindent In \code{POINT\_LO}, \code{lo} goes up by one, for the second box. In \code{POINT\_HI} the whole pointer is there: the low half in \code{data} and the high half on the pins. It moves into \code{hi} and \code{lo}, with Y added if it’s the kind on the left.
+
+\listing{lst-base}{The index adder has a second customer.}{../labs/15_cpu.rb}{92}{93}
+
+\noindent In \code{POINT\_LO}, \code{lo} + 1 is a sum of eight bits. If the pointer is in box \code{FF}, its second half comes from box \code{00}. Page zero goes round here too.
+
+\section{An example}
+
+\begin{terminal}
+  2 *  R 0202 B1     A=00 X=00 Y=00 S=FD P=24
+  3    R 0203 20     A=00 X=00 Y=02 S=FD P=24
+  4    R 0020 FE     A=00 X=00 Y=02 S=FD P=24
+  5    R 0021 02     A=00 X=00 Y=02 S=FD P=24
+  6    R 0200 A0     A=00 X=00 Y=02 S=FD P=24
+  7    R 0300 55     A=00 X=00 Y=02 S=FD P=24
+  8 *  R 0204 A2     A=00 X=00 Y=02 S=FD P=24
+\end{terminal}
+
+\noindent The pointer is \code{02FE} and Y is 2, so the number is in box \code{0300}. It guesses \code{0200} in cycle 6, and gets it right in cycle 7.
+
+\section{A jump through a pointer}
+
+\code{JMP (\$1234)} reads an address from boxes \code{1234} and \code{1235}, and goes there. Again two bytes, so there are two states, \code{JUMP\_LO} and \code{JUMP\_HI}. They do the same as the last two, with an address that can be anywhere.
+
+And here is the 6502’s most famous mistake. What should \code{JMP (\$12FF)} do? The low half of the pointer is in box \code{12FF}. The high half is in the next box, and that’s \code{1300}.
+
+But the processor adds the 1 with its 8-bit adder, to the low half only. \code{FF} + 1 is \code{00}, the carry gets lost, and it reads box \code{1200}.
+
+\begin{terminal}
+  0 *  R 0200 6C     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 FF     A=00 X=00 Y=00 S=FD P=24
+  2    R 0202 12     A=00 X=00 Y=00 S=FD P=24
+  3    R 12FF 23     A=00 X=00 Y=00 S=FD P=24
+  4    R 1200 81     A=00 X=00 Y=00 S=FD P=24
+  5 *  R 8123 EA     A=00 X=00 Y=00 S=FD P=24
+\end{terminal}
+
+\noindent The same thing happens in page zero, but there everybody thinks of it as a feature.
+
+The makers didn’t mend it, at least not until the 65C02 came out years later, and it was written up in books as something to look out for: never put the pointer of a \code{JMP ( )} in the last box of a page. In our circuit it comes out by itself, because \code{JUMP\_LO} uses the same \code{lo + 1} as \code{POINT\_LO}. If we’d used a 16-bit adder because we had one, the processor would have been better and we’d have been wrong.
+
+Does it matter? You’d think that no program could \emph{depend} on such a thing. In Chapter 27 we’ll run one that shouldn’t, and trips over it.
+
+\section{Finished, except for the stack}
+
+\begin{terminal}
+chapter 15: 143 instructions, 46888 cycles, no difference
+\end{terminal}
+
+\noindent We have 143 of the 151 instructions. The eight that are left all use the stack.
+
+This would be a good time to read \code{15\_cpu.rb} from beginning to end. It’s 210 lines. The state machine is now this:
+
+\begin{table}[H]
+\caption{The way through the states, for each mode.}\label{tab-paths}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Mode & States after \code{FETCH} and \code{SECOND} \\
+\midrule
+  immediate, implied & none \\
+  page zero & act \\
+  page zero, indexed & \code{INDEX}, act \\
+  absolute & \code{THIRD}, act \\
+  absolute, indexed & \code{THIRD}, \code{GUESS}, act \\
+  indirect X & \code{INDEX}, \code{POINT\_LO}, \code{POINT\_HI}, act \\
+  indirect Y & \code{POINT\_LO}, \code{POINT\_HI}, \code{GUESS}, act \\
+  branch & \code{HOP}, \code{FIX} if it’s taken \\
+  \code{JMP} & \code{THIRD}, and for the kind with a pointer \code{JUMP\_LO}, \code{JUMP\_HI} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \emph{Act} is \code{READ}, or \code{WRITE}, or \code{READ} followed by \code{CHANGE} and \code{BACK}. After a guess that was right, a read isn’t needed any more.
+
+Any mode can go with any act. That’s the reason why so few states are enough for so many instructions: the ways of finding the number and the things to do with it don’t know about each other.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many cycles does \code{STA (\$20),Y} take? And \code{EOR (\$20,X)}?
+\end{exercise}
+
+\begin{exercise}
+Which boxes does \code{LDA (\$FF),Y} read, if Y is 0?
+\end{exercise}
+
+\begin{exercise}
+Follow \code{LDA (\$20),Y} through Listing~\ref{lst-lohi15}, and write down \code{lo}, \code{hi}, \code{data} and \code{crossed} after each cycle. Use the numbers from the example.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-textcopy}
+Write a program that copies a piece of memory of up to 256 bytes, from and to addresses that are given by two pointers. Then extend it to any length.
+\end{exercise}
+
+\begin{exercise}\label{ex-fixjump}
+Mend the famous mistake. How many lines do you have to change? What does \code{10\_random.rb} say afterwards? (It may well say nothing. Why?)
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Suppose you’re writing an assembler. Should it warn you about \code{JMP (\$12FF)}?
+\end{exercise}

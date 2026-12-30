@@ -1,0 +1,132 @@
+\chapter{Guessing the Page}\label{ch12}
+
+To load from \code{0320} plus X, the processor has to do a 16-bit sum. It has an adder for eight bits. It could do the low half in one cycle and the high half in the next. That would take two cycles, and nearly always the second would be for nothing, since if there’s no carry the high half stays as it is.
+
+The people who made the 6502 found a way to save that cycle most of the time.
+
+\section{Time to add}
+
+Here’s \code{LDA \$0320,X}, cycle by cycle.
+
+\begin{enumerate}
+  \item Fetch the opcode.
+  \item Read \code{20}, the low half.
+  \item Read \code{03}, the high half. \emph{While that’s happening}, add X to the low half.
+  \item Now we have the high half, and the sum of the low half and X. Put them on the pins and read.
+\end{enumerate}
+
+\noindent This is where it pays that the low half comes first. If the address were stored the other way round, there’d be nothing to add in cycle 3.
+
+But there may have been a carry. If X is \code{F0}, then \code{20} + \code{F0} is \code{110}: the low half is \code{10}, and the high half should go up from \code{03} to \code{04}. In cycle 4 the processor has \code{03} and \code{10} on its pins. It’s reading box \code{0310} when it ought to be reading \code{0410}.
+
+So it’s a guess: \emph{let’s hope that it’s in the same page}. If it was right, we have the number after four cycles. If it was wrong, throw the number away, put the high half right, and read again. That’s the fifth cycle that we saw in Chapter 2.
+
+\begin{quote}
+four cycles if the list stays in one page, five if it goes over the edge
+\end{quote}
+
+\section{The circuit}
+
+We’ll call the new state \code{GUESS}.
+
+\listing{lst-near}{Adding X or Y to the low half.}{../labs/12_cpu.rb}{80}{81}
+
+\noindent \code{near} has nine bits. The leftmost one is the carry, and it says that the guess is wrong. The adder is a separate one. We could borrow the ALU, as the real chip does, since the ALU isn’t busy at that moment. But then its inputs would need more multiplexers, and it would be harder to follow.
+
+\listing{lst-lohi12}{The address, with an index.}{../labs/12_cpu.rb}{135}{144}
+
+\noindent In \code{THIRD}, \code{lo} takes the sum, and \code{crossed} takes the carry. In \code{GUESS}, \code{hi} goes up by 1 if there was a carry, and by 0 if there wasn’t.
+
+\listing{lst-next12}{After the guess.}{../labs/12_cpu.rb}{94}{96}
+
+\noindent If the guess was right, \code{data} already has the number, and it goes back to \code{FETCH}. If not, it goes to \code{READ}, and by then \code{hi} has been put right.
+
+\section{A store can’t guess}
+
+What about \code{STA \$0320,X}? It has a guess to make too. But if it wrote A into the wrong box, that couldn’t be put right. The old number in that box would be gone.
+
+So a store never writes on a guess. It does the read in \code{GUESS}, throws away whatever comes, and writes in the next cycle, whether the guess was right or not. \code{STA \$0320,X} always takes five cycles.
+
+That’s a rule worth keeping. You can guess as long as it does no harm to be wrong. Reading is harmless, nearly always. Writing isn’t.
+
+\section{Page zero}
+
+\code{LDA \$20,X} stays in page zero, so there’s nothing to guess. But the address has only one byte, so there’s no cycle in which the processor is waiting for the high half and could add at the same time. It needs one of its own. That’s the state \code{INDEX}. What’s on the pins meanwhile? The processor has to read something, and it reads box \code{20}, without the X.
+
+The carry is dropped, since \code{hi} stays 0. That’s why it goes round and round in page zero.
+
+\section{What it looks like}
+
+\code{12\_run.rb} loads from \code{02FE} with X = 1 and then with X = 2, and then stores.
+
+\begin{terminal}
+  2 *  R 0202 BD     A=00 X=00 Y=00 S=FD P=24
+  3    R 0203 FE     A=00 X=01 Y=00 S=FD P=24
+  4    R 0204 02     A=00 X=01 Y=00 S=FD P=24
+  5    R 02FF 01     A=00 X=01 Y=00 S=FD P=24
+  6 *  R 0205 E8     A=00 X=01 Y=00 S=FD P=24
+  7    R 0206 BD     A=01 X=01 Y=00 S=FD P=24
+  8 *  R 0206 BD     A=01 X=01 Y=00 S=FD P=24
+  9    R 0207 FE     A=01 X=02 Y=00 S=FD P=24
+ 10    R 0208 02     A=01 X=02 Y=00 S=FD P=24
+ 11    R 0200 A2     A=01 X=02 Y=00 S=FD P=24
+ 12    R 0300 AA     A=01 X=02 Y=00 S=FD P=24
+ 13 *  R 0209 9D     A=01 X=02 Y=00 S=FD P=24
+ 14    R 020A FE     A=AA X=02 Y=00 S=FD P=A4
+ 15    R 020B 02     A=AA X=02 Y=00 S=FD P=A4
+ 16    R 0200 A2     A=AA X=02 Y=00 S=FD P=A4
+ 17    W 0300 AA     A=AA X=02 Y=00 S=FD P=A4
+\end{terminal}
+
+\noindent The first load is right at the first guess, in cycle 5. The second guesses \code{0200} in cycle 11, which is \code{FE} + 2 without the carry, and gets a byte of the program. In cycle 12 it reads \code{0300}. The store reads the wrong box in cycle 16, to no purpose, and then writes to the right one.
+
+Remember the list \code{7F}, \code{01}, \code{AA} in Chapter 3, with its last number in the next page? This is why. A program with such a list takes 49 cycles on a processor that does this right, and 48 or 51 on one that doesn’t.
+
+In the model this is the one line that we skipped.
+
+\listing{lst-guessm}{The guess, in the model.}{../labs/03_model.rb}{70}{71}
+
+\noindent (\code{sure} is true for stores, which read the box whether the guess is right or not.)
+
+\section{Reads that do something}
+
+A read that nobody wants is harmless if it’s a box in a memory. It isn’t always. In Volume 2 we had a letterbox at a certain address, and there are devices where \emph{reading} does something: it takes the next letter, or tells the device that you’ve seen it. If a guess hits such an address, the device will do whatever it does.
+
+Real programs had trouble with this, and other programs made use of it on purpose. In the Apple II, a program can move the head of the disk drive with a single instruction that reads and throws away. So the model and our processor do the useless reads as well, at the same addresses as the real one, and our comparison checks them.
+
+\begin{terminal}
+chapter 12: 93 instructions, 38843 cycles, no difference
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many cycles do these take, and which boxes are read? \code{LDA \$12F0,Y} with Y = \code{0F}, with Y = \code{10}, and \code{LDX \$FE,Y} with Y = 4.
+\end{exercise}
+
+\begin{exercise}
+A list of 100 bytes begins at \code{0380}. A loop reads all of them with \code{LDA \$0380,X}. How many of the loads take five cycles? Where would you put the list?
+\end{exercise}
+
+\begin{exercise}
+When is the carry in \code{crossed} 1 for \code{STA \$0300,X}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-nocarry}
+In \code{12\_cpu.rb}, let \code{GUESS} go to \code{FETCH} always, as a careless designer might. Add a number from another page to A, with \code{ADC \$02FE,X} and \code{Bench}, and look at the answer. (There are no branches yet, so you can’t use the program from Chapter 3.) Then try the opposite: always go to \code{READ}.
+\end{exercise}
+
+\begin{exercise}\label{ex-clearing}
+Write a loop that puts 0 in the 256 boxes from \code{0400} to \code{04FF}. How many cycles does it take for each box? Can you make it quicker by storing twice in each round?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-guessup}
+Suppose the processor worked out both possible high halves, \code{03} and \code{04}, before it knew which was right. Could it then always do it in four cycles? What stands in the way? (Think about when \code{03} comes in.)
+\end{exercise}

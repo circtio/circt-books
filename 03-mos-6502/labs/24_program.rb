@@ -9,6 +9,7 @@ CLOCK = <<~'END'
           .ORG $E000
   START:  LDX #$FF
           TXS
+          CLD
           LDA #0
           STA CHANGED
           STA MINUTES
@@ -60,7 +61,7 @@ CLOCK = <<~'END'
           STA MINUTES
   DONE:   INC CHANGED
           PLA
-          RTI
+  NONE:   RTI              ; nothing to do for an NMI
           .ORG $FFFA
-          .WORD DONE, START, TICK
+          .WORD NONE, START, TICK
 END

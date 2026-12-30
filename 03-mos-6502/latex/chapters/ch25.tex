@@ -1,0 +1,106 @@
+\chapter{Sorting, and Knowing How Long}\label{ch25}
+
+Somebody asks you: “How long will it take?” For most programs on most computers the honest answer is “try it and see”. On a 6502 you can work it out, to the cycle, before the program has ever run. In this chapter we’ll write a program that puts a list in order, and predict its time for every possible list of five numbers.
+
+\section{Putting things in order}
+
+There are many ways to sort. This one is short. Go through the list and compare each number with its neighbour. If they’re the wrong way round, swap them. When you’ve gone through the whole list without a single swap, it’s in order. Otherwise go through it again.
+
+It’s called a \index{bubble sort}\emph{bubble sort}, because the small numbers rise to the top like bubbles in a glass.
+
+{\assembly\listing{lst-sort}{Sorting five numbers.}{../labs/25_sort.rb}{7}{24}}
+
+\noindent X counts from 4 down to 1, so the pairs are looked at from right to left. \code{LIST-1,X} is the box to the left of \code{LIST,X}. That’s one of the pleasures of indexed addressing: the neighbour costs nothing, since the assembler has done the subtraction. Y counts the swaps.
+
+To swap two boxes you need somewhere to put one of them for a moment, and the stack will do.
+
+If the two are equal, \code{BEQ FINE} leaves them alone. That matters more than it seems to. If equal numbers were swapped, there’d be a swap in every round, and the program would never end.
+
+\begin{table}[H]
+\caption{Sorting 5, 2, 8, 1, 9.}\label{tab-sorting}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  After & The list & Swaps \\
+\midrule
+  the beginning & 5 2 8 1 9 &  \\
+  round 1 & 1 5 2 8 9 & 3 \\
+  round 2 & 1 2 5 8 9 & 1 \\
+  round 3 & 1 2 5 8 9 & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent In the first round the 1 went all the way from the fourth place to the first. Large numbers move only one place in a round. So the worst list is one with its largest number at the front.
+
+\section{Counting cycles}
+
+Every instruction has a known length, and there are three things that can change it: whether a branch is taken, whether it goes to another page, and whether an index crosses into another page. Our list is in page zero and the program is in one page, so only the first is left.
+
+And which branches are taken depends on the numbers. So the prediction has to follow the numbers through the program. It’s a Ruby program that does the same thing as the 6502 program, and adds up cycles.
+
+\listing{lst-predict}{How many cycles should it take?}{../labs/25_sort.rb}{29}{50}
+
+\noindent Follow it with the program next to it. \code{LDY \#0} and \code{LDX \#4} are two cycles each. For each pair there’s an \code{LDA} and a \code{CMP} with an index in page zero, which are four each. Then \code{BCC}: three cycles if it goes to \code{FINE}, and two if it doesn’t. The swap is \code{BCC} and \code{BEQ} not taken, then 3 for \code{PHA}, 4 for each of \code{LDA}, \code{STA}, \code{PLA} and \code{STA}, and 2 for \code{INY}. And so on.
+
+There’s no processor in it, no memory and no clock. It’s the same kind of prediction as in Chapter 20 of Volume 2.
+
+\section{Is it right?}
+
+There are 120 ways to arrange five different numbers. The lab tries them all, and two more lists: one with the smallest and the largest bytes, and one in which all numbers are the same.
+
+\begin{terminal}
+122 lists sorted, in 74 to 582 cycles, all as predicted
+\end{terminal}
+
+\noindent All 122 are sorted correctly, and every one takes as many cycles as the prediction says. Not about as many. Exactly as many.
+
+You can now answer questions about the program without running it. The best case is a list that’s in order already: 74 cycles. The worst is one that’s in the opposite order, with 582. So if this sort has to be finished before something else happens, a deadline of 582 cycles is safe, whatever the numbers are.
+
+That’s a \index{worst case}\emph{worst case}, and it’s something that you can’t get by measuring. If you’d measured 50 lists, you would know what 50 lists take. We know it for the worst list because we know \emph{why} a list takes longer than another.
+
+\begin{note}{Why you can't do this any more}
+On a modern processor nobody can count cycles like this. A load may take 4 cycles or 400, depending on what’s been loaded before. A branch may take 1 or 20, depending on whether the processor guessed right. They’re thousands of times faster, but you can’t say exactly how fast. In machines where a deadline matters, such as the brakes of a car, simple processors like this one are still used, for that reason.
+\end{note}
+
+\section{Longer lists}
+
+If a list is twice as long, how much longer does it take? For \emph{n} numbers there are \emph{n} $-$ 1 pairs in a round, and at worst \emph{n} rounds. So the work grows like \emph{n} times \emph{n}. Twice as many numbers take four times as long. For five numbers this is a good way to sort. For five thousand it’s hopeless, and there are much better ones.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Sort 9, 8, 7 by hand with this program. How many rounds, and how many swaps?
+\end{exercise}
+
+\begin{exercise}
+Work out the cycles for a list that’s already in order from Listing~\ref{lst-sort}, and see if you get 74.
+\end{exercise}
+
+\begin{exercise}
+What would change in \code{predict} if the list were in page 3? And if it lay across the end of a page?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-insertion}
+Write an insertion sort: take the numbers one after the other, and put each in its place among those before it, by moving the larger ones up. Compare its times with the bubble sort’s, for all 120 lists.
+\end{exercise}
+
+\begin{exercise}\label{ex-faster25}
+After round \emph{k}, the first \emph{k} numbers are in their final places, so the next round could be shorter. Change the program, and the prediction with it. How much does the worst case improve?
+\end{exercise}
+
+\begin{exercise}\label{ex-long25}
+Change the program for lists of up to 256 numbers whose address and length are given. What can you say about the worst case for 256 numbers?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The prediction has the same structure as the program. Suppose that I’d made the same mistake in both. Would the test notice? What does it really compare?
+\end{exercise}

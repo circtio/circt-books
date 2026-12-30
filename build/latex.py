@@ -107,7 +107,14 @@ class Latex(Book):
             open(os.path.join(s.out, 'library', name), 'w').write('\n'.join(l[ind:] for l in L) + '\n')
             return f'\\librarylisting{{{e.get("id")}}}{{{cap}}}{{{name}}}{{{a}}}{{{len(L)}}}\n\n'
         p = f'../{"labs" if k == "lab" else "exercises"}/{e.get("data-path")}'
-        return (f'\\listing{{{e.get("id")}}}{{{cap}}}{{{p}}}{{{a}}}{{{b}}}\n\n' if e.get('id') else f'\\piece{{{p}}}{{{a}}}{{{b}}}\n\n')
+        # inside a <<~END ... END the lines are a program for one of our processors
+        above = open(f).read().split('\n')[:int(a) - 1]; inside = False
+        for l in above: inside = "<<~'END'" in l or (inside and not re.match(r'\s*END\b', l))
+        if inside: return '{\\assembly' + s.listed(e, cap, p, a, b) + '}\n\n'
+        return s.listed(e, cap, p, a, b) + '\n\n'
+
+    def listed(s, e, cap, p, a, b):
+        return (f'\\listing{{{e.get("id")}}}{{{cap}}}{{{p}}}{{{a}}}{{{b}}}' if e.get('id') else f'\\piece{{{p}}}{{{a}}}{{{b}}}')
 
     def table(s, tb, caption=''):
         rows = [[c for c in r] for r in tb.iter('tr')]; n = max(map(len, rows))

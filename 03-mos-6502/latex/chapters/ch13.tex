@@ -1,0 +1,113 @@
+\chapter{Two Cycles, Three or Four}\label{ch13}
+
+So far our processor goes through a program from the first line to the last. It needs branches and jumps. A branch is a sum with an address, like an indexed load, so we’ll find the same trick here. This time it’s the program counter that has to be guessed.
+
+\section{Which way?}
+
+The eight branches are \code{10}, \code{30}, \code{50} and so on up to \code{F0}. In binary they are \code{xxy 100 00}. The first two bits choose the flag and the third says which value we’re waiting for.
+
+\listing{lst-take}{Is this branch taken?}{../labs/13_cpu.rb}{88}{89}
+
+\noindent \code{00} is N, \code{01} is V, \code{10} is C and \code{11} is Z. \code{take} is 1 if the flag is equal to bit 5 of the opcode. So \code{BNE}, which is \code{D0} or \code{1101 0000}, waits for Z = 0, and \code{BEQ}, which is \code{F0}, waits for Z = 1. Eight branches, one multiplexer and one gate.
+
+When do we look at the flag? In \code{SECOND}, when the decoder knows that it’s a branch, and the second byte is being read. The instruction before the branch put its result in the flags one cycle earlier, during the branch’s own fetch. So it’s just in time. If the flags came one cycle later, \code{DEX} followed by \code{BNE} wouldn’t work.
+
+If the branch isn’t taken, that’s all. Two cycles.
+
+\section{Going there}
+
+If it’s taken, we need PC plus the second byte, where the byte is a signed number. The PC has sixteen bits, and we do the low half first.
+
+\listing{lst-hop}{The low half of the new address.}{../labs/13_cpu.rb}{90}{90}
+
+\noindent That’s the state \code{HOP}, the third cycle. At the end of it, the low half of the PC takes the sum, and the high half stays what it was. If the target is in the same page, that’s right, and the next opcode is fetched from there. Three cycles.
+
+If it isn’t, one more cycle is needed, \code{FIX}, to put the high half right.
+
+How do we know? With an index it was easy, because an index is never negative. Here the byte is signed. Going forwards, the sum has crossed into the next page if there’s a carry. Going backwards is the other way round. Take $-$9, which is \code{F7}, from \code{0C}: \code{0C} + \code{F7} = \code{103}. There \emph{is} a carry, and the answer \code{03} is in the same page. So if the byte is negative, a carry means that all is well, and \emph{no} carry means that we’ve gone down into the page before.
+
+\begin{quote}
+wrong page = carry XOR sign
+\end{quote}
+
+\listing{lst-hopfix}{Do we have to put the page right?}{../labs/13_cpu.rb}{108}{108}
+
+\noindent \code{lo} holds the second byte, and \code{lo[7]} is its sign. And the new page is one up or one down, depending on that same sign.
+
+\listing{lst-pc13}{The program counter.}{../labs/13_cpu.rb}{145}{151}
+
+\noindent A \code{JMP} is simple by comparison. In \code{THIRD} the low half is in \code{lo} and the high half is just coming in, so both go into the PC together, and the next cycle can fetch from there. Three cycles, one for each byte. The new address goes straight from the memory’s pins to the PC and never stops in \code{hi}.
+
+\section{Looking at the wrong places}
+
+What’s on the address pins during \code{HOP} and \code{FIX}? The PC, as it is at that moment. During \code{HOP} that’s the instruction after the branch. During \code{FIX} it’s the new low half with the old high half, which is a wrong address.
+
+\begin{terminal}
+       pins                registers
+  0 *  R 0200 4C     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 FC     A=00 X=00 Y=00 S=FD P=24
+  2    R 0202 02     A=00 X=00 Y=00 S=FD P=24
+  3 *  R 02FC 90     A=00 X=00 Y=00 S=FD P=24
+  4    R 02FD 07     A=00 X=00 Y=00 S=FD P=24
+  5    R 02FE 00     A=00 X=00 Y=00 S=FD P=24
+  6    R 0205 00     A=00 X=00 Y=00 S=FD P=24
+  7 *  R 0305 EA     A=00 X=00 Y=00 S=FD P=24
+\end{terminal}
+
+\noindent That’s a \code{BCC} at \code{02FC} which goes seven bytes forwards, to \code{0305}. In cycle 5 the processor looks at the instruction after the branch. In cycle 6 it looks at \code{0205}, and in cycle 7 it gets to the right place.
+
+You can read a branch as another guess. While it’s deciding, the processor reads the next instruction, in case it turns out that the branch isn’t taken. If that was the right one, it goes on at once. Later processors make much cleverer guesses about branches, and you’ll meet some in Volume 6.
+
+\section{What a loop costs}
+
+This is the smallest loop there is:
+
+\begin{terminal}
+BACK:   DEX
+        BNE BACK
+\end{terminal}
+
+\noindent 2 cycles for \code{DEX} and 3 for a \code{BNE} that’s taken, so 5 for each round, and 4 for the last one. With X = 200 at the start it takes 999 cycles. People used it to wait for a certain time. On a machine with a clock of 1 MHz a cycle is a millionth of a second, so that’s 999 millionths, and if you want exactly 1000 you know what to do.
+
+But if the loop happens to lie across the edge of a page, \code{BNE} takes 4, and the same loop takes 1,198. The program hasn’t changed, and it still gives the same answers. It has only been moved in the memory. You can see why programmers cared about these things.
+
+\begin{terminal}
+chapter 13: 102 instructions, 38322 cycles, no difference
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+For a branch at \code{0240}, work out the target and the number of cycles if the second byte is \code{10}, \code{80}, \code{BD}, \code{BE}.
+\end{exercise}
+
+\begin{exercise}
+Check the rule for the wrong page on these: PC = \code{02F0} and byte \code{20}; PC = \code{0310} and byte \code{E0}; PC = \code{0310} and byte \code{F8}.
+\end{exercise}
+
+\begin{exercise}
+How long does this take? \code{LDY \#0}, then a loop of \code{DEY} and \code{BNE}, all in one page.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-wait}
+Write a program with two loops, one inside the other, that takes as near to 100,000 cycles as you can get. Then make it exact.
+\end{exercise}
+
+\begin{exercise}
+Put the loop from this chapter across the edge of a page, at \code{02FE}, and look at the cycles with \code{try\_out}.
+\end{exercise}
+
+\begin{exercise}\label{ex-longbranch}
+A branch reaches 127 bytes forwards. How do you write “if Z is 1, go to \code{0800}” from \code{0200}?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-hopalu}
+Our processor has separate adders for the index, for branches, and for the PC. How could one adder do all three? Which cycles need which?
+\end{exercise}

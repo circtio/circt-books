@@ -1,0 +1,141 @@
+\chapter{One Less}\label{ch17}
+
+The five complaints at the end of Volume 2 included this one: subroutines had to be in page zero, since a call saved only one byte of the program counter. The 6502’s call is \code{JSR}, \emph{jump to subroutine}, and its return is \code{RTS}, \emph{return from subroutine}. They save two bytes, so subroutines can be anywhere.
+
+What they save, though, isn’t quite what you’d think.
+
+\section{A jump with something to do in the middle}
+
+\code{JSR \$0300} is three bytes: \code{20 00 03}. The processor has to read the low half of the address, read the high half, push the two halves of the PC, and jump. The makers put these in an odd order.
+
+\begin{table}[H]
+\caption{\code{JSR \$0300} at \code{0200}.}\label{tab-jsr}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Cycle & Pins & What for \\
+\midrule
+  1 & read \code{0200} & the opcode \\
+  2 & read \code{0201} & the low half of the address, \code{00} \\
+  3 & read the stack & nothing \\
+  4 & write to the stack & the high half of the PC, \code{02} \\
+  5 & write to the stack & the low half of the PC, \code{02} \\
+  6 & read \code{0202} & the high half of the address, \code{03} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent It pushes the PC \emph{before} it has read the last byte of the instruction. So the PC isn’t at the next instruction yet. It’s at the last byte of the \code{JSR}, and what goes on the stack is \code{0202}, one less than you’d expect.
+
+The reason is thrift again. While the PC is being pushed, the high half of the target would have to wait somewhere, and that would have needed another register. So they left it in the memory and fetched it at the last moment.
+
+Of course \code{RTS} knows about it. It pulls two bytes, puts them in the PC, and adds 1. That takes another cycle.
+
+\begin{table}[H]
+\caption{\code{RTS}.}\label{tab-rts}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Cycle & Pins & What for \\
+\midrule
+  1 & read & the opcode \\
+  2 & read the next byte & nothing \\
+  3 & read the stack & nothing; S goes up \\
+  4 & read the stack & the low half; S goes up \\
+  5 & read the stack & the high half \\
+  6 & read where the PC points now & nothing; the PC goes up by 1 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Six cycles there and six back, so a subroutine costs at least twelve.
+
+You might ask why anybody should care that the number on the stack is one too small, since \code{RTS} puts it right. Programs do look at it. Exercise~\ref{ex-inline} has a well-known trick that reads the return address off the stack, and a program that gets the 1 wrong will crash.
+
+\roomfor{152}{160}
+\section{In circt}
+
+\listing{lst-next17}{The way through a call and a return.}{../labs/17_cpu.rb}{152}{156}
+
+\noindent A call goes \code{SECOND}, \code{PEEK}, \code{PUSH\_HI}, \code{PUSH\_LO} and then \code{THIRD}, the state that reads the high half of an address. From there it’s the same as a \code{JMP}.
+
+\listing{lst-onwards17}{When does the PC go up?}{../labs/17_cpu.rb}{205}{207}
+
+\noindent \code{leaves} is 1 when a \code{JMP} or a \code{JSR} goes to its target. Note the \code{SKIP} at the end, which is where \code{RTS} adds the 1. It uses the same +1 that takes the PC through the program.
+
+\listing{lst-pushpc}{Two halves of the PC, high one first.}{../labs/17_cpu.rb}{181}{181}
+
+\noindent The high half goes first because the stack grows downwards. That way the low half ends up in the lower box, as with every other address in memory.
+
+\begin{terminal}
+  0 *  R 0200 20     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 00     A=00 X=00 Y=00 S=FD P=24
+  2    R 01FD 00     A=00 X=00 Y=00 S=FD P=24
+  3    W 01FD 02     A=00 X=00 Y=00 S=FD P=24
+  4    W 01FC 02     A=00 X=00 Y=00 S=FC P=24
+  5    R 0202 03     A=00 X=00 Y=00 S=FB P=24
+  6 *  R 0300 A9     A=00 X=00 Y=00 S=FB P=24
+  7    R 0301 07     A=00 X=00 Y=00 S=FB P=24
+  8 *  R 0302 60     A=00 X=00 Y=00 S=FB P=24
+  9    R 0303 00     A=07 X=00 Y=00 S=FB P=24
+ 10    R 01FB 00     A=07 X=00 Y=00 S=FB P=24
+ 11    R 01FC 02     A=07 X=00 Y=00 S=FC P=24
+ 12    R 01FD 02     A=07 X=00 Y=00 S=FD P=24
+ 13    R 0202 03     A=07 X=00 Y=00 S=FD P=24
+ 14 *  R 0203 EA     A=07 X=00 Y=00 S=FD P=24
+\end{terminal}
+
+\noindent Both halves of \code{0202} happen to be \code{02}, so you’ll have to take the order on trust, or change the program so that it begins at \code{0400}.
+
+\section{Subroutines that use subroutines}
+
+\code{17\_word.rb} has a nice little trick in it.
+
+{\assembly\listing{lst-times8}{Three doublings, with two calls.}{../labs/17_word.rb}{15}{18}}
+
+\noindent \code{DOUBLE} doubles A. \code{TIMES8} calls it twice, and then doesn’t return. It simply runs on into \code{DOUBLE}, whose \code{RTS} returns to whoever called \code{TIMES8}. It’s allowed to do that because the return address on the top of the stack is the right one. When the last thing that a subroutine does is to call another, a \code{JSR} followed by \code{RTS} can always be replaced by a \code{JMP}, or by nothing at all if the other comes next.
+
+\begin{terminal}
+3 x 8 = 24, 5 x 2 = 10, 73 cycles
+\end{terminal}
+
+\noindent And the random programs, which now jump about in the memory as they like:
+
+\begin{terminal}
+chapter 17: 149 instructions, 46847 cycles, no difference
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+A \code{JSR} at \code{12FE} calls \code{4000}, with S = \code{FF}. Which bytes are written, and where?
+\end{exercise}
+
+\begin{exercise}
+How deep can calls go before the stack comes round and writes over its own beginning?
+\end{exercise}
+
+\begin{exercise}
+How many cycles do you save by writing \code{JMP DOUBLE} where there was a \code{JSR DOUBLE} followed by an \code{RTS}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-inline}
+Here’s a trick for printing messages: put the text right after the \code{JSR}, with a 0 at its end, and let the subroutine find it. It pulls the return address off the stack, uses it as a pointer to read the letters, and when it gets to the 0, pushes the new address and returns. Write it. Send the letters to box \code{D000}. Mind the 1.
+\end{exercise}
+
+\begin{exercise}\label{ex-recursion}
+Can a subroutine call itself? Write one that works out 1 + 2 + … + \emph{n}, with \emph{n} in A, by calling itself with \emph{n} $-$ 1. How large can \emph{n} be before the answer doesn’t fit in a byte? How much stack does it use?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-jumptable}
+\code{RTS} jumps to an address that it finds on the stack, and nobody checks how it got there. Use that to jump to one of eight subroutines, chosen by a number in A, with their addresses in a table. What must the addresses in the table be?
+\end{exercise}

@@ -25,7 +25,8 @@ def run_second(s, memory, cycles)
   end
 end
 
-# Put random numbers in the registers and the flags, then do one instruction.
+# Put random numbers in the registers and the flags, except for D, and
+# then do one instruction.
 def one_instruction(code, random)
   memory = random.bytes(65_536).bytes
   memory[0xfffc, 2] = [0x00, 0x02]
@@ -49,6 +50,15 @@ def ours(s, memory, cycles)
   [rows, starts.find { |i| i > FIRST }]
 end
 
+# SED, SEC or CLC, LDA, and then a sum with a number
+def in_tens(code, first, second)
+  memory = Array.new(65_536, 0xea)
+  memory[0xfffc, 2] = [0x00, 0x02]
+  carry = code == 0xe9 ? 0x38 : 0x18
+  memory[0x0200, 6] = [0xf8, carry, 0xa9, first, code, second]
+  memory
+end
+
 if $PROGRAM_NAME == __FILE__
   random = Random.new(1)
   different = {}
@@ -67,6 +77,15 @@ if $PROGRAM_NAME == __FILE__
 
           (different[meaning] ||= []) << [cycle, a, b, memory]
         end
+      end
+    end
+  end
+  with_simulator(CPU6502) do |mine|
+    with_simulator(Second) do |theirs|
+      [[0x69, '+', 0x27, 0x15], [0xe9, '-', 0x42, 0x17]].each do |code, sign, first, second|
+        a, = ours(mine, in_tens(code, first, second), 34)
+        b = run_second(theirs, in_tens(code, first, second), 34)
+        puts format('in tens %02X %s %02X: ours %02X, theirs %02X', first, sign, second, a.last[3], b.last[3])
       end
     end
   end

@@ -1,0 +1,145 @@
+\chapter{Two Cycles}\label{ch10}
+
+\code{LDA \#5} takes two cycles on a 6502. The first fetches the opcode and the second fetches the 5. That leaves no time for decoding, or for putting the 5 in A and working out N and Z.
+
+Our own processor took four cycles for the same thing: fetch, decode, operand, execute. How can it be done in two?
+
+\section{Doing two things at once}
+
+It can’t, really. If you follow one instruction from beginning to end, it takes three cycles. But in the third cycle the \emph{memory} isn’t needed any more, since the work that’s left is all inside the processor. And the next instruction needs only the memory at that moment, because all it does is to be fetched. So they can share the cycle.
+
+\begin{table}[H]
+\caption{\code{LDA \#5}, \code{TAX} and \code{INX}. Each one finishes while the next is being fetched.}\label{tab-overlap}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Cycle & On the memory’s pins & Inside \\
+\midrule
+  0 & fetch \code{LDA} &  \\
+  1 & read the 5 & decode \code{LDA} \\
+  2 & fetch \code{TAX} & put 5 in A \\
+  3 & (read the next byte) & decode \code{TAX} \\
+  4 & fetch \code{INX} & copy A to X \\
+  5 & (read the next byte) & decode \code{INX} \\
+  6 & fetch the next & add 1 to X \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent At the end of Chapter 16 of Volume 2 we said that starting on the next instruction before this one is finished is behind almost everything that makes modern processors fast. Here it is, in a chip from 1975. It’s called \index{pipelining}\emph{pipelining}, in its smallest form.
+
+You can also see how decoding is hidden. It goes on in the second cycle, while the next byte is being read. We don’t know yet whether the instruction \emph{wants} that byte, because it’s only just being decoded. So the processor reads it anyway. If it’s an \code{LDA \#}, it’s lucky. If it’s a \code{TAX}, the byte is no use, and it’s thrown away and read again later as an opcode. That’s why \code{TAX} takes two cycles although it’s one byte long, and why no instruction on the 6502 takes fewer than two.
+
+\roomfor{25}{38}
+\section{The registers}
+
+\listing{lst-regs10}{The registers of the first version.}{../labs/10_cpu.rb}{25}{34}
+
+\noindent \code{code} holds the opcode and \code{data} holds the number. The flags are six separate registers of one bit, \code{n}, \code{v}, \code{d}, \code{i}, \code{z} and \code{c}.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-cpu10}
+\caption{The first version. The second byte goes into \code{data}, and the ALU works on it in the next cycle.}\label{fig-cpu10}
+\end{figure}
+
+\noindent The A, X and Y registers also go back to the ALU, which isn’t drawn. \code{left} and \code{right} from the decoder choose what it gets.
+
+\listing{lst-alupins}{What goes into the ALU.}{../labs/10_cpu.rb}{65}{66}
+
+\section{Two states}
+
+The state machine is the smallest that we’ve ever had.
+
+\listing{lst-next10}{Fetch, second, fetch, second.}{../labs/10_cpu.rb}{68}{75}
+
+\noindent \code{addr} is always the PC, for now. \code{rw} is the 6502’s name for the wire that says whether it’s reading (1) or writing (0), and since there are no stores yet, it’s always 1. \code{sync} is a pin that the real chip has as well. It’s 1 while an opcode is being fetched. The processor doesn’t need it, but whoever is watching from outside does.
+
+\listing{lst-regs-next}{What happens at the clock edge.}{../labs/10_cpu.rb}{91}{105}
+
+\noindent In the state \code{FETCH}, \code{code} takes the new opcode. In \code{SECOND}, \code{data} takes the byte. The PC goes up in both, unless the instruction is only one byte long. \code{single} is 1 if the decoder says \code{IMPLIED}.
+
+The last four lines are the overlap. A takes the answer from the ALU if \code{fetching} and \code{to\_a}. In that cycle \code{code} still holds the \emph{old} opcode, because the new one is only written at the end of the cycle. So the decoder and the ALU are still working on the old instruction, while the memory’s pins are already busy with the new one. Everything changes over at the same edge.
+
+It’s “what is and what’s next” from Chapter 13 of Volume 1. The new values are all worked out from the old ones.
+
+\listing{lst-flags10}{The flags.}{../labs/10_cpu.rb}{107}{117}
+
+\noindent The flags work in the same way. The instructions that set or clear one flag, such as \code{CLC} and \code{SED}, all end in \code{18} if you ignore the three leftmost bits. In those three bits, the last says whether to set or clear, and the first two say which flag. The two exceptions are \code{98}, which is \code{TYA}, and \code{B8}, which is \code{CLV}. There’s no instruction for setting V.
+
+\section{A program}
+
+\code{10\_run.rb} runs a few instructions and prints every cycle.
+
+\begin{terminal}
+       pins                registers
+  0 *  R 0200 A9     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 05     A=00 X=00 Y=00 S=FD P=24
+  2 *  R 0202 AA     A=00 X=00 Y=00 S=FD P=24
+  3    R 0203 E8     A=05 X=00 Y=00 S=FD P=24
+  4 *  R 0203 E8     A=05 X=00 Y=00 S=FD P=24
+  5    R 0204 0A     A=05 X=05 Y=00 S=FD P=24
+  6 *  R 0204 0A     A=05 X=05 Y=00 S=FD P=24
+  7    R 0205 38     A=05 X=06 Y=00 S=FD P=24
+  8 *  R 0205 38     A=05 X=06 Y=00 S=FD P=24
+  9    R 0206 E9     A=0A X=06 Y=00 S=FD P=24
+ 10 *  R 0206 E9     A=0A X=06 Y=00 S=FD P=24
+ 11    R 0207 03     A=0A X=06 Y=00 S=FD P=25
+ 12 *  R 0208 00     A=0A X=06 Y=00 S=FD P=25
+\end{terminal}
+
+\noindent The stars mark the cycles in which \code{sync} is 1. The program is \code{LDA \#5}, \code{TAX}, \code{INX}, \code{ASL A}, \code{SEC}, \code{SBC \#3}. In cycle 1 the 5 comes in, cycle 2 fetches the \code{TAX}, and in cycle 3 you can see the 5 in A. The byte \code{E8} is read twice, in cycles 3 and 4: once for nothing and once for real.
+
+Note that the registers are always shown a little late. When \code{TAX} begins, in cycle 2, A isn’t yet 5. If you were looking for a mistake and didn’t know that, you’d find one that isn’t there.
+
+\section{Is it right?}
+
+Now comes the most important tool in this book. \code{10\_random.rb} fills the memory with random instructions, starts the model and the processor on it, and compares them all the way.
+
+\listing{lst-side}{Processor and model, side by side.}{../labs/10_random.rb}{19}{41}
+
+\noindent For each instruction the model does one \code{step}, and its log gets a row for every cycle. The processor runs until its \code{sync} is 1 again, and its log gets a row for every cycle too. The new rows have to be the same: the same number of them, and each with the same direction, address and byte. The PCs have to agree. And the registers have to be what the model’s were \emph{before} this step, one cycle after it began, because of the overlap.
+
+(\code{before} is the length of the log so far, and \code{drop(before)} leaves out that many rows from the front.)
+
+The registers don’t need to be set to random values, since a random program does that by itself. \code{can\_do} picks out the instructions that the processor of a given chapter knows.
+
+\begin{terminal}
+chapter 10: 33 instructions, 24000 cycles, no difference
+\end{terminal}
+
+\noindent This is a much harder test than comparing answers. Two processors can come to the same answer by different roads. Ours has to be on the same road as the 6502, in step with it, in every cycle.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Make a table like Table~\ref{tab-overlap} for \code{CLC} and \code{ADC \#1}. In which cycle does the new carry go into the C register? In which cycle does the ALU use it?
+\end{exercise}
+
+\begin{exercise}
+Suppose an instruction needed the ALU in its second cycle. Could it use it? Who else might want it then?
+\end{exercise}
+
+\begin{exercise}
+The PC in cycle 3 of the listing is \code{0203}, and it’s still \code{0203} in cycle 4. Which line of Listing~\ref{lst-regs-next} makes sure of that?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-first10}
+Make a mistake in the decoder, by leaving \code{inx} out of the line for \code{to\_x}. What does \code{10\_random.rb} say? Why doesn’t it name \code{INX}?
+\end{exercise}
+
+\begin{exercise}
+What happens if the reset value of \code{code} is 0 instead of \code{EA}? Try it. Why is a \code{NOP} a good thing to begin with?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-one}
+Could a \code{TAX} take only \emph{one} cycle, if you decoded the instruction in the same cycle in which it’s fetched? What would the critical path be? (Chapter 22 of Volume 1 has the idea.)
+\end{exercise}

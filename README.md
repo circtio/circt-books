@@ -7,7 +7,7 @@ They're meant to be read in order. Each uses only what the earlier ones have tau
 | --- | --- | --- |
 | [1 Building Digital Logic](01-digital-logic) | a machine that adds up a list | rewritten |
 | [2 From Digital Logic to an 8-bit CPU](02-cpu8) | a processor that draws a picture | rewritten |
-| [3 From an 8-bit CPU to the MOS 6502](03-mos-6502) | a 6502 | original edition |
+| [3 From an 8-bit CPU to the MOS 6502](03-mos-6502) | a 6502 | rewritten |
 | [4 From the 6502 to an Apple II System](04-apple-ii) | the computer around it | original edition |
 | [5 From the Apple II to a Game Boy System](05-game-boy) | a console | original edition |
 | [6 From the Game Boy to Linux on RISC-V](06-risc-v-linux) | a computer that boots Linux | original edition |

@@ -1,0 +1,99 @@
+\chapter{A Bell That Can’t Be Ignored}\label{ch20}
+
+The I flag shuts out interrupts. Usually that’s what you want. But some things can’t wait, and mustn’t be shut out even by a program that has gone wrong and has set I by mistake. The power is failing, for instance, and there’s a hundredth of a second left to save something.
+
+For that the 6502 has a second pin, \code{nmi\_n}, for the \index{non-maskable interrupt}\emph{non-maskable interrupt}. (To \emph{mask} something is to cover it up, as we did with bits.) It works like the first, with three differences. I has no effect on it. It has a vector of its own, at \code{FFFA}. And it listens in a different way.
+
+\section{Level and edge}
+
+\code{irq\_n} is looked at all the time. As long as it’s 0 and I is 0, there’ll be interrupts, one after another. The device has to let go before the handler ends, or it’ll be called again. Such an input is called \index{level-triggered}\emph{level-triggered}.
+
+That can’t work for a bell that can’t be ignored. There’s no I flag to stop it from interrupting its own handler, and it would do so again and again until the stack had gone round.
+
+So \code{nmi\_n} is \index{edge-triggered}\emph{edge-triggered}. What counts isn’t that it \emph{is} 0 but that it \emph{has become} 0. One change from 1 to 0 gives one interrupt, no matter how long the pin stays down. To get another, it has to go up and come down again.
+
+We’ve dealt with edges since Volume 1, but only in one way: a flip-flop acts on the rising edge of its clock. This isn’t a clock, though. It’s a signal like any other, and we want to know in which clock cycle it changed.
+
+\section{Finding an edge}
+
+You need to know what it is now and what it was a moment ago. “A moment ago” is a register.
+
+\listing{lst-edge}{Was it 1, and is it 0 now?}{../labs/20_cpu.rb}{230}{232}
+
+\noindent \code{nmi\_seen} is the pin, one cycle late, so that it’s safe to look at. \code{nmi\_before} is the same, one cycle later still. If the older one is 1 and the newer one is 0, there’s been a falling edge, and \code{falls} is 1 for one cycle.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-falls}
+\caption{Finding a falling edge. However long the pin is low, \code{falls} is 1 in one cycle only.}\label{fig-falls}
+\end{figure}
+
+\noindent One cycle is too short to be of use, because the processor may be in the middle of a long instruction. So we have to remember it until it can be served.
+
+\listing{lst-waiting}{Remembering the request until it has been served.}{../labs/20_cpu.rb}{233}{236}
+
+\noindent \code{nmi\_waiting} goes to 1 when there’s an edge and back to 0 when its vector is being read. It’s the pattern of \code{asking} and \code{seen} that you’ll need for every device that wants something: a bit that’s set by an event and cleared by the one who dealt with it.
+
+\code{by\_nmi} is decided at the fetch that starts the interrupt, and says which vector to use. If both are waiting, NMI goes first.
+
+\listing{lst-vector20}{Three reasons for coming here, and three vectors.}{../labs/20_cpu.rb}{182}{183}
+
+\section{Four experiments}
+
+\code{20\_run.rb} has a loop, and two handlers that count how often they’re called. It pulls the pins down for a while and lets them go.
+
+\begin{terminal}
+IRQ 4, NMI 0  IRQ IRQ IRQ IRQ
+IRQ 0, NMI 1  NMI
+IRQ 0, NMI 1  NMI
+IRQ 2, NMI 1  NMI IRQ IRQ
+\end{terminal}
+
+\noindent In the first line, \code{irq\_n} is down for 70 cycles, and the handler is called four times, since nobody told the device to stop. In the second, it’s \code{nmi\_n} that’s down for 70 cycles, and there’s one call. In the third it’s down for a single cycle, and there’s still one call. In the fourth both go down together. NMI wins, and when its handler has finished, IRQ is still down and gets its turn.
+
+(What if an IRQ has just begun, and is pushing the PC, when an NMI arrives? On the real chip, the NMI can take over the interrupt that’s under way, and the IRQ’s push is used to go to the NMI’s handler. It’s called hijacking. On ours the IRQ’s first instruction would be fetched, and the NMI would come in then. The difference is a few cycles, in a case that can only happen when both come within the same moment. We’ve left it at that, and now you know.)
+
+\section{All of them}
+
+\begin{terminal}
+chapter 20: 151 instructions, 47697 cycles, no difference
+\end{terminal}
+
+\noindent That’s the whole instruction set. The file \code{20\_cpu.rb} has 303 lines, and there’s an ALU of 60 and a decoder of 85. Our processor in Volume 2 had 150.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In Figure~\ref{fig-falls}, when is \code{nmi\_waiting} 1, if the processor serves the request four cycles after the edge?
+\end{exercise}
+
+\begin{exercise}
+What would \code{falls} be if you swapped the two registers in its formula?
+\end{exercise}
+
+\begin{exercise}
+Could a program shut out an NMI by itself, with no help from the hardware outside? (Think about the edge.)
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-both}
+Write two handlers that each add to a number of 16 bits in page zero, the same number. Show that it can go wrong when one interrupts the other.
+\end{exercise}
+
+\begin{exercise}
+Make \code{irq\_n} go down for one cycle only, in the middle of a long instruction. Is there an interrupt? Is it what you’d expect from a level?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-hijack}
+Add the hijacking: an NMI that comes before the vector is read takes over. Which line would you change?
+\end{exercise}
+
+\begin{exercise}\label{ex-bounce}
+A push button doesn’t close cleanly. For a few thousandths of a second it goes on and off many times. If you connect it to \code{nmi\_n}, what will happen? Design a circuit to go between them.
+\end{exercise}

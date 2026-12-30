@@ -52,6 +52,7 @@
 24_board.rb	bundle exec ruby BOOK/24_board.rb
 24_program.rb	bundle exec ruby BOOK/24_program.rb	Used by other labs. Prints nothing.
 25_sort.rb	bundle exec ruby BOOK/25_sort.rb
+26_nest.rb	bundle exec ruby BOOK/26_nest.rb
 26_words.rb	bundle exec ruby BOOK/26_words.rb
 27_forth.rb	bundle exec ruby BOOK/27_forth.rb	Reads the FORTH source that comes with circt-workspace.
 trace_42.rb	bundle exec ruby BOOK/trace_42.rb	Set VCD=1 to write a waveform to standard output.

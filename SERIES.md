@@ -8,12 +8,12 @@ Each volume starts where the last one stopped and may use only what has been tau
 | --- | --- | --- | --- |
 | 1 Building Digital Logic | A checksum scanner | Adding up | Bits, gates, adders, signed numbers, ALU, clock, registers, state machines, memory, testing |
 | 2 From Digital Logic to an 8-bit CPU | The reader's own processor, same orders as CPU8 | Vol. 1 ch. 4, 11, 13-20, 22, 23 | Datapath, decoder, controller, conditional jumps, assembly language, pointers, calls and a stack, memory-mapped screen, peripherals, waiting for memory, fixed point, predicting cycle counts |
-| 3 To the MOS 6502 | A 6502 | Vol. 2 | Addressing modes, decimal arithmetic, status flags in full, two-byte addresses, interrupts, exact cycle counts |
+| 3 To the MOS 6502 | A 6502, in stages, right in every cycle | Vols. 1-2 | Addressing modes, flags in full, shift-and-add multiplying, counting in tens, overlapping two instructions, guessing the page, a stack in memory, interrupts by level and by edge, synchronizers, random and constrained random testing, a second opinion, breakpoints, a small board with a timer, threaded code |
 | 4 To an Apple II | A computer around the 6502 | Vols. 2-3 | Buses with several users, address maps, clock phases, keyboard, video from memory, sound, disk encoding |
 | 5 To a Game Boy | A console | Vols. 2-4 | Several clock rates, bank switching, tiles and sprites, pipelines and queues, DMA, timers, audio |
 | 6 To Linux on RISC-V | A 32/64-bit computer | All | Wide words, pipelined processors, hazards, caches, privilege, virtual memory, device interrupts, booting an operating system |
 
-The right-hand column for volumes 3 to 6 is a plan. It gets refined from the original manuscripts as each volume is written.
+The right-hand column for volumes 4 to 6 is a plan. It gets refined from the original manuscripts as each volume is written.
 
 ## Handed on from volume 1
 
@@ -30,3 +30,13 @@ The right-hand column for volumes 3 to 6 is a plan. It gets refined from the ori
 - High byte first in addresses; volume 3's processor does the opposite (ch. 8).
 - Promised for later: starting the next order before this one is finished (ch. 16).
 - The tools `fill`, `run`, `match`, `show` (ch. 5), the assembler (ch. 9), `quick` and `difference` for the second simulator (ch. 13), deliberate mistakes (ch. 13), prediction against measurement (ch. 20, 21).
+
+## Handed on from volume 3
+
+- The finished processor, `CPU6502` in `03-mos-6502/labs/23_cpu.rb`: all 151 instructions, with `irq_n`, `nmi_n`, `enable` and `ready`. Volume 4 uses this one. The one in the circt library differs from a real 6502 in five ways (ch. 22).
+- The model in Ruby (`03_model.rb`), the assembler (`03_asm.rb`), `with_simulator` (`08_fast.rb`), `Bench` (`10_bench.rb`) and the random comparison (`10_random.rb`).
+- Reads and writes that nobody wants but a device can see (ch. 11, 12, 14). The Apple II's speaker and disk depend on them.
+- Every cycle uses the memory, so whoever else wants it has to find a time of its own. This opens volume 4 (ch. 11, 28).
+- `enable` in one cycle out of fourteen, with a clock of 14 MHz (ch. 23).
+- A timer that asks until it's answered, an address map, ROM with initial contents and a critical section (ch. 24).
+- Promised for later: a circuit that multiplies by shifting and adding (ch. 6), cleverer guesses about branches (ch. 13), wider registers, more than one program and protecting them from each other (ch. 28).

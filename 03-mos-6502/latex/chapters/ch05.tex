@@ -1,0 +1,139 @@
+\chapter{Which Is Bigger?}\label{ch05}
+
+In Volume 2 we could ask whether a result was zero, and that was all. To find out if one number was \emph{less} than another, we needed a table. Now that there’s a carry, we can do better.
+
+\section{Comparing by taking away}
+
+If you take M away from A and there’s no borrow, A was at least as large as M. If there’s a borrow, it was smaller. And if the answer is zero, they were the same. So one subtraction answers all three questions, and we don’t even want the difference.
+
+The instruction \code{CMP} does just that. It subtracts, sets N, Z and C, and throws the answer away. A keeps its old value. And C needn’t be set first, because \code{CMP} always starts with a carry-in of 1.
+
+\begin{table}[H]
+\caption{After \code{CMP M}, for numbers from 0 to 255.}\label{tab-unsigned}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Question & Look at & Branch \\
+\midrule
+  A = M? & Z is 1 & \code{BEQ} \\
+  A ≠ M? & Z is 0 & \code{BNE} \\
+  A < M? & C is 0 & \code{BCC} \\
+  A ≥ M? & C is 1 & \code{BCS} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The names say \emph{branch if equal}, \emph{not equal}, \emph{carry clear} and \emph{carry set}. \code{CPX} and \code{CPY} do the same for X and Y.
+
+There’s no branch for “greater than”. You can turn the question round, and ask whether M is less than A. Or you can use two branches, one for \emph{equal} and then one for \emph{at least}.
+
+\section{Numbers with a sign}
+
+Now let the numbers be signed. Is $-$1 less than 1? As bytes they’re \code{FF} and \code{01}, and \code{CMP} says that \code{FF} is larger, since 255 is. The carry is no use here.
+
+You might think that N would do. If A $-$ M is negative, then A is less than M. Try it: \code{FF} $-$ \code{01} = \code{FE}, N is 1, and that’s right, $-$1 is less than 1.
+
+But try $-$128 and 1. As bytes that’s \code{80} $-$ \code{01} = \code{7F}, and N is 0. It says that $-$128 isn’t less than 1. What went wrong? The true answer is $-$129, and that doesn’t fit in a signed byte. The sum has overflowed, and when that happens the sign is the wrong way round.
+
+You’ve met this before. In Chapter 10 of Volume 1 the adder had a wire called \code{overflow}, which was 1 if the signed answer didn’t fit. The 6502 keeps that in the V flag. It’s what we need:
+
+\begin{quote}
+if V is 0, N tells the truth; if V is 1, N is the opposite of the truth
+\end{quote}
+
+\noindent So A < M, for signed numbers, if N and V are \emph{different}. It’s an XOR.
+
+\roomfor{3}{23}
+\section{The circuit}
+
+\listing{lst-compare}{Four flags from one subtraction.}{../labs/05_compare.rb}{3}{19}
+
+\noindent V compares three bits: the signs of A, of M and of the answer. A subtraction can only overflow if A and M have different signs, and then it has overflowed if the answer’s sign is different from A’s.
+
+\begin{terminal}
+  a  m   N Z C V
+ 05 03   0 0 1 0
+ 03 05   1 0 0 0
+ 05 05   0 1 1 0
+ FF 01   1 0 1 0
+ 80 01   0 0 1 1
+\end{terminal}
+
+\noindent The lab goes on to try 2916 pairs and asks all three questions about each: equal, less, and less with signs. For the last one it converts the bytes to signed numbers and lets Ruby compare them. (\code{a.product(b)} in Ruby makes every pair of something from \code{a} and something from \code{b}.)
+
+There are 65,536 pairs altogether, and in Chapter 8 we’ll try all of them, with the faster simulator.
+
+\section{Asking it in a program}
+
+\code{CMP} has one more surprise. It sets N, Z and C, and \emph{not} V. So for a signed comparison you have to do a real subtraction, with \code{SEC} and \code{SBC}, and lose A. Then you need both flags:
+
+\begin{terminal}
+        LDA FIRST
+        SEC
+        SBC SECOND
+        BVC SURE        ; V is 0: N tells the truth
+        EOR #$80        ; turn the sign round
+SURE:   BMI LESS        ; negative, so FIRST is less than SECOND
+\end{terminal}
+
+\noindent \code{BVC} is \emph{branch if V is clear}, and \code{BMI} is \emph{branch if minus}, that is, if N is 1. \code{EOR} is the 6502’s name for XOR. With \code{80} it changes only the leftmost bit, and like every instruction that puts something in A, it sets N to suit the result.
+
+Signed comparisons aren’t needed often, but when you do need one, most people get it wrong. The usual mistake is to use \code{BMI} straight after a \code{CMP}. It works for small numbers, so it gets through any test that uses small numbers.
+
+\section{All eight branches}
+
+\begin{table}[H]
+\caption{The branches.}\label{tab-branches}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Branch & Goes if & Usual meaning \\
+\midrule
+  \code{BEQ}, \code{BNE} & Z is 1, Z is 0 & equal, not equal; zero, not zero \\
+  \code{BCS}, \code{BCC} & C is 1, C is 0 & at least, less than \\
+  \code{BMI}, \code{BPL} & N is 1, N is 0 & negative, not negative \\
+  \code{BVS}, \code{BVC} & V is 1, V is 0 & overflow, no overflow \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent N is more useful than it looks here. It’s the leftmost bit of whatever was loaded last, so \code{LDA} followed by \code{BMI} tests one bit of a box with no comparison at all. Devices often put “I’m ready” in the leftmost bit for that reason.
+
+In the model, \code{compare} is three lines. Read them now. It asks Ruby whether the register is at least as large as the byte, which is what we’ve shown that the carry will be.
+
+\listing{lst-comparem}{Comparing, in the model.}{../labs/03_model.rb}{144}{147}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Give N, Z and C after \code{CMP \#\$40}, if A is \code{40}, \code{3F}, \code{41}, \code{C0}.
+\end{exercise}
+
+\begin{exercise}
+For which numbers in A does \code{CMP \#\$80} followed by \code{BCS} branch? And \code{CMP \#\$00} followed by \code{BMI}?
+\end{exercise}
+
+\begin{exercise}
+Work out V for \code{7F} $-$ \code{FF}, \code{80} $-$ \code{80} and \code{00} $-$ \code{80}. Check each by doing the sum with signed numbers.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-inside}
+Write a program that puts 1 in box \code{40} if the number in box \code{20} is a digit in ASCII, from \code{30} to \code{39}, and 0 if it isn’t. Can you do it with a single comparison, if you subtract something first?
+\end{exercise}
+
+\begin{exercise}\label{ex-signedmax}
+Find the largest number in a list of sixteen \emph{signed} numbers.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-greater}
+Suppose the 6502 had a branch “if greater”, for unsigned numbers. Which flags would it look at, and with which gates?
+\end{exercise}

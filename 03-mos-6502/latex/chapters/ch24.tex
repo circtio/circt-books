@@ -1,0 +1,125 @@
+\chapter{A Computer with a Clock}\label{ch24}
+
+In every test so far, our Ruby program has played the part of the memory. It’s time to build a real one, and to put the processor on a board with it. We’ll make a small computer that shows the time.
+
+\section{Who gets which address?}
+
+\begin{table}[H]
+\caption{The memory map.}\label{tab-map24}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Addresses & What’s there \\
+\midrule
+  \code{0000} to \code{7FFF} & RAM, 32,768 boxes \\
+  \code{D000} & the screen: write a letter here and it’s printed \\
+  \code{D010} & the timer: write anything here to say “I’ve heard you” \\
+  \code{E000} to \code{FFFF} & ROM, 8,192 boxes \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent RAM has to be at the bottom, for page zero and the stack, and ROM at the top, for the vectors.
+
+The addresses are round, so that little decoding is needed. RAM is every address whose leftmost bit is 0. ROM is every address that starts with three 1s. In Chapter 14 of Volume 2 we said that it pays to put things at round addresses, and here’s what it pays.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-board24}
+\caption{The board. Every device sees every address and answers only to its own.}\label{fig-board24}
+\end{figure}
+
+\listing{lst-decode24}{The board’s decoding.}{../labs/24_board.rb}{90}{98}
+
+\noindent When the processor reads from an address where there’s nothing, it gets 0. On a real board it would get whatever happened to be left on the wires.
+
+\section{A memory with a program in it}
+
+A ROM is a memory that comes with its contents. In circt, that’s a list after \code{initial:}.
+
+\listing{lst-rom24}{The program is built into the ROM.}{../labs/24_board.rb}{17}{24}
+
+\noindent The list comes straight out of our assembler. If you change the program, the hardware changes. Only 13 bits of the address reach the ROM, because it has 8,192 boxes, so address \code{E000} is its box 0.
+
+\roomfor{28}{49}
+\section{The timer}
+
+\listing{lst-timer24}{It rings every thousand cycles, and goes on ringing until it’s told to stop.}{../labs/24_board.rb}{28}{45}
+
+\noindent It’s a counter that counts down from 999, and a register, \code{asking}. When the counter gets to 0, \code{asking} goes to 1, and \code{irq\_n} to 0. It stays like that until the processor writes to \code{D010}. This is the “pattern of \code{asking} and \code{seen}” that we met in the last part, on the device’s side this time.
+
+If it only rang for one cycle, the processor might miss it. Remember that it looks at the pin only when it’s between instructions, and not at all while I is 1.
+
+A real timer would count a second. In simulation that’s a million cycles, so our seconds are rather short.
+
+\roomfor{48}{68}
+\section{The handler}
+
+{\assembly\listing{lst-tick}{One second later.}{../labs/24_program.rb}{48}{64}}
+
+\noindent Minutes and seconds are kept in tens, so that they can be printed without a division. \code{SED} turns on counting in tens. \code{ADC \#1} makes \code{58} into \code{59} and \code{59} into \code{60}, and when it’s \code{60}, it goes back to \code{00} and the minutes go up.
+
+\code{ADC \#0} looks as if it did nothing. But \code{CMP \#\$60} found that A was equal to \code{60}, and equal counts as “at least”, so C is 1. \code{ADC \#0} adds the 1. It’s a trick, and the remark is there because nobody would see it otherwise.
+
+There’s no \code{CLD}. The handler can leave D set, because \code{RTI} brings back the whole of P, with D as it was. But look at it the other way round. If the \emph{main} program were counting in tens when the bell rang, D would be 1 at the beginning of the handler, and a handler that adds something in the ordinary way would get it wrong. On a 6502, a handler that uses \code{ADC} or \code{SBC} has to begin with \code{CLD} or \code{SED}. (On the 65C02 an interrupt clears D by itself, because so many people had forgotten.)
+
+It pushes A, because it uses it. It doesn’t use X or Y, so it leaves them where they are.
+
+\roomfor{19}{38}
+\section{The main program}
+
+{\assembly\listing{lst-wait24}{Wait until the time has changed, and print it.}{../labs/24_program.rb}{19}{34}}
+
+\noindent The two programs never call each other. They have three boxes in common: \code{MINUTES}, \code{SECONDS} and \code{CHANGED}, which the handler counts up and the main program sets back to 0.
+
+Why \code{SEI} and \code{CLI}? Suppose it’s 00:59. The main program reads the minutes, \code{00}. At that moment the bell rings, and the handler makes it 01:00. The main program goes on and reads the seconds, \code{00}. It prints 00:00, and for a second the clock is a minute slow. It would happen once in a very long while, and you’d never find out why.
+
+So the two loads have to be done without anything in between. For those few cycles the main program shuts out interrupts. The bell isn’t lost, because the timer goes on ringing until somebody comes. A piece of program that mustn’t be interrupted is called a \index{critical section}\emph{critical section}, and it should be as short as possible.
+
+\section{It runs}
+
+\begin{terminal}
+00:58 00:59 01:00 01:01 01:02 01:03
+\end{terminal}
+
+\noindent The program starts at \code{57} seconds so that you can see the minute change.
+
+Everything’s in circt now, apart from the clock and the paper. The compiler could turn this board into a design for an FPGA, with a processor from 1975 on it and a memory with a program inside.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which addresses would reach the RAM, the screen and nothing at all? \code{1234}, \code{8000}, \code{D000}, \code{D001}, \code{DFFF}, \code{7FFF}.
+\end{exercise}
+
+\begin{exercise}
+How many cycles does the handler take, in an ordinary second? What share of the thousand is that?
+\end{exercise}
+
+\begin{exercise}
+What would happen if the handler forgot to write to \code{D010}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-tear}
+Take out the \code{SEI} and \code{CLI}. Find a value for the timer’s period with which the program prints a wrong time. (Try several.)
+\end{exercise}
+
+\begin{exercise}\label{ex-button}
+Connect the button to something: an NMI handler that sets the clock back to \code{00:00}. Which boxes does it write, and is the critical section still safe?
+\end{exercise}
+
+\begin{exercise}\label{ex-hours}
+Give the clock hours.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-keyboard24}
+Add a keyboard at \code{D020} and \code{D021}. When a key is pressed, the letter should wait in the first address, and the leftmost bit of the second should be 1 until the letter has been read. Should \emph{reading} \code{D020} clear that bit? Think about Chapter 12.
+\end{exercise}

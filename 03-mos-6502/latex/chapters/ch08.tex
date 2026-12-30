@@ -1,0 +1,163 @@
+\chapter{The Whole ALU}\label{ch08}
+
+Everything that the 6502 does with numbers is on the table now. There’s adding and subtracting with a carry, comparing, tens, three kinds of logic, four shifts, adding and taking away one, \code{BIT}, and passing a number through unchanged. In this chapter we’ll put it in one box and test it until there’s nothing left to try.
+
+\section{The controls}
+
+\begin{table}[H]
+\caption{What the ALU does.}\label{tab-op}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  \code{op} & Does & For \\
+\midrule
+  0 & A or M, bit by bit & \code{ORA} \\
+  1 & A and M, bit by bit & \code{AND} \\
+  2 & A xor M, bit by bit & \code{EOR} \\
+  3 & \code{a + m + c} & \code{ADC} \\
+  4 & like 1, but only for the flags & \code{BIT} \\
+  5 & \code{m} & \code{LDA}, \code{LDX}, \code{LDY} and copying registers \\
+  6 & \code{a - m} for the flags & \code{CMP}, \code{CPX}, \code{CPY} \\
+  7 & \code{a - m - (1 - c)} & \code{SBC} \\
+  8, 9 & \code{m} shifted left & \code{ASL}, \code{ROL} \\
+  10, 11 & \code{m} shifted right & \code{LSR}, \code{ROR} \\
+  14 & \code{m - 1} & \code{DEC}, \code{DEX}, \code{DEY} \\
+  15 & \code{m + 1} & \code{INC}, \code{INX}, \code{INY} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The order looks odd, and there’s a reason for it that will come out in the next chapter. 12 and 13 aren’t used.
+
+\section{One adder}
+
+Adding, subtracting, comparing, and adding or taking away one: that’s five jobs for an adder. We only want one of them, so the inputs of the adder have to be chosen.
+
+\listing{lst-one}{Five jobs for one adder.}{../labs/08_alu.rb}{26}{30}
+
+\begin{table}[H]
+\caption{What goes into the adder.}\label{tab-adder}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Job & \code{left} & \code{right} & \code{first} \\
+\midrule
+  add & \code{a} & \code{m} & C \\
+  subtract & \code{a} & \code{\textasciitilde{}m} & C \\
+  compare & \code{a} & \code{\textasciitilde{}m} & 1 \\
+  up by one & 0 & \code{m} & 1 \\
+  down by one & \code{FF} & \code{m} & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \code{FF} is $-$1, so adding it takes one away. This is the same way of thinking as in Chapter 11 of Volume 1, where a multiplexer in front of an adder did the work of two adders.
+
+(\code{wide} is a small helper at the top of the block. \code{proc \{ |number| ... \}} makes something that can be used like a \code{def}, but is kept in a variable, and you call it with a dot and brackets: \code{wide.(left)}. This one puts a 0 in front of a number, to make room for the carry. It’s only a way of saving ourselves some typing. In the circuit there’s no such thing.)
+
+Below it is the adder in tens from the last chapter, and a subtractor in tens that works in the same way. They’re extra hardware that hangs beside the main adder.
+
+\roomfor{46}{69}
+\section{Choosing the answer}
+
+\listing{lst-answer}{The result and the flags.}{../labs/08_alu.rb}{46}{65}
+
+\noindent \code{answer} is the ordinary answer for each \code{op}. If D is set and we’re adding or subtracting, \code{result} comes from the circuits for tens, and otherwise it’s \code{answer}.
+
+Now the flags. Z always comes from \code{answer}, even in tens, which is the odd corner from the last chapter. N is the leftmost bit of the answer, except in tens, where it comes from the middle of the sum, and except for \code{BIT}. V compares the signs of what went into the adder with the sign of what came out. C comes from the adder, from the adder in tens or from the bit that a shift pushed out. For everything else it’s just what it was before.
+
+The ALU works out all four flags for every \code{op}. It doesn’t know that \code{LDA} leaves C alone or that \code{INC} leaves V alone. Someone else will have to decide which flags to \emph{keep}. In our processor it was \code{write\_z} that did that, and here there will be a few more wires of that kind.
+
+\section{Trying everything}
+
+The ALU has two bytes and a carry coming in, so for \code{ADC} there are 2 × 256 × 256 = 131,072 cases. With the second simulator that takes a few seconds. So let’s not choose test cases. Let’s do them all.
+
+\listing{lst-fast}{Preparing a component for the second simulator.}{../labs/08_fast.rb}{4}{9}
+
+\noindent This is what we did in Chapter 22 of Volume 1 and Chapter 13 of Volume 2, wrapped up in a \code{def}. You give it a component, and the block gets a simulator \code{s}, with \code{poke} and \code{peek}.
+
+What are the right answers? The model knows. For each case the lab puts A, C and D into a model, asks it to \code{use} a number, and then looks at its registers. The circuit does it with bits, the model does it with ordinary numbers, and they have to agree.
+
+\listing{lst-sweep}{Every case, circuit against model.}{../labs/08_sweep.rb}{28}{40}
+
+\begin{terminal}
+ORA  65536 cases
+AND  65536 cases
+EOR  65536 cases
+ADC 131072 cases
+BIT  65536 cases
+LDA    256 cases
+CMP  65536 cases
+SBC 131072 cases
+ASL    512 cases
+...
+INC    512 cases
+ADC in tens 131072 cases
+SBC in tens 131072 cases
+\end{terminal}
+
+\noindent It’s about 855,000 cases, and takes about a minute. There isn’t one where they differ. When that’s done, there is nothing about this ALU that we don’t know. You can’t often say that about a piece of hardware. It’s possible here because there are only 17 bits of input that matter at any one time.
+
+(It wasn’t so the first time we ran it. \code{49} + \code{50} + 1 came out as \code{10} in tens. The six had been added in a sum that was one bit too wide, inside a \code{cat}, and everything to its left had moved over by one.)
+
+\section{The flags in a byte}
+
+There’s one thing left to settle about P. When a program saves the flags on the stack, all six go in one byte. Here’s where they are.
+
+\begin{table}[H]
+\caption{The status register as a byte.}\label{tab-p}
+\begin{booktable}
+\begin{tabular}{@{}lllllllll@{}}
+\toprule
+  Bit & 7 & 6 & 5 & 4 & 3 & 2 & 1 & 0 \\
+\midrule
+   & N & V & 1 & B & D & I & Z & C \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Six flags and eight bits, so two are left over. Bit 5 is always 1. Bit 4 is called B, and it isn’t a flag at all. There’s no register for it in the chip. It’s only a mark that’s put in the byte when it’s written to the stack, and it says \emph{why} it was written. We’ll come to that in Chapter 19.
+
+So if you see P = \code{24} in a listing, it’s \code{0010 0100}: bit 5, which is always there, and I.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+For each row of Table~\ref{tab-adder}, work out the sum if A is \code{10}, M is \code{03} and C is 0.
+\end{exercise}
+
+\begin{exercise}
+Write P as a byte if N, Z and C are 1 and the others are 0. What does P = \code{A9} say?
+\end{exercise}
+
+\begin{exercise}
+Why does \code{CMP} need \code{first} to be 1 whatever C is?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-break8}
+Make a mistake in \code{Alu65}, for example \code{units > 10}. How many cases does the sweep go through before it finds out? Try three other mistakes.
+\end{exercise}
+
+\begin{exercise}\label{ex-newflags}
+In the 65C02, a later version of the chip, Z and N are right after a sum in tens. Change the ALU so that they are, and change the model to match.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-shared}
+Can the sum in tens be done by the main adder, with a correction afterwards? The trouble is the carry between the digits. Sketch a circuit, and say how many adders it saves.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The ALU has 2 + 8 + 8 + 4 = 22 bits of input, and so about four million possible inputs. We tried 855,000. Which did we leave out, and why is that all right? Is it?
+\end{exercise}
