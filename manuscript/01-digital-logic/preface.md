@@ -1,23 +1,23 @@
 # Preface
 
-This is a book about building hardware, starting from a single gate. By the end of it you will have a circuit that walks through a page of memory, adds up the bytes it finds there, copes with a memory that sometimes isn't ready, and tells its caller when it has finished. In the last chapter you will watch a small processor compute the same sum in software, one instruction at a time, and you will recognise every part of the processor that does it.
+This is a book about how machines that compute are built, and it starts from nothing. If you can add up a column of numbers and type a command into a computer, you know enough to begin.
 
-The running example is a checksum. It's a modest thing to compute, which is what makes it good for teaching. One byte at a time, add the new byte to a total, and throw away anything that doesn't fit in eight bits. A programmer writes this in one line. A hardware designer has to decide where the total lives, when it is allowed to change, who gets to talk to the memory, and how anybody finds out that the answer is ready. Those four decisions turn up again in every machine in this series, from an eight-bit CPU to a RISC-V system that boots Linux.
+The whole book is about one job: adding up a list of numbers. In the first chapter you'll do it with a pencil. Then, one piece at a time, you'll build a machine that does it for you. You'll make the part that adds, the part that remembers, the part that keeps its place in the list and the part that says when the job is finished. By the end you'll have put them together and tested them hard, and you'll have seen how a small computer does the same job in a different way.
 
-## Who this is for
+Adding up a list isn't much of a job, but everything you need in order to build that machine, you'd also need in order to build a telephone or a games console. The later books in the series go on to build a computer from 1977, a hand-held game player and a machine powerful enough to run the software behind much of the internet. They use the parts from this one.
 
-You should be able to read a short program and be comfortable with a command line. The hardware is described in Ruby, but you need very little of the language: classes, method calls, arrays and the occasional loop. You needn't have seen a truth table, a flip-flop or a hexadecimal number. If you have, Chapters 2 to 4 will go quickly.
+## How to read it
 
-## How the book works
+Read the chapters in order. Each one uses what the earlier ones taught and nothing else. When a new word comes up it's printed in *italics* and explained on the spot, and the index will take you back to that page if you forget. You won't be asked to take a word on trust and wait for an explanation later.
 
-Each chapter builds something, and each something is used later. The adder from Chapter 7 is inside the checksum in Chapter 11, which is inside the scanner in Chapter 17, which is wired to a memory in Chapter 18. If you skip a chapter, skim its listings before going on.
+You'll describe your circuits by typing them. <!-- teach: circt -->
 
-The code in the listings is taken from complete files that come with the book, in the `labs/01` directory. The line numbers beside a listing are the line numbers in the file. Run each lab when you reach it. They nearly all finish in under a second, and changing one and watching it fail is a better teacher than anything written about it. {@setup} explains how to install the tools. You can read as far as Chapter 19 with nothing but Ruby; Chapter 20 needs the compiled simulator.
+The tool that understands the descriptions is called circt, and it's used from a programming language called Ruby. You don't need to know either. We'll introduce each a little at a time, as the circuits call for it. Short boxes headed "Ruby" explain the parts of the language that aren't about circuits.
 
-Every chapter ends with exercises in three groups. The first group can be done with a pencil. The second asks you to change a lab or predict what it will do. The third asks for a design of your own, and some of those will take an evening. Answers to about two thirds of them are in {@answers}, and where an answer is a circuit, the circuit is in `exercises/01` and has been run.
+## The exercises
 
-## Conventions
+Every chapter ends with exercises, in three groups. The first group needs only a pencil. The second asks you to change something in the chapter and see what happens. The third asks you to design something new, and a few of those will take an evening. Do at least the pencil ones before going on. {@answers} has answers to help you check.
 
-Signal names, file names and code are set in `this face`. Binary and hexadecimal values usually appear without a prefix when the context makes the base plain: a byte written `F8` is hexadecimal, and a bus written `11111000` is binary. Where there is room for doubt the text says which it is. A new term is in *italics* where it is defined, and the index points back to that page.
+## The files
 
-Bits are numbered from zero, starting at the least significant end. "High" and 1 mean the same thing, as do "low" and 0. When a table shows a value "before the edge" or "after the edge", it means the rising edge of the clock, which won't matter until Chapter 10 and will matter constantly after that.
+Everything you'll type is also in files that come with the book, so you can run them without typing. {@setup} explains how to get your computer ready. You'll need it for Chapter 3 and not before.

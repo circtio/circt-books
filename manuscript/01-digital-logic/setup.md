@@ -1,10 +1,23 @@
 # Setting Up
 
-You need a 64-bit Linux system, Git, Ruby 3.3 with Bundler, Make, a C and C++17 compiler, and the development headers for Ruby and libffi. {@ch20} also needs a stable Rust toolchain with Cargo. The labs were tested with Ruby 3.3.6.
+You need this appendix before you run the first program in Chapter 3. If you've never typed a command into a computer before, find someone who has and ask them to sit with you for the first half hour. Nothing here is difficult, but it's fussy.
 
-## The source checkout
+## What you need
 
-Unpack the book's files, open a shell in the directory that contains `labs`, and fetch the project at the revision the book was written against.
+The programs in this book run on Linux. If your computer runs Windows, you can install Linux inside it; look for "Windows Subsystem for Linux". You'll type commands into a *terminal*, a window that carries out one line at a time when you press Enter.
+
+You need these pieces of software, which your Linux system can install for you:
+
+* Git, which fetches the project's files;
+* Ruby, version 3.3, and Bundler, which comes with it;
+* Make, and a compiler for the languages C and C++, which are used to build some of the parts;
+* the development files for Ruby and for a library called libffi.
+
+The labs were tested with Ruby 3.3.6.
+
+## Fetching the project
+
+Unpack the files that came with this book. In a terminal, go to the folder that has `labs` in it, and type these lines one at a time.
 
 ```sh
 git clone https://github.com/circtio/circt-workspace.git
@@ -12,36 +25,43 @@ cd circt-workspace
 git checkout --detach 2955f0cee99118559d8b091dca342403f3cd1bb8
 git submodule update --init --recursive -- packages
 bundle install
-export BOOK="../labs/01"
-bundle exec ruby "$BOOK/01_accept.rb"
 ```
 
-The last command should print the four lines shown in Section 1.4. The checkout contains a `.ruby-version` file naming 4.0.1. If you use a version manager, tell it to use 3.3.6 in this directory instead.
+The first line makes a copy of the project, and the second goes into its folder. The long number in the third picks out the exact version that this book was written for. The last two fetch the other things it needs.
 
-Always start labs from the root of the checkout, and keep the lab files together in one directory, since later ones load earlier ones.
+Now tell the terminal where the book's labs are:
 
-## The native tools
+```sh
+export BOOK="../labs/01"
+```
 
-{@ch20} uses the compiled simulator. Run these from the same directory. The first build takes several minutes.
+From here on, wherever you type `$BOOK`, the terminal will put in that folder's name. You have to do this again each time you open a new terminal. Then try the first lab.
+
+```sh
+bundle exec ruby "$BOOK/03_first.rb"
+```
+
+It should print a 1 and then a 0.
+
+Always run the labs from inside the `circt-workspace` folder, and keep all the lab files together, because later ones borrow from earlier ones. If you get a complaint about the version of Ruby, look for a file called `.ruby-version` in the project. It names a newer version, and you may have to tell your system to use 3.3.6 here.
+
+## Changing a lab
+
+Many exercises ask you to change a lab. Make a copy first, in the same folder, and change the copy. Any plain text editor will do.
+
+## For Chapter 22
+
+The labs in Chapter 22 need a few more programs, including a compiler for a language called Rust. Install Rust, and then type these lines in the `circt-workspace` folder. The last one takes several minutes.
 
 ```sh
 bundle exec rake deps:circt
 export PATH="$HOME/.local/bin:$PATH"
 export LD_LIBRARY_PATH="$HOME/.local/lib:${LD_LIBRARY_PATH:-}"
-firtool --version
 bundle exec rake native:build native:check
 ```
 
-`firtool` should report version 1.143.0. If a native lab fails to start, check that version, the two paths and the Ruby version before you suspect the circuit.
+If a lab from Chapter 22 won't start, check that you've typed the two `export` lines in this terminal before you suspect the circuit.
 
-## Running several labs
+## What you should see
 
-The script `run.rb` starts each lab in a fresh process.
-
-```sh
-ruby ../labs/run.rb 01 --list
-ruby ../labs/run.rb 01 18_page.rb
-ruby ../labs/run.rb 01 --core
-```
-
-The expected output of every lab is in `labs/results/01`.
+The folder `labs/results/01` has what each lab printed when we ran it, so you can compare.

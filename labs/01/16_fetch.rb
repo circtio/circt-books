@@ -1,4 +1,4 @@
-require_relative '10_clock'
+require_relative '12_clock'
 
 class FetchPage < CIRCT::Component
   input :clk

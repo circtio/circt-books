@@ -1,5 +1,5 @@
-# Circuits with memory
+# Memory and time
 
-Everything so far has been a function: the same inputs always give the same outputs. From here on we add components that remember. That changes how we describe circuits, since we now have to say *when* something happens as well as what, and it changes how we test them, since the answer depends on the history.
+Everything we've built so far has an opinion only about the present. Change its inputs and it forgets what they used to be. Our machine can't work like that. It has to remember a running total, and its place in the list, and how far there is to go.
 
-In three chapters we'll go from a single stored bit to a complete checksum accumulator, and then feed it from a serial link that delivers one bit at a time.
+In this part we'll build circuits that remember. Remembering brings a new question with it, which is *when*: when should the old value be replaced by the new one? The answer is a clock. By the end of this part, the total on the sheet of paper from Chapter 1 will have become a circuit.

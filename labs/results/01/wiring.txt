@@ -9,9 +9,7 @@
       "sum": 1,
       "cout": 1
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "full": {
     "type": "RHDL::HDL::FullAdder",
@@ -24,9 +22,7 @@
       "sum": 1,
       "cout": 1
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "add": {
     "type": "RHDL::HDL::RippleCarryAdder",
@@ -40,9 +36,7 @@
       "cout": 1,
       "overflow": 1
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "alu": {
     "type": "RHDL::HDL::ALU",
@@ -59,9 +53,7 @@
       "negative": 1,
       "overflow": 1
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "reg": {
     "type": "RHDL::HDL::Register",
@@ -74,9 +66,7 @@
     "outputs": {
       "q": 8
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "pc": {
     "type": "RHDL::HDL::ProgramCounter",
@@ -91,9 +81,7 @@
     "outputs": {
       "q": 16
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "sp": {
     "type": "RHDL::HDL::StackPointer",
@@ -108,9 +96,7 @@
       "empty": 1,
       "full": 1
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "rom": {
     "type": "RHDL::HDL::ROM",
@@ -121,9 +107,7 @@
     "outputs": {
       "dout": 8
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "ram": {
     "type": "RHDL::HDL::RAM",
@@ -136,9 +120,7 @@
     "outputs": {
       "dout": 8
     },
-    "links": [
-
-    ]
+    "links": []
   },
   "file": {
     "type": "RHDL::HDL::RegisterFile",
@@ -154,8 +136,6 @@
       "rdata1": 8,
       "rdata2": 8
     },
-    "links": [
-
-    ]
+    "links": []
   }
 }

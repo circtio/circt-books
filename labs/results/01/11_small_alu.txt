@@ -1,0 +1,5 @@
+324 operations checked
+0 83
+1 7F
+2 00
+3 83

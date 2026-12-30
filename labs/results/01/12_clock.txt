@@ -1,0 +1,6 @@
+DFlipFlop before the edge: 0
+DFlipFlop after the edge: 0
+Register before the edge: 0
+Register after the edge: 0
+SynchronousBit before the edge: 1
+SynchronousBit after the edge: 0

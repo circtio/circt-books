@@ -1,4 +1,0 @@
-DFlipFlop reset low phase 0, rising 0
-DFlipFlopAsync reset low phase 0, rising 0
-Register reset low phase 0, rising 0
-SynchronousBit reset low phase 1, rising 0

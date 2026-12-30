@@ -1,2 +1,0 @@
-256 byte patterns
-Raw input wire contains 42

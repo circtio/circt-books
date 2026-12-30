@@ -1,0 +1,128 @@
+# Teaching order for the whole series, checked by build/continuity.py.
+#
+# Every [[term]] in a manuscript is checked automatically: it must not appear earlier.
+# [prose] adds words that must be taught even if nobody remembered to mark them, and gives a
+# stricter pattern for terms that are also ordinary English words ("" = the word itself).
+# [code] lists language constructs; they are taught by <!-- teach: name --> or a [[term]].
+# [ordinary] lists taught terms that are only meaningful in the technical sense in code or
+# context, so their everyday use earlier is allowed.
+
+[prose]
+"processor" = ""
+"CPU" = '\bCPUs?\b'
+"ROM" = '\bROMs?\b'
+"RAM" = '\bRAMs?\b'
+"FPGA" = ""
+"FIFO" = ""
+"Verilog" = ""
+"waveform" = ""
+"compiler" = '\bcompil(?:e|er|es|ed|ing)\b'
+"synthesis" = '\bsynthesi[sz]\w*'
+"interrupt" = ""
+"cache" = ""
+"virtual memory" = ""
+"kernel" = ""
+"operating system" = ""
+"assembly language" = '\bassembl(?:er|y language)\b'
+"flip-flop" = '\bflip-flops?\b'
+"register" = '\bregisters?\b'
+"overflow" = '\boverflow\w*'
+"combinational logic" = '\bcombinational\w*'
+"sequential logic" = '\bsequential logic\b'
+"asynchronous reset" = '\basynchronous\b'
+"synchronous reset" = '\bsynchronous\b'
+"finite state machine" = '\bstate machines?\b'
+"multiplexer" = '\b(?:multiplexers?|mux(?:es)?)\b'
+"binary" = '\bbinary\b'
+"hexadecimal" = '\bhex(?:adecimal)?\b'
+"nanosecond" = '\bnanoseconds?\b|\b\d+ ns\b'
+"frequency" = '\bfrequenc\w+|\bmegahertz\b|\bMHz\b'
+"AND gate" = '\bAND(?:ed)?\b'
+"OR gate" = '\bOR(?:ed)?\b'
+"NOT gate" = '\bNOT\b'
+"XOR gate" = '\bXOR(?:ed|s)?\b'
+"XNOR gate" = '\bXNOR\b'
+"NAND gate" = '\bNANDs?\b'
+"NOR gate" = '\bNOR\b'
+"half adder" = ""
+"fetch" = '\bfetch(?:es|ed|ing)\b'
+"inversion" = '\binver(?:t|ts|ted|ting|ter|sion)\b'
+"stack pointer" = '\bstack pointer\b|\bSP\b'
+"program counter" = '\bprogram counter\b|\bPC\b'
+"two's complement" = ""
+"port" = '\b(?:input|output) ports?\b'
+"rising edge" = '\brising\b'
+"clock cycle" = '\bclock cycles?\b'
+
+"LSB" = '\bLSBs?\b'
+"MSB" = '\bMSBs?\b'
+
+[ordinary]
+words = ["port", "state", "load", "store", "page", "signal", "carry", "gate", "wire", "control", "reset",
+  "enable", "push", "pop", "depth", "width", "seed", "queue", "pointer", "jump", "program", "instruction", "stack",
+  "memory", "bus", "parameter", "instance", "constant", "delay", "slice", "mask", "shift", "rotate", "clock", "latch",
+  "counter", "caller", "borrow", "flags", "decode", "execute", "memory port", "signed", "immediate", "propagate",
+  "component", "block", "address", "fan-out", "compiler", "hold time", "bit"]
+
+[code]
+"circt component" = '< CIRCT::Component'
+"input and output" = '\b(?:input|output) :'
+"behavior block" = '\bbehavior do'
+"drives arrow" = '<= '
+"and sign" = '[\w)\]] & '
+"or sign" = ' \| (?!\w+(, \w+)*\|)'
+"invert sign" = '~'
+"xor sign" = ' \^ '
+"set_input" = 'set_input'
+"propagate" = '\.propagate'
+"get_output" = 'get_output'
+"puts" = '\bputs\b'
+"each" = '\.each do'
+"raise" = '\braise\b'
+"text substitution" = '#\{'
+"PROGRAM_NAME" = 'PROGRAM_NAME'
+"require_relative" = 'require_relative'
+"def" = '^\s*def '
+"drive" = '\bdrive\('
+"check" = '\bcheck\('
+"read" = '\bread\('
+"library prefix" = '\bH::'
+"local" = '\blocal\('
+"width" = 'width: '
+"slicing" = '\w\[\w+\.\.\w+\]'
+"cat" = '\bcat\('
+"times" = '\.times do'
+"remainder" = ' % '
+"replicate" = '\.replicate\('
+"parameter" = '\bparameter :'
+"mux" = '\bmux\('
+"hex literal" = '\b0x[0-9a-fA-F]+'
+"join" = '\.join'
+"instance" = '^\s*instance '
+"port connection" = '^\s*port .*=>'
+"wire" = '^\s*wire '
+"question in a line" = '\s\? .+ : '
+"plus-equals" = '\+= '
+"printf" = '\bprintf\b'
+"lit" = '\blit\('
+"plus sign" = '<= .*\w \+ \w'
+"sequential block" = '\bsequential clock:'
+"SequentialComponent" = 'SequentialComponent'
+"edge" = '\bedge\('
+"yield" = '\byield\b'
+"compare signs" = 'local\(.* (?:==|>|<) '
+"cover" = 'cover\?'
+"symbol list" = '%i\['
+"map" = '\.map\b'
+"each_with_index" = 'each_with_index'
+"upto" = '\.upto\(|\.downto\('
+"append" = '^\s*(?:popped|bits|\w+s) << '
+"not equal" = ' != '
+"rotate and first" = '\.rotate\(|\.first\('
+"random" = '\.rand\('
+"compile" = 'CIRCT\.compile|CIRCT::Session'
+"poke and peek" = '\.poke\(|\.peek\('
+"memory block" = '^\s*(?:memory :|sync_write|async_read)'
+"reset values" = 'reset_values'
+"default input" = 'input .*default:'
+"nested mux" = 'mux\(.*, mux\('

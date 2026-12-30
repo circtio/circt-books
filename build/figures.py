@@ -41,8 +41,8 @@ def blocks(src):
         line = line.strip()
         if not line or line.startswith('#'): continue
         t = shlex.split(line)
-        opt = dict(a.split('=', 1) for a in t if re.match(r'^(w|h|style|bend|at|lp|off)=', a))
-        t = [a for a in t if not re.match(r'^(w|h|style|bend|at|lp|off)=', a)]
+        opt = dict(a.split('=', 1) for a in t if re.match(r'^(w|h|style|bend|at|lp|off|around)=', a))
+        t = [a for a in t if not re.match(r'^(w|h|style|bend|at|lp|off|around)=', a)]
         if t[0] == 'grid': dx, dy = float(t[1]), float(t[2])
         elif t[0] == 'size': W0, H0 = float(t[1]), float(t[2])
         elif t[0] == 'node':
@@ -74,7 +74,12 @@ def blocks(src):
         (x0, y0), s0 = pt(a); (x1, y1), s1 = pt(b)
         f = float(opt.get('bend', .5)); off = float(opt.get('off', 16))
         H = 'lr'
-        if s0 in H and s1 in H:
+        if 'around' in opt:   # feedback: out of one side, over or under the box, into the other
+            box = nodes[a.split('.')[0]]; gap = 14; up = opt['around'] == 't'
+            ym = box[1] - box[3] / 2 - gap if up else box[1] + box[3] / 2 + gap
+            xa = x0 + (gap if s0 == 'r' else -gap); xb = x1 + (gap if s1 == 'r' else -gap)
+            p = [(x0, y0), (xa, y0), (xa, ym), (xb, ym), (xb, y1), (x1, y1)]
+        elif s0 in H and s1 in H:
             if s0 == s1:
                 xm = max(x0, x1) + off if s0 == 'r' else min(x0, x1) - off
                 p = [(x0, y0), (xm, y0), (xm, y1), (x1, y1)]

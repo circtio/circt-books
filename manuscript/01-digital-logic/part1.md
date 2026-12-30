@@ -1,5 +1,5 @@
-# Combinational logic
+# Numbers and decisions
 
-The circuits in these nine chapters have no memory. Their outputs depend on their inputs and on nothing else, so if you know what is on the wires now you know what comes out. That makes them easy to reason about and, when they are small, easy to test completely.
+We start with a pencil. The first two chapters explain the job that our machine is going to do, and how a row of switches can stand for a number.
 
-We begin with one gate that decides whether a byte may be accepted. From there we work out how to represent numbers on wires, how to choose between two buses, and how to add. Chapter 9 collects the arithmetic into a single unit with a control input that says which operation to perform.
+Then we begin to build. The rest of this part covers the circuits that make decisions and do arithmetic. They have no memory at all. Their answers depend only on what they are being told at that moment, which makes them the easiest circuits to understand.

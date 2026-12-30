@@ -1,7 +1,15 @@
 # House style for the books
 
-Voice: a working engineer explaining a design to a colleague who is one step behind.
-"We" build things, "you" run them. Plain verbs. Contractions are fine.
+Reader: someone who can add up and type a command, and knows nothing about digital logic, circt or Ruby.
+Later volumes may also assume everything taught in the earlier ones, and nothing else.
+Voice: a patient engineer at a workbench. "We" build things, "you" run them. Plain verbs, short words. Contractions are fine.
+
+Teaching order (checked by `build/continuity.py`, which must report 0 before a volume is finished):
+- Teach a thing before using it. That goes for terms, circt constructs, Ruby and symbols in figures, tables and exercises.
+- Mark the teaching place: `[[term]]` for words, `<!-- teach: name -->` for constructs listed in `concepts.toml`. Add new ones there.
+- Order: a need the reader already feels, a picture or everyday comparison, numbers by hand, the circuit, circt, the test, breaking it.
+- One new idea at a time. Library source is quoted only where the reader can follow every line; otherwise describe it.
+- Later volumes recall an earlier idea in a sentence with its volume and chapter, and don't re-teach it.
 
 - Start each chapter from a problem the previous design could not solve. Say what will exist at the end.
 - Paragraphs carry an argument: connect sentences with because, so, but, once, which. No strings of clipped declaratives.

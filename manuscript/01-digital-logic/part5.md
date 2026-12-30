@@ -1,3 +1,3 @@
-# Beyond the Ruby simulator
+# Beyond the simulator
 
-Two questions remain. Does the circuit mean the same thing to another tool, one that could lead to a real chip? And how does our special-purpose machine compare with a processor doing the same job in software? The last two chapters take them in turn.
+The machine is finished. Two questions remain. Could it be turned into a real chip? And how does it compare with a processor doing the same job by following a program? The last two chapters take them in turn.
