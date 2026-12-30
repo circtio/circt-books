@@ -65,7 +65,7 @@ The first word in each list is what you get if a step doesn’t say anything abo
 
 With a hash for each step, the plan for \code{LD A,(HL)} is nearly the table from above. And because all instructions end by fetching the next one, there’s a shorthand for that.
 
-\listing{lst-short10}{\code{finish} is the last step of every plan. \code{more} adds what else should happen in it.}{../labs/10_plan.rb}{30}{42}
+\listing{lst-short10}{\code{finish} is the last step of every plan. \code{more} adds what else should happen in it.}{../labs/10_plan.rb}{30}{40}
 
 \noindent \code{operand} gets the next byte of the program into Z or W. \code{get} reads a box into Z, and \code{put} writes something into a box. With these words, \code{LD (HL),n} is
 

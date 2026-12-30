@@ -1,0 +1,126 @@
+\chapter{A Voice That Jumps}\label{ch27}
+
+The speaker of the Apple II clicked when the program touched an address, and to make a note the program had to do this hundreds of times a second and couldn’t do anything else. In the Game Boy there are four circuits that make sounds on their own. The program tells them what to play and goes back to its work.
+
+\section{What a note is}
+
+If a loudspeaker moves back and forth 440 times in a second, you hear the note that orchestras tune to, an A. Twice as many is an A again, one octave higher. How far it moves is how loud it is. And \emph{how} it moves, evenly or in jumps, makes the difference between a flute and a buzzer. Musicians call that the tone color.
+
+Our circuit counts, and every so often it jumps between high and low. This is called a \index{square wave}\emph{square wave}.
+
+\roomfor{77}{85}
+\section{The pitch}
+
+\listing{lst-pitch27}{A counter with 11 bits that begins again at \code{period}.}{../labs/27_square.rb}{77}{81}
+
+\noindent \code{count} goes up every four ticks. When it’s at 2047, it begins again with the number that the program has set, and \code{step} goes on by one. There are eight steps in each wave. So the number of waves in a second is
+
+\begin{quote}
+4,194,304 ÷ 4 ÷ 8 ÷ (2048 $-$ period) = 131,072 ÷ (2048 $-$ period)
+\end{quote}
+
+\noindent For an A, 2048 $-$ period should be 131,072 ÷ 440 = 297.9. We take 298, so \code{period} is 1750. The lab listens and counts.
+
+\begin{terminal}
+439.8 per second
+\end{terminal}
+
+\noindent Nobody will hear the difference.
+
+\section{The shape}
+
+The eight steps don’t have to be half high and half low.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-shapes27}
+\caption{The four shapes, each twice.}\label{fig-shapes27}
+\end{figure}
+
+\noindent The first one sounds thin and sharp, the third full and hollow. With number 1 and number 3 you’ll hear no difference at all, because one is the other upside down, and the ear can’t tell.
+
+\listing{lst-shape27}{The shape is a byte, and \code{step} picks a bit.}{../labs/27_square.rb}{43}{48}
+
+\noindent \code{level} is what goes out: a number from 0 to 15. It’s \code{volume} when the wave is high and 0 when it’s low.
+
+\section{Three helpers}
+
+A note from an instrument doesn’t stay the same. It begins loud and fades away. To do that, the program would have to come back every few milliseconds. So there are three small counters in the circuit. They work with slow beats that come from the long counter of the timer.
+
+\begin{itemize}
+  \item \textbf{Loudness}, 64 beats a second. After every so many beats \code{volume} goes up or down by one. This is called the \index{envelope}\emph{envelope}.
+  \item \textbf{Length}, 256 beats a second. After a given number of beats the voice stops by itself.
+  \item \textbf{Sweep}, 128 beats a second. After every so many beats the pitch changes: half, a quarter, or an eighth of \code{period} and so on is added to it or taken away. Only the first voice has this one.
+\end{itemize}
+
+\listing{lst-volume27}{The loudness fades, or grows.}{../labs/27_square.rb}{83}{89}
+
+\noindent The lab plays a note for each of them. For the first two it prints how loud it is over time, and for the sweep how high it is.
+
+\begin{terminal}
+quieter:  15 15 14 13 12 11 10  9  8  7  6  5  4  3  2  1
+for 1/8 s: 15 15 15 15 15 15 15 15 15  0  0  0  0  0  0  0  0
+sweeping: 280.4 349.0 479.9 812.1 2688.5 0 0 0
+\end{terminal}
+
+\noindent A shot, a jump, a coin: most of the effects in old games are one note with a sweep. When the new number would no longer fit into 11 bits, the voice is switched off.
+
+\section{Five registers}
+
+\begin{table}[H]
+\caption{The registers of the first voice. The second one has the same from \code{FF16} on, without the sweep.}\label{tab-square27}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Address & Bits & Meaning \\
+\midrule
+  \code{FF10} & 6 to 4, 3, 2 to 0 & sweep: how often, up or down, by how much \\
+  \code{FF11} & 7 to 6, 5 to 0 & shape, length (as 64 minus the number of beats) \\
+  \code{FF12} & 7 to 4, 3, 2 to 0 & loudness at the beginning, up or down, how fast \\
+  \code{FF13} & 7 to 0 & the lower eight bits of \code{period} \\
+  \code{FF14} & 7, 6, 2 to 0 & begin, use the length, the upper three bits of \code{period} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A 1 in bit 7 of the last one starts the note. In the circuit it’s \code{begins}, and it loads all the counters.
+
+\section{How do we listen?}
+
+We don’t have a loudspeaker, but we have a file. \code{listen} runs the console and writes down the level every 128 ticks, 32,768 times a second. \code{write\_wav} makes a sound file of it, that you can play on your computer.
+
+\code{pitch} counts how often the level goes up through the middle, and \code{loudness} looks for the largest difference. That’s what the numbers above come from. If you want to \emph{hear} a sound, you play it. If you want to know if it’s right, measure it.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which \code{period} belongs to 262 waves a second? And what’s the lowest note that this voice can play?
+\end{exercise}
+
+\begin{exercise}
+How long is a note with 16 in the lower bits of \code{FF11} and a 1 in bit 6 of \code{FF14}?
+\end{exercise}
+
+\begin{exercise}
+What must be in \code{FF12} for a note that begins at 15 and is gone after a second?
+\end{exercise}
+
+\begin{exercise}
+The step from one \code{period} to the next is small for low notes and large for high ones. How large is it at 4000 waves a second?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-scale}
+Play a scale from A to A and measure each note. From one key of a piano to the next, black ones included, is a factor of ¹\textsuperscript{2}√2, about 1.0595.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+On the Apple II a program could play any shape it liked, by clicking at the right moments. What can this voice not do? What’s the program free to do instead?
+\end{exercise}

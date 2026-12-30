@@ -1,0 +1,94 @@
+\chapter{A Machine That Copies}\label{ch24}
+
+The memory of the objects is like the picture memory: while the circuit needs it, the program can’t get in. And here it’s busy for even longer, in modes 2 and 3. A program that wants to move 40 objects has to write 160 bytes, and that takes over a thousand cycles with an ordinary loop. We have 1140 between two pictures. There’d be nothing left for anything else.
+
+\section{160 bytes in one go}
+
+So there’s a circuit that does nothing but copy. The program writes the high byte of an address to \code{FF46}, for example \code{C1}. Then the bytes from \code{C100} to \code{C19F} go into the memory of the objects, one in each cycle. This is called \index{direct memory access}\emph{direct memory access}, or \emph{DMA}\index{DMA}, because a device goes to the memory directly and doesn’t need the processor for it.
+
+\listing{lst-copying24}{Copying means counting.}{../labs/24_dma.rb}{21}{23}
+
+\listing{lst-dma24}{It begins one cycle after it was asked to.}{../labs/24_dma.rb}{28}{32}
+
+\noindent A counter and a register, that’s all. For comparison: with instructions a byte takes a load, a store, an address that moves on, a counter and a jump, 6 or 7 cycles. The copier needs one, because it doesn’t have to fetch any instructions.
+
+\section{Who has the bus?}
+
+There’s only one bus. While the copier uses it, the processor can’t.
+
+\listing{lst-busmux24}{The address comes from one or the other.}{../labs/24_board.rb}{155}{155}
+
+\noindent In some machines the processor is stopped in the meantime. Here it goes on running! It fetches its next instruction as usual. But on the bus there’s a byte that the copier has asked for, and the processor takes it for an instruction.
+
+That sounds like a mistake in the design, but there’s a way to live with it. The 127 boxes at the end of the memory, from \code{FF80} on, are inside the processor chip and aren’t reached over this bus. If the program is there while the copier works, nothing gets in its way.
+
+So every game copies ten bytes of program into this memory when it starts, and calls them once in each picture.
+
+{\assembly\listing{lst-wait24}{Start the copier, and wait for 160 cycles.}{../labs/24_copy.rb}{75}{80}}
+
+\noindent The loop takes 4 cycles, \code{DEC A} one and \code{JR} three, and it goes around 40 times. \code{*-1} means “one byte before this instruction”, which is the \code{DEC A}. It’s written like this because labels would have the wrong address. The bytes are assembled in one place and run in another.
+
+\section{A bat that flies}
+
+The program keeps a list of what the objects should be in ordinary RAM, the shadow. It can change this list at any time. When the picture is finished, it’s copied.
+
+{\assembly\listing{lst-half24}{Four numbers for one half of the bat.}{../labs/24_copy.rb}{65}{73}}
+
+\begin{terminal}
+a copy takes 160 cycles
+\end{terminal}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{../results/pictures/24_fly.png}
+\caption{After 60 pictures.}\label{fig-fly24}
+\end{figure}
+
+\noindent 160 of the 1140 cycles for all 40 objects. There’s plenty left.
+
+And what if you forget about the 127 boxes, and call the little program where it is, in the cartridge? The lab tries it.
+
+\begin{terminal}
+from the cartridge: PC is 6F84, running, SP is FFEA
+\end{terminal}
+
+\noindent The processor has run into nowhere. It started the copier, and the next thing it fetched was the first byte of the shadow, which it did as if it were an instruction. After that it was only a matter of luck.
+
+\section{Doing without the processor}
+
+This is an idea that you’ll find in every larger computer. A disk, a network or a sound card has a lot of bytes to deliver, and moving bytes from one place to another is work for which you don’t need a processor. You give a circuit an address and a length, and let it get on with it. When it’s done, it makes an interrupt. Volume 6 will need this.
+
+We’ve also got a problem now that we didn’t have before: two circuits that both want to use the bus. Our solution was simple. The copier always wins, and the processor has to look out for itself.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many cycles would a loop with \code{LD A,(HL+)}, \code{LD (DE),A}, \code{INC E}, \code{DEC B}, \code{JR NZ} need for 160 bytes?
+\end{exercise}
+
+\begin{exercise}
+The loop in the little program goes around 40 times. How long is it from the store to \code{FF46} to the end of the loop? Is that enough?
+\end{exercise}
+
+\begin{exercise}
+Which byte goes to \code{FF46} if the shadow is at \code{DE00}? Why can’t it be at \code{DE10}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-flicker}
+Put 20 apples next to each other in one line. Only ten can be drawn. Write a program that has two lists and takes a different ten first in every picture.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+What’s better about a shadow list than about writing to the objects directly, apart from the time?
+\end{exercise}
+
+\begin{exercise}
+In which places would our board have to be changed so that the processor waits while the copier works, instead of going astray? Which signal does the processor already have for that?
+\end{exercise}

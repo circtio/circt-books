@@ -1,0 +1,19 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (336,103);
+\path[draw,line width=1bp] (122,87) -- (214,87);
+\path[fill=ink] (214,87) -- (208.5,84.6) -- (208.5,89.4) -- cycle;
+\path[draw,line width=1bp] (273,64) -- (273,48) -- (63,48) -- (63,64);
+\path[fill=ink] (63,64) -- (65.4,58.5) -- (60.6,58.5) -- cycle;
+\path[draw,line width=1bp] (93,38) -- (93,64);
+\path[draw,line width=1bp,fill=register] (4,98) rectangle (122,64);
+\path[draw,line width=0.8bp] (9,64) -- (14,71) -- (19,64);
+\node[lab] at (63,82.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily byte}};
+\node[lab,text=black!80] at (63,72.8) {{\fontsize{8}{9.6}\selectfont\sffamily in console 1}};
+\path[draw,line width=1bp,fill=register] (214,98) rectangle (332,64);
+\path[draw,line width=0.8bp] (219,64) -- (224,71) -- (229,64);
+\node[lab] at (273,82.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily byte}};
+\node[lab,text=black!80] at (273,72.8) {{\fontsize{8}{9.6}\selectfont\sffamily in console 2}};
+\node[lab] at (63,17.9) {{\fontsize{9.5}{11.4}\selectfont\sffamily clock}};
+\node[lab,text=black!87] at (168,91) {{\fontsize{8.5}{10.2}\selectfont\sffamily out, in}};
+\node[lab,text=black!87] at (168,52) {{\fontsize{8.5}{10.2}\selectfont\sffamily out, in}};
+\end{tikzpicture}%

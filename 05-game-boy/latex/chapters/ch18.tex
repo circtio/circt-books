@@ -1,0 +1,93 @@
+\chapter{A Window into a Larger ROM}\label{ch18}
+
+A game with 32K soon has no room left. The pictures, the maps and the music take up a lot. Later games had a megabyte, 32 times as much. But the processor has 16 address wires, and the cartridge gets half of the addresses. How do you put a megabyte behind 32K of addresses?
+
+\section{Turning pages}
+
+Imagine a book that lies behind a window. You can see one page at a time. If you want another one, you ask somebody to turn the page.
+
+This is what’s done in the cartridge. The ROM is divided into pieces of 16K, called \index{banks}\emph{bank}. The lower half of the addresses, \code{0000} to \code{3FFF}, always shows bank 0. The upper half, \code{4000} to \code{7FFF}, shows any one of them. A register in the cartridge says which.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-banks18}
+\caption{The processor sees two pieces of 16K. The upper one can be changed.}\label{fig-banks18}
+\end{figure}
+
+\noindent It’s a very cheap solution. The console doesn’t know anything about it, and doesn’t have to. The chip that does it is in the cartridge, and you pay for it only if you buy a large game. New chips came out for years, and all of them worked in the old consoles.
+
+\section{Writing to a ROM}
+
+How does a program tell the cartridge which bank it wants? There’s no device in it, and there are no spare wires. But there’s something that no program would do otherwise: write into the ROM. A ROM ignores it. The chip in the cartridge doesn’t.
+
+\listing{lst-bank18}{Whoever writes to a box between \code{2000} and \code{3FFF} chooses a bank.}{../labs/18_cartridge.rb}{39}{43}
+
+\noindent If somebody asks for bank 0, they get bank 1. In the first of these chips it was done so that the register would have a useful value after the power comes on, and our program will show it.
+
+\listing{lst-place18}{The highest address bits come from the register, or they’re 0.}{../labs/18_cartridge.rb}{31}{31}
+
+\noindent The ROM here has 128K, so it’s got 17 address bits and eight banks. If the processor asks for something below \code{4000}, \code{addr[14]} is 0, and so is the bank.
+
+\section{A memory that survives}
+
+Many cartridges also have a RAM, and with it a small battery. The RAM keeps its contents when the console is switched off, so your best score is still there tomorrow.
+
+There’s a danger, though. When you switch off a console, the voltage drops, and for a few milliseconds the processor does strange things. It may write anything anywhere. So the RAM has a lock. It can only be read and written when somebody has written \code{0A} to a box below \code{2000}. A program unlocks it, writes, and locks it again right away.
+
+\code{0A} isn’t special, but a processor gone mad is unlikely to write exactly that in exactly that place.
+
+\section{All the pages}
+
+The lab makes a ROM with the number of the bank at the beginning of each bank, then looks at all of them, and tries the lock.
+
+{\assembly\listing{lst-banks18}{Choose a bank, and look at \code{4000}.}{../labs/18_banks.rb}{10}{17}}
+
+\noindent \code{writes} is a new method of our \code{Pocket}. It runs the console and writes down what the processor puts into certain boxes, here \code{C000} to \code{C00A}.
+
+\begin{terminal}
+at 4000, bank by bank: 1 1 2 3 4 5 6 7
+the RAM: FF 2A FF
+\end{terminal}
+
+\noindent Bank 0 can’t be had, as we said. And the RAM answers \code{FF} when it’s locked, and gives back 42 (\code{2A}) when it isn’t.
+
+\section{Living with banks}
+
+For the programmer it’s a nuisance. A program that lies in bank 3 can’t call a subroutine in bank 5, because to do so it would have to turn the page on which it stands. The next instruction would come from the new bank, and there’s something else in that place.
+
+So the parts that are always needed go into bank 0: the interrupt handlers, the main loop, and a subroutine that calls a subroutine in another bank. It chooses the bank, calls, and puts the old one back. The assembler helps a little: \code{.BANK 3} says that what follows goes into bank 3 but is addressed from \code{4000} on.
+
+You’ve met this problem before. The boot ROM switched itself off in the last chapter, and it got away with it because it was in the last two boxes.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Bank 5 is chosen. Which box of the ROM does the processor read at \code{4321}? And at \code{1234}?
+\end{exercise}
+
+\begin{exercise}
+How many bits does the register need for a ROM of 1 megabyte?
+\end{exercise}
+
+\begin{exercise}
+Which of these writes does something, and what? \code{LD (\$2000),A} with 3 in A; \code{LD (\$3FFF),A} with 0; \code{LD (\$5000),A} with 10; \code{LD (\$1000),A} with 10.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-far}
+Write the subroutine that calls a subroutine in another bank. The one that calls may lie in a bank too, so the old bank has to come back afterwards. Where do you keep its number?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The processors in home computers of that time had the same problem with their RAM. Where would the chip be there?
+\end{exercise}
+
+\begin{exercise}
+A game with a megabyte still only has 8K of RAM. Which things in a game have to be in the RAM, and which can stay in the ROM?
+\end{exercise}

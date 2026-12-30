@@ -1,0 +1,94 @@
+\chapter{The Picture Can Be Interrupted Too}\label{ch20}
+
+The picture is drawn line by line, and it takes a sixtieth of a second. That’s a long time for a processor. It could change something while the drawing is going on, so that the upper part of the screen looks different from the lower part. All it needs to know is where the drawing has got to.
+
+\section{Four phases}
+
+A line has 456 ticks. The first 80 are reserved for looking for the figures on this line, and we’ll build that in Part IV. Then comes the drawing, which takes at least 174, and then a rest until the line is over. After line 143 there are ten lines in which nothing is drawn. Each of these phases has a number, called the mode.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-modes20}
+\caption{A line of the picture. Drawing takes longer if there’s a window or if there are figures, and the rest gets shorter.}\label{fig-modes20}
+\end{figure}
+
+\listing{lst-mode20}{Which phase is it?}{../labs/20_video.rb}{33}{35}
+
+\noindent A program can read the mode in the lower two bits of \code{FF41}. In mode 3 the picture memory is taken. In modes 0, 1 and 2 it’s free.
+
+\section{Being woken by a line}
+
+You don’t want to ask for the mode all the time either. So there are four switches in the same register, bits 3 to 6, and each allows one reason for an interrupt: the beginning of mode 0, of mode 1, of mode 2, and one more. The last one is the best. There’s a register \code{compare} at \code{FF45}. If the number of the line is the same as in this register, there’s an event.
+
+\listing{lst-any20}{Four reasons, combined.}{../labs/20_video.rb}{43}{44}
+
+\listing{lst-edge20}{An event is the moment in which something \emph{becomes} true.}{../labs/20_video.rb}{45}{46}
+
+\noindent \code{any} is 1 during a whole line, and \code{asked} should get only one event from it. So we remember the value from the tick before and compare, as we did with buttons in Volume 1. All four reasons go through the same gate. If one of them follows directly on another, \code{any} doesn’t go back to 0 in between, and the second one is lost. The real console behaves the same.
+
+\section{Clouds and ground}
+
+If you look out of the window of a train, the trees near the track rush by, and the hills in the distance hardly move. In a picture it looks like depth if you do the same: scroll the upper part slowly and the lower part quickly. We have only one \code{scx}. But we can change it in the middle of the picture.
+
+The program needs two interrupts. The first is at the end of the picture, and it sets \code{scx} for the upper part of the next one. The second is in line 47, where the sky ends, and it sets it for the ground.
+
+{\assembly\listing{lst-split20}{\code{C000} counts how far the ground has moved. The clouds move at a quarter of that.}{../labs/20_split.rb}{32}{49}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{../results/pictures/20_split.png}
+\caption{After 30 pictures. The ground has moved four times as far as the clouds.}\label{fig-split20}
+\end{figure}
+
+\noindent The circuit doesn’t know anything about this. It uses whatever is in \code{scx} when it begins a line. Almost every game with a landscape did this kind of thing, and some of them changed \code{scx} in every line. In the exercises you’ll do that as well.
+
+\section{What happens if you don’t wait}
+
+Let’s see what the rule about the picture memory means. This program fills the map with a black tile, as quickly as it can, without looking whether the memory is free.
+
+{\assembly\listing{lst-lock20}{The inner loop.}{../labs/20_lock.rb}{15}{17}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.60\linewidth]{../results/pictures/20_lock.png}
+\caption{Some of the writes were lost.}\label{fig-lock20}
+\end{figure}
+
+\noindent The white tiles are those that were written while a line was being drawn. The processor hasn’t noticed. As far as it’s concerned, it has written 512 bytes.
+
+It’s one of the most common mistakes in programs for this machine. Either you wait for the end of the picture, or you ask before every single write whether the memory is free.
+
+How much time is there? The ten lines last 4560 ticks, or 1140 cycles. An ordinary loop that copies a byte takes about 7 cycles for each, so you can change some 160 tiles between two pictures. That’s why the landscape has to be prepared column by column while you walk, and can’t be painted all at once. (There’s a short cut when a whole screen has to change: you switch the picture off with bit 7 of \code{control}. The glass goes blank and the memory is free for as long as you like.)
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In which mode is the machine in line 100 at tick 60, in line 100 at tick 300, and in line 150 at tick 100?
+\end{exercise}
+
+\begin{exercise}
+How much time is there for the handler in line 47 if the change of \code{scx} should be seen in line 47? Drawing begins at tick 80. The handler does \code{JP}, \code{PUSH AF}, two loads and a store.
+\end{exercise}
+
+\begin{exercise}
+Which value goes into \code{FF41} to be woken at the end of the drawing in every line? How many interrupts is that for each picture?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-everyline}
+Repeat the wave from Chapter 6 (it was done with Ruby’s help there) with a program. Take an interrupt in every line, and a table with 256 positions.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Suppose you want a status bar at the \emph{top} of the screen. The window can’t do it, as you’ve seen in Chapter 7. How would you do it now?
+\end{exercise}
+
+\begin{exercise}
+The processor could use \code{line} to divide the picture into two halves without any interrupt. What would the program look like, and why is it worse?
+\end{exercise}

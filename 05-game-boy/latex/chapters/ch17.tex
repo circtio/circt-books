@@ -1,0 +1,153 @@
+\chapter{From Power to a Picture}\label{ch17}
+
+We have a circuit that draws pictures and a processor. They’ve never met. In this chapter we put them on a board together with some memory, and add a small program that runs when the power comes on.
+
+\section{Who lives where}
+
+The processor sees 65,536 boxes, and somebody has to decide which chip answers for which of them. You did this in Volume 4, and it’s no different here.
+
+\begin{table}[H]
+\caption{The addresses of the Game Boy.}\label{tab-map17}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Boxes & Who answers \\
+\midrule
+  \code{0000} to \code{7FFF} & the ROM in the cartridge \\
+  \code{8000} to \code{9FFF} & the picture memory, 8K \\
+  \code{A000} to \code{BFFF} & the cartridge again: some have a RAM \\
+  \code{C000} to \code{DFFF} & the working memory, 8K \\
+  \code{E000} to \code{FDFF} & the working memory once more \\
+  \code{FE00} to \code{FE9F} & the figures of Part IV \\
+  \code{FF00} to \code{FF7F} & the devices \\
+  \code{FF80} to \code{FFFE} & 127 boxes of quick memory \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The working memory shows up a second time at \code{E000} because nobody looks at that address bit. Leaving out the comparison saved a few gates, and as long as no program uses it, no harm is done.
+
+\listing{lst-bus17}{Selecting a chip, by the highest bits.}{../labs/17_board.rb}{113}{123}
+
+\noindent As with the tiles, everything works at the pace of the memory: it’s asked in one tick and answers in the next. The processor has four ticks for a cycle. It puts the address on the wires in the first, has the answer in the second, and uses it in the fourth. Nothing is tight. In the fourth tick it also writes.
+
+\section{Two who want the same memory}
+
+The picture memory is shared by the processor and the screen circuit, and it has only one set of address wires. In the Apple II we solved this by taking turns, a cycle for each. Here the screen needs the memory more often, and so the rule is a harsh one: while a line is being drawn, the memory belongs to the screen. The processor’s writes are ignored, and if it reads, it gets \code{FF}.
+
+\code{drawing.replicate(8)} in the listing does the second part. An OR with eight ones is \code{FF}.
+
+So a program may write there only when nothing is being drawn. That’s after the end of each line for a moment, and in the ten lines below the picture. In Chapter 20 we’ll see how a program finds out.
+
+\section{The registers of the picture}
+
+\code{scx}, \code{scy}, \code{control}, the palette and the others were inputs until now, and Ruby put numbers there. They become registers that a program can write to.
+
+\listing{lst-video17}{What can be read from \code{FF40} to \code{FF4B}.}{../labs/17_video.rb}{22}{25}
+
+\begin{table}[H]
+\caption{The numbers for the picture.}\label{tab-video17}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Address & Name & Meaning \\
+\midrule
+  \code{FF40} & \code{control} & the eight switches of Chapter 7 \\
+  \code{FF42}, \code{FF43} & \code{scy}, \code{scx} & where the screen lies on the map \\
+  \code{FF44} & \code{line} & the line that’s being drawn (only for reading) \\
+  \code{FF47} & \code{bgp} & the palette of the background \\
+  \code{FF4A}, \code{FF4B} & \code{wy}, \code{wx} & the corner of the window \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent One thing you write to changes the picture at the next dot. It isn’t necessary to wait for anything.
+
+\section{What happens first?}
+
+When the power comes on, PC is 0. All the memories are full of rubbish. Something has to be there that clears up and starts the program on the cartridge. In the Apple II it was the Monitor. Here it’s a ROM of 256 bytes inside the processor chip, and it covers the first 256 boxes of the cartridge.
+
+When it’s finished, it has to disappear, because the cartridge wants to use these boxes for itself. So there’s a flip-flop, \code{booting}, that’s 1 after a reset. If a program writes a 1 to \code{FF50}, it goes to 0.
+
+\listing{lst-booting17}{Once it’s 0, there’s no way back, except by switching off.}{../labs/17_board.rb}{134}{134}
+
+\noindent Now there’s a puzzle. The program in this ROM switches off the ROM that it’s in. Where does the next instruction come from? It comes from the cartridge, from the following address. The designers put the last instruction of the boot ROM at \code{00FE}. After it PC is \code{0100}, and that’s where every cartridge begins.
+
+\listing{lst-leave17}{The end of our boot program: \code{LD A,1} and \code{LDH (\$50),A} in the last four boxes.}{../labs/17_boot_rom.rb}{63}{63}
+
+\section{Our own boot program}
+
+The program in the real machine belongs to Nintendo. It lets their name slide down the screen, plays two notes, and compares the name with a copy that has to be in the cartridge. If they aren’t the same, it stops. That way nobody could sell a game without using the name, and the lawyers could deal with the rest.
+
+We write our own. It clears the picture memory, puts ten letters into it, and lets them slide down.
+
+{\assembly\listing{lst-boot17}{Clearing 8K, from the top down, and unpacking the letters.}{../labs/17_boot_rom.rb}{10}{25}}
+
+\noindent The first loop is a nice trick with the addresses. HL goes down from \code{9FFF}. As soon as it reaches \code{7FFF}, bit 7 of H is 0, and that’s how the loop knows that it’s done. No counter is necessary.
+
+The letters are stored with a single byte for each row, since a letter has only two shades. The loop writes each byte twice, for both planes.
+
+{\assembly\listing{lst-slide17}{Wait until the picture is finished, then move it by a line.}{../labs/17_boot_rom.rb}{40}{48}}
+
+\noindent This is how you wait for a circuit without interrupts: you ask again and again, until \code{line} is 144. Then the picture has just been finished. \code{LINGER} passes the time until line 145, or the loop would come round and see 144 a second time.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.60\linewidth]{../results/pictures/17_slide.png}
+\caption{On its way down.}\label{fig-slide17}
+\end{figure}
+
+\section{The cartridge has its turn}
+
+For a cartridge we take a ROM of 32K. The program in the lab adds a line below the ten letters.
+
+{\assembly\listing{lst-hello17}{The first program on a cartridge.}{../labs/17_start.rb}{7}{21}}
+
+\begin{terminal}
+the cartridge has its turn after 130 pictures
+\end{terminal}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.60\linewidth]{../results/pictures/17_hello.png}
+\caption{The program on the cartridge has written the second word.}\label{fig-hello17}
+\end{figure}
+
+\noindent The letters are still in the picture memory as tiles 1 to 10, so the cartridge only needs to write the numbers 1 to 4.
+
+A processor, a screen, five memories and a program: it’s a computer. For our experiments two seconds of sliding letters are too long, so there’s \code{quick\_boot}, a boot program with two instructions. And \code{console} makes such a machine from a program, in one line.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which chip answers for \code{A123}, \code{D800}, \code{FF44} and \code{F800}? For the last one, which box is it?
+\end{exercise}
+
+\begin{exercise}
+How many cycles does it take to clear 8192 boxes with the loop in the boot ROM? \code{LD (HL-),A} and \code{BIT 7,H} take 2 each, the jump 3. How long is that in pictures?
+\end{exercise}
+
+\begin{exercise}
+The boot program writes 100 to \code{scy} and counts down to 0. Where are the letters at the beginning?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-name}
+Change the boot program so that another word comes in from the side.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+In the time of the Game Boy people read the contents of the boot ROM by opening the chip and photographing it, bit by bit. Why couldn’t they just use a program?
+\end{exercise}
+
+\begin{exercise}
+What would happen if a program wrote 1 to \code{FF50} from somewhere in the middle of the boot ROM?
+\end{exercise}

@@ -1,0 +1,141 @@
+\chapter{Forty Small Figures}\label{ch22}
+
+A bat flies across the landscape. With what we have, the program would have to change the tiles of the background for every step, put a bat into them, and repair the landscape behind it. In Volume 4 this was so slow that we made the bat a line and the ball a square.
+
+There’s a better way. The figures don’t belong in the background at all. They’re separate, and the circuit that sends the dots to the glass puts them on top at the last moment. The background never knows that they were there. Such a figure is called a \emph{sprite}\index{sprite} in most machines. In the papers about the Game Boy it’s an \index{object}\emph{object}, and we’ll use that word.
+
+\section{Four bytes}
+
+There can be 40 objects. Each one is a tile, 8 dots by 8, and four bytes tell all about it.
+
+\begin{table}[H]
+\caption{An object.}\label{tab-object22}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Byte & Meaning \\
+\midrule
+  0 & how far down, plus 16 \\
+  1 & how far to the right, plus 8 \\
+  2 & the number of the tile, from 0 to 255 \\
+  3 & looks: four switches \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent 16 and 8 are added so that a figure can come in from the edge. An object with \code{x} = 0 is just outside of the glass on the left, and with \code{x} = 3 you can see its three rightmost columns. If you don’t want an object at all, set y to 0.
+
+\begin{table}[H]
+\caption{The switches in the last byte.}\label{tab-looks22}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Bit & If it’s 1 \\
+\midrule
+  7 & the object is behind the background (but in front of its color 0) \\
+  6 & upside down \\
+  5 & in the mirror \\
+  4 & it uses the second palette for objects \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The four bytes of 40 objects take up 160 boxes, from \code{FE00} to \code{FE9F}. To move a bat you write two bytes. That’s all the program has to do.
+
+For objects, color 0 means “nothing here”. Through these dots you see the background. So an object has only three colors, and there are two palettes for them, \code{obp0} and \code{obp1}.
+
+\listing{lst-bat22}{Two halves of a bat, with the wings up and down. The dots are 0 and can be seen through.}{../labs/22_figures.rb}{5}{22}
+
+\noindent The right half isn’t there, because it’s the same as the left one in the mirror. A bat is made of two objects. If bit 2 of \code{control} is 1, the objects are 8 by 16, two tiles one below the other, and that’s what we use here.
+
+\section{Ten in a line}
+
+The circuit has to know for each dot if there’s an object. It can’t ask 40 objects for every dot, since a dot lasts for one tick. So the work is done in two parts. First we find the objects that are on this line at all. While the line is being drawn, we only have to look at those.
+
+That’s what the first 80 ticks of a line are for. There are 40 objects, and each one gets two ticks: in the first the memory is asked, in the second it answers.
+
+And how many do we remember? In each line there’s room for ten. If there’s an eleventh, it isn’t drawn in this line. This number isn’t a law of nature. It says how much hardware the designers were willing to pay.
+
+\roomfor{24}{28}
+\section{A place to remember one}
+
+\listing{lst-hit22}{Is it my turn?}{../labs/22_slot.rb}{24}{24}
+
+\listing{lst-slot22}{A \code{Slot} keeps one object.}{../labs/22_slot.rb}{27}{33}
+
+\noindent This is a kind of memory that we haven’t had yet. With an ordinary memory you give a number and get what’s in that box. Here it’s the other way around. We say “the picture is at position 57”, and every slot compares this with its own \code{x}, all ten at the same time. The one that has it says \code{hit}. This is called an \index{associative memory}\emph{associative memory}: you ask for the contents and find out where they are. It’s quick, and expensive, because every place needs a comparator of its own.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-slots22}
+\caption{One question, ten answers at the same time.}\label{fig-slots22}
+\end{figure}
+
+\noindent It keeps only the number of the object and which of its rows is on this line. The rest is still in the memory of the objects and can be fetched when it’s needed.
+
+\roomfor{47}{54}
+\section{Finding them}
+
+\listing{lst-keep22}{Is this object on this line?}{../labs/22_finder.rb}{47}{50}
+
+\noindent \code{y} is 16 more than the line of its first row. So \code{line + 16 - y} says how far we are below the top of the object. If it’s 0, it’s the first row. If it’s between 0 and 7, or 15 for the tall ones, the object is on the line. If the line is above the object, the difference is negative, and in eight bits that’s a large number. One comparison takes care of both ends.
+
+\code{count} says how many we’ve found so far, and the next one goes into the slot with that number.
+
+Afterwards, when the line is being drawn, several slots can have a hit at the same time, because objects may lie on top of each other. Then the first one is served first.
+
+\listing{lst-before22}{A chain: every slot looks whether there was a hit before it.}{../labs/22_finder.rb}{61}{65}
+
+\noindent This chain is a \index{priority encoder}\emph{priority encoder} again, as in the interrupts. When a slot has been served, it gets \code{done} and becomes empty, and the next one with a hit has its turn.
+
+\roomfor{22}{27}
+\section{Right or not?}
+
+\listing{lst-find22}{The same in Ruby: two lines.}{../labs/22_find.rb}{22}{23}
+
+\noindent The lab puts 40 objects at random places, crowded so that there are often more than ten in a line, and compares with these two lines.
+
+\begin{terminal}
+300 lines, always the right objects in the right order
+\end{terminal}
+
+\noindent Ten slots with a comparator each, and a chain through all of them: this is what a figure on the glass costs. In a line without any objects, all of it does nothing. In the next chapter we’ll find out what happens when one of them says \code{hit}.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which four bytes put tile \code{2A} into the lower right corner of the glass, in the mirror?
+\end{exercise}
+
+\begin{exercise}
+An object with 8 rows has a y of 30. On which lines of the glass is it?
+\end{exercise}
+
+\begin{exercise}
+\code{line} is 100 and y is 120. What’s \code{from\_top} in eight bits? Is the object on the line?
+\end{exercise}
+
+\begin{exercise}
+How many objects does a figure of 24 by 32 dots need, and how many of them are on each line? How many such figures can stand next to each other?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The finder takes the first ten in the order of the memory. Would it be better to take the ten that are furthest to the left? What would that cost?
+\end{exercise}
+
+\begin{exercise}
+A telephone book is a memory. Is it associative, if you look for a name? If you look for a number?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+How would you change the finder so that it can handle 20 objects in a line? Which parts get larger, and does the time still suffice?
+\end{exercise}

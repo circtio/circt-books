@@ -7,7 +7,7 @@ class Pocket
   # Listen for some milliseconds: a pair of numbers for the two
   # loudspeakers, every 128 ticks.
   def listen(milliseconds)
-    (milliseconds * RATE / 1000).times.map do
+    (milliseconds * RATE / 1000).round.times.map do
       run(128)
       [look(:boy__left), look(:boy__right)]
     end

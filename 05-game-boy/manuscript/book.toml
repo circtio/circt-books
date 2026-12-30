@@ -2,4 +2,4 @@ number = "05"
 title = "From the Apple II to a Game Boy"
 subtitle = "Tiles, figures, sound and a second processor: building a pocket console"
 file = "CIRCT-05-game-boy.pdf"
-contents = ["front:preface.md", "part:part1.md", "ch01.md", "ch02.md", "ch03.md", "ch04.md", "ch05.md", "ch06.md", "ch07.md", "part:part2.md", "ch08.md", "ch09.md", "ch10.md", "ch11.md", "ch12.md", "ch13.md", "ch14.md", "ch15.md", "ch16.md", "app:setup.md", "app:answers.md", "app:ports.md", "app:labs.md"]
+contents = ["front:preface.md", "part:part1.md", "ch01.md", "ch02.md", "ch03.md", "ch04.md", "ch05.md", "ch06.md", "ch07.md", "part:part2.md", "ch08.md", "ch09.md", "ch10.md", "ch11.md", "ch12.md", "ch13.md", "ch14.md", "ch15.md", "ch16.md", "part:part3.md", "ch17.md", "ch18.md", "ch19.md", "ch20.md", "ch21.md", "part:part4.md", "ch22.md", "ch23.md", "ch24.md", "part:part5.md", "ch25.md", "ch26.md", "ch27.md", "ch28.md", "ch29.md", "app:setup.md", "app:answers.md", "app:ports.md", "app:labs.md"]

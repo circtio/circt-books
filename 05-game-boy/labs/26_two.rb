@@ -52,21 +52,23 @@ SWAP_BYTE = <<~'END'
   STOP:   JR STOP
 END
 
-program = ->(mine, how) { asm(SWAP_BYTE, {'MINE' => mine, 'HOW' => how}) }
-desk = Pocket.new(Pair, {boy__boot__bytes: quick_boot, other__boot__bytes: quick_boot,
-                         cart__rom: program.(0x35, 0x81),
-                         other_cart__rom: program.(0xca, 0x80)}, {keys: 0})
-got = {}
-cycles = 0
-until got.length == 2
-  %i[boy other].each do |name|
-    if desk.look(:"#{name}__cpu__wr") == 1 && desk.look(:"#{name}__cpu__addr_out") == 0xc000
-      got[name] = desk.look(:"#{name}__cpu__data_out")
+if $PROGRAM_NAME == __FILE__
+  program = ->(mine, how) { asm(SWAP_BYTE, {'MINE' => mine, 'HOW' => how}) }
+  desk = Pocket.new(Pair, {boy__boot__bytes: quick_boot, other__boot__bytes: quick_boot,
+                           cart__rom: program.(0x35, 0x81),
+                           other_cart__rom: program.(0xca, 0x80)}, {keys: 0})
+  got = {}
+  cycles = 0
+  until got.length == 2
+    %i[boy other].each do |name|
+      if desk.look(:"#{name}__cpu__wr") == 1 && desk.look(:"#{name}__cpu__addr_out") == 0xc000
+        got[name] = desk.look(:"#{name}__cpu__data_out")
+      end
     end
+    desk.run(4)
+    cycles += 1
   end
-  desk.run(4)
-  cycles += 1
+  got.each { |name, byte| puts "#{name} got #{format('%02X', byte)}" }
+  raise 'wrong' unless got == {boy: 0xca, other: 0x35}
+  puts "after #{cycles} cycles"
 end
-got.each { |name, byte| puts "#{name} got #{format('%02X', byte)}" }
-raise 'wrong' unless got == {boy: 0xca, other: 0x35}
-puts "after #{cycles} cycles"

@@ -1,0 +1,91 @@
+\chapter{Any Shape, and None}\label{ch28}
+
+Two of the four voices make square waves. The third plays a shape that the program has drawn itself. And the fourth makes no note at all. It hisses.
+
+\section{Thirty-two numbers}
+
+The third voice has a memory of its own, 16 bytes at \code{FF30}. Each half of a byte is a number from 0 to 15, so that’s 32 numbers, and they’re played one after another, again and again.
+
+\listing{lst-wave28}{The upper half of a byte comes first.}{../labs/28_wave.rb}{38}{44}
+
+\noindent \code{step} has five bits. The upper four choose the byte, and the lowest one the half. \code{quiet} says how loud it is: as it is, half, or a quarter. Halving is done by shifting by one place. There’s no envelope for this voice.
+
+The lab draws a stair that goes up and down, and looks at what comes out.
+
+\begin{terminal}
+219.9 per second
+0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 14
+\end{terminal}
+
+\noindent It’s the same \code{period} as in the last chapter, and it’s an A again, but one octave lower. The counter goes twice as fast here, and there are four times as many steps.
+
+The stair sounds soft, a bit like a flute. In most games this voice plays the bass. Some clever people wrote new numbers into the memory all the time, and in this way they played a drum or even spoken words. The machine wasn’t made for that, but nothing stops you.
+
+\section{Noise}
+
+A drum, a shot, or the wind isn’t a note. The loudspeaker moves without any order. How does a circuit do something without any order, when it’s made of flip-flops that always do the same thing?
+
+It can’t. But it can do something that \emph{looks} as if it had no order. Take a shift register with 15 bits. In each step it moves by one place, and the new bit that comes in is made from the two last ones: 1 if they’re different, 0 if they’re the same.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-lfsr28}
+\caption{A shift register that feeds itself.}\label{fig-lfsr28}
+\end{figure}
+
+\listing{lst-lfsr28}{One XOR and 15 flip-flops.}{../labs/28_noise.rb}{62}{64}
+
+\noindent This is called a \emph{linear feedback shift register}\index{linear feedback shift register}, or LFSR. With 15 bits there are 32,768 patterns. This circuit goes through all of them except one, and it seems to jump about without any plan. After 32,767 steps it begins again. (The missing pattern is the one with all bits the same that gives itself. Here it’s all zeros. That’s why the register starts with ones.)
+
+\begin{terminal}
+pace 00: ####..############.#.###########....##########.#
+         the same again after 32767 steps
+pace 08: ##.#..##...#.#.##.....#.####...###.##.##..#..#.#
+         the same again after 127 steps
+\end{terminal}
+
+\noindent At eight ticks for each step, a round takes a sixteenth of a second, and the ear can’t find any pattern in it. In the second line a switch makes the register shorter, only seven bits long. It repeats after 127 steps, and now there \emph{is} a pattern. It sounds like metal, or like a motor.
+
+You’ll meet these circuits in many places. They make test patterns for chips and keys for simple locks, and they find errors in data that’s sent over a wire. When a circuit needs something that looks random and has to be cheap, this is what’s used.
+
+\roomfor{53}{63}
+\section{How fast?}
+
+\listing{lst-pace28}{Two dividers, one behind the other.}{../labs/28_noise.rb}{53}{59}
+
+\noindent The hiss can be made higher or lower by moving the register at different speeds. A small counter divides the clock by 8 to 112, and a large one divides that by a power of two: we look only at as many bits as \code{pace} says, and wait until all of them are 1. High is a cymbal, and low is thunder.
+
+Loudness and length are the same as in the square voice. With a short length and a loudness that fades quickly, noise becomes a drum.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which 16 bytes make a square wave that’s high half of the time? And a saw that rises from 0 to 15 and jumps back?
+\end{exercise}
+
+\begin{exercise}
+Take an LFSR with 3 bits, where the new bit is the XOR of the two last ones. Begin with 111 and write down all the patterns.
+\end{exercise}
+
+\begin{exercise}
+Why would an LFSR that begins with 000 be silent for ever? What does the circuit do so that this can’t happen?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-sine}
+Put a smooth wave, a sine, into the memory and listen to it. Then measure how high the short noise sounds with different speeds.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Is what an LFSR makes random? You know that it isn’t. Can somebody who sees only the last 15 bits predict the next one?
+\end{exercise}
+
+\begin{exercise}
+The table can be changed while it’s playing. What could a program do with that?
+\end{exercise}

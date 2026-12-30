@@ -1,0 +1,97 @@
+\chapter{Four Voices Together}\label{ch29}
+
+We have four voices. In this chapter they get a mixer and two loudspeakers, and with that the hardware of the console is complete. Then we’ll write a small piece of music for it.
+
+\section{One circuit, 48 addresses}
+
+The sound takes up \code{FF10} to \code{FF3F}. Every voice has five registers, one after another, so the number of the voice and the number of the register can be worked out from the address.
+
+\listing{lst-who29}{\code{who\_is} has one bit for each voice.}{../labs/29_sound.rb}{60}{63}
+
+\noindent \code{**} puts the entries of one hash into another. This way the four groups are made by Ruby, and we don’t have to write 20 lines.
+
+\roomfor{79}{86}
+\section{The beats}
+
+\listing{lst-beats29}{A counter with three bits, and three beats taken from it.}{../labs/29_sound.rb}{79}{82}
+
+\noindent \code{slow} is a bit of the timer’s long counter that falls 512 times in a second. \code{beat} counts from 0 to 7. The length gets every second one, the sweep every fourth, and the loudness one in eight. So the three never change in the same moment.
+
+\section{Adding up}
+
+For mixing sounds you simply add. If two people talk, the air in your ear moves by the sum of both.
+
+\listing{lst-mix29}{The sum for one side. It’s used twice.}{../labs/29_sound.rb}{85}{92}
+
+\noindent \code{who} at \code{FF25} has eight switches: each voice can be on the left, on the right, on both sides, or nowhere. With headphones you can hear a monster coming from the left. \code{loud} at \code{FF24} has a volume for each side, from 0 to 7. The sum is multiplied by one more than that. It’s a multiplication with a small number, and circt makes the adders for it.
+
+Four voices with up to 15 give 60, and times 8 that’s 480, so the result has 9 bits. In the real console the levels are turned into voltages, and the adding is done by a few resistors.
+
+\section{The finished board}
+
+\code{29\_board.rb} is the console with everything in it.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-board29}
+\caption{The Game Boy.}\label{fig-board29}
+\end{figure}
+
+\noindent There are more than a dozen parts, and each of them is simple enough that we could build and test it in a chapter. You know them all.
+
+\section{A tune}
+
+For the tune we use three voices. The first plays the melody, the wave plays the bass, and the noise is the drum. The timer wakes the program 64 times in a second, and every note lasts for 12 beats.
+
+\listing{lst-tune29}{Two rows of 16 notes. \code{REST} is a pause.}{../labs/29_notes.rb}{8}{9}
+
+\listing{lst-beat29}{The handler of the timer.}{../labs/29_notes.rb}{53}{67}
+
+\noindent Most of the time the handler counts down by one and goes back. Every 12th time it takes the next notes out of the lists and writes them to the voices. In between, the circuits do all of the work.
+
+The lab plays it for three seconds and makes \code{pictures/29\_tune.wav}. Listen to it. Then look at the numbers.
+
+\begin{terminal}
+left:   9  5  5  4  5  5  5  9  9  5  5  5  5  3  2  9  7  5  4  5  4  5  4  9  7  5  4  5  4  2  1  9  1
+right: 16 11 12 11 11 10 12 16 16 12 12 12 12 10  9 16 15 11 10 12 12 12 12 16 13 12 11 12 11  9  8 16  2
+note 4: 524.2, should be 523.3
+\end{terminal}
+
+\noindent On the left you see the drum, at the numbers around 9. The bass is only on the right, so the right side is louder.
+
+The fourth note is a high C and should have 523.3 waves a second. It has 524.2. The next possible \code{period} would give 522.2. That’s as well as it can be done with 11 bits, and it’s about a thirtieth of the way to the next key on a piano.
+
+A game does the same as our little program. It calls the player once for every beat, and the player looks into its lists. The music goes on whatever else happens.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What must be in \code{FF25} so that the first voice is only on the left, the second only on the right, and the others on both sides?
+\end{exercise}
+
+\begin{exercise}
+Which addresses belong to the noise voice? What’s at \code{FF1E}?
+\end{exercise}
+
+\begin{exercise}
+How long is one round of our tune? How fast would it be with 9 beats for each note?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-echo}
+The second square voice has nothing to do. Let it play the melody too, more quietly and one note later. It’ll sound like an echo.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+In a game there’s a shot while the music plays, and both need the noise voice. What should the player do?
+\end{exercise}
+
+\begin{exercise}
+How many bytes does our tune need? How many would it need if we stored the sound itself, 32,768 numbers a second?
+\end{exercise}

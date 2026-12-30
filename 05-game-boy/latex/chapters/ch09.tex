@@ -47,7 +47,7 @@ That’s already 128 of the 256 codes, half of the chart, with two sentences.
 
 The other half isn’t quite as tidy, but nearly.
 
-\listing{lst-first9}{The codes with x = 0.}{../labs/09_chart.rb}{11}{31}
+\listing{lst-first9}{The codes with x = 0.}{../labs/09_chart.rb}{11}{27}
 
 \noindent In this quarter z decides what kind of instruction it is, and y says for which register. If it’s about pairs, only two bits of y are needed for the pair, and the third one says which of two instructions is meant: \code{LD BC,nn} is \code{001} and \code{ADD HL,BC} is \code{011}.
 
@@ -73,9 +73,9 @@ not used: D3 DB DD E3 E4 EB EC ED F4 FC FD
 \noindent The lab prints the four quarters. Here’s the beginning of the third one, the sums.
 
 \begin{terminal}
-80  ADD A,B    ADD A,C    ADD A,D    ADD A,E    ADD A,H    ADD A,L    ADD A,(HL) ADD A,A
-88  ADC A,B    ADC A,C    ADC A,D    ADC A,E    ADC A,H    ADC A,L    ADC A,(HL) ADC A,A
-90  SUB B      SUB C      SUB D      SUB E      SUB H      SUB L      SUB (HL)   SUB A
+80  ADD A,B    ADD A,C    ADD A,D    ADD A,E    ADD A,H    ADD A,L   ...
+88  ADC A,B    ADC A,C    ADC A,D    ADC A,E    ADC A,H    ADC A,L   ...
+90  SUB B      SUB C      SUB D      SUB E      SUB H      SUB L     ...
 \end{terminal}
 
 \noindent (For some reason it’s \code{ADD A,B} but \code{SUB B}. That’s how Zilog wrote it, and everybody else since.)

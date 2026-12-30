@@ -1,0 +1,93 @@
+\chapter{Eight Buttons, Six Wires}\label{ch21}
+
+A keyboard like the one on the Apple II has a chip that says which key was pressed. The Game Boy has eight buttons, and it does without a chip.
+
+\section{Rows and columns}
+
+Eight buttons, eight wires, eight pins on the processor. That would be easy, but pins are expensive. The designers arranged the buttons in two rows of four.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-keys21}
+\caption{Two rows with four buttons each. A button connects its row with its column.}\label{fig-keys21}
+\end{figure}
+
+\noindent Two wires go out, one for each row, and four come back. The program pulls one row to 0 and looks at the four columns. A column is 0 if a button is pressed in the row that was chosen. Then it does the same with the other row. That’s six wires instead of eight. With a hundred keys it would be 20 instead of 100, and all keyboards are made this way.
+
+Everything is upside down: 0 means chosen, and 0 means pressed. The wires rest at 1, and a button connects them to the wire of the row. You’ve seen that with the wire for the interrupts in Volume 3.
+
+\listing{lst-buttons21}{\code{rows} is what the program has written to bits 4 and 5 of \code{FF00}.}{../labs/21_buttons.rb}{21}{25}
+
+\noindent On our \code{Console}, \code{keys} is an input with eight bits, with a 1 for each button that’s down. Ruby can press them with \code{desk.set(:keys, …)}.
+
+The circuit also makes an event if one of the columns changes from 1 to 0. It’s the fifth interrupt. Most games don’t use it, and look at the buttons once in each picture instead. But it’s what wakes the machine after \code{STOP}.
+
+\roomfor{3}{25}
+\section{Reading them}
+
+{\assembly\listing{lst-read21}{All eight buttons in B, with 1 for pressed.}{../labs/21_read.rb}{3}{21}}
+
+\noindent \code{CPL} flips all bits of A, so from here on a 1 means pressed. \code{AND \$0F} keeps the four columns, \code{SWAP} moves the arrows to the upper half, and \code{OR B} puts the two halves together.
+
+Why is \code{FF00} read twice? In our circuit once would do. But a real button is a piece of rubber over a contact, at the end of a long track, and the voltage on the wire takes a moment to change after a row has been chosen. Programs for the real machine read several times and use the last answer. If you want your program to run there one day, it’s a good habit.
+
+\begin{terminal}
+00000000  
+00000001  A
+00001000  start
+00010010  B, right
+11111111  A, B, select, start, right, left, up, down
+\end{terminal}
+
+\section{A press is a change}
+
+\code{KEYS} tells you which buttons are \emph{down}. For walking that’s fine. For “jump” or “pause” it isn’t, because you’d jump sixty times in a second. There you want to know which buttons have been \emph{pressed} since the last picture. A program keeps the old value and compares: pressed is what’s down now and wasn’t before. It’s the edge detector from Volume 1 again, this time in software.
+
+\begin{terminal}
+        CALL KEYS          ; B: what's down now
+        LD A,(OLD)
+        CPL
+        AND B              ; and wasn't before
+        LD (NEWPRESS),A
+        LD A,B
+        LD (OLD),A
+\end{terminal}
+
+\noindent And in Volume 1 we also had to deal with contacts that bounce. Here we get that for nothing. If you look only sixty times a second, a bounce of a few milliseconds is over before you look again.
+
+\section{The console so far}
+
+There are now a processor, a picture, interrupts, buttons and a cartridge on the board. You can write a program with a landscape and walk around in it, and that’s an exercise. There’s nobody in the landscape yet, and that will be Part IV.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The program has written \code{10} to \code{FF00} and reads \code{D7}. Which button is down?
+\end{exercise}
+
+\begin{exercise}
+How many wires do you need at least for 64 keys in rows and columns? And for 30?
+\end{exercise}
+
+\begin{exercise}
+Somebody chooses \emph{both} rows at the same time and reads. What does the answer tell them, and what can they use it for?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-walk}
+Write a program with which you can walk over the map using the arrows, one dot for each picture.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+In a keyboard with rows and columns, three keys at the corners of a rectangle are held down. What does the program see at the fourth corner? Can that happen here?
+\end{exercise}
+
+\begin{exercise}
+What does it cost a game to read the buttons sixty times a second? Compare the cycles of \code{KEYS} with the length of a picture.
+\end{exercise}

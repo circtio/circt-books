@@ -31,7 +31,7 @@ A test that has never found a mistake may be a good test of a good circuit, or a
 DEC E sets C too: found after 2308 instructions, seed 12: SBC A,n at 75
 RET Z takes a cycle less: found after 1600 instructions, seed 8: RET Z at e182
 LDH (n),A writes to HL: found after 1400 instructions, seed 7: LDH (n),A at 26
-SET 7,(HL) forgets to write: found after 7963 instructions, seed 44: SET 7,(HL) at 68
+SET 7,(HL) won't write: found after 7963 instructions, seed 44: SET 7,(HL) at 68
 \end{terminal}
 
 \noindent (You’ll do this in an exercise. The counts are for the runs that were finished before.) All four are found, and quite soon. Look at the first line. The message is about \code{SBC A,n}, but the mistake was in \code{DEC E}. The comparison of the flags at the end of \code{DEC E} should have complained. Why didn’t it?

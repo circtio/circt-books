@@ -1,0 +1,96 @@
+\chapter{A Clock for the Program}\label{ch25}
+
+If a game counts its pictures, it knows how much time has gone by, as long as every picture is finished in time. For music that isn’t good enough. A note has to begin when it’s time for it, even if the game is just now painting a new landscape. So the console has a circuit that does nothing but count.
+
+\section{Two counters}
+
+You built something like this in Volume 3, a counter that a program can set and that interrupts when it’s done. The Game Boy has it in a very economical form.
+
+The first counter has 16 bits, goes up by one in every tick, and never stops. A program can read its upper eight bits at \code{FF04}. They change every 256 ticks, 16,384 times a second. You can’t set it, except to 0. Writing anything to \code{FF04} does that.
+
+The second one has only eight bits, and it’s the useful one. It gets one step at certain times, and when it goes over 255, it makes an interrupt and begins again with a number that the program has put into \code{again}.
+
+\begin{table}[H]
+\caption{The registers of the timer.}\label{tab-timer25}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Address & Name & Meaning \\
+\midrule
+  \code{FF04} & \code{time} & the upper half of the long counter \\
+  \code{FF05} & \code{count} & the counter that a program can set \\
+  \code{FF06} & \code{again} & where it begins after each round \\
+  \code{FF07} & \code{how} & bit 2: on or off, bits 1 and 0: how fast \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\section{Listening to a bit}
+
+The four speeds aren’t made by four dividers. The long counter is already there. Its bit 3 goes down every 16 ticks, bit 5 every 64, bit 7 every 256, and bit 9 every 1024. So the second counter just watches one of these bits, and goes on by one when it falls from 1 to 0.
+
+\listing{lst-bit25}{Which bit do we listen to?}{../labs/25_timer.rb}{24}{26}
+
+\listing{lst-count25}{A step whenever the bit falls, and a new beginning when the counter runs over.}{../labs/25_timer.rb}{37}{44}
+
+\noindent \code{sum} has nine bits. The ninth says that it’s gone over 255, and in the next cycle \code{again} is loaded and the interrupt is sent.
+
+For a rhythm of 64 times a second, we choose the speed with 16,384 steps and let it do all 256 of them: \code{again} = 0. For 100 steps for each round, \code{again} is 256 $-$ 100 = 156.
+
+\begin{terminal}
+how = 1, 100 steps: every 400 cycles, 2621.4 times a second
+how = 2, 100 steps: every 1600 cycles, 655.4 times a second
+how = 3, 100 steps: every 6400 cycles, 163.8 times a second
+how = 0, 10 steps: every 2560 cycles, 409.6 times a second
+\end{terminal}
+
+\noindent It’s always exactly the same number of cycles. The time that the program spends in the handler doesn’t matter, because the counter goes on by itself. If you did this with a loop, every instruction that you add would change the rhythm.
+
+(The lab uses the finished console from Chapter 29, as do all the others in this part.)
+
+\section{A side effect}
+
+The design saves a few flip-flops, and it has a consequence. What happens to the short counter if the program sets the long one to 0? If the bit that we’re listening to was just 1, it falls. To the short counter that looks like any other step.
+
+\begin{terminal}
+LDH ($04),A: 2 steps
+LDH ($10),A: 1 steps
+\end{terminal}
+
+\noindent Both programs wait for about 400 cycles, long enough for one step. The first one then sets the long counter to 0, and gets a second step for it. The other writes to a register that doesn’t matter.
+
+Real Game Boys do it too. The people who write emulators, programs that imitate the machine, puzzled over such things for years. They measured and wrote down hundreds of odd cases. If you know the circuit, there’s nothing odd about it. It’s the shortest way to build the thing, and what happens then, happens.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which values for \code{how} and \code{again} give you an interrupt 1024 times a second? And is 60 times a second possible?
+\end{exercise}
+
+\begin{exercise}
+What’s the longest time between two interrupts of the timer? How can a program measure a minute?
+\end{exercise}
+
+\begin{exercise}
+\code{count} is 250 and \code{again} is 200. After how many steps is the first interrupt, and after how many more the second?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-tens}
+Write a stopwatch that counts sixteenths of a second in tens. Use \code{DAA}. Watch out for \code{INC}.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A handler is delayed, because another one was just running. Does the rhythm get out of step? What would have to happen for a beat to be lost?
+\end{exercise}
+
+\begin{exercise}
+Why did the designers let the interrupt come only one cycle after the counter runs over? Look at what \code{over} does.
+\end{exercise}

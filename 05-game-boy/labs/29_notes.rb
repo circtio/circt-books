@@ -5,8 +5,10 @@ C4, D4, E4, F4, G4, A4, B4, C5 =
     (2048 - 131_072 / f).round
   end
 REST = 0
-MELODY = [C4, E4, G4, C5, B4, G4, E4, REST, A4, F4, D4, F4, E4, C4, C4, REST]
-BASS = [C4, REST, G4, REST, E4, REST, G4, REST, F4, REST, A4, REST, G4, REST, C4, REST]
+MELODY = [C4, E4, G4, C5, B4, G4, E4, REST,
+          A4, F4, D4, F4, E4, C4, C4, REST]
+BASS = [C4, REST, G4, REST, E4, REST, G4, REST,
+        F4, REST, A4, REST, G4, REST, C4, REST]
 
 def words(notes) = notes.each_slice(8).map { |row| " .WORD #{row.join(',')}\n" }.join
 

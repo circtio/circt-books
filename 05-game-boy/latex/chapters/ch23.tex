@@ -1,0 +1,155 @@
+\chapter{Stopping the Queue}\label{ch23}
+
+In Chapter 5 we made a queue between the fetcher and the glass, and said that it’s good because each side can wait. Now somebody has to wait. An object begins in the middle of a line, and its dots aren’t there yet.
+
+\section{Stop, fetch, go on}
+
+The dots of an object come from the same picture memory as the background. So there has to be a moment in which the fetcher steps aside. This is what happens when a slot has a hit:
+
+\begin{enumerate}
+  \item No dot leaves the queue. The glass waits.
+  \item The fetcher finishes the tile that it’s working on.
+  \item The object circuit gets the number and the looks from the memory of the objects, and two bytes from the picture memory.
+  \item The dots of the object go into a queue of their own.
+  \item Everything goes on.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-stop23}
+\caption{An object in the middle of a line. For a few ticks no dot is sent.}\label{fig-stop23}
+\end{figure}
+
+\listing{lst-found23}{When must we wait, and when may we fetch?}{../labs/23_screen.rb}{88}{91}
+
+\noindent \code{found} stops the queue: \code{moves} is 0 as long as it’s 1. \code{ready} means that the fetcher has its tile and doesn’t need the memory. Then \code{job} counts six ticks, two for each question.
+
+The panel doesn’t mind. In Chapter 2 we saw that it takes a dot whenever \code{shift} is 1, however long that takes. With the television of the Apple II, this design would be impossible.
+
+\section{A second queue}
+
+The object could be mixed into the queue of the background. But then we’d lose what was in it, and the program can ask for an object \emph{behind} the background. So the dots are kept separately, in four shift registers with eight bits: low bits, high bits, which palette, and whether it’s behind.
+
+\listing{lst-mix23}{New dots only go where there’s nothing yet.}{../labs/23_screen.rb}{177}{182}
+
+\noindent \code{taken} has a 1 in every place that already has a dot that isn’t 0. The dots of the new object fill in only the empty places. So if two objects overlap, the one that was fetched first is on top. That’s the one further to the left, and if both begin at the same column, it’s the one with the lower number.
+
+Nobody has written a rule about who’s on top. It’s the result of the order in which they’re fetched. But once the console was sold, games relied on it, and from then on it was a rule.
+
+An object in the mirror is simple. Its byte goes into the queue the other way around, which is eight crossed wires and a multiplexer. For one that’s upside down, the number of the row is flipped with XOR.
+
+\section{Who wins?}
+
+At the end of the two queues there are two dots, and one of them goes to the glass.
+
+\listing{lst-wins23}{An object is seen if it has a dot here, and isn’t hidden behind the background.}{../labs/23_screen.rb}{124}{125}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{../results/pictures/23_bats.png}
+\caption{Five bats. One of them is behind the hill, and the light one on the left uses the second palette.}\label{fig-bats23}
+\end{figure}
+
+\noindent Of the bat behind the hill you can see only the tip of a wing. It’s there where the background has color 0, beside the slope on the right.
+
+\section{Is it right?}
+
+The picture looks right. But this circuit has a queue that stops, a window that empties it, dots that are thrown away, and objects that come in from the left. There are many ways in which those can meet at a bad moment.
+
+So we do what we did with the processor. A model in Ruby works out for each dot what color it should have. It’s slow, and it doesn’t have any queues. It just looks at the map, then at the objects, and decides.
+
+\listing{lst-expected23}{One dot, as you’d explain it to somebody.}{../labs/23_expected.rb}{43}{60}
+
+\noindent \code{next} tries the next object, and \code{break} stops looking. Then we make up scenes with random tiles, random objects, random registers, and compare all 23,040 dots.
+
+\begin{terminal}
+40 scenes compared
+\end{terminal}
+
+\noindent No scene is different. But would we notice? As in Chapter 16, we take small pieces out of the circuit and run the scenes again.
+
+\begin{table}[H]
+\caption{Six mistakes, planted on purpose.}\label{tab-mistakes23}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  What’s wrong & Scenes that notice \\
+\midrule
+  the background goes on while an object waits & 19 of 40 \\
+  the queue isn’t filled while an object waits & 12 of 40 \\
+  objects cover the ones before them & 16 of 40 \\
+  the window counts its rows in every line & 16 of 40 \\
+  the queue for the objects isn’t emptied before a line & none \\
+  an object may begin in the same tick as the window & none \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The first four are found at once. The other two aren’t found in any scene, and that needs an explanation. Either the test is blind in this place, or the piece that we took out wasn’t needed. Think about the fifth one. After a line, up to seven dots of an object may still be in the queue. But the next line begins with eight dots that aren’t shown, and by the time the first one is seen, the old ones are gone. So it’s harmless. The last one is harmless too: the object is fetched a little earlier, and the picture is the same.
+
+We leave both conditions in. They cost next to nothing, and it’s easier to be sure about a circuit in which such things can’t happen.
+
+\section{What does it cost?}
+
+The lab measures how long a line takes.
+
+\begin{terminal}
+no objects: 174 ticks
+one apple at x = 0 to 7: +11, +10, +9, +8, +7, +6, +6, +6
+ten, side by side: +110
+ten, one on top of the other: +65
+\end{terminal}
+
+\noindent An object always takes the six ticks for its own fetching. How long it has to wait for the fetcher before that depends on where in a tile it begins. If it’s at the beginning of a tile, the fetcher has just started on the next one, and it takes another five ticks. If it’s at the end, the fetcher is done.
+
+So with ten objects a line can take 110 ticks more. The rest at the end of the line gets shorter by the same amount, and with it the time in which a program may write to the picture memory. Now you know why a line has 456 ticks, when 160 dots only need 160. All this waiting has to fit in.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{../results/pictures/23_apples.png}
+\caption{Twelve apples. In the lines where there are more than ten, the last ones are missing.}\label{fig-apples23}
+\end{figure}
+
+\noindent This picture shows the other limit. The apples are at slightly different heights. In the lines that are shared by eleven or twelve of them, the last two aren’t drawn.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The tile at the end of the queue has color 2, the object has color 0. What do you see? And with object color 3, bit 7 of the looks set?
+\end{exercise}
+
+\begin{exercise}
+Work out how long a line takes with a window and ten objects side by side. How long is the rest?
+\end{exercise}
+
+\begin{exercise}
+An object and the background both have dots everywhere. The object is behind. Where do you see it?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-four}
+Draw a figure of your own in one tile and show it four times: as it is, in the mirror, upside down, and both. Then put one behind the hill.
+\end{exercise}
+
+\begin{exercise}\label{ex-planted}
+Plant the mistakes from the table, and try one of your own.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Two objects overlap. The left one is behind the background and the right one isn’t. What do you see where all three have a dot? Look at the listing with \code{break}.
+\end{exercise}
+
+\begin{exercise}
+Some games made their figures flicker when there were many. Why, do you think?
+\end{exercise}
+
+\begin{exercise}
+The queue stops for each object, one after another. How could the dots of all ten objects be ready before the line begins? What would that need?
+\end{exercise}

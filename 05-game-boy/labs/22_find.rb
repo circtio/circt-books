@@ -19,8 +19,10 @@ with_simulator(Finder) do |s|
     end
     s.poke(:tick, 100)
 
-    kept = objects.each_with_index.select { |(y, _), _| (0...height).cover?(line + 16 - y) }
-    kept = kept.first(10).map { |(y, x), i| [x, i, line + 16 - y] }
+    kept = objects.each_with_index.filter_map do |(y, x), i|
+      row = line + 16 - y
+      [x, i, row] if (0...height).cover?(row)
+    end.first(10)
     told = []
     (0..167).each do |position|
       s.poke(:position, position).poke(:done, 1).evaluate
