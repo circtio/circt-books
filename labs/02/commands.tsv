@@ -1,0 +1,33 @@
+pins.rb	bundle exec ruby BOOK/pins.rb
+alu.rb	bundle exec ruby BOOK/alu.rb
+lane.rb	bundle exec ruby BOOK/lane.rb
+location.rb	bundle exec ruby BOOK/location.rb
+decode.rb	bundle exec ruby BOOK/decode.rb
+sequencer.rb	bundle exec ruby BOOK/sequencer.rb
+states.rb	bundle exec ruby BOOK/states.rb
+links.rb	bundle exec ruby BOOK/links.rb
+bus.rb	bundle exec ruby BOOK/bus.rb
+board.rb	bundle exec ruby BOOK/board.rb
+transfer.rb	bundle exec ruby BOOK/transfer.rb
+checksum.rb	bundle exec ruby BOOK/checksum.rb
+cycles.rb	bundle exec ruby BOOK/cycles.rb
+operations.rb	bundle exec ruby BOOK/operations.rb
+branches.rb	bundle exec ruby BOOK/branches.rb
+calls.rb	bundle exec ruby BOOK/calls.rb
+pointers.rb	bundle exec ruby BOOK/pointers.rb
+terminal.rb	bundle exec ruby BOOK/terminal.rb
+latency.rb	bundle exec ruby BOOK/latency.rb
+native.rb	bundle exec ruby BOOK/native.rb	Requires the native JIT.
+parity.rb	bundle exec ruby BOOK/parity.rb	Requires the native JIT.
+all_pairs.rb	bundle exec ruby BOOK/all_pairs.rb	Native JIT, 65,536 two-byte checksum programs.
+coordinates.rb	bundle exec ruby BOOK/coordinates.rb
+numeric.rb	bundle exec ruby BOOK/numeric.rb
+precision.rb	bundle exec ruby BOOK/precision.rb
+renderer.rb	bundle exec ruby BOOK/renderer.rb
+budget.rb	bundle exec ruby BOOK/budget.rb
+frame.rb	bundle exec ruby BOOK/frame.rb	Native JIT, full-frame replay.
+witness.rb	bundle exec ruby BOOK/witness.rb	Native JIT, two local traces.
+bounds.rb	bundle exec ruby BOOK/bounds.rb	Native JIT, full-frame replay.
+trace_42.rb	bundle exec ruby BOOK/trace_42.rb	Set VCD=1 to write a waveform to standard output.
+verify.rb	bundle exec ruby BOOK/verify.rb	Requires the native toolchain.
+wiring.rb	bundle exec ruby BOOK/wiring.rb	Emits the port and hierarchy map as JSON.

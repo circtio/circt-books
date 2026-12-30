@@ -1,0 +1,8 @@
+ctrl.done out
+alu.cin in
+alu.cout out
+alu.negative out
+alu.overflow out
+pc_reg.en in
+pc_reg.inc in
+zero_flag_reg.qn out

@@ -1,0 +1,15 @@
+16 inputs and 14 outputs
+registers Registers
+status_reg StatusRegister
+pc ProgramCounter
+sp StackPointer
+ir InstructionRegister
+addr_latch AddressLatch
+data_latch DataLatch
+alu_latch DataLatch
+control ControlUnit
+alu ALU
+decoder InstructionDecoder
+addr_gen AddressGenerator
+addr_calc IndirectAddressCalc
+136 port mappings before fan-out

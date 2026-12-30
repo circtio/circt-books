@@ -1,0 +1,6 @@
+base 0A size   3 stalls   5 total 2A
+CPU8 [000D] 2A Z=0
+base 0A size   3 stalls   2 total 00
+CPU8 [000D] 00 Z=1
+base 0A size   3 stalls   2 total FF
+CPU8 [000D] FF Z=0

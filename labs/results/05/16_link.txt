@@ -1,0 +1,1 @@
+8 shifts in 4096 internal ticks. A received 59, B received A6.

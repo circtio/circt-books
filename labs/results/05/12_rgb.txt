@@ -1,0 +1,2 @@
+first 92, last 251, busy 172
+Flip, bank, palette and write exclusion passed.

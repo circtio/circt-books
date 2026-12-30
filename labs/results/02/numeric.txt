@@ -1,0 +1,6 @@
+admitted sum maximum 317 {:regular=>903, :early=>7}
+{"#"=>1284, "."=>636}
+[0, 0, 0]
+[1, -8, -5]
+point #
+center .

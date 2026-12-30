@@ -1,0 +1,3 @@
+width 3, mask 7
+width 8, mask 255
+width 13, mask 8191

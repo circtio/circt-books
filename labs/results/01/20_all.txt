@@ -1,0 +1,1 @@
+131072 input combinations checked

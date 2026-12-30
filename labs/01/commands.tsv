@@ -1,0 +1,33 @@
+01_accept.rb	bundle exec ruby BOOK/01_accept.rb
+02_pins.rb	bundle exec ruby BOOK/02_pins.rb
+02_gates.rb	bundle exec ruby BOOK/02_gates.rb
+03_words.rb	bundle exec ruby BOOK/03_words.rb
+03_masks.rb	bundle exec ruby BOOK/03_masks.rb
+04_signed.rb	bundle exec ruby BOOK/04_signed.rb
+05_select.rb	bundle exec ruby BOOK/05_select.rb
+06_adders.rb	bundle exec ruby BOOK/06_adders.rb
+07_ripple.rb	bundle exec ruby BOOK/07_ripple.rb
+08_flags.rb	bundle exec ruby BOOK/08_flags.rb
+08_reuse.rb	bundle exec ruby BOOK/08_reuse.rb
+09_alu.rb	bundle exec ruby BOOK/09_alu.rb
+10_clock.rb	bundle exec ruby BOOK/10_clock.rb
+11_checksum.rb	bundle exec ruby BOOK/11_checksum.rb
+12_serial.rb	bundle exec ruby BOOK/12_serial.rb
+12_link.rb	bundle exec ruby BOOK/12_link.rb
+13_memory.rb	bundle exec ruby BOOK/13_memory.rb
+14_bank.rb	bundle exec ruby BOOK/14_bank.rb
+15_stack.rb	bundle exec ruby BOOK/15_stack.rb
+16_fetch.rb	bundle exec ruby BOOK/16_fetch.rb
+17_control.rb	bundle exec ruby BOOK/17_control.rb
+17_scanner.rb	bundle exec ruby BOOK/17_scanner.rb
+18_page.rb	bundle exec ruby BOOK/18_page.rb
+19_stress.rb	bundle exec ruby BOOK/19_stress.rb
+19_fault.rb	bundle exec ruby BOOK/19_fault.rb
+20_compile.rb	bundle exec ruby BOOK/20_compile.rb	Requires the native simulator interpreter.
+20_all.rb	bundle exec ruby BOOK/20_all.rb	Requires the native simulator interpreter.
+20_reset.rb	bundle exec ruby BOOK/20_reset.rb	Requires the native simulator interpreter and RTL export toolchain.
+21_cpu.rb	bundle exec ruby BOOK/21_cpu.rb
+21_compare.rb	bundle exec ruby BOOK/21_compare.rb
+trace_42.rb	bundle exec ruby BOOK/trace_42.rb	Set VCD=1 to write a waveform to standard output.
+verify.rb	bundle exec ruby BOOK/verify.rb	Requires the native toolchain.
+wiring.rb	bundle exec ruby BOOK/wiring.rb	Emits the port and hierarchy map as JSON.

@@ -1,0 +1,161 @@
+{
+  "half": {
+    "type": "RHDL::HDL::HalfAdder",
+    "inputs": {
+      "a": 1,
+      "b": 1
+    },
+    "outputs": {
+      "sum": 1,
+      "cout": 1
+    },
+    "links": [
+
+    ]
+  },
+  "full": {
+    "type": "RHDL::HDL::FullAdder",
+    "inputs": {
+      "a": 1,
+      "b": 1,
+      "cin": 1
+    },
+    "outputs": {
+      "sum": 1,
+      "cout": 1
+    },
+    "links": [
+
+    ]
+  },
+  "add": {
+    "type": "RHDL::HDL::RippleCarryAdder",
+    "inputs": {
+      "a": 8,
+      "b": 8,
+      "cin": 1
+    },
+    "outputs": {
+      "sum": 8,
+      "cout": 1,
+      "overflow": 1
+    },
+    "links": [
+
+    ]
+  },
+  "alu": {
+    "type": "RHDL::HDL::ALU",
+    "inputs": {
+      "a": 8,
+      "b": 8,
+      "op": 4,
+      "cin": 1
+    },
+    "outputs": {
+      "result": 8,
+      "cout": 1,
+      "zero": 1,
+      "negative": 1,
+      "overflow": 1
+    },
+    "links": [
+
+    ]
+  },
+  "reg": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  },
+  "pc": {
+    "type": "RHDL::HDL::ProgramCounter",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "en": 1,
+      "load": 1,
+      "d": 16,
+      "inc": 16
+    },
+    "outputs": {
+      "q": 16
+    },
+    "links": [
+
+    ]
+  },
+  "sp": {
+    "type": "RHDL::HDL::StackPointer",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "push": 1,
+      "pop": 1
+    },
+    "outputs": {
+      "q": 8,
+      "empty": 1,
+      "full": 1
+    },
+    "links": [
+
+    ]
+  },
+  "rom": {
+    "type": "RHDL::HDL::ROM",
+    "inputs": {
+      "addr": 8,
+      "en": 1
+    },
+    "outputs": {
+      "dout": 8
+    },
+    "links": [
+
+    ]
+  },
+  "ram": {
+    "type": "RHDL::HDL::RAM",
+    "inputs": {
+      "clk": 1,
+      "we": 1,
+      "addr": 8,
+      "din": 8
+    },
+    "outputs": {
+      "dout": 8
+    },
+    "links": [
+
+    ]
+  },
+  "file": {
+    "type": "RHDL::HDL::RegisterFile",
+    "inputs": {
+      "clk": 1,
+      "we": 1,
+      "waddr": 3,
+      "raddr1": 3,
+      "raddr2": 3,
+      "wdata": 8
+    },
+    "outputs": {
+      "rdata1": 8,
+      "rdata2": 8
+    },
+    "links": [
+
+    ]
+  }
+}

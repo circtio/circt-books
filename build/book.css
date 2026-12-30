@@ -1,0 +1,78 @@
+@page { size: 7.25in 9.38in; margin: .82in .78in .8in .9in;
+  @top-left { content: ''; } }
+@page :left { margin: .82in .9in .8in .78in;
+  @top-left { content: counter(page) "\2003\2003" string(book); font: 8.5pt 'Source Sans 3'; color: #333; } }
+@page :right { @top-right { content: string(chap) "\2003\2003" counter(page); font: 8.5pt 'Source Sans 3'; color: #333; } }
+@page open { @top-left { content: none } @top-right { content: none }
+  @bottom-center { content: counter(page); font: 8.5pt 'Source Sans 3'; color: #333; } }
+@page cover { margin: 0; @top-left { content: none } @top-right { content: none } }
+@page blank { @top-left { content: none } @top-right { content: none } }
+@page :blank { @top-left { content: none } @top-right { content: none } }
+html { font: 10pt/1.42 'Source Serif 4', 'FreeSerif', serif; color: #111; }
+body { margin: 0; string-set: none }
+p { margin: 0; text-align: justify; hyphens: auto; orphans: 2; widows: 2; text-indent: 1.3em; }
+.head + p, h1 + p, h2 + p, h3 + p, figure + p, pre + p, table + p, .listing + p, ul + p, ol + p, .example + p, .note + p,
+  .noindent, li > p:first-child, .out + p, .tablewrap + p, blockquote + p, .example p, .note p, .cont { text-indent: 0; }
+strong { font-weight: 600; }
+code { font: .87em 'Source Code Pro', monospace; hyphens: none; }
+sub, sup { font-size: .72em; line-height: 0; }
+.booktitle { string-set: book content(); }
+.cover { page: cover; width: 7.25in; height: 9.38in; } .cover img { width: 7.25in; height: 9.39in; display: block; }
+.titlepage { page: blank; break-before: page; padding-top: 1.7in; text-align: left; }
+.titlepage p { text-indent: 0 !important; text-align: left; hyphens: none }
+.titlepage .t { font: 700 27pt/1.12 'Source Sans 3'; margin: 0 0 10pt; }
+.titlepage .s { font: 400 13pt/1.35 'Source Sans 3'; color: #333; margin: 0; max-width: 4.6in }
+.titlepage .v { font: 600 10pt 'Source Sans 3'; margin: 0 0 40pt; color: #444 }
+.colophon { page: blank; break-before: page; font-size: 8.3pt; line-height: 1.4; padding-top: 4.2in }
+.colophon p { text-indent: 0; margin-bottom: 5pt; text-align: left }
+section.part { page: open; break-before: right; padding-top: 2.1in; string-set: chap ''; }
+section.part h1 { font: 700 24pt/1.15 'Source Sans 3'; margin: 4pt 0 16pt; bookmark-level: 1; }
+section.part .pn { font: 600 12pt 'Source Sans 3'; color: #555; }
+section.part p { text-indent: 0; margin-bottom: 7pt; }
+section.chapter { page: auto; break-before: page; }
+section.chapter > .head { padding-top: .75in; margin-bottom: 20pt; }
+.cn { font: 600 12pt 'Source Sans 3'; color: #555; }
+section.chapter h1 { font: 700 21pt/1.15 'Source Sans 3'; margin: 3pt 0 0; string-set: chap content(); bookmark-level: 2; }
+section.front h1, section.back h1 { bookmark-level: 1; }
+h2 { font: 700 13pt/1.25 'Source Sans 3'; margin: 17pt 0 5pt; break-after: avoid; bookmark-level: 3; }
+h3 { font: 700 10.6pt/1.3 'Source Sans 3'; margin: 12pt 0 3pt; break-after: avoid; bookmark-level: none; }
+h2 .n { margin-right: .7em; }
+figure { margin: 12pt 0; text-align: center; break-inside: avoid; }
+figcaption, .cap { font: 8.7pt/1.35 'Source Sans 3'; text-align: left; color: #222; hyphens: none; }
+figure figcaption { margin: 6pt auto 0; max-width: 5.1in; text-align: center }
+.cap b, figcaption b { font-weight: 700; }
+.listing { margin: 9pt 0 10pt; border-top: .7pt solid #444; border-bottom: .7pt solid #444; padding: 3pt 0 4pt; }
+.listing.keep { break-inside: avoid; }
+.listing .cap { margin: 0 0 3pt; border-bottom: .3pt solid #aaa; padding-bottom: 2.5pt; break-after: avoid; }
+.listing .cap .file { float: right; font: 7.8pt 'Source Code Pro'; color: #444; }
+.code { font: 7.7pt/1.36 'Source Code Pro', monospace; }
+.code .l { white-space: pre-wrap; padding-left: 5.4em; text-indent: -2.6em; }
+.code .l i.no { font-style: normal; color: #999; display: inline-block; width: 2.1em; margin-left: -2.6em; margin-right: .5em; text-align: right; text-indent: 0; }
+.code .k { font-weight: 600 } .code .c { font-style: italic; color: #555 } .code .s { color: #333 }
+pre { font: 8pt/1.38 'Source Code Pro', monospace; margin: 8pt 0 8pt 1.4em; white-space: pre-wrap; hyphens: none; break-inside: avoid; }
+pre.long { break-inside: auto }
+pre code { font-size: 1em }
+.tablewrap { margin: 10pt 0 11pt; break-inside: avoid; }
+.tablewrap.long { break-inside: auto; }
+.tablewrap .cap { margin-bottom: 4pt; }
+table { border-collapse: collapse; font: 8.7pt/1.35 'Source Sans 3'; margin: 0; border-top: .8pt solid #333; border-bottom: .8pt solid #333; }
+table.wide { width: 100% }
+th { font-weight: 700; text-align: left; border-bottom: .5pt solid #333; padding: 2.5pt 12pt 2.5pt 2pt; vertical-align: bottom; }
+td { padding: 2pt 12pt 2pt 2pt; vertical-align: top; }
+td code, th code, .cap code, figcaption code { font-size: .9em; }
+ul, ol { margin: 5pt 0 7pt; padding-left: 1.6em; } li { margin-bottom: 3pt; } li p { text-indent: 0; margin-bottom: 3pt }
+.example { margin: 11pt 0; padding: 7pt 11pt 8pt; background: #f4f2ed; }
+.example .h, .note .h { font: 700 9.3pt 'Source Sans 3'; margin: 0 0 3pt; break-after: avoid; }
+.example p + p, .note p + p { text-indent: 1.3em; } .example .tablewrap, .example pre { margin-top: 6pt; margin-bottom: 6pt }
+.note { margin: 11pt 0 11pt 0; padding: 0 0 0 10pt; border-left: 2pt solid #999; font-size: 9.2pt; }
+.exercises { margin-top: 4pt; } .ex { margin: 0 0 6pt; padding-left: 27pt; } .ex p { text-indent: 0; margin-bottom: 3pt }
+.ex > p:first-child { text-indent: -27pt } .ex .en { font: 700 9.3pt 'Source Sans 3'; display: inline-block; width: 27pt; text-indent: 0 }
+.exlevel { font: italic 9.4pt 'Source Serif 4'; margin: 8pt 0 5pt; text-indent: 0 }
+.toc { font: 9.7pt/1.35 'Source Sans 3'; } .toc div { margin: 0 0 2.4pt; } .toc .p { margin-top: 9pt; font-weight: 700; break-after: avoid }
+.toc .c { padding-left: 2em; text-indent: -2em } .toc a { color: inherit; text-decoration: none; } .toc a::after { content: leader('. ') target-counter(attr(href), page); font-weight: 400 }
+.toc .p a::after { content: none } .toc .num { display: inline-block; width: 2em; text-indent: 0 }
+a { color: inherit; text-decoration: none; }
+.index { columns: 2; column-gap: 20pt; font-size: 8.6pt; line-height: 1.35; } .index p { text-indent: -1em; padding-left: 1em; text-align: left; hyphens: none }
+.index a::after { content: target-counter(attr(href), page); }
+.ans p { text-indent: 0; margin-bottom: 5pt } .ans .en { font: 700 9.3pt 'Source Sans 3'; margin-right: .6em }
+.ports { columns: 2; column-gap: 18pt } .ports .tablewrap { margin: 0 0 9pt } .ports table { width: 100%; font-size: 8pt }

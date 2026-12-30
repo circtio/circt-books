@@ -1,0 +1,1 @@
+256 extension pairs, 512 comparisons

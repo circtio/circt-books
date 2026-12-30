@@ -1,0 +1,2 @@
+{:reg_pc=>520, :addr=>14, :rw=>0, :sync=>0, :data_out=>0, :sample=>15}
+samples 16

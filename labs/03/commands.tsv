@@ -1,0 +1,42 @@
+pins.rb	bundle exec ruby BOOK/pins.rb
+image.rb	bundle exec ruby BOOK/image.rb
+encoding.rb	bundle exec ruby BOOK/encoding.rb
+registers.rb	bundle exec ruby BOOK/registers.rb
+fetch.rb	bundle exec ruby BOOK/fetch.rb
+decode.rb	bundle exec ruby BOOK/decode.rb
+alu.rb	bundle exec ruby BOOK/alu.rb
+add_path.rb	bundle exec ruby BOOK/add_path.rb
+decimal.rb	bundle exec ruby BOOK/decimal.rb
+native.rb	bundle exec ruby BOOK/native.rb	Native simulation required.
+arithmetic.rb	bundle exec ruby BOOK/arithmetic.rb	Native simulation required.
+address.rb	bundle exec ruby BOOK/address.rb
+fetch_unit.rb	bundle exec ruby BOOK/fetch_unit.rb
+schedules.rb	bundle exec ruby BOOK/schedules.rb
+memory.rb	bundle exec ruby BOOK/memory.rb
+reset.rb	bundle exec ruby BOOK/reset.rb
+vector.rb	bundle exec ruby BOOK/vector.rb
+board.rb	bundle exec ruby BOOK/board.rb
+trace.rb	bundle exec ruby BOOK/trace.rb
+branches.rb	bundle exec ruby BOOK/branches.rb
+calls.rb	bundle exec ruby BOOK/calls.rb
+indexed.rb	bundle exec ruby BOOK/indexed.rb
+packed.rb	bundle exec ruby BOOK/packed.rb
+modify.rb	bundle exec ruby BOOK/modify.rb
+stall.rb	bundle exec ruby BOOK/stall.rb
+traps.rb	bundle exec ruby BOOK/traps.rb
+entry.rb	bundle exec ruby BOOK/entry.rb
+frame.rb	bundle exec ruby BOOK/frame.rb
+resume.rb	bundle exec ruby BOOK/resume.rb
+overlay.rb	bundle exec ruby BOOK/overlay.rb
+handler.rb	bundle exec ruby BOOK/handler.rb
+sort.rb	bundle exec ruby BOOK/sort.rb
+native_bus.rb	bundle exec ruby BOOK/native_bus.rb	Native simulation required.
+compare.rb	bundle exec ruby BOOK/compare.rb	Native simulation required.
+effects.rb	bundle exec ruby BOOK/effects.rb	Native simulation required.
+compiled_irq.rb	bundle exec ruby BOOK/compiled_irq.rb	Native simulation required.
+permutations.rb	bundle exec ruby BOOK/permutations.rb	Native simulation required.
+fixture.rb	bundle exec ruby BOOK/fixture.rb	Optional. Native simulation and licensed local firmware and RAM image required.
+handoff.rb	bundle exec ruby BOOK/handoff.rb
+trace_42.rb	bundle exec ruby BOOK/trace_42.rb	Set VCD=1 to write a waveform to standard output.
+verify.rb	bundle exec ruby BOOK/verify.rb	SDK breakpoints and signal probes.
+wiring.rb	bundle exec ruby BOOK/wiring.rb	Emits the port and hierarchy map as JSON.

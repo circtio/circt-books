@@ -1,0 +1,134 @@
+$timescale 1 ns $end
+$scope module bench $end
+$var wire 16 a addr_bus $end
+$var wire 3 b m $end
+$var wire 3 c t $end
+$var wire 1 d rd_n $end
+$var wire 1 e wr_n $end
+$var wire 1 f mreq_n $end
+$var wire 8 g data_out $end
+$var wire 1 h accept $end
+$var wire 8 i q_b $end
+$upscope $end
+$enddefinitions $end
+#16
+b100 a
+b10 b
+b1 c
+1d
+1e
+1f
+b0 g
+0h
+b0 i
+#17
+b100 a
+b10 b
+b10 c
+0d
+1e
+0f
+b0 g
+0h
+b0 i
+#18
+b100 a
+b10 b
+b11 c
+0d
+1e
+0f
+b0 g
+0h
+b0 i
+#19
+b101 a
+b10 b
+b100 c
+0d
+1e
+0f
+b0 g
+0h
+b0 i
+#20
+b1000000000000000 a
+b11 b
+b1 c
+1d
+1e
+1f
+b101010 g
+0h
+b0 i
+#21
+b1000000000000000 a
+b11 b
+b10 c
+1d
+0e
+0f
+b101010 g
+0h
+b0 i
+#22
+b1000000000000000 a
+b11 b
+b11 c
+1d
+0e
+0f
+b101010 g
+1h
+b0 i
+#23
+b1000000000000000 a
+b11 b
+b100 c
+1d
+1e
+0f
+b101010 g
+0h
+b101010 i
+#24
+b101 a
+b1 b
+b1 c
+1d
+1e
+1f
+b0 g
+0h
+b101010 i
+#25
+b101 a
+b1 b
+b10 c
+0d
+1e
+0f
+b0 g
+0h
+b101010 i
+#26
+b101 a
+b1 b
+b11 c
+0d
+1e
+0f
+b0 g
+0h
+b101010 i
+#27
+b110 a
+b1 b
+b100 c
+0d
+1e
+0f
+b0 g
+0h
+b101010 i
+#28

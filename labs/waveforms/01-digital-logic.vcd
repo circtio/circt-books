@@ -1,0 +1,134 @@
+$timescale 1 ns $end
+$scope module bench $end
+$var wire 1 a clk $end
+$var wire 1 b rst $end
+$var wire 1 c en $end
+$var wire 8 d a $end
+$var wire 8 e b $end
+$var wire 8 f sum $end
+$var wire 1 g cout $end
+$var wire 1 h overflow $end
+$var wire 8 i q $end
+$upscope $end
+$enddefinitions $end
+#0
+0a
+1b
+1c
+b1 d
+b10 e
+b11 f
+0g
+0h
+b0 i
+#1
+1a
+1b
+1c
+b1 d
+b10 e
+b11 f
+0g
+0h
+b0 i
+#2
+0a
+0b
+1c
+b10101 d
+b10101 e
+b101010 f
+0g
+0h
+b0 i
+#3
+1a
+0b
+1c
+b10101 d
+b10101 e
+b101010 f
+0g
+0h
+b101010 i
+#4
+0a
+0b
+0c
+b1111111 d
+b1 e
+b10000000 f
+0g
+1h
+b101010 i
+#5
+1a
+0b
+0c
+b1111111 d
+b1 e
+b10000000 f
+0g
+1h
+b101010 i
+#6
+0a
+0b
+1c
+b11111111 d
+b1 e
+b0 f
+1g
+0h
+b101010 i
+#7
+1a
+0b
+1c
+b11111111 d
+b1 e
+b0 f
+1g
+0h
+b0 i
+#8
+0a
+0b
+1c
+b10000010 d
+b10000000 e
+b10 f
+1g
+1h
+b0 i
+#9
+1a
+0b
+1c
+b10000010 d
+b10000000 e
+b10 f
+1g
+1h
+b10 i
+#10
+0a
+1b
+1c
+b101010 d
+b0 e
+b101010 f
+0g
+0h
+b0 i
+#11
+1a
+1b
+1c
+b101010 d
+b0 e
+b101010 f
+0g
+0h
+b0 i
+#12

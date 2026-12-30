@@ -1,0 +1,12 @@
+8000: 20 06 80  JSR $8006
+8003: 85 40     STA $40
+8005: 00        BRK 
+8006: A2 00     LDX #$00
+8008: A9 00     LDA #$00
+800A: 18        CLC 
+800B: 7D FE 02  ADC $02FE,X
+800E: E8        INX 
+800F: E0 03     CPX #$03
+8011: D0 F7     BNE $800A
+8013: 60        RTS 
+Expected byte 2A

@@ -1,0 +1,4 @@
+page 1 hires 0 count  960 each 8
+page 1 hires 1 count 7680 each 1
+page 2 hires 0 count  960 each 8
+page 2 hires 1 count 7680 each 1

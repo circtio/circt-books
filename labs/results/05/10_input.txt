@@ -1,0 +1,6 @@
+PC=0006 enable=1 A=EE
+PC=0008 enable=1 A=F0
+PC=000A enable=0 A=F0
+PC=000C enable=1 A=5A
+224 system clocks, 28 dots, 29 CPU ticks
+64 system clocks, 8 dots, 16 CPU ticks

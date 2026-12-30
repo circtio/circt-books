@@ -1,0 +1,2 @@
+rv32imafsu_zicsr_zifencei
+console=ttyS0 earlycon=uart8250,mmio,0x10000000 rdinit=/sbin/init

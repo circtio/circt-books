@@ -1,0 +1,2 @@
+first 94, last 262, busy 181
+160 bytes verified, first object at columns 2 through 9

@@ -1,0 +1,4 @@
+base 256, operation 0, 131072 cases
+base 256, operation 1, 131072 cases
+base 100, operation 0, 20000 cases
+base 100, operation 1, 20000 cases

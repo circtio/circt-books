@@ -1,0 +1,1108 @@
+{
+  "cpu": {
+    "type": "RHDL::HDL::CPU::CPU",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "mem_data_in": 8
+    },
+    "outputs": {
+      "mem_data_out": 8,
+      "mem_addr": 16,
+      "mem_write_en": 1,
+      "mem_read_en": 1,
+      "pc_out": 16,
+      "acc_out": 8,
+      "sp_out": 8,
+      "halted": 1,
+      "state_out": 8,
+      "zero_flag_out": 1
+    },
+    "links": [
+      [
+        "instruction_reg",
+        [
+          "decoder",
+          "instruction"
+        ]
+      ],
+      [
+        "zero_flag_reg_out",
+        [
+          "decoder",
+          "zero_flag"
+        ]
+      ],
+      [
+        [
+          "decoder",
+          "alu_op"
+        ],
+        "dec_alu_op"
+      ],
+      [
+        [
+          "decoder",
+          "alu_src"
+        ],
+        "dec_alu_src"
+      ],
+      [
+        [
+          "decoder",
+          "reg_write"
+        ],
+        "dec_reg_write"
+      ],
+      [
+        [
+          "decoder",
+          "mem_read"
+        ],
+        "dec_mem_read"
+      ],
+      [
+        [
+          "decoder",
+          "mem_write"
+        ],
+        "dec_mem_write"
+      ],
+      [
+        [
+          "decoder",
+          "branch"
+        ],
+        "dec_branch"
+      ],
+      [
+        [
+          "decoder",
+          "jump"
+        ],
+        "dec_jump"
+      ],
+      [
+        [
+          "decoder",
+          "pc_src"
+        ],
+        "dec_pc_src"
+      ],
+      [
+        [
+          "decoder",
+          "halt"
+        ],
+        "dec_halt"
+      ],
+      [
+        [
+          "decoder",
+          "call"
+        ],
+        "dec_call"
+      ],
+      [
+        [
+          "decoder",
+          "ret"
+        ],
+        "dec_ret"
+      ],
+      [
+        [
+          "decoder",
+          "instr_length"
+        ],
+        "dec_instr_length"
+      ],
+      [
+        [
+          "decoder",
+          "is_lda"
+        ],
+        "dec_is_lda"
+      ],
+      [
+        [
+          "decoder",
+          "sta_indirect"
+        ],
+        "dec_sta_indirect"
+      ],
+      [
+        [
+          "decoder",
+          "lda_indirect"
+        ],
+        "dec_lda_indirect"
+      ],
+      [
+        "clk",
+        [
+          "ctrl",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "ctrl",
+          "rst"
+        ]
+      ],
+      [
+        "dec_instr_length",
+        [
+          "ctrl",
+          "instr_length"
+        ]
+      ],
+      [
+        "dec_halt",
+        [
+          "ctrl",
+          "is_halt"
+        ]
+      ],
+      [
+        "dec_call",
+        [
+          "ctrl",
+          "is_call"
+        ]
+      ],
+      [
+        "dec_ret",
+        [
+          "ctrl",
+          "is_ret"
+        ]
+      ],
+      [
+        "dec_branch",
+        [
+          "ctrl",
+          "is_branch"
+        ]
+      ],
+      [
+        "dec_jump",
+        [
+          "ctrl",
+          "is_jump"
+        ]
+      ],
+      [
+        "dec_is_lda",
+        [
+          "ctrl",
+          "is_lda"
+        ]
+      ],
+      [
+        "dec_reg_write",
+        [
+          "ctrl",
+          "is_reg_write"
+        ]
+      ],
+      [
+        "instruction_reg",
+        [
+          "ctrl",
+          "instruction"
+        ]
+      ],
+      [
+        "dec_mem_write",
+        [
+          "ctrl",
+          "is_mem_write"
+        ]
+      ],
+      [
+        "dec_mem_read",
+        [
+          "ctrl",
+          "is_mem_read"
+        ]
+      ],
+      [
+        "dec_sta_indirect",
+        [
+          "ctrl",
+          "is_sta_indirect"
+        ]
+      ],
+      [
+        "dec_lda_indirect",
+        [
+          "ctrl",
+          "is_lda_indirect"
+        ]
+      ],
+      [
+        "dec_pc_src",
+        [
+          "ctrl",
+          "pc_src"
+        ]
+      ],
+      [
+        "dec_alu_src",
+        [
+          "ctrl",
+          "alu_src"
+        ]
+      ],
+      [
+        [
+          "sp",
+          "empty"
+        ],
+        [
+          "ctrl",
+          "sp_empty"
+        ]
+      ],
+      [
+        [
+          "sp",
+          "full"
+        ],
+        [
+          "ctrl",
+          "sp_full"
+        ]
+      ],
+      [
+        [
+          "ctrl",
+          "state"
+        ],
+        "ctrl_state"
+      ],
+      [
+        [
+          "ctrl",
+          "mem_addr_sel"
+        ],
+        "ctrl_mem_addr_sel"
+      ],
+      [
+        [
+          "ctrl",
+          "mem_read_en"
+        ],
+        "ctrl_mem_read_en"
+      ],
+      [
+        [
+          "ctrl",
+          "mem_write_en"
+        ],
+        "ctrl_mem_write_en"
+      ],
+      [
+        [
+          "ctrl",
+          "instr_latch_en"
+        ],
+        "ctrl_instr_latch_en"
+      ],
+      [
+        [
+          "ctrl",
+          "operand_lo_latch_en"
+        ],
+        "ctrl_operand_lo_latch_en"
+      ],
+      [
+        [
+          "ctrl",
+          "operand_hi_latch_en"
+        ],
+        "ctrl_operand_hi_latch_en"
+      ],
+      [
+        [
+          "ctrl",
+          "acc_load_en"
+        ],
+        "ctrl_acc_load_en"
+      ],
+      [
+        [
+          "ctrl",
+          "zero_flag_load_en"
+        ],
+        "ctrl_zero_flag_load_en"
+      ],
+      [
+        [
+          "ctrl",
+          "pc_load_en"
+        ],
+        "ctrl_pc_load_en"
+      ],
+      [
+        [
+          "ctrl",
+          "pc_inc_en"
+        ],
+        "ctrl_pc_inc_en"
+      ],
+      [
+        [
+          "ctrl",
+          "sp_push_en"
+        ],
+        "ctrl_sp_push_en"
+      ],
+      [
+        [
+          "ctrl",
+          "sp_pop_en"
+        ],
+        "ctrl_sp_pop_en"
+      ],
+      [
+        [
+          "ctrl",
+          "data_out_sel"
+        ],
+        "ctrl_data_out_sel"
+      ],
+      [
+        [
+          "ctrl",
+          "halted"
+        ],
+        "ctrl_halted"
+      ],
+      [
+        [
+          "ctrl",
+          "mem_data_latch_en"
+        ],
+        "ctrl_mem_data_latch_en"
+      ],
+      [
+        [
+          "ctrl",
+          "indirect_hi_latch_en"
+        ],
+        "ctrl_indirect_hi_latch_en"
+      ],
+      [
+        [
+          "ctrl",
+          "indirect_lo_latch_en"
+        ],
+        "ctrl_indirect_lo_latch_en"
+      ],
+      [
+        "clk",
+        [
+          "instr_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "instr_reg",
+          "rst"
+        ]
+      ],
+      [
+        "mem_data_in",
+        [
+          "instr_reg",
+          "d"
+        ]
+      ],
+      [
+        "ctrl_instr_latch_en",
+        [
+          "instr_reg",
+          "en"
+        ]
+      ],
+      [
+        [
+          "instr_reg",
+          "q"
+        ],
+        "instruction_reg"
+      ],
+      [
+        "clk",
+        [
+          "op_lo_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "op_lo_reg",
+          "rst"
+        ]
+      ],
+      [
+        "mem_data_in",
+        [
+          "op_lo_reg",
+          "d"
+        ]
+      ],
+      [
+        "ctrl_operand_lo_latch_en",
+        [
+          "op_lo_reg",
+          "en"
+        ]
+      ],
+      [
+        [
+          "op_lo_reg",
+          "q"
+        ],
+        "operand_lo"
+      ],
+      [
+        "clk",
+        [
+          "op_hi_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "op_hi_reg",
+          "rst"
+        ]
+      ],
+      [
+        "mem_data_in",
+        [
+          "op_hi_reg",
+          "d"
+        ]
+      ],
+      [
+        "ctrl_operand_hi_latch_en",
+        [
+          "op_hi_reg",
+          "en"
+        ]
+      ],
+      [
+        [
+          "op_hi_reg",
+          "q"
+        ],
+        "operand_hi"
+      ],
+      [
+        "clk",
+        [
+          "mem_data_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "mem_data_reg",
+          "rst"
+        ]
+      ],
+      [
+        "mem_data_in",
+        [
+          "mem_data_reg",
+          "d"
+        ]
+      ],
+      [
+        "ctrl_mem_data_latch_en",
+        [
+          "mem_data_reg",
+          "en"
+        ]
+      ],
+      [
+        [
+          "mem_data_reg",
+          "q"
+        ],
+        "mem_data_latched"
+      ],
+      [
+        "clk",
+        [
+          "indirect_hi_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "indirect_hi_reg",
+          "rst"
+        ]
+      ],
+      [
+        "mem_data_in",
+        [
+          "indirect_hi_reg",
+          "d"
+        ]
+      ],
+      [
+        "ctrl_indirect_hi_latch_en",
+        [
+          "indirect_hi_reg",
+          "en"
+        ]
+      ],
+      [
+        [
+          "indirect_hi_reg",
+          "q"
+        ],
+        "indirect_hi"
+      ],
+      [
+        "clk",
+        [
+          "indirect_lo_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "indirect_lo_reg",
+          "rst"
+        ]
+      ],
+      [
+        "mem_data_in",
+        [
+          "indirect_lo_reg",
+          "d"
+        ]
+      ],
+      [
+        "ctrl_indirect_lo_latch_en",
+        [
+          "indirect_lo_reg",
+          "en"
+        ]
+      ],
+      [
+        [
+          "indirect_lo_reg",
+          "q"
+        ],
+        "indirect_lo"
+      ],
+      [
+        "clk",
+        [
+          "zero_flag_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "zero_flag_reg",
+          "rst"
+        ]
+      ],
+      [
+        "ctrl_zero_flag_load_en",
+        [
+          "zero_flag_reg",
+          "en"
+        ]
+      ],
+      [
+        "zero_flag_next",
+        [
+          "zero_flag_reg",
+          "d"
+        ]
+      ],
+      [
+        [
+          "zero_flag_reg",
+          "q"
+        ],
+        "zero_flag_reg_out"
+      ],
+      [
+        "alu_result",
+        [
+          "acc_mux",
+          "a"
+        ]
+      ],
+      [
+        "acc_data_in",
+        [
+          "acc_mux",
+          "b"
+        ]
+      ],
+      [
+        "dec_is_lda",
+        [
+          "acc_mux",
+          "sel"
+        ]
+      ],
+      [
+        [
+          "acc_mux",
+          "y"
+        ],
+        "acc_result"
+      ],
+      [
+        "acc_out",
+        [
+          "alu",
+          "a"
+        ]
+      ],
+      [
+        "alu_b_input",
+        [
+          "alu",
+          "b"
+        ]
+      ],
+      [
+        "dec_alu_op",
+        [
+          "alu",
+          "op"
+        ]
+      ],
+      [
+        [
+          "alu",
+          "result"
+        ],
+        "alu_result"
+      ],
+      [
+        [
+          "alu",
+          "zero"
+        ],
+        "alu_zero"
+      ],
+      [
+        "clk",
+        [
+          "pc_reg",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "pc_reg",
+          "rst"
+        ]
+      ],
+      [
+        "pc_next",
+        [
+          "pc_reg",
+          "d"
+        ]
+      ],
+      [
+        "pc_update_en",
+        [
+          "pc_reg",
+          "load"
+        ]
+      ],
+      [
+        [
+          "pc_reg",
+          "q"
+        ],
+        "pc_current"
+      ],
+      [
+        "clk",
+        [
+          "acc",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "acc",
+          "rst"
+        ]
+      ],
+      [
+        "acc_result",
+        [
+          "acc",
+          "d"
+        ]
+      ],
+      [
+        "ctrl_acc_load_en",
+        [
+          "acc",
+          "en"
+        ]
+      ],
+      [
+        [
+          "acc",
+          "q"
+        ],
+        "acc_out"
+      ],
+      [
+        "clk",
+        [
+          "sp",
+          "clk"
+        ]
+      ],
+      [
+        "rst",
+        [
+          "sp",
+          "rst"
+        ]
+      ],
+      [
+        "ctrl_sp_push_en",
+        [
+          "sp",
+          "push"
+        ]
+      ],
+      [
+        "ctrl_sp_pop_en",
+        [
+          "sp",
+          "pop"
+        ]
+      ],
+      [
+        [
+          "sp",
+          "q"
+        ],
+        "sp_out"
+      ],
+      [
+        "pc_current",
+        "pc_out"
+      ],
+      [
+        "ctrl_halted",
+        "halted"
+      ],
+      [
+        "ctrl_state",
+        "state_out"
+      ],
+      [
+        "ctrl_mem_read_en",
+        "mem_read_en"
+      ],
+      [
+        "ctrl_mem_write_en",
+        "mem_write_en"
+      ],
+      [
+        "zero_flag_reg_out",
+        "zero_flag_out"
+      ]
+    ]
+  },
+  "cpu.decoder": {
+    "type": "RHDL::HDL::CPU::InstructionDecoder",
+    "inputs": {
+      "instruction": 8,
+      "zero_flag": 1
+    },
+    "outputs": {
+      "alu_op": 4,
+      "alu_src": 1,
+      "reg_write": 1,
+      "mem_read": 1,
+      "mem_write": 1,
+      "branch": 1,
+      "jump": 1,
+      "pc_src": 2,
+      "halt": 1,
+      "call": 1,
+      "ret": 1,
+      "instr_length": 2,
+      "is_lda": 1,
+      "sta_indirect": 1,
+      "lda_indirect": 1
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.ctrl": {
+    "type": "RHDL::HDL::CPU::ControlUnit",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "instr_length": 2,
+      "is_halt": 1,
+      "is_call": 1,
+      "is_ret": 1,
+      "is_branch": 1,
+      "is_jump": 1,
+      "is_lda": 1,
+      "is_reg_write": 1,
+      "instruction": 8,
+      "is_mem_write": 1,
+      "is_mem_read": 1,
+      "is_sta_indirect": 1,
+      "is_lda_indirect": 1,
+      "pc_src": 2,
+      "alu_src": 1,
+      "sp_empty": 1,
+      "sp_full": 1
+    },
+    "outputs": {
+      "state": 8,
+      "mem_addr_sel": 4,
+      "mem_read_en": 1,
+      "mem_write_en": 1,
+      "instr_latch_en": 1,
+      "operand_lo_latch_en": 1,
+      "operand_hi_latch_en": 1,
+      "acc_load_en": 1,
+      "zero_flag_load_en": 1,
+      "pc_load_en": 1,
+      "pc_inc_en": 1,
+      "sp_push_en": 1,
+      "sp_pop_en": 1,
+      "data_out_sel": 2,
+      "halted": 1,
+      "done": 1,
+      "mem_data_latch_en": 1,
+      "indirect_hi_latch_en": 1,
+      "indirect_lo_latch_en": 1
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.alu": {
+    "type": "RHDL::HDL::ALU",
+    "inputs": {
+      "a": 8,
+      "b": 8,
+      "op": 4,
+      "cin": 1
+    },
+    "outputs": {
+      "result": 8,
+      "cout": 1,
+      "zero": 1,
+      "negative": 1,
+      "overflow": 1
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.pc_reg": {
+    "type": "RHDL::HDL::ProgramCounter",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "en": 1,
+      "load": 1,
+      "d": 16,
+      "inc": 16
+    },
+    "outputs": {
+      "q": 16
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.acc": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.sp": {
+    "type": "RHDL::HDL::StackPointer",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "push": 1,
+      "pop": 1
+    },
+    "outputs": {
+      "q": 8,
+      "empty": 1,
+      "full": 1
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.zero_flag_reg": {
+    "type": "RHDL::HDL::DFlipFlop",
+    "inputs": {
+      "d": 1,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 1,
+      "qn": 1
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.acc_mux": {
+    "type": "RHDL::HDL::Mux2",
+    "inputs": {
+      "a": 8,
+      "b": 8,
+      "sel": 1
+    },
+    "outputs": {
+      "y": 8
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.instr_reg": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.op_lo_reg": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.op_hi_reg": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.mem_data_reg": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.indirect_hi_reg": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  },
+  "cpu.indirect_lo_reg": {
+    "type": "RHDL::HDL::Register",
+    "inputs": {
+      "d": 8,
+      "clk": 1,
+      "rst": 1,
+      "en": 1
+    },
+    "outputs": {
+      "q": 8
+    },
+    "links": [
+
+    ]
+  }
+}

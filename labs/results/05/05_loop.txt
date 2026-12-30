@@ -1,0 +1,2 @@
+16 stores, 15 taken branches, PC=000B at 408
+Carry-in, compare and preserved carry verified

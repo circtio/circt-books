@@ -1,0 +1,23 @@
+1796 C600 40 00 pos 3 data A9
+1910 C0E9 00 40 pos 4 data 00
+1960 pos 4 disk D7 in D7 A A9
+1961 pos 4 disk D7 in D7 A A9
+1962 pos 4 disk D7 in D7 A A9
+1963 pos 4 disk D7 in D7 A A9
+1964 pos 4 disk D7 in D7 A A9
+1965 pos 4 disk D7 in D7 A A9
+1966 pos 4 disk D7 in D7 A A9
+1966 C0EC 00 40 pos 4 data D7
+1967 pos 5 disk 00 in 00 A A9
+1968 pos 5 disk 00 in 00 A A9
+1969 pos 5 disk 00 in 00 A A9
+1970 pos 5 disk 00 in 00 A A9
+1971 pos 5 disk 00 in 00 A A9
+1972 pos 5 disk 00 in 00 A A9
+1973 pos 5 disk 00 in 00 A A9
+1974 pos 5 disk 00 in 00 A 00
+1975 pos 5 disk 00 in 00 A 00
+1976 pos 5 disk 00 in 00 A 00
+2078 C0E8 00 40 pos 5 data 00
+[[1, 0, 0], [1748, 1, 0], [1911, 1, 1], [2079, 1, 0], [2142, 0, 0]]
+80 A9 00

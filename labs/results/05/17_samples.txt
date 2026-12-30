@@ -1,0 +1,2 @@
+mode 0, first high at timer tick 30
+mode 8, first high at timer tick 14

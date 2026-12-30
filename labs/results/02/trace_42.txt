@@ -1,0 +1,12 @@
+sample pc_out state_out mem_addr mem_read_en mem_write_en mem_data_out acc_out halted
+0 0 0 0 0 0 0 0 0
+1 0 1 0 1 0 0 0 0
+2 0 2 0 0 0 0 0 0
+3 0 3 1 1 0 0 0 0
+4 2 6 2 0 0 0 0 0
+5 2 1 2 1 0 2A 2A 0
+6 2 2 2 0 0 2A 2A 0
+7 3 7 D 0 1 2A 2A 0
+8 3 1 3 1 0 2A 2A 0
+9 3 2 3 0 0 2A 2A 0
+10 3 FF 3 0 0 2A 2A 1

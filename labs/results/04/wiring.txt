@@ -1,0 +1,872 @@
+{
+  "board": {
+    "type": "RHDL::Examples::Apple2::Apple2",
+    "inputs": {
+      "clk_14m": 1,
+      "flash_clk": 1,
+      "reset": 1,
+      "ram_do": 8,
+      "pd": 8,
+      "ps2_clk": 1,
+      "ps2_data": 1,
+      "gameport": 8,
+      "pause": 1
+    },
+    "outputs": {
+      "ram_addr": 16,
+      "ram_we": 1,
+      "d": 8,
+      "video": 1,
+      "color_line": 1,
+      "hbl": 1,
+      "vbl": 1,
+      "read_key": 1,
+      "speaker": 1,
+      "pdl_strobe": 1,
+      "stb": 1,
+      "io_select": 8,
+      "device_select": 8,
+      "an": 4,
+      "clk_2m": 1,
+      "pre_phase_zero": 1,
+      "pc_debug": 16,
+      "opcode_debug": 8,
+      "a_debug": 8,
+      "x_debug": 8,
+      "y_debug": 8,
+      "s_debug": 8,
+      "p_debug": 8
+    },
+    "links": [
+      [
+        "clk_14m",
+        [
+          "timing",
+          "clk_14m"
+        ]
+      ],
+      [
+        [
+          "timing",
+          "clk_7m"
+        ],
+        "clk_7m"
+      ],
+      [
+        [
+          "timing",
+          "q3"
+        ],
+        "q3"
+      ],
+      [
+        [
+          "timing",
+          "ras_n"
+        ],
+        "ras_n"
+      ],
+      [
+        [
+          "timing",
+          "cas_n"
+        ],
+        "cas_n"
+      ],
+      [
+        [
+          "timing",
+          "ax"
+        ],
+        "ax"
+      ],
+      [
+        [
+          "timing",
+          "phi0"
+        ],
+        "phi0"
+      ],
+      [
+        [
+          "timing",
+          "pre_phi0"
+        ],
+        "pre_phi0"
+      ],
+      [
+        [
+          "timing",
+          "color_ref"
+        ],
+        "color_ref"
+      ],
+      [
+        [
+          "timing",
+          "video_address"
+        ],
+        "video_address"
+      ],
+      [
+        [
+          "timing",
+          "h0"
+        ],
+        "h0"
+      ],
+      [
+        [
+          "timing",
+          "va"
+        ],
+        "va"
+      ],
+      [
+        [
+          "timing",
+          "vb"
+        ],
+        "vb"
+      ],
+      [
+        [
+          "timing",
+          "vc"
+        ],
+        "vc"
+      ],
+      [
+        [
+          "timing",
+          "v2"
+        ],
+        "v2"
+      ],
+      [
+        [
+          "timing",
+          "v4"
+        ],
+        "v4"
+      ],
+      [
+        [
+          "timing",
+          "hbl"
+        ],
+        "hbl"
+      ],
+      [
+        [
+          "timing",
+          "vbl"
+        ],
+        "vbl"
+      ],
+      [
+        [
+          "timing",
+          "blank"
+        ],
+        "blank"
+      ],
+      [
+        [
+          "timing",
+          "ldps_n"
+        ],
+        "ldps_n"
+      ],
+      [
+        [
+          "timing",
+          "ld194"
+        ],
+        "ld194_i"
+      ],
+      [
+        "text_mode",
+        [
+          "timing",
+          "text_mode"
+        ]
+      ],
+      [
+        "page2",
+        [
+          "timing",
+          "page2"
+        ]
+      ],
+      [
+        "hires",
+        [
+          "timing",
+          "hires"
+        ]
+      ],
+      [
+        "clk_14m",
+        [
+          "video_gen",
+          "clk_14m"
+        ]
+      ],
+      [
+        "clk_7m",
+        [
+          "video_gen",
+          "clk_7m"
+        ]
+      ],
+      [
+        "ax",
+        [
+          "video_gen",
+          "ax"
+        ]
+      ],
+      [
+        "cas_n",
+        [
+          "video_gen",
+          "cas_n"
+        ]
+      ],
+      [
+        "h0",
+        [
+          "video_gen",
+          "h0"
+        ]
+      ],
+      [
+        "va",
+        [
+          "video_gen",
+          "va"
+        ]
+      ],
+      [
+        "vb",
+        [
+          "video_gen",
+          "vb"
+        ]
+      ],
+      [
+        "vc",
+        [
+          "video_gen",
+          "vc"
+        ]
+      ],
+      [
+        "v2",
+        [
+          "video_gen",
+          "v2"
+        ]
+      ],
+      [
+        "v4",
+        [
+          "video_gen",
+          "v4"
+        ]
+      ],
+      [
+        "blank",
+        [
+          "video_gen",
+          "blank"
+        ]
+      ],
+      [
+        "ldps_n",
+        [
+          "video_gen",
+          "ldps_n"
+        ]
+      ],
+      [
+        "ld194_i",
+        [
+          "video_gen",
+          "ld194"
+        ]
+      ],
+      [
+        "flash_clk",
+        [
+          "video_gen",
+          "flash_clk"
+        ]
+      ],
+      [
+        "text_mode",
+        [
+          "video_gen",
+          "text_mode"
+        ]
+      ],
+      [
+        "page2",
+        [
+          "video_gen",
+          "page2"
+        ]
+      ],
+      [
+        "hires_mode",
+        [
+          "video_gen",
+          "hires_mode"
+        ]
+      ],
+      [
+        "mixed_mode",
+        [
+          "video_gen",
+          "mixed_mode"
+        ]
+      ],
+      [
+        "dl",
+        [
+          "video_gen",
+          "dl"
+        ]
+      ],
+      [
+        [
+          "video_gen",
+          "hires"
+        ],
+        "hires"
+      ],
+      [
+        [
+          "video_gen",
+          "video"
+        ],
+        "video"
+      ],
+      [
+        [
+          "video_gen",
+          "color_line"
+        ],
+        "color_line"
+      ],
+      [
+        "clk_14m",
+        [
+          "char_rom",
+          "clk"
+        ]
+      ],
+      [
+        "q3",
+        [
+          "speaker_toggle",
+          "clk"
+        ]
+      ],
+      [
+        "speaker_select_latch",
+        [
+          "speaker_toggle",
+          "toggle"
+        ]
+      ],
+      [
+        [
+          "speaker_toggle",
+          "speaker"
+        ],
+        "speaker"
+      ],
+      [
+        "q3",
+        [
+          "cpu",
+          "clk"
+        ]
+      ],
+      [
+        "cpu_enable",
+        [
+          "cpu",
+          "enable"
+        ]
+      ],
+      [
+        "reset",
+        [
+          "cpu",
+          "reset"
+        ]
+      ],
+      [
+        "cpu_din",
+        [
+          "cpu",
+          "di"
+        ]
+      ],
+      [
+        "nmi_n",
+        [
+          "cpu",
+          "nmi_n"
+        ]
+      ],
+      [
+        "irq_n",
+        [
+          "cpu",
+          "irq_n"
+        ]
+      ],
+      [
+        "so_n",
+        [
+          "cpu",
+          "so_n"
+        ]
+      ],
+      [
+        [
+          "cpu",
+          "addr"
+        ],
+        "cpu_addr"
+      ],
+      [
+        [
+          "cpu",
+          "we"
+        ],
+        "cpu_we"
+      ],
+      [
+        [
+          "cpu",
+          "do_out"
+        ],
+        "cpu_dout"
+      ],
+      [
+        [
+          "cpu",
+          "debug_pc"
+        ],
+        "pc_debug"
+      ],
+      [
+        [
+          "cpu",
+          "debug_opcode"
+        ],
+        "opcode_debug"
+      ],
+      [
+        [
+          "cpu",
+          "debug_a"
+        ],
+        "a_debug"
+      ],
+      [
+        [
+          "cpu",
+          "debug_x"
+        ],
+        "x_debug"
+      ],
+      [
+        [
+          "cpu",
+          "debug_y"
+        ],
+        "y_debug"
+      ],
+      [
+        [
+          "cpu",
+          "debug_s"
+        ],
+        "s_debug"
+      ],
+      [
+        [
+          "cpu",
+          "debug_p"
+        ],
+        "p_debug"
+      ],
+      [
+        "clk_14m",
+        [
+          "disk",
+          "clk_14m"
+        ]
+      ],
+      [
+        "clk_2m",
+        [
+          "disk",
+          "clk_2m"
+        ]
+      ],
+      [
+        "pre_phi0",
+        [
+          "disk",
+          "pre_phase_zero"
+        ]
+      ],
+      [
+        "disk_io_select",
+        [
+          "disk",
+          "io_select"
+        ]
+      ],
+      [
+        "disk_device_select",
+        [
+          "disk",
+          "device_select"
+        ]
+      ],
+      [
+        "reset",
+        [
+          "disk",
+          "reset"
+        ]
+      ],
+      [
+        "cpu_addr",
+        [
+          "disk",
+          "a"
+        ]
+      ],
+      [
+        "cpu_dout",
+        [
+          "disk",
+          "d_in"
+        ]
+      ],
+      [
+        [
+          "disk",
+          "d_out"
+        ],
+        "disk_dout"
+      ],
+      [
+        "clk_14m",
+        [
+          "keyboard",
+          "clk_14m"
+        ]
+      ],
+      [
+        "reset",
+        [
+          "keyboard",
+          "reset"
+        ]
+      ],
+      [
+        "ps2_clk",
+        [
+          "keyboard",
+          "ps2_clk"
+        ]
+      ],
+      [
+        "ps2_data",
+        [
+          "keyboard",
+          "ps2_data"
+        ]
+      ],
+      [
+        "read_key",
+        [
+          "keyboard",
+          "read"
+        ]
+      ],
+      [
+        [
+          "keyboard",
+          "k"
+        ],
+        "k"
+      ]
+    ]
+  },
+  "board.timing": {
+    "type": "RHDL::Examples::Apple2::TimingGenerator",
+    "inputs": {
+      "clk_14m": 1,
+      "text_mode": 1,
+      "page2": 1,
+      "hires": 1
+    },
+    "outputs": {
+      "clk_7m": 1,
+      "q3": 1,
+      "ras_n": 1,
+      "cas_n": 1,
+      "ax": 1,
+      "phi0": 1,
+      "pre_phi0": 1,
+      "color_ref": 1,
+      "video_address": 16,
+      "h0": 1,
+      "va": 1,
+      "vb": 1,
+      "vc": 1,
+      "v2": 1,
+      "v4": 1,
+      "hbl": 1,
+      "vbl": 1,
+      "blank": 1,
+      "ldps_n": 1,
+      "ld194": 1
+    },
+    "links": [
+
+    ]
+  },
+  "board.video_gen": {
+    "type": "RHDL::Examples::Apple2::VideoGenerator",
+    "inputs": {
+      "clk_14m": 1,
+      "clk_7m": 1,
+      "ax": 1,
+      "cas_n": 1,
+      "text_mode": 1,
+      "page2": 1,
+      "hires_mode": 1,
+      "mixed_mode": 1,
+      "h0": 1,
+      "va": 1,
+      "vb": 1,
+      "vc": 1,
+      "v2": 1,
+      "v4": 1,
+      "blank": 1,
+      "ldps_n": 1,
+      "ld194": 1,
+      "dl": 8,
+      "flash_clk": 1
+    },
+    "outputs": {
+      "hires": 1,
+      "video": 1,
+      "color_line": 1
+    },
+    "links": [
+
+    ]
+  },
+  "board.char_rom": {
+    "type": "RHDL::Examples::Apple2::CharacterROM",
+    "inputs": {
+      "clk": 1,
+      "addr": 9
+    },
+    "outputs": {
+      "dout": 5
+    },
+    "links": [
+
+    ]
+  },
+  "board.speaker_toggle": {
+    "type": "RHDL::Examples::Apple2::SpeakerToggle",
+    "inputs": {
+      "clk": 1,
+      "toggle": 1
+    },
+    "outputs": {
+      "speaker": 1
+    },
+    "links": [
+
+    ]
+  },
+  "board.cpu": {
+    "type": "RHDL::Examples::Apple2::CPU6502",
+    "inputs": {
+      "clk": 1,
+      "enable": 1,
+      "reset": 1,
+      "nmi_n": 1,
+      "irq_n": 1,
+      "so_n": 1,
+      "di": 8
+    },
+    "outputs": {
+      "do_out": 8,
+      "addr": 16,
+      "we": 1,
+      "debug_opcode": 8,
+      "debug_pc": 16,
+      "debug_a": 8,
+      "debug_x": 8,
+      "debug_y": 8,
+      "debug_s": 8,
+      "debug_p": 8,
+      "debug_second_byte": 1,
+      "debug_cycle2": 1,
+      "debug_addr_c2": 16,
+      "debug_opc_info": 48
+    },
+    "links": [
+
+    ]
+  },
+  "board.disk": {
+    "type": "RHDL::Examples::Apple2::DiskII",
+    "inputs": {
+      "clk_14m": 1,
+      "clk_2m": 1,
+      "pre_phase_zero": 1,
+      "io_select": 1,
+      "device_select": 1,
+      "reset": 1,
+      "a": 16,
+      "d_in": 8,
+      "ram_write_addr": 14,
+      "ram_di": 8,
+      "ram_we": 1
+    },
+    "outputs": {
+      "d_out": 8,
+      "track": 6,
+      "track_addr": 14,
+      "d1_active": 1,
+      "d2_active": 1
+    },
+    "links": [
+      [
+        "clk_14m",
+        [
+          "rom",
+          "clk"
+        ]
+      ],
+      [
+        "rom_addr",
+        [
+          "rom",
+          "addr"
+        ]
+      ],
+      [
+        [
+          "rom",
+          "dout"
+        ],
+        "rom_dout"
+      ]
+    ]
+  },
+  "board.disk.rom": {
+    "type": "RHDL::Examples::Apple2::DiskIIROM",
+    "inputs": {
+      "clk": 1,
+      "addr": 8
+    },
+    "outputs": {
+      "dout": 8
+    },
+    "links": [
+
+    ]
+  },
+  "board.keyboard": {
+    "type": "RHDL::Examples::Apple2::Keyboard",
+    "inputs": {
+      "clk_14m": 1,
+      "reset": 1,
+      "ps2_clk": 1,
+      "ps2_data": 1,
+      "read": 1
+    },
+    "outputs": {
+      "k": 8
+    },
+    "links": [
+      [
+        "clk_14m",
+        [
+          "ps2_ctrl",
+          "clk"
+        ]
+      ],
+      [
+        "reset",
+        [
+          "ps2_ctrl",
+          "reset"
+        ]
+      ],
+      [
+        "ps2_clk",
+        [
+          "ps2_ctrl",
+          "ps2_clk"
+        ]
+      ],
+      [
+        "ps2_data",
+        [
+          "ps2_ctrl",
+          "ps2_data"
+        ]
+      ],
+      [
+        [
+          "ps2_ctrl",
+          "scan_code"
+        ],
+        "code"
+      ],
+      [
+        [
+          "ps2_ctrl",
+          "scan_dav"
+        ],
+        "code_available"
+      ]
+    ]
+  },
+  "board.keyboard.ps2_ctrl": {
+    "type": "RHDL::Examples::Apple2::PS2Controller",
+    "inputs": {
+      "clk": 1,
+      "reset": 1,
+      "ps2_clk": 1,
+      "ps2_data": 1
+    },
+    "outputs": {
+      "scan_code": 8,
+      "scan_dav": 1
+    },
+    "links": [
+
+    ]
+  }
+}

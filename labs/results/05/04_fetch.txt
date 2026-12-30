@@ -1,0 +1,2 @@
+Three reads, PC=0003, HL=8000
+Swapped operands produce HL=0080

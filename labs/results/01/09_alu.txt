@@ -1,0 +1,17 @@
+0 -> 83 C0 V0
+1 -> 7F C0 V1
+2 -> 00 C0 V0
+3 -> 83 C0 V0
+4 -> 83 C0 V0
+5 -> 7E C0 V0
+6 -> 04 C1 V0
+7 -> 20 C1 V0
+8 -> E0 C1 V0
+9 -> 06 C1 V0
+A -> 60 C1 V0
+B -> 02 C1 V0
+C -> 40 C0 V0
+D -> 01 C0 V0
+E -> 82 C0 V0
+F -> 80 C0 V0
+16 operations, 7 boundary cases, 2 overlap cases

@@ -1,0 +1,16 @@
+   1 pos  0 disk 00 A 00
+ 165 pos  0 disk FF A 00
+ 172 pos  1 disk 00 A 00
+ 270 pos  2 disk D5 A 00
+ 277 pos  2 disk 00 A D5
+ 515 pos  2 disk D5 A D5
+ 522 pos  3 disk 00 A D5
+ 529 pos  3 disk 00 A 00
+ 620 pos  4 disk AA A 00
+ 627 pos  4 disk 00 A AA
+ 865 pos  4 disk AA A AA
+ 872 pos  5 disk 00 A AA
+ 879 pos  5 disk 00 A 00
+ 971 pos  6 disk 96 A 00
+ 978 pos  6 disk 00 A 96
+D5 AA 96

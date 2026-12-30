@@ -1,0 +1,27 @@
+Initializing Apple2 IR simulation [Compiler]...
+  IR loaded in 0.65s
+  Native backend: Rust (optimized)
+  Signals: 252, Registers: 76
+  Sub-cycles: 14 (full accuracy)
+  Batched execution: enabled (minimal FFI overhead)
+   10 PC C606 X 00 prefix   0
+  100 PC C606 X 00 prefix   0
+ 1000 PC C628 X 10 prefix  16
+ 5000 PC C60F X 57 prefix  87
+10000 PC C614 X B0 prefix 176
+12000 PC C628 X D4 prefix 212
+14000 PC 0C0A X 20 prefix 246
+20000 PC 0CA0 X 26 prefix 246
+32000 PC 0CF5 X FF prefix 246
+Loaded 246 bytes from 499 encoded bytes
+246 bytes, stop 0CF3, PC 0CF5
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+960 visible cells, 64 preserved bytes
+Initializing Apple2 IR simulation [Compiler]...
+  IR loaded in 0.15s
+  Native backend: Rust (optimized)
+  Signals: 252, Registers: 76
+  Sub-cycles: 14 (full accuracy)
+  Batched execution: enabled (minimal FFI overhead)
+2C 41 C0

@@ -1,0 +1,10 @@
+Initializing Apple2 IR simulation [Compiler]...
+  IR loaded in 1.0s
+  Native backend: Rust (optimized)
+  Signals: 252, Registers: 76
+  Sub-cycles: 14 (full accuracy)
+  Batched execution: enabled (minimal FFI overhead)
+246 bytes, stop 0CF3, PC 0CF5
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+960 visible cells, 64 preserved bytes

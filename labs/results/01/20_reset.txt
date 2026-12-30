@@ -1,0 +1,12 @@
+DFlipFlop
+always @(posedge clk or posedge rst) begin
+low phase 0 rising 0
+DFlipFlopAsync
+always @(posedge clk or posedge rst) begin
+low phase 0 rising 0
+Register
+always @(posedge clk or posedge rst) begin
+low phase 0 rising 0
+SynchronousBit
+always @(posedge clk) begin
+low phase 1 rising 0

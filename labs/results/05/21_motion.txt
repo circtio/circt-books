@@ -1,0 +1,4 @@
+frame 1 at 80000, line 152, object x=8
+frame 2 at 149000, line 150, object x=8
+frame 3 at 218000, line 147, object x=9
+frame 4 at 288000, line 146, object x=9

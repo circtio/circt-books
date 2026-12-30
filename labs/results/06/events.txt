@@ -1,0 +1,1 @@
+timer at 4, priority tie resolved as 1 then 10

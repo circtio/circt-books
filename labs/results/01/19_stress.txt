@@ -1,0 +1,7 @@
+base FE size 256 stalls 266 total 80
+base FF size   0 stalls   0 total 00
+base FF size   1 stalls   1 total 71
+base FF size   2 stalls   3 total C2
+base FF size   3 stalls   4 total 29
+base FF size 255 stalls 223 total 4B
+base FF size 256 stalls 251 total 57
