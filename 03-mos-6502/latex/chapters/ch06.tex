@@ -39,22 +39,16 @@ C  high       low
 
 On paper, to multiply \code{1101} by \code{1011} in binary, you write down the first number once for each 1 in the second, moved along by one place each time, and add everything up. In binary there are no tables to learn, because each digit is 0 or 1. Either you write the number down or you don’t.
 
-\begin{table}[H]
-\caption{13 × 11, long multiplication.}\label{tab-long}
-\begin{booktable}
-\begin{tabular}{@{}ll@{}}
-\toprule
-   &  \\
-\midrule
-  \code{1101} & the last digit of \code{1011} is 1 \\
-  \code{1101 } & the next is 1 \\
-  \code{    } & the next is 0 \\
-  \code{1101   } & the first is 1 \\
-  \code{10001111} & the total, 143 \\
-\bottomrule
-\end{tabular}
-\end{booktable}
-\end{table}
+Here’s 13 × 11.
+
+\begin{terminal}
+      1101      the last digit of 1011 is 1
+     1101       the next is 1
+                the next is 0
+   1101         the first is 1
+  ========
+  10001111      the total, 143
+\end{terminal}
 
 \noindent A machine would rather not write everything down first. It can add as it goes along. And there’s a trick that saves a lot of work: instead of moving the number to the left each time, keep it where it is and move the \emph{total} to the right.
 
