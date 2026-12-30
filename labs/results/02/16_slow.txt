@@ -1,0 +1,21 @@
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 read      R 000A 3B  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0001 3B  A=3B Z=0
+  6 decode    -          A=3B Z=0
+  7 read      R 000B 3C  A=3B Z=0
+  8 execute   -          A=3B Z=0
+after 60 cycles it still hasn't stopped
+
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 fetch     R 0000 1A  A=00 Z=0
+  3 decode    -          A=00 Z=0
+  4 read      R 000A 3B  A=00 Z=0
+  5 read      R 000A F8  A=00 Z=0
+  6 execute   -          A=00 Z=0
+  7 fetch     R 0001 3B  A=F8 Z=0
+  8 fetch     R 0001 3B  A=F8 Z=0
+after 26 cycles, box 13 holds 42

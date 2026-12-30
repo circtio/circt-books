@@ -1,0 +1,3 @@
+FD + 03: sum 00, "Y" at row 10, 56 cycles
+FD + 02: sum FF, "N" at row 10, 61 cycles
+00 + 00: sum 00, "Y" at row 10, 56 cycles

@@ -1,8 +1,0 @@
-FD + 03 -> 00  0B2A Y  56 clocks
-matched all 57 samples
-[253, 0, 11, 42]
-[89]
-FD + 02 -> FF  0B2A N  61 clocks
-matched all 62 samples
-[253, 255, 11, 42]
-[78]

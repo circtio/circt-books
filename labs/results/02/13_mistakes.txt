@@ -1,0 +1,8 @@
+divide gives the remainder      missed  caught
+compare changes A               missed  caught
+FA jumps whatever Z is          missed  caught
+pop reads the wrong box         missed  missed  caught
+pointer halves swapped in STA   missed  missed  caught
+60 programs, 3585 cycles, 224 of the 256 instructions were used
+stack is never full             missed  missed  missed
+PC holds 15 bits                missed  missed  caught

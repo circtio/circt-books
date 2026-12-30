@@ -1,0 +1,4 @@
+3 bytes from 0300: 2A in 220 cycles
+3 bytes from 04FE: 2A in 231 cycles
+0 bytes from 0300: 00 in 31 cycles
+10 bytes from 0300: 46 in 661 cycles

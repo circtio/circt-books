@@ -1,5 +1,7 @@
-require 'circt/examples/cpu8'
-ROOTS = {cpu: CIRCT::Examples::CPU8::CPU}
+require_relative '15_shared'
+require_relative '16_slow'
+ROOTS = {cpu: CPU, patient: PatientCPU, store: Store, screen: Screen,
+         mailbox: Mailbox}
 require 'json'
 
 # The definition records survive elaboration. Preserve every fan-out endpoint.

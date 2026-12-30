@@ -1,0 +1,4 @@
+load, add, subtract: 1 2 5 6
+store: 1 2 7
+stop: 1 2 FF FF FF FF
+nothing: 1 2 6

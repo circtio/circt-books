@@ -222,9 +222,11 @@ class Book:
     def inc_ports(s):
         import json
         t = open(os.path.join(ROOT, 'labs', 'results', s.cfg['number'], 'wiring.txt')).read()
-        d = json.loads(t); out = ['<div class="ports">\n']
+        d = json.loads(t); out = ['<div class="ports">\n']; seen = set()
         for k, v in d.items():
             nm = v['type'].split('::')[-1]
+            if nm in seen: continue
+            seen.add(nm)
             r = [f'\n| {nm} | Bits | |', '| --- | --- | --- |']
             for dr in ('inputs', 'outputs'):
                 for p, w in v[dr].items(): r.append(f'| `{p}` | {w} | {dr[:-4]} |')

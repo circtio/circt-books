@@ -1,0 +1,19 @@
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 read      R 000A F8  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0001 3B  A=F8 Z=0
+  6 decode    -          A=F8 Z=0
+  7 read      R 000B 19  A=F8 Z=0
+  8 execute   -          A=F8 Z=0
+  9 fetch     R 0002 3C  A=11 Z=0
+ 10 decode    -          A=11 Z=0
+ 11 read      R 000C 19  A=11 Z=0
+ 12 execute   -          A=11 Z=0
+ 13 fetch     R 0003 2D  A=2A Z=0
+ 14 decode    -          A=2A Z=0
+ 15 write     W 000D 2A  A=2A Z=0
+ 16 fetch     R 0004 F0  A=2A Z=0
+ 17 decode    -          A=2A Z=0
+18 cycles, box 13 holds 2A

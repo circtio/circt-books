@@ -1,0 +1,7 @@
+c=(-5,-4): 21 letters, 1 hop late
+c=(1,-4): 21 letters, 1 hop late
+c=(4,-1): 12 letters, 1 hop late
+c=(4,1): 12 letters, 1 hop late
+c=(-5,4): 21 letters, 1 hop late
+c=(1,4): 21 letters, 1 hop late
+108 letters are late, 0 letters are different

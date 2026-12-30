@@ -1,3 +1,0 @@
-{:clk=>1, :rst=>1, :mem_data_in=>8}
-{:mem_data_out=>8, :mem_addr=>16, :mem_write_en=>1, :mem_read_en=>1, :pc_out=>16, :acc_out=>8, :sp_out=>8, :halted=>1, :state_out=>8, :zero_flag_out=>1}
-decoder ctrl alu pc_reg acc sp zero_flag_reg acc_mux instr_reg op_lo_reg op_hi_reg mem_data_reg indirect_hi_reg indirect_lo_reg

@@ -1,0 +1,11 @@
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 10  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 0E  A=00 Z=0
+  4 operand2  R 0002 0F  A=00 Z=0
+  5 point_hi  R 000E 03  A=00 Z=0
+  6 point_lo  R 000F 28  A=00 Z=0
+  7 read_far  R 0328 5A  A=00 Z=0
+  8 execute   -          A=00 Z=0
+  9 fetch     R 0003 F0  A=5A Z=0
+ 10 decode    -          A=5A Z=0

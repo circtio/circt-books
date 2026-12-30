@@ -7,13 +7,13 @@ Each volume starts where the last one stopped and may use only what has been tau
 | Volume | The machine | What the reader needs from before | What it newly teaches |
 | --- | --- | --- | --- |
 | 1 Building Digital Logic | A checksum scanner | Adding up | Bits, gates, adders, signed numbers, ALU, clock, registers, state machines, memory, testing |
-| 2 To an 8-bit CPU | CPU8 | Vol. 1 ch. 11, 13, 16, 17, 19, 23 | Instruction sets, decoding, sequencing, assembly language, branches, calls, memory-mapped output, programs as tests |
+| 2 From Digital Logic to an 8-bit CPU | The reader's own processor, same orders as CPU8 | Vol. 1 ch. 4, 11, 13-20, 22, 23 | Datapath, decoder, controller, conditional jumps, assembly language, pointers, calls and a stack, memory-mapped screen, peripherals, waiting for memory, fixed point, predicting cycle counts |
 | 3 To the MOS 6502 | A 6502 | Vol. 2 | Addressing modes, decimal arithmetic, status flags in full, two-byte addresses, interrupts, exact cycle counts |
 | 4 To an Apple II | A computer around the 6502 | Vols. 2-3 | Buses with several users, address maps, clock phases, keyboard, video from memory, sound, disk encoding |
 | 5 To a Game Boy | A console | Vols. 2-4 | Several clock rates, bank switching, tiles and sprites, pipelines and queues, DMA, timers, audio |
 | 6 To Linux on RISC-V | A 32/64-bit computer | All | Wide words, pipelined processors, hazards, caches, privilege, virtual memory, device interrupts, booting an operating system |
 
-The right-hand column for volumes 2 to 6 is a plan. It gets refined from the original manuscripts as each volume is written.
+The right-hand column for volumes 3 to 6 is a plan. It gets refined from the original manuscripts as each volume is written.
 
 ## Handed on from volume 1
 
@@ -22,3 +22,11 @@ The right-hand column for volumes 2 to 6 is a plan. It gets refined from the ori
 - Ideas used all through the series: what is and what's next (ch. 13), taking turns with a memory (ch. 20), invariants and reference models (ch. 19, 21), the first difference (ch. 21).
 - Promised for later: a memory whose reads wait for the clock (ch. 15), a serial link without a shared clock (ch. 14), the 6502 (ch. 18).
 - The testing tools `drive`, `read`, `check` and `edge` (ch. 4, 12).
+
+## Handed on from volume 2
+
+- The finished processor (`labs/02/12_cpu.rb`): A, `z`, PC, `sp`, `ir`, `data`, `op1`, `op2`, `hi`, `lo`; state numbers as in CPU8; the version with `mem_ready` (ch. 16).
+- Five complaints that open volume 3: one register, no carry flag, no index register, one-byte return addresses, no interrupts (ch. 22). The words *index register* and *interrupt* are introduced there, not yet built.
+- High byte first in addresses; volume 3's processor does the opposite (ch. 8).
+- Promised for later: starting the next order before this one is finished (ch. 16).
+- The tools `fill`, `run`, `match`, `show` (ch. 5), the assembler (ch. 9), `quick` and `difference` for the second simulator (ch. 13), deliberate mistakes (ch. 13), prediction against measurement (ch. 20, 21).

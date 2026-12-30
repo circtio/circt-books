@@ -1,0 +1,2 @@
+393 bytes of instructions, up to 588
+the same as the image that comes with circt: true

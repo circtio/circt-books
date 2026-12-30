@@ -1,0 +1,32 @@
+0000  C0 03     CALL outer
+0002  F0        HLT
+0003  C0 06     outer:  CALL inner
+0005  D0        RET
+0006  A0 77     inner:  LDI 0x77
+0008  D0        RET
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 C0  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 03  A=00 Z=0
+  4 push      W 00FF 02  A=00 Z=0
+  5 execute   -          A=00 Z=0
+  6 fetch     R 0003 C0  A=00 Z=0
+  7 decode    -          A=00 Z=0
+  8 operand1  R 0004 06  A=00 Z=0
+  9 push      W 00FE 05  A=00 Z=0
+ 10 execute   -          A=00 Z=0
+ 11 fetch     R 0006 A0  A=00 Z=0
+ 12 decode    -          A=00 Z=0
+ 13 operand1  R 0007 77  A=00 Z=0
+ 14 execute   -          A=00 Z=0
+ 15 fetch     R 0008 D0  A=77 Z=0
+ 16 decode    -          A=77 Z=0
+ 17 pop       R 00FE 05  A=77 Z=0
+ 18 execute   -          A=77 Z=0
+ 19 fetch     R 0005 D0  A=77 Z=0
+ 20 decode    -          A=77 Z=0
+ 21 pop       R 00FF 02  A=77 Z=0
+ 22 execute   -          A=77 Z=0
+ 23 fetch     R 0002 F0  A=77 Z=0
+ 24 decode    -          A=77 Z=0
+[5, 2]

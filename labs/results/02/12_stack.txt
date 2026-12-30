@@ -1,0 +1,3 @@
+RET alone stops after 3 cycles
+255 calls went on the stack, the last in box 1
+0000 0110 0040 0012

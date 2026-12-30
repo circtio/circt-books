@@ -62,7 +62,7 @@ words = ["port", "state", "load", "store", "page", "signal", "carry", "gate", "w
   "enable", "push", "pop", "depth", "width", "seed", "queue", "pointer", "jump", "program", "instruction", "stack",
   "memory", "bus", "parameter", "instance", "constant", "delay", "slice", "mask", "shift", "rotate", "clock", "latch",
   "counter", "caller", "borrow", "flags", "decode", "execute", "memory port", "signed", "immediate", "propagate",
-  "component", "block", "address", "fan-out", "compiler", "hold time", "bit"]
+  "component", "block", "address", "fan-out", "compiler", "hold time", "bit", "loop", "branch", "operand", "calling", "encoding", "trace"]
 
 [code]
 "circt component" = '< CIRCT::Component'
@@ -126,3 +126,14 @@ words = ["port", "state", "load", "store", "page", "signal", "carry", "gate", "w
 "reset values" = 'reset_values'
 "default input" = 'input .*default:'
 "nested mux" = 'mux\(.*, mux\('
+"case_select" = 'case_select\('
+"plain numbers" = '\bcode == \d|=> \d+[,}]'
+"state names" = '^[A-Z][A-Z_0-9]+ = 0x'
+"format" = '\bformat\('
+"pairs" = '\bfill\(\d+ =>'
+"registers as wires" = '^\s*state <= next_state'
+"select" = '\.select \{'
+"text block" = '<<~END'
+"clocked read" = '\bsync_read'
+"case" = '^\s*(?:\w+ = )?case '
+"while loop" = '^\s*(?:until|while) '

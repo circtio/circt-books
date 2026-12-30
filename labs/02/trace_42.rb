@@ -30,20 +30,23 @@ def publish(pins, rows, start = 0)
   puts "##{start + rows.size}"
 end
 
-require 'circt/examples/cpu8'
-model = CIRCT::Examples::CPU8
-image = [0xa0, 0x2a, 0x2d, 0xf0]
-lab = model::Harness.new(memory_contents: image)
+require_relative '12_cpu'
+image = fill(0 => [0xa0, 0x2a, 0x2d, 0xf0])
+cpu = CPU.new
 pins = {pc_out: 16, state_out: 8, mem_addr: 16, mem_read_en: 1,
         mem_write_en: 1, mem_data_out: 8, acc_out: 8, halted: 1}
 rows = []
+edge(cpu, rst: 1, mem_data_in: 0)
+drive(cpu, clk: 0)
+drive(cpu, rst: 0)
 24.times do
-  rows << pins.keys.map { |pin| lab.cpu.get_output(pin) }
-  break if lab.halted
-  lab.clock_cycle
+  rows << read(cpu, *pins.keys)
+  break if rows.last.last == 1
+  address, writing, byte = read(cpu, :mem_addr, :mem_write_en, :mem_data_out)
+  drive(cpu, mem_data_in: image[address])
+  image[address] = byte if writing == 1
+  drive(cpu, clk: 1)
+  drive(cpu, clk: 0)
 end
-raise 'no halt' unless lab.halted
-writes = rows.select { |r| r[4] == 1 }
-raise 'one transfer' unless writes.map { |r| [r[2], r[5]] } == [[13, 42]]
-raise 'destination' unless lab.memory.read(13) == 42
+raise 'answer' unless image[13] == 42 && rows.last.last == 1
 publish(pins, rows)

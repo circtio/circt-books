@@ -1,0 +1,2 @@
+letters 0 to 96 are on time
+letter 97 is late: row 1, column 17, c=(-5,-4)

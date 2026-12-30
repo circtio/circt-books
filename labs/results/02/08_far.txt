@@ -1,0 +1,18 @@
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 F9  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 02  A=00 Z=0
+  4 operand2  R 0002 01  A=00 Z=0
+  5 execute   -          A=00 Z=0
+  6 fetch     R 0201 A0  A=00 Z=0
+  7 decode    -          A=00 Z=0
+  8 operand1  R 0202 7B  A=00 Z=0
+  9 execute   -          A=00 Z=0
+ 10 fetch     R 0203 F0  A=7B Z=0
+ 11 decode    -          A=7B Z=0
+F8 with A=0: 0 2 2345  (12 cycles)
+F8 with A=7: 0 2 5  (12 cycles)
+F9 with A=0: 0 2 2345  (12 cycles)
+F9 with A=7: 0 2 2345  (12 cycles)
+FA with A=0: 0 2 5  (12 cycles)
+FA with A=7: 0 2 2345  (12 cycles)

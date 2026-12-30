@@ -1,0 +1,6 @@
+89 with A=0: 0 1 9
+89 with A=1: 0 1 2 3
+99 with A=0: 0 1 2 3
+99 with A=1: 0 1 9
+B9 with A=0: 0 1 9
+B9 with A=1: 0 1 9

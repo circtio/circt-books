@@ -1,0 +1,12 @@
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 A0  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 05  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0002 21  A=05 Z=0
+  6 decode    -          A=05 Z=0
+  7 operand1  R 0003 40  A=05 Z=0
+  8 write     W 0040 05  A=05 Z=0
+  9 fetch     R 0004 A0  A=05 Z=0
+ 10 decode    -          A=05 Z=0
+[5, 6, 1, 25]

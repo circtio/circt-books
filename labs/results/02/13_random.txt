@@ -1,0 +1,1 @@
+300 programs, 20100 cycles, 256 of the 256 instructions were used

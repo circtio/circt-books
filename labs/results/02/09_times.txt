@@ -1,0 +1,16 @@
+0000  F9 00 20  JMP start
+0020  A0 01     start:  LDI 1
+0022  2D        STA one
+0023  A0 00     LDI 0
+0025  2B        STA total
+0026  1A        again:  LDA times
+0027  F8 00 33  JZ done
+002A  1B        LDA total
+002B  3C        ADD number
+002C  2B        STA total
+002D  1A        LDA times
+002E  4D        SUB one
+002F  2A        STA times
+0030  F9 00 26  JMP again
+0033  F0        done:   HLT
+20 bytes, 139 cycles, answer 21

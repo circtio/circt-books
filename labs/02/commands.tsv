@@ -1,33 +1,48 @@
-pins.rb	bundle exec ruby BOOK/pins.rb
-alu.rb	bundle exec ruby BOOK/alu.rb
-lane.rb	bundle exec ruby BOOK/lane.rb
-location.rb	bundle exec ruby BOOK/location.rb
-decode.rb	bundle exec ruby BOOK/decode.rb
-sequencer.rb	bundle exec ruby BOOK/sequencer.rb
-states.rb	bundle exec ruby BOOK/states.rb
-links.rb	bundle exec ruby BOOK/links.rb
-bus.rb	bundle exec ruby BOOK/bus.rb
-board.rb	bundle exec ruby BOOK/board.rb
-transfer.rb	bundle exec ruby BOOK/transfer.rb
-checksum.rb	bundle exec ruby BOOK/checksum.rb
-cycles.rb	bundle exec ruby BOOK/cycles.rb
-operations.rb	bundle exec ruby BOOK/operations.rb
-branches.rb	bundle exec ruby BOOK/branches.rb
-calls.rb	bundle exec ruby BOOK/calls.rb
-pointers.rb	bundle exec ruby BOOK/pointers.rb
-terminal.rb	bundle exec ruby BOOK/terminal.rb
-latency.rb	bundle exec ruby BOOK/latency.rb
-native.rb	bundle exec ruby BOOK/native.rb	Requires the native JIT.
-parity.rb	bundle exec ruby BOOK/parity.rb	Requires the native JIT.
-all_pairs.rb	bundle exec ruby BOOK/all_pairs.rb	Native JIT, 65,536 two-byte checksum programs.
-coordinates.rb	bundle exec ruby BOOK/coordinates.rb
-numeric.rb	bundle exec ruby BOOK/numeric.rb
-precision.rb	bundle exec ruby BOOK/precision.rb
-renderer.rb	bundle exec ruby BOOK/renderer.rb
-budget.rb	bundle exec ruby BOOK/budget.rb
-frame.rb	bundle exec ruby BOOK/frame.rb	Native JIT, full-frame replay.
-witness.rb	bundle exec ruby BOOK/witness.rb	Native JIT, two local traces.
-bounds.rb	bundle exec ruby BOOK/bounds.rb	Native JIT, full-frame replay.
+02_path.rb	bundle exec ruby BOOK/02_path.rb
+03_decoder.rb	bundle exec ruby BOOK/03_decoder.rb
+04_control.rb	bundle exec ruby BOOK/04_control.rb
+05_bench.rb	bundle exec ruby BOOK/05_bench.rb
+05_cpu.rb	bundle exec ruby BOOK/05_cpu.rb
+05_odd.rb	bundle exec ruby BOOK/05_odd.rb
+05_sum.rb	bundle exec ruby BOOK/05_sum.rb
+06_both.rb	bundle exec ruby BOOK/06_both.rb
+06_cpu.rb	bundle exec ruby BOOK/06_cpu.rb
+06_times.rb	bundle exec ruby BOOK/06_times.rb
+07_cpu.rb	bundle exec ruby BOOK/07_cpu.rb
+07_five.rb	bundle exec ruby BOOK/07_five.rb
+08_cpu.rb	bundle exec ruby BOOK/08_cpu.rb
+08_far.rb	bundle exec ruby BOOK/08_far.rb
+09_asm.rb	bundle exec ruby BOOK/09_asm.rb
+09_times.rb	bundle exec ruby BOOK/09_times.rb
+10_cpu.rb	bundle exec ruby BOOK/10_cpu.rb
+10_instructions.rb	bundle exec ruby BOOK/10_instructions.rb
+11_cpu.rb	bundle exec ruby BOOK/11_cpu.rb
+11_list.rb	bundle exec ruby BOOK/11_list.rb
+11_point.rb	bundle exec ruby BOOK/11_point.rb
+12_calls.rb	bundle exec ruby BOOK/12_calls.rb
+12_cpu.rb	bundle exec ruby BOOK/12_cpu.rb
+12_stack.rb	bundle exec ruby BOOK/12_stack.rb
+13_every.rb	bundle exec ruby BOOK/13_every.rb	Uses the second simulator.
+13_fast.rb	bundle exec ruby BOOK/13_fast.rb	Uses the second simulator.
+13_mistakes.rb	bundle exec ruby BOOK/13_mistakes.rb	Uses the second simulator.
+13_random.rb	bundle exec ruby BOOK/13_random.rb	Uses the second simulator.
+14_board.rb	bundle exec ruby BOOK/14_board.rb
+14_hello.rb	bundle exec ruby BOOK/14_hello.rb
+14_verdict.rb	bundle exec ruby BOOK/14_verdict.rb
+15_alone.rb	bundle exec ruby BOOK/15_alone.rb
+15_helper.rb	bundle exec ruby BOOK/15_helper.rb
+15_shared.rb	bundle exec ruby BOOK/15_shared.rb
+16_cpu.rb	bundle exec ruby BOOK/16_cpu.rb
+16_slow.rb	bundle exec ruby BOOK/16_slow.rb
+17_hops.rb	bundle exec ruby BOOK/17_hops.rb
+18_picture.rb	bundle exec ruby BOOK/18_picture.rb
+19_program.rb	bundle exec ruby BOOK/19_program.rb
+20_compare.rb	bundle exec ruby BOOK/20_compare.rb	Uses the second simulator.
+20_machine.rb	bundle exec ruby BOOK/20_machine.rb	Uses the second simulator.
+20_predict.rb	bundle exec ruby BOOK/20_predict.rb
+21_count.rb	bundle exec ruby BOOK/21_count.rb
+21_fixed.rb	bundle exec ruby BOOK/21_fixed.rb	Uses the second simulator.
+21_hunt.rb	bundle exec ruby BOOK/21_hunt.rb	Uses the second simulator.
+22_wide.rb	bundle exec ruby BOOK/22_wide.rb
 trace_42.rb	bundle exec ruby BOOK/trace_42.rb	Set VCD=1 to write a waveform to standard output.
-verify.rb	bundle exec ruby BOOK/verify.rb	Requires the native toolchain.
 wiring.rb	bundle exec ruby BOOK/wiring.rb	Emits the port and hierarchy map as JSON.
