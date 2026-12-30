@@ -1,1 +1,0 @@
-32 HBlank clocks, no read request, HDMA5 reports inactive

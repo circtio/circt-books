@@ -1,1 +1,0 @@
-Port A = 13 address bits, storage = 8192 bytes

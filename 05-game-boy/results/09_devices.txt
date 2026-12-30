@@ -1,1 +1,0 @@
-MBC2 A8, MBC5 bank 256, MBC3 snapshot and day carry passed.

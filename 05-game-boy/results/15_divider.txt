@@ -1,4 +1,0 @@
-select 0, changes on 1017, 2041
-select 1, changes on 9, 25
-select 2, changes on 57, 121
-select 3, changes on 249, 505

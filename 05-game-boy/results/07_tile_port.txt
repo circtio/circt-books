@@ -1,1 +1,0 @@
-Port B saw 16 pattern bytes followed by zero

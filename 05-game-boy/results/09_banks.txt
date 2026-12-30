@@ -1,1 +1,0 @@
-Mode 1 maps banks 64/65. Board reads 92 from bank 2.

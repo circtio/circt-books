@@ -1,6 +1,0 @@
- 46  FFFD <- 01
- 50  FFFC <- 03
- 74  C000 <- 80
- 94  C000 <- 00
-122  C000 <- 01
-Returned, accumulator = 1, F = B0

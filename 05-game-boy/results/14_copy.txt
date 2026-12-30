@@ -1,2 +1,0 @@
-32 bytes in two windows, no adjacent write
-Cancellation preserved block one, continuous mode copied both
