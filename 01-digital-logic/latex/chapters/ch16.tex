@@ -1,0 +1,141 @@
+\chapter{Boxes Full of Instructions}\label{ch16}
+
+So far we’ve thought of the bytes in a memory as numbers to be added. A byte is only eight bits, though, and it means whatever we decide it should mean. What if we decided that some bytes were \emph{orders}?
+
+That’s the idea that makes a computer different from an adding machine. This chapter explains it. The machine we’re building will add up lists without needing it, but it does need to step through a memory one box at a time, and there’s no better example of that than a computer working through its orders.
+
+\section{Following a list of orders}
+
+Think back to the pencil and paper. Suppose that, in place of the four steps in Chapter 1, somebody had handed you a longer list with one simple order on each line.
+
+\begin{terminal}
+0   Take the number in box 10. Make it your total.
+1   Add the number in box 11 to your total.
+2   Add the number in box 12 to your total.
+3   Write your total in box 13.
+4   Stop.
+\end{terminal}
+
+\noindent Each order is called an \index{instruction}\emph{instruction}, and the whole list is a \index{program}\emph{program}. You’d read line 0, do what it says, and go on to line 1. Give you a different list and you’d do a different job.
+
+A machine can do this too, if the orders are written as numbers. We make up a code. Let 1 mean “take”, 2 mean “write”, 3 mean “add” and 15 mean “stop”. Since box numbers up to 15 fit in four bits, each order can go in one byte, with the code in the upper nibble and the box number in the lower.
+
+\begin{table}[H]
+\caption{The program as bytes in a memory.}\label{tab-prog}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  Address & Byte & Code & Box & Meaning \\
+\midrule
+  \code{0000} & \code{1A} & \code{1} & \code{A} (10) & Take the number in box 10 \\
+  \code{0001} & \code{3B} & \code{3} & \code{B} (11) & Add the number in box 11 \\
+  \code{0002} & \code{3C} & \code{3} & \code{C} (12) & Add the number in box 12 \\
+  \code{0003} & \code{2D} & \code{2} & \code{D} (13) & Write the total in box 13 \\
+  \code{0004} & \code{F0} & \code{F} & – & Stop \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A machine that reads instructions from a memory and carries them out is a \index{processor}\emph{processor}. The code at the front of an instruction is called the \index{opcode}\emph{opcode}, short for “operation code”. Our total is kept in a register called the accumulator, as in Chapter 13. “Take” is usually called \index{load}\emph{load}, and “write” is called \index{store}\emph{store}.
+
+The code in Table~\ref{tab-prog} isn’t made up for this book. It belongs to a small processor called \index{CPU8}\emph{CPU8}, which comes with circt. \index{CPU}\emph{CPU} stands for \emph{central processing unit}, which is another name for a processor. We’ll watch it run this program in the last chapter, and build a processor of our own in the next volume.
+
+Look at boxes 0 to 4 and boxes 10 to 13. The first five hold instructions and the others hold numbers, and they’re all in the same memory. Nothing about a byte tells you which it is. \code{19} might be twenty-five, or it might be an instruction. It depends on whether the processor comes to it when it’s looking for an instruction or when it’s looking for a number.
+
+\section{Keeping your place}
+
+You kept your place in the list with a finger. The machine uses a register that holds the address of the current instruction. It’s called the \index{program counter}\emph{program counter}, or \index{PC}\emph{PC}. The library has one.
+
+\librarylisting{lst-pc}{The library’s program counter.}{program_counter.rb}{14}{20}
+
+\noindent It has three ways to behave at an edge.
+
+\begin{itemize}
+  \item If \code{load} is 1, it takes a new address from \code{d}. This is for a \index{jump}\emph{jump}, an instruction that says “go to line 7 and carry on from there”.
+  \item Otherwise, if \code{en} is 1, it moves on by the number on \code{inc}.
+  \item Otherwise it stays where it is.
+\end{itemize}
+
+\noindent Why isn’t the step always 1? Because in most processors some instructions are longer than a byte. CPU8 has instructions of one, two and three bytes. The step has to be the length of the instruction you’ve just done, so that you land at the beginning of the next.
+
+If you look closely at the listing you’ll see that a step of 0 is treated as a step of 1. So you can’t make it stand still by setting \code{inc} to 0. Use \code{en}.
+
+This program counter is sixteen bits wide. That’s 65,536 addresses, while the bytes that they point at are only eight bits wide. There’s no reason why an address and a byte should be the same size, any more than the number on a house has to do with how many people live in it.
+
+\section{Boxes that aren’t there}
+
+The program counter can point at 65,536 places. Our ROM has 256 boxes. What if it points somewhere else?
+
+If we connect only the lower eight bits of the PC to the ROM, then address \code{0100} will find box 0, and so will \code{0200} and \code{0300}. The same 256 bytes appear over and over again. That’s called \index{aliasing}\emph{aliasing}. It hides mistakes. A program that jumps to the wrong address will find what looks like a perfectly good instruction.
+
+So we check that the upper eight bits are all 0, and enable the ROM only if they are.
+
+\listing{lst-hit}{The ROM answers only to addresses \code{0000} to \code{00FF}.}{../labs/16_fetch.rb}{29}{34}
+
+\noindent We also bring the answer out as \code{mapped}. We need to, because the ROM gives 0 when it isn’t enabled, and 0 might also be a byte in the program. The byte by itself can’t tell you which.
+
+\section{Walking through the program}
+
+The first part of the lab steps the PC through the five instructions. Then it tries some awkward things.
+
+\listing{lst-fetch-tb}{Standing still, jumping out of the ROM, and wrapping.}{../labs/16_fetch.rb}{44}{51}
+
+\noindent (\code{0xffff} is \code{FFFF} in hex, the last address there is.) First, with \code{advance} at 0, the PC stays put although the step is 3. Then a jump to \code{0100} lands outside the ROM, and \code{mapped} goes to 0. Then a jump to \code{FFFF}, followed by a step of 2, wraps round to \code{0001}.
+
+\section{Turning a code into signals}
+
+When the byte \code{3B} arrives, something has to look at the 3 and work out what each part of the machine should do. That’s a job for a decoder. In Chapter 6 a decoder turned a number into a choice among four wires. An \emph{instruction decoder} turns an opcode into all the control signals the machine needs: “read the memory”, “write the memory”, “change the accumulator”, “tell the ALU to add”, and so on.
+
+The lab takes the instruction decoder out of CPU8, gives it seven instructions and prints what it says.
+
+\begin{terminal}
+1A 1 1010
+3B 1 1010
+3C 1 1010
+2D 1 0100
+F0 1 0001
+11 2 1010
+10 3 1010
+\end{terminal}
+
+\noindent After each instruction comes its length in bytes, and then four signals: read the memory, write the memory, change the accumulator, stop. \code{1A} and \code{3B} both read the memory and change the accumulator. They differ in what they ask of the ALU, which isn’t shown. \code{2D} writes the memory and leaves the accumulator alone.
+
+The last two lines show that the pattern isn’t quite as simple as we’ve made out. \code{11} ought to mean “load from box 1”. The designers of CPU8 have used it as the first byte of a longer instruction that can reach a box further away. So the decoder has to look at the whole byte, and it tells the PC how far to step.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Using the codes in Table~\ref{tab-prog}, write a program that adds the numbers in boxes 10 and 11, writes the answer in box 12, then adds the number in box 13 and writes that answer in box 14. Give the bytes.
+\end{exercise}
+
+\begin{exercise}
+Write a program that swaps the numbers in boxes 10 and 11. You may use box 12.
+\end{exercise}
+
+\begin{exercise}
+A program begins with the bytes \code{11 40 3B F0}. Use the lengths printed by the lab to split it into instructions. What are the values of the PC?
+\end{exercise}
+
+\begin{exercise}
+What would happen if a program forgot to stop? Think about what’s in box 5, and so on.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-hit}, compare only bits 9 to 8 of the address with 0 and ignore the rest. Find an address that shouldn’t be in the ROM but now is. Does the test find it?
+\end{exercise}
+
+\begin{exercise}
+In \code{16\_fetch.rb}, change the byte in box 1 to some other instruction. Which checks fail?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-relpc}
+Often a jump says “go back 8”, not “go to 32”, so that a program still works if it’s moved to another place in the memory. Add an input to \code{FetchPage} for a \emph{signed} byte that is added to the PC when \code{back} is 1. You’ll need sign extension, from Chapter 9.
+\end{exercise}

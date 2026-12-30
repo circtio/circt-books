@@ -1,0 +1,134 @@
+\chapter{Doing More with the ALU}\label{ch10}
+
+The library’s ALU can do sixteen different jobs, and we’ve used two of them. It’s time to give the others instructions of their own. Nearly all the work is in the decoder.
+
+\begin{table}[H]
+\caption{The new instructions.}\label{tab-alu10}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Name & Bytes & A becomes & \code{job} \\
+\midrule
+  \code{AND} \emph{box} & \code{5}\emph{n} & A AND the box & 2 \\
+  \code{OR} \emph{box} & \code{6}\emph{n} & A OR the box & 3 \\
+  \code{XOR} \emph{box} & \code{7}\emph{n} & A XOR the box & 4 \\
+  \code{DIV} \emph{box} & \code{E}\emph{n} & A divided by the box, without the remainder & 12 \\
+  \code{MUL} \emph{box} & \code{F1} \emph{b} & A times the box, the low eight bits & 11 \\
+  \code{NOT} & \code{F2} & every bit of A turned over & 5 \\
+  \code{CMP} \emph{box} & \code{F3} \emph{b} & A doesn’t change & 1 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent They fall into three groups.
+
+\emph{Those that read a box and change A.} AND, OR, XOR, DIV and MUL do just what ADD does, with a different \code{job}.
+
+\emph{One that needs no box.} NOT works on A alone. It must go from decode straight to execute, and it must change A there.
+
+\emph{One that changes nothing but \code{z}.} CMP, short for \emph{compare}, subtracts the box from A and throws the answer away. All it leaves behind is \code{z}: 1 if the two were the same and 0 if they weren’t. Without it, you’d have to use SUB to find out whether A was equal to something, and A would be lost.
+
+\roomfor{59}{70}
+\section{In circt}
+
+\listing{lst-dec10}{The larger decoder.}{../labs/10_cpu.rb}{59}{66}
+
+\noindent The names say what kind of instruction it is. \code{works} means “send the box through the ALU and keep the answer”. \code{job} is looked up first by the whole byte, for the three instructions whose first digit is F, and then by the first digit.
+
+Look at the first line. \code{(code >= 3) \& (code <= 7)} catches ADD, SUB, AND, OR and XOR together. The people who chose the opcodes put them side by side, and we get the benefit.
+
+There’s one real change in the controller. So far, \code{z} has always been written together with A. For a compare it’s written by itself.
+
+\listing{lst-writez}{A and \code{z} now have a write signal each.}{../labs/10_cpu.rb}{81}{83}
+
+\section{Trying them}
+
+The lab gives each instruction a pair of numbers for which we know the answer. This is what it prints.
+
+\begin{terminal}
+ADD 14  254 with   2 ->   0  Z=1  4 cycles
+SUB 14    3 with   4 -> 255  Z=0  4 cycles
+AND 14  170 with  15 ->  10  Z=0  4 cycles
+OR 14   170 with  15 -> 175  Z=0  4 cycles
+XOR 14  170 with 255 ->  85  Z=0  4 cycles
+NOT     255 with   0 ->   0  Z=1  3 cycles
+MUL 14    7 with   6 ->  42  Z=0  5 cycles
+MUL 14   32 with   8 ->   0  Z=1  5 cycles
+DIV 14  255 with   8 ->  31  Z=0  4 cycles
+DIV 14  255 with   0 ->   0  Z=1  4 cycles
+CMP 14   37 with  37 ->  37  Z=1  5 cycles
+CMP 14    0 with  37 ->   0  Z=0  5 cycles
+NOP       5 with   0 ->   5  Z=0  3 cycles
+\end{terminal}
+
+\noindent A few of them deserve a second look.
+
+\emph{254 + 2 is 0.} The true answer is 256, which doesn’t fit. The ALU has a carry output that would have told us, but our processor doesn’t keep it. We’ll be sorry about that in Chapters 21 and 22.
+
+\emph{3 $-$ 4 is 255.} It’s $-$1, in two’s complement.
+
+\emph{32 × 8 is 0 and Z is 1.} The answer is 256 again. If you multiply two numbers and find \code{z} set, you can’t conclude that one of them was 0.
+
+\emph{255 ÷ 0 is 0.} There’s no right answer, so the ALU’s designers chose one. If it matters, a program must look for the 0 itself before it divides.
+
+\emph{The last CMP.} A was 0, and compare finds that 0 isn’t 37, so \code{z} goes to 0. Now A is 0 and \code{z} is 0 as well! Until this chapter, \code{z} always told you about A. From now on, it tells you about the \emph{result of the last instruction that wrote it}, and that may have been a compare.
+
+\section{Multiplying at last}
+
+In Chapter 6 it took 94 cycles to multiply 3 by 7. With \code{MUL} it takes 5. The ALU’s multiplier is a large lump of gates (Volume 1, Chapter 11), and this is what we get for it.
+
+It isn’t quite free. The signal has to get through the multiplier in a single clock cycle, in execute, so the clock can’t be faster than the multiplier allows. Every instruction pays for that, including those that never multiply. You could spread a multiplication over eight short cycles, adding one shifted copy of the number in each. Many small processors do that, and others leave multiplication out and let programs do it with a loop, as ours did.
+
+\section{Useful tricks}
+
+With these instructions you can do several things that have no instruction of their own.
+
+\emph{Pick out some of the bits.} \code{AND} with \code{0F} keeps the lower four bits and clears the rest. \code{AND} with \code{80} leaves only the leftmost bit, so \code{z} tells you whether a signed number is negative. A number used in this way is called a \index{mask}\emph{mask}.
+
+\emph{Change the sign.} In two’s complement you turn over the bits and add 1. So \code{NOT} followed by \code{ADD one} gives $-$A.
+
+\emph{Get the remainder.} Divide, multiply back, and subtract what you get from the number you started with.
+
+\emph{Clear A.} \code{LDI 0} does it. So does \code{XOR} with a box that holds the same number as A.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+A holds \code{B6} and box 14 holds \code{3C}. What do \code{AND 14}, \code{OR 14} and \code{XOR 14} leave in A?
+\end{exercise}
+
+\begin{exercise}
+What does A hold after \code{LDI 5}, \code{NOT}, \code{ADD one}? What does it stand for as a signed number?
+\end{exercise}
+
+\begin{exercise}
+Write the instructions that jump to \code{small} if A is less than 16. (Mask or divide.) A may be lost.
+\end{exercise}
+
+\begin{exercise}
+After \code{CMP}, can you tell which of the two numbers was larger? What would you need?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-remainder}
+Write a program that works out the remainder of box 10 divided by box 11, and run it on 200 and 7. How many cycles does it take?
+\end{exercise}
+
+\begin{exercise}\label{ex-parity}
+Write a program that puts 1 in box 12 if box 10 holds an odd number of 1s. (You’ll need to look at one bit at a time. Dividing by 2 moves every bit one place to the right.)
+\end{exercise}
+
+\begin{exercise}
+Make CMP change A as well as \code{z}. Which line of \code{10\_instructions.rb} finds out? Would you have found out from the first CMP line alone?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-carry}
+Give the processor a third flag register, \code{c}, which keeps the ALU’s carry (its \code{cout} output) whenever ADD or SUB is executed, and a jump that looks at it, with the opcode \code{F6}. How will you test it, now that CPU8 can’t help you?
+\end{exercise}

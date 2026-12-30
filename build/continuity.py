@@ -8,16 +8,15 @@ import os, re, sys, tomllib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import build
-MAN = os.path.join(ROOT, 'manuscript')
 cfg = tomllib.load(open(os.path.join(ROOT, 'concepts.toml'), 'rb'))
 want = sys.argv[1:]
-vols = sorted(d for d in os.listdir(MAN) if os.path.isdir(os.path.join(MAN, d)) and os.path.exists(os.path.join(MAN, d, 'book.toml')))
+vols = build.volumes()
 if want: vols = [v for v in vols if v[:2] <= max(want)]
 paras = []   # (volume, file, section number, line, kind, text)
 for v in vols:
-    b = tomllib.load(open(os.path.join(MAN, v, 'book.toml'), 'rb')); build.PREFER[:] = b.get('prefer', [])
+    b = tomllib.load(open(os.path.join(ROOT, v, 'manuscript', 'book.toml'), 'rb')); build.PREFER[:] = b.get('prefer', [])
     for item in b['contents']:
-        name = item.rpartition(':')[2]; f = os.path.join(MAN, v, name)
+        name = item.rpartition(':')[2]; f = os.path.join(ROOT, v, 'manuscript', name)
         if item.startswith('app:') or not os.path.exists(f): continue
         sec, buf, start, fence = 0, [], 1, None
         def flush(kind='prose'):
@@ -37,7 +36,7 @@ for v in vols:
             m = re.match(r'@(lab|src|exr) (\S+)(?: (\d+)-(\d+))?(.*)', line)
             if m:
                 flush(); start = n
-                p = {'lab': os.path.join(ROOT, 'labs', b['number'], m[2]), 'exr': os.path.join(ROOT, 'exercises', b['number'], m[2])}.get(m[1]) or build.source(m[2])
+                p = {'lab': os.path.join(ROOT, v, 'labs', m[2]), 'exr': os.path.join(ROOT, v, 'exercises', m[2])}.get(m[1]) or build.source(m[2])
                 L = open(p).read().split('\n'); a, z = (int(m[3]), int(m[4])) if m[3] else (1, len(L))
                 buf.append('\n'.join(re.sub(r'#(?!\{).*', '', l) for l in L[a-1:z])); flush('code')
                 buf.append(m[5]); flush(); continue

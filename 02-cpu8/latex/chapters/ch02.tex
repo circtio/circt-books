@@ -1,0 +1,108 @@
+\chapter{A Road for the Numbers}\label{ch02}
+
+We’re going to build the processor in three pieces and test each one before going on. The first piece is where the numbers go: the accumulator, the ALU and the wires between them. It won’t know anything about instructions. It will do what a few control signals tell it to, and for now the testbench will work the controls.
+
+The part of a processor that the numbers travel along is called the \index{datapath}\emph{datapath}.
+
+\section{What has to be possible}
+
+Go through the instructions in Table~\ref{tab-first} and ask what each does to the total.
+
+\begin{itemize}
+  \item A load replaces the total with the number from the box.
+  \item An add replaces it with the total plus that number.
+  \item A subtract replaces it with the total minus that number.
+  \item A store leaves it alone. So do jumps and stops.
+\end{itemize}
+
+\noindent So we need an ALU that can add and subtract, and a register for the total. For a load we also need a way round the ALU, because the old total has to be ignored.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-path}
+\caption{The datapath. The dashed lines are controls.}\label{fig-path}
+\end{figure}
+
+\noindent Three controls work it.
+
+\begin{itemize}
+  \item \code{job} tells the ALU what to do: 0 for add and 1 for subtract. Those are the library ALU’s own numbers, from Chapter 11 of Volume 1.
+  \item \code{loads} chooses between the ALU’s answer and the number that came in.
+  \item \code{write\_a} says whether the accumulator should change at all. For a store it must not.
+\end{itemize}
+
+\noindent Look at the loop on the right. The accumulator’s output goes back into the ALU, and the ALU’s answer comes round to the accumulator’s input. That’s the same loop as in the running total of Volume 1. It’s safe because the register looks at its input only at a clock edge.
+
+\section{Remembering whether it was zero}
+
+There’s one more thing to keep. The conditional jump wants to know whether the total was 0.
+
+The library’s ALU has a \code{zero} output, but it’s of no use to us here. It tells us whether the ALU’s answer is 0 \emph{now}, and it changes whenever the ALU’s inputs do. By the time a jump comes along, the ALU will be looking at something else. We need to write the answer down when the total changes, and keep it until the next time. So we need a one-bit register. We’ll call it \code{z}.
+
+And a load goes round the ALU, so the ALU doesn’t know about it. If you load a 0, \code{z} should become 1. That means we have to test what comes \emph{out} of the multiplexer, not what comes out of the ALU.
+
+\roomfor{8}{19}
+\section{In circt}
+
+\listing{lst-path-pins}{The pins of the datapath, and two wires inside it.}{../labs/02_path.rb}{8}{15}
+
+\listing{lst-path}{The datapath itself.}{../labs/02_path.rb}{17}{25}
+
+\noindent Everything here is familiar from Volume 1, but this is the first time we’ve had all of it in one component: an instance, a \code{behavior} block and a \code{sequential} block. Follow Figure~\ref{fig-path} through the code. \code{sum} comes out of the ALU. The \code{behavior} block is the multiplexer. The \code{sequential} block has the two registers.
+
+Both registers have the same shape: “if \code{write\_a} is 1, take the new value; otherwise stay as you are”. And both look at \code{result}. Since they change at the same edge and look at the same wires, \code{z} always tells the truth about \code{acc}.
+
+\section{Working it by hand}
+
+The testbench plays the part of the processor. Each row has the four inputs, then what \code{acc} and \code{z} should be after the edge.
+
+\listing{lst-path-tb}{Seven steps, with the controls worked by hand.}{../labs/02_path.rb}{38}{50}
+
+\begin{terminal}
+F8 0 1 1 -> F8 0
+19 0 0 1 -> 11 0
+19 0 0 0 -> 11 0
+11 1 0 1 -> 00 1
+05 0 1 0 -> 00 1
+05 0 1 1 -> 05 0
+00 0 1 1 -> 00 1
+\end{terminal}
+
+\noindent The first two rows load \code{F8} and add \code{19}, which gives \code{11}, as it has done since Chapter 1 of Volume 1. In the third row, \code{19} is still there and the ALU is still adding, so \code{result} is \code{2A}. But \code{write\_a} is 0, so nothing is kept.
+
+In the fourth row we subtract \code{11} from \code{11}. The total is 0 and \code{z} becomes 1. The fifth row offers a 5 and doesn’t write it, and \code{z} stays at 1. In the sixth row the 5 is loaded, and \code{z} goes back to 0. In the last we load a 0, and \code{z} becomes 1 again, although the ALU, which is adding 0 to 5, has an answer that isn’t 0.
+
+Rows three and five may look like a waste of time, because nothing happens in them. They’re the most useful rows here. A datapath that \emph{always} wrote its result would pass all the others.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The accumulator holds \code{40}. Work out \code{sum}, \code{result}, and \code{acc} and \code{z} after the edge, for \code{data} = \code{C0}, \code{job} = 0, \code{loads} = 0 and \code{write\_a} = 1.
+\end{exercise}
+
+\begin{exercise}
+Suppose the test for zero looked at \code{sum} when it should look at \code{result}. Which rows of the output above would be wrong?
+\end{exercise}
+
+\begin{exercise}
+Is there any setting of the controls that puts 0 in the accumulator, whatever it held before, if you may also choose \code{data}? Find two.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Make the mistake in Exercise 2 and run \code{02\_path.rb}. Which row does it stop at?
+\end{exercise}
+
+\begin{exercise}
+Change \code{mux(write\_a, result, acc)} to just \code{result}. Which row fails first?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-second}
+Some processors have two accumulators, A and B, and an instruction can name either. Draw the datapath for one. Which new controls does it need? How many flip-flops do you need for \code{z}?
+\end{exercise}

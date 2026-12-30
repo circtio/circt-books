@@ -1,0 +1,138 @@
+\chapter{Going Somewhere Else}\label{ch06}
+
+Three instructions to add: \code{8}\emph{n}, which jumps to line \emph{n} if the total was 0; \code{B}\emph{n}, which always jumps; and one more that CPU8 has, \code{9}\emph{n}, which jumps if the total was \emph{not} 0. You could manage without the last one, but it often saves an instruction.
+
+What does a jump need? Think of what you did with the pencil. You moved your finger to a different line. The finger is the PC. So all that has to happen is that the PC takes its new value from the instruction, and not by counting up.
+
+\section{Whether to jump}
+
+The decoder gets one more signal, \code{jumps}. It’s 1 when we have a jump and we ought to take it.
+
+\begin{table}[H]
+\caption{When \code{jumps} is 1.}\label{tab-jumps}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Instruction & Name & \code{jumps} \\
+\midrule
+  \code{8}\emph{n} & jump if zero & \code{z} \\
+  \code{9}\emph{n} & jump if not zero & \code{\textasciitilde{}z} \\
+  \code{B}\emph{n} & jump & 1 \\
+  any other &  & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Up to now, the answers in our tables have been plain numbers. They can be signals as well.
+
+\listing{lst-jumps}{One line in the decoder.}{../labs/06_cpu.rb}{48}{48}
+
+\noindent There’s the decision that Chapter 1 was about. A flip-flop that was set by an earlier instruction reaches the multiplexer in front of the PC. That’s the whole mechanism.
+
+\section{When to jump}
+
+In fetch, the PC moves on to the next line, as before. It doesn’t know yet that the instruction is a jump. Later, in execute, we can change our mind and load a new value.
+
+\listing{lst-loadpc}{In the controller.}{../labs/06_cpu.rb}{58}{58}
+
+\listing{lst-pc6}{In the registers.}{../labs/06_cpu.rb}{80}{80}
+
+\noindent A jump doesn’t read a number and doesn’t store one, so it goes through fetch, decode and execute. The states we have are enough.
+
+And if the jump isn’t taken? Then \code{load\_pc} stays at 0 and the PC keeps the value it was given in fetch, which is the next line. Nothing more is needed. That’s a good reason for moving the PC on so early.
+
+These are all the changes. (There’s one other: \code{box} has become a wire, because it’s now used by the registers as well.) Compare \code{05\_cpu.rb} with \code{06\_cpu.rb} and you’ll find that six lines are different.
+
+\section{Both ways}
+
+A conditional jump can go two ways, and a test has to try both. A processor that always jumped would look perfectly good if you tried it only on a total of 0.
+
+\listing{lst-both}{Three jumps, each with a total of 0 and a total of 1.}{../labs/06_both.rb}{3}{10}
+
+\noindent The program loads a number, jumps to line 9 or not, and stops at line 9 or line 3. \code{log.select \{ ... \}} picks out the rows for which something is true. Here it’s the rows where the state is fetch. Their addresses show which way the program went.
+
+\begin{terminal}
+89 with A=0: 0 1 9
+89 with A=1: 0 1 2 3
+99 with A=0: 0 1 2 3
+99 with A=1: 0 1 9
+B9 with A=0: 0 1 9
+B9 with A=1: 0 1 9
+\end{terminal}
+
+\section{Three sevens}
+
+Now the program from Chapter 1. Here it is in bytes. (Exercise 1.6 asked you to work them out.)
+
+\listing{lst-times}{Multiplying by adding.}{../labs/06_times.rb}{3}{14}
+
+\begin{terminal}
+3 x 7: 21, 27 instructions, 94 cycles
+0 x 7: 0, 3 instructions, 10 cycles
+20 x 20: 144, 163 instructions, 570 cycles
+\end{terminal}
+
+\noindent Twenty-seven instructions, just as you counted. And twenty twenties are 144, because 400 doesn’t fit in a byte, and 400 $-$ 256 is 144.
+
+Let’s see where the cycles go. Once round the loop costs
+
+\begin{itemize}
+  \item 3 for the jump-if-zero,
+  \item 4 + 4 + 3 to add 7 to box 11,
+  \item 4 + 4 + 3 to take 1 from box 10,
+  \item 3 for the jump back.
+\end{itemize}
+
+\noindent That makes 28. Only four of those cycles do any adding of sevens. The rest is housekeeping: moving numbers between the boxes and the accumulator, counting, and going round. You’ll find the same in nearly every program. It’s one reason why designers care so much about having more than one register.
+
+\section{A loop that never ends}
+
+Change the 1 in box 13 to 0, and the program will never stop. It will take 0 from the count each time, and the count will never get to 0. Our testbench gives up after 500 cycles, or whatever limit it was given, and says so. A real processor would go on until someone reset it.
+
+You can’t always tell by looking whether a program will stop. It’s been proved that no program can be written that would tell you, for every program you might give it. So a limit in a testbench isn’t laziness. It’s the only thing you can do.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which instructions are fetched if \code{9}\emph{n} is used in place of the first jump in Listing~\ref{lst-times}? What does the program do now?
+\end{exercise}
+
+\begin{exercise}
+In which cycle after its fetch does a jump change the PC? What was in the PC before?
+\end{exercise}
+
+\begin{exercise}
+Write the loop so that the question is asked at the \emph{bottom}, using \code{9}\emph{n}. How many cycles does one round take now? What happens if box 10 holds 0 at the start?
+\end{exercise}
+
+\begin{exercise}
+How many cycles does 3 × 7 take if you ask for 7 × 3? What could the program do about that?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Run your program from Exercise 3 with \code{match}.
+\end{exercise}
+
+\begin{exercise}
+Make \code{load\_pc} forget to look at the state, so that it’s just \code{jumps}. Does any test fail? Go through a jump cycle by cycle and explain.
+\end{exercise}
+
+\begin{exercise}\label{ex-same2}
+Run your answers to Exercise~\ref{ex-same} and Exercise~\ref{ex-divide}.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-sumto}
+Write a program that adds up all the numbers from 1 to \emph{n}, where \emph{n} is in box 10.
+\end{exercise}
+
+\begin{exercise}\label{ex-early}
+A jump that’s always taken wastes a cycle, because the decoder already knows in decode that it’s going to jump. Change the processor so that jumps take two cycles. It won’t match CPU8 any more. How will you test it?
+\end{exercise}

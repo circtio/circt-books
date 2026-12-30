@@ -1,0 +1,175 @@
+\chapter{Putting Someone in Charge}\label{ch19}
+
+Until now the testbench has decided when there’s a byte to add and when the list is finished. We’re going to hand that over to the machine. We’ll tell it where the list starts and how long it is, and say “go”. It will do the rest and tell us when it has finished.
+
+\section{An agreement}
+
+Before designing a machine that somebody else will use, write down what each side can expect of the other. Ours has two sides: the caller, who wants a list added up, and the machine.
+
+The caller supplies
+
+\begin{itemize}
+  \item \code{base}, the address of the first byte;
+  \item \code{count}, the number of bytes;
+  \item \code{go}, which is 1 for one clock edge to start the job.
+\end{itemize}
+
+\noindent The machine answers with
+
+\begin{itemize}
+  \item \code{busy}, which is 1 while it’s working;
+  \item \code{done}, which is 1 for one cycle when it has finished;
+  \item \code{bad\_count}, which says “I won’t do that”.
+\end{itemize}
+
+\noindent While it’s busy, the machine puts out an address and waits for the byte at that address. Whoever has the byte says so with \code{ready}.
+
+(In Chapter 3, \code{ready} meant that the \emph{adding} side was prepared to take a byte, and \code{valid} that the memory had one. In this machine the parts are played the other way round: \code{busy} will be connected to the accumulator’s \code{valid}, and the memory’s \code{ready} to its \code{ready}. The gate doesn’t mind. A byte is taken when both sides agree.)
+
+\section{How wide is the count?}
+
+The memory has 256 boxes. We’d like to be able to add up a whole page, so \code{count} has to go up to 256. Eight bits stop at 255. If we used eight bits, then 256 would arrive as 0, and the machine would do nothing at all and say that it had finished. This is the trap that was promised in Chapter 2.
+
+So \code{count} is nine bits wide. But nine bits can also say 257, 300 or 511, and there aren’t that many boxes. Those are the requests that get \code{bad\_count}.
+
+What about a count of 0? It’s a list with nothing in it. The sum is 0, and the machine can say \code{done} straight away. It would be easy to call this an error, but lists do sometimes turn out to be empty, and it saves the caller trouble if the machine just copes.
+
+\section{What the machine has to remember}
+
+The machine can be idle or busy. That’s two states. When it’s busy it also has to remember how many bytes are left.
+
+You might use one flip-flop for “busy” and a register for the number left. But look: if you know how many are left, you know whether you’re busy. Busy means that the number isn’t 0. If we stored both, we’d have two things that ought always to agree, and one day a mistake would make them disagree. So we’ll store only the number, in a nine-bit register called \code{remaining}.
+
+\begin{table}[H]
+\caption{What the controller does at each edge.}\label{tab-scan}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Before the edge & \code{remaining} afterwards & \code{done} afterwards \\
+\midrule
+  Idle, and no \code{go}, or a bad count & 0 & 0 \\
+  Idle, \code{go} with a count of 0 & 0 & 1 \\
+  Idle, \code{go} with a count of 1 to 256 & the count & 0 \\
+  Busy, and no byte taken & the same as before & 0 \\
+  Busy, a byte taken, and more to come & one less & 0 \\
+  Busy, and the last byte taken & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent This is a finite state machine, like the one in Chapter 14, and the table says everything about it. Read it slowly and ask whether anything has been left out.
+
+\listing{lst-ctl}{The controller.}{../labs/19_control.rb}{17}{32}
+
+\noindent Start with the \code{sequential} block, and match it to the table.
+
+\begin{itemize}
+  \item Line 28: we \emph{start} if we’ve been told to go, and we’re idle, and the count is less than 257.
+  \item Line 29: we \emph{step} if a byte is being taken (\code{advance}) and we’re busy.
+  \item Line 30: if starting, load the count. Otherwise, if stepping, take one away. Otherwise stay as you are. It’s a \code{mux} inside a \code{mux}, as in Chapter 14.
+  \item Line 31: \code{done} will be 1 after the edge in two cases: we’re starting on an empty list, or we’re taking the last byte.
+\end{itemize}
+
+\noindent (\code{!=} means “is not equal to”. \code{zero} and \code{one} are names for constants, to make the lines easier to read.)
+
+The \code{behavior} block has the outputs. \code{launch} is nearly the same as \code{start}, but it goes \emph{out} of the controller. Other parts need to know that a job is beginning. The accumulator must clear its total, and the program counter must load the address, and they have to do it on the \emph{same edge} as the controller loads the count. If they waited until they saw \code{busy}, they’d be one cycle late.
+
+While the machine is busy it ignores \code{go}. If the caller leaves \code{go} at 1, the machine will start again as soon as it finishes. That’s the caller’s responsibility, and Exercise~\ref{ex-edge} showed how to deal with it.
+
+The lab \code{19\_control.rb} tries each row of the table.
+
+\section{Three parts in step}
+
+Now we connect the controller to two parts we already have: the accumulator from Chapter 13 and the program counter from Chapter 16. (We don’t have a program, but we do need something that steps through addresses.) We’ll call the result a scanner.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-scan}
+\caption{The scanner. One signal, \code{take}, moves all three registers.}\label{fig-scan}
+\end{figure}
+
+\listing{lst-scan}{The important connections.}{../labs/19_scanner.rb}{39}{49}
+
+\noindent Look at line 49. When the accumulator takes a byte, it says so with \code{take}. That signal goes to the program counter, to move on to the next box, and to the controller, to count one off. Remember the worry in Chapter 1 about doing things at the right moment, so that no number is added twice or missed? Here’s the answer. The total, the address and the count all move at the same edge, because the \emph{same wire} tells all three.
+
+We could have let the program counter work it out for itself from \code{busy} and \code{ready}. It would have got the same answer. But then the rule would be written down in two places, and if someone changed one and not the other, the parts would drift out of step. If several parts have to agree on something, decide it in one place and tell them all.
+
+Of the program counter’s sixteen bits we use only the lower eight. So the address after \code{FF} is \code{00}, and a list may run off the end of the page and carry on at the beginning.
+
+\section{Watching it}
+
+The test starts a job of three bytes, beginning at address \code{FE}. It keeps the machine waiting before the second one.
+
+\listing{lst-scan-tb}{Three bytes, with a pause.}{../labs/19_scanner.rb}{60}{72}
+
+\begin{terminal}
+FE 1 0 F8 2 0
+FF 0 0 F8 2 0
+FF 1 1 11 1 0
+00 1 0 2A 0 1
+\end{terminal}
+
+\noindent Each line has the address, \code{take} and \code{wrap} from before the edge, then the total, the number of bytes left and \code{done} from after it.
+
+\begin{itemize}
+  \item First edge: \code{F8} is taken from \code{FE}. Two are left.
+  \item Second edge: the memory isn’t ready. Nothing moves. The address, the total and the count are all the same as before.
+  \item Third edge: \code{19} is taken from \code{FF}. The total wraps to \code{11}. One is left.
+  \item Fourth edge: \code{19} is taken from \code{00}. The total is \code{2A}. None are left, and \code{done} is 1.
+\end{itemize}
+
+\noindent In the third line the total wraps, and in the fourth the address has wrapped. These are two separate events that happen to be close together. When you’re hunting for a mistake it’s easy to think that such things are connected when they aren’t.
+
+\section{What is always true}
+
+At any moment in a job of \emph{n} bytes, suppose \emph{k} have been taken so far. Then
+
+\begin{itemize}
+  \item \code{remaining} is \emph{n} $-$ \emph{k};
+  \item the address is \code{base} + \emph{k}, wrapped at 256;
+  \item the total is the sum of the first \emph{k} bytes, wrapped at 256.
+\end{itemize}
+
+\noindent A statement that’s true at every step is called an \index{invariant}\emph{invariant}. This one says nothing about pauses, so it must be true however many there are and wherever they come. In Chapter 21 we’ll check it at every edge.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Add lines to the output above for a second job, of two bytes from address 1. The bytes are \code{80} and \code{90}, and there are no pauses.
+\end{exercise}
+
+\begin{exercise}
+How many edges does a job of \emph{n} bytes take, from the one that starts it to the one that takes the last byte, if there are \emph{p} pauses?
+\end{exercise}
+
+\begin{exercise}
+Which rows of Table~\ref{tab-scan} does the test in Listing~\ref{lst-scan-tb} visit? Which does it miss?
+\end{exercise}
+
+\begin{exercise}
+Draw the controller’s states as a picture, like the one in Chapter 14.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Make \code{count} and \code{remaining} eight bits wide. Which checks in \code{19\_control.rb} fail? (\code{drive} may have something to say before the checks do.)
+\end{exercise}
+
+\begin{exercise}\label{ex-stuck}
+In line 29 of Listing~\ref{lst-ctl}, change \code{(remaining != zero)} to a constant 1. When would that do harm? Does the test find it?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-stride}
+Give the scanner an input called \code{stride}, so that it can add up every second byte, or every fourth. What do you need to connect it to? What will a stride of 0 do? (Look again at Chapter 16.)
+\end{exercise}
+
+\begin{exercise}
+Turn the scanner into a machine that finds the \emph{largest} byte in the list. Which of its three parts has to change?
+\end{exercise}

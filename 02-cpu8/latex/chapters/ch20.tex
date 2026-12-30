@@ -1,0 +1,122 @@
+\chapter{How Long Will It Take?}\label{ch20}
+
+Before we run it, let’s work out how long it should take. We know what each instruction costs from Table~\ref{tab-all}. We know what the program does for each letter, because \code{17\_hops.rb} tells us how many hops there are and what \emph{x} and \emph{y} are at each one. So we can work it out exactly, to the cycle.
+
+Why bother, if the simulator can tell us? Because a prediction that turns out right means that we’ve understood the program. And one that turns out wrong means that we haven’t, and that’s worth knowing.
+
+\section{Adding up the pieces}
+
+Take the piece that asks “have we done twelve hops?” It’s \code{LDA count}, \code{SUB limit} and \code{JZ inside}. \code{count} is at \code{46}, so the load takes 5. The subtraction takes 4, and the jump 5. That’s 14.
+
+The macros can be worked out once. \code{copy} from a far box to \code{left}, \code{right}, \code{page} or \code{slot} is 5 + 3 = 8. \code{look\_up} is two copies, an indirect load and a store: 8 + 8 + 8 + 4 = 28. \code{combine} is 8 + 8 + 4 + 4 + 4 = 28.
+
+\code{size\_of} depends on the sign. For a positive number:
+
+\begin{itemize}
+  \item \code{LDA x}, \code{AND top\_bit}, \code{JZ}: 5 + 4 + 5 = 14
+  \item \code{LDA x}, \code{STA size\_x}: 5 + 4 = 9
+  \item \code{look\_up}: 28
+  \item \code{LDA class}, \code{SUB two}, \code{JNZ}: 5 + 4 + 5 = 14
+\end{itemize}
+
+\noindent which makes 65. A negative number also has to be turned round, with \code{NOT}, \code{ADD one} and a jump, and that’s 12 more, or 77.
+
+\begin{table}[H]
+\caption{What each piece of the loop costs.}\label{tab-costs20}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Piece & Cycles \\
+\midrule
+  Have we done twelve? & 14 \\
+  The size of \emph{x} and its class & 65, or 77 if it’s negative \\
+  The size of \emph{y} and its class & 65, or 77 if it’s negative \\
+  Squares, their sum, its class & 98 \\
+  The new \emph{x} & 102, or 130 if \emph{xx} is less than \emph{yy} \\
+  The new \emph{y} & 121, or 137 if the signs differ \\
+  Put them in place, count, go back & 36 \\
+  Outside: choose the letter, draw it & 14 + 27 \\
+  Inside: choose the letter, draw it & 9 + 27 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent So one hop costs about 500 cycles. In Ruby it’s a direct copy of the table.
+
+\listing{lst-cost}{The cost of one letter.}{../labs/20_predict.rb}{3}{21}
+
+\noindent \code{hops} from Chapter 17 gives us the count, \emph{x} and \emph{y} before each hop. \code{largest} is the largest size that the program is willing to square, which is 15.
+
+\code{timetable} in the same file adds the rest: the setting up, the start of each row, the start of each letter, turning the page after every 256 letters. It gives the cycle in which each of the 1,920 letters should be written, and the cycle in which the machine should stop.
+
+\begin{terminal}
+first letter 1053, last 6910917, stop 6911002
+\end{terminal}
+
+\noindent Nearly seven million cycles.
+
+\section{Running it}
+
+That’s too many for either of the simulators as we’ve used them, because after each cycle we go back to Ruby to look at the pins. But the second simulator can have the memory built in. Then we can ask it for a hundred thousand cycles at a time.
+
+\listing{lst-machine}{Our processor, with the memory in the simulator.}{../labs/20_machine.rb}{11}{18}
+
+\listing{lst-runit}{Running until it halts.}{../labs/20_machine.rb}{27}{33}
+
+\noindent (It takes large steps at first and single ones near the end, so that we know exactly when it stopped.)
+
+It takes a few seconds. When it has finished, we get the 1,920 bytes from \code{0800} onwards and print them, 80 to a row. And there’s the picture! It’s the same, letter for letter, as the one that Ruby drew.
+
+Think for a moment about what has happened. Three hundred and ninety-three bytes went into a memory. A circuit that you’ve built, with fewer than a hundred flip-flops, read them one at a time and did what they said, seven million times over. It had no idea that it was drawing.
+
+\section{The other number}
+
+But look at the last line.
+
+\begin{terminal}
+6957148 cycles
+\end{terminal}
+
+\noindent We said 6,911,002. It took 46,146 more.
+
+That’s less than one per cent, and the picture is right. It would be easy to shrug and say that we must have miscounted something. But if we’d miscounted a piece of the loop, even by one cycle, the error would be repeated for every hop. There are twelve thousand of them, so the difference would be twelve thousand or more. And if we’d miscounted something at the beginning, the difference would be tiny.
+
+Counting cycles isn’t like measuring the weather. There’s no chance in it. The machine does the same thing every time, and either we understand it completely or we don’t. We don’t.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Check the 98 cycles in Table~\ref{tab-costs20}, and the 36.
+\end{exercise}
+
+\begin{exercise}
+What’s the cheapest letter in the whole picture? What does the most expensive kind cost?
+\end{exercise}
+
+\begin{exercise}
+If the clock runs at one million cycles a second, how long does the picture take? How long at fifty million?
+\end{exercise}
+
+\begin{exercise}
+If you could make the multiplication take no time at all, how much would the program gain? What about the loads and stores?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+How many hops are made in the whole picture? Work it out with \code{hops}.
+\end{exercise}
+
+\begin{exercise}\label{ex-profile}
+Count how many cycles the processor spends in each state while drawing the first row. Which state is the commonest?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-faster}
+Which single new instruction would speed this program up the most? Use the table of costs to estimate how much it would save.
+\end{exercise}

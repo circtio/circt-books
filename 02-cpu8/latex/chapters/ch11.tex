@@ -1,0 +1,145 @@
+\chapter{Boxes That Hold Addresses}\label{ch11}
+
+Now let’s do what Volume 1’s scanner did, with a program: add up a list of bytes. The list can be of any length, and it can be anywhere in the memory.
+
+With what we have, it’s impossible. Every instruction that loads a number has the number’s address written in it. \code{11 40} loads from box \code{40}, and always will. To load from box \code{41} you need another instruction, \code{11 41}. If the list has a hundred bytes, you need a hundred instructions.
+
+(There’s a way round it. A program can write over its own instructions, and change the \code{40} to \code{41}. It works, and in the early days people did just that. But the program is different after it has run, it can’t be used twice without being repaired, and it can’t be kept in a memory that’s read-only. There’s a better way.)
+
+\section{A box for the address}
+
+What we need is an instruction that says: “The address isn’t here. It’s in a box. Look in the box, and \emph{then} go to the address that you find.”
+
+It’s as if you’d rented a locker and left a note at the front desk to say which one. The person who comes for your things knows where the front desk is, reads the note, and goes to the locker. You can move your things to another locker without telling anyone. You just change the note.
+
+A number in memory that’s used as an address is called a \index{pointer}\emph{pointer}, because it points at something. An address is sixteen bits and a box holds eight, so a pointer takes up two boxes, one for the high byte and one for the low byte. Using a pointer to reach something is called \index{indirect addressing}\emph{indirect addressing}.
+
+\begin{table}[H]
+\caption{The indirect instructions. \emph{p} and \emph{s} are the boxes that hold the two halves of the address.}\label{tab-point}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Name & Bytes & Instruction \\
+\midrule
+  \code{LDA (}\emph{p}\code{, }\emph{s}\code{)} & \code{10} \emph{p} \emph{s} & Take the number at the address in boxes \emph{p} and \emph{s} \\
+  \code{STA (}\emph{p}\code{, }\emph{s}\code{)} & \code{20} \emph{p} \emph{s} & Write A at the address in boxes \emph{p} and \emph{s} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent We’ll usually call the high half the \emph{page} and the low half the \emph{slot}. A \index{page}\emph{page} is 256 boxes in a row, from \code{xx00} to \code{xxFF}. So the page is the first two hex digits of an address and the slot is the last two.
+
+\section{Four more states}
+
+Follow an indirect load. The instruction is three bytes long: fetch, decode, operand1, operand2. Then \code{op1} and \code{op2} hold the numbers of two boxes. We have to read one, then the other, and only then do we have the address of the number we’re after. That’s three trips to the memory.
+
+\begin{table}[H]
+\caption{The new states.}\label{tab-pstates}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Number & Name & What happens \\
+\midrule
+  \code{0A} & point\_hi & Read the box \emph{p} and keep it in \code{hi} \\
+  \code{0B} & point\_lo & Read the box \emph{s} and keep it in \code{lo} \\
+  \code{0D} & read\_far & Read the number at the address \code{hi}, \code{lo} \\
+  \code{0C} & write\_far & Write A at the address \code{hi}, \code{lo} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\listing{lst-next11}{The controller, with a side road for the indirect instructions.}{../labs/11_cpu.rb}{80}{90}
+
+\noindent \code{far} is 1 for the two new instructions. After operand2 they turn off to the two \emph{point} states, and then a load and a store go their separate ways. \code{read\_far} puts the number in the data register, just as \code{read} does, so after that a far load is like any other load.
+
+The address now comes from many different places. It makes a neat table:
+
+\listing{lst-addr11}{Which address goes to the memory in each state.}{../labs/11_cpu.rb}{101}{105}
+
+\noindent If you want to understand a processor that you’ve never seen before, look for this multiplexer. It tells you every reason that the machine has for going to the memory.
+
+\section{One indirect load}
+
+Boxes 14 and 15 hold \code{03} and \code{28}, and there’s a \code{5A} at address \code{0328}. The instruction is \code{10 0E 0F}.
+
+\begin{terminal}
+  1 fetch     R 0000 10  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 0E  A=00 Z=0
+  4 operand2  R 0002 0F  A=00 Z=0
+  5 point_hi  R 000E 03  A=00 Z=0
+  6 point_lo  R 000F 28  A=00 Z=0
+  7 read_far  R 0328 5A  A=00 Z=0
+  8 execute   -          A=00 Z=0
+\end{terminal}
+
+\noindent It takes eight cycles, and six of them are trips to the memory. It’s by far our slowest instruction. A processor that can hold a whole address in a register of its own can do the same in one or two trips, and that’s why most processors have such registers.
+
+\roomfor{14}{40}
+\section{Adding up a list}
+
+\listing{lst-list}{Adding up a list of any length.}{../labs/11_list.rb}{14}{36}
+
+\noindent Read it slowly. Boxes \code{page} and \code{slot} point at the next byte in the list, and \code{left} says how many are still to come. For each byte we do four things: get it, add it, move the pointer on, and count.
+
+Moving the pointer on takes some care. We add 1 to \code{slot}. If it was \code{FF}, it becomes \code{00}, and we’ve run off the end of a page. Then we have to add 1 to \code{page} as well. That’s a carry, from the low half to the high half, and we have to do it by hand. \code{JNZ same} is the test: if \code{slot} isn’t 0 after the addition, it didn’t wrap, and we’re still on the same page.
+
+You’ve seen all this before. The scanner in Volume 1 had an address counter, a count of what was left, a running total, and a finite state machine that worked them. Here are the same things as boxes in the memory and as instructions. A great deal of what can be built as a circuit can be written as a program, and the other way round.
+
+\section{Which is better?}
+
+\begin{terminal}
+3 bytes from 0300: 2A in 220 cycles
+3 bytes from 04FE: 2A in 231 cycles
+0 bytes from 0300: 00 in 31 cycles
+10 bytes from 0300: 46 in 661 cycles
+\end{terminal}
+
+\noindent The second list goes over the end of a page, and turning the page costs 11 more cycles. The third is empty. A list with nothing in it is always worth trying, because it’s so easy to forget.
+
+From the first and third you can work out that each byte costs 63 cycles. The scanner took 2. So our program is thirty times slower than the machine that was built for the job.
+
+On the other hand, the scanner can only add up lists. If you want the largest number in the list, or the number of zeros, you have to build another scanner. Here you change a few instructions. A circuit does its one job quickly, and a program can do any job, but slowly. When you design something you nearly always have to decide which parts of it should be which.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Box 14 holds \code{12} and box 15 holds \code{FF}. What address does \code{LDA (14, 15)} load from? What about \code{LDA (15, 14)}?
+\end{exercise}
+
+\begin{exercise}
+Check the 63 cycles by adding up the costs in one round of the loop.
+\end{exercise}
+
+\begin{exercise}
+How many cycles would a list of 300 bytes take? (Careful: how big a number can \code{left} hold?)
+\end{exercise}
+
+\begin{exercise}
+Why is the test \code{JNZ same} placed after \code{STA slot} and not before it? Would it make a difference?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-largest}
+Change the program so that it finds out how many bytes in the list are zero.
+\end{exercise}
+
+\begin{exercise}\label{ex-copy}
+Write a program that copies a list from one place to another. You need two pointers. How many cycles does each byte take?
+\end{exercise}
+
+\begin{exercise}
+Swap \code{hi} and \code{lo} in Listing~\ref{lst-addr11}. Does \code{11\_point.rb} notice? Would it notice if the address were \code{2828}?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-pointreg}
+Give the processor two new registers that together hold an address, an instruction that loads them from a pair of boxes, an instruction that loads A from where they point, and an instruction that adds 1 to the pair, \emph{with} the carry. Work out how many cycles each byte of a list would take.
+\end{exercise}

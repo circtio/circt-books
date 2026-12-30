@@ -1,0 +1,176 @@
+\chapter{Numbers Made of Bits}\label{ch02}
+
+A byte is eight bits, and it can stand for any number from 0 to 255. In this chapter we’ll see how. We’ll also learn to add two such numbers on paper, because the circuit we build in Chapter 8 will do it in just the same way.
+
+\section{Counting with two digits}
+
+When you count in the ordinary way you have ten digits, 0 to 9. After 9 you’ve run out, so you write 0 and put a 1 in the next place to the left: 10.
+
+With bits there are only two digits, 0 and 1, so you run out sooner. After 1 comes 10, then 11. Then both places are full, and the next is 100.
+
+\begin{table}[H]
+\caption{Counting from 0 to 8 in bits.}\label{tab-count}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Number & In bits \\
+\midrule
+  0 & 0000 \\
+  1 & 0001 \\
+  2 & 0010 \\
+  3 & 0011 \\
+  4 & 0100 \\
+  5 & 0101 \\
+  6 & 0110 \\
+  7 & 0111 \\
+  8 & 1000 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent This way of writing numbers is called \index{binary}\emph{binary}. The ordinary way, with ten digits, is called \index{decimal}\emph{decimal}. The zeros on the left in Table~\ref{tab-count} don’t change the number, any more than they do in 007. We write them to show how many bits there are.
+
+\section{What each place is worth}
+
+In the decimal number 248, the 2 is worth two hundreds, the 4 is worth four tens and the 8 is worth eight ones. Each place is worth ten times the one to its right.
+
+In binary each place is worth \emph{two} times the one to its right. From the right, the places are worth 1, 2, 4, 8, 16, 32, 64 and 128. We’ll call these the weights of the bits.
+
+To read a binary number, add up the weights of the places that hold a 1. Table~\ref{tab-weights} does it for the numbers from Chapter 1.
+
+\begin{table}[H]
+\caption{Reading three bytes. Add up the weights above the ones.}\label{tab-weights}
+\begin{booktable}
+\begin{tabular}{@{}llllllllll@{}}
+\toprule
+  Weight & 128 & 64 & 32 & 16 & 8 & 4 & 2 & 1 & Total \\
+\midrule
+   & 1 & 1 & 1 & 1 & 1 & 0 & 0 & 0 & 128 + 64 + 32 + 16 + 8 = 248 \\
+   & 0 & 0 & 0 & 1 & 1 & 0 & 0 & 1 & 16 + 8 + 1 = 25 \\
+   & 0 & 0 & 1 & 0 & 1 & 0 & 1 & 0 & 32 + 8 + 2 = 42 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent If every bit is 1, the total is 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 255. That’s the largest number a byte can hold, as we said.
+
+\begin{example}{Writing 100 in binary}\label{exa-tobin}
+Go through the weights from the largest, and take away each one that fits.
+
+128 is too big, so write 0. 64 fits: write 1, and 36 is left. 32 fits: write 1, and 4 is left. 16 is too big: 0. 8 is too big: 0. 4 fits: 1, and nothing is left. So 2 and 1 both get 0.
+
+The answer is 01100100. As a check, 64 + 32 + 4 = 100.
+\end{example}
+
+\noindent We’ll often need to talk about one particular bit. The bits of a number are numbered from the right, and \emph{the numbering starts at 0}. So bit 0 has weight 1, bit 1 has weight 2, bit 2 has weight 4, and in a byte the leftmost is bit 7, with weight 128. There’s a good reason for starting at 0: the weight of bit \emph{n} is 2 multiplied by itself \emph{n} times, written 2\textsuperscript{\emph{n}}.
+
+Bit 0 makes the least difference to the number, so it’s called the \index{least significant bit}\emph{least significant bit}. The one at the left end makes the most difference, and it’s the \index{most significant bit}\emph{most significant bit}. You’ll see them shortened to \index{LSB}\emph{LSB} and \index{MSB}\emph{MSB}.
+
+\section{A shorter way to write it}
+
+Binary numbers are long, and it’s easy to lose your place among all those ones and zeros. So people who work with circuits usually write them in a shorthand.
+
+Take the bits in groups of four. Four bits have sixteen settings, so one symbol for each setting would need sixteen symbols. We have ten digits already, and we borrow six letters.
+
+\begin{table}[H]
+\caption{One symbol for each setting of four bits.}\label{tab-hex}
+\begin{booktable}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+  Bits & Digit & Value & Bits & Digit & Value \\
+\midrule
+  0000 & 0 & 0 & 1000 & 8 & 8 \\
+  0001 & 1 & 1 & 1001 & 9 & 9 \\
+  0010 & 2 & 2 & 1010 & A & 10 \\
+  0011 & 3 & 3 & 1011 & B & 11 \\
+  0100 & 4 & 4 & 1100 & C & 12 \\
+  0101 & 5 & 5 & 1101 & D & 13 \\
+  0110 & 6 & 6 & 1110 & E & 14 \\
+  0111 & 7 & 7 & 1111 & F & 15 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent This is called \index{hexadecimal}\emph{hexadecimal}, or hex. A byte is two groups of four, so it’s written with two hex digits. For 248, the bits 11111000 split into 1111 and 1000, which are F and 8. So 248 in hex is \code{F8}. In the same way 25 is 0001 1001, or \code{19}, and 42 is 0010 1010, or \code{2A}.
+
+To turn a hex byte back into decimal, multiply the first digit by 16 and add the second. \code{2A} is 2 × 16 + 10 = 42.
+
+There’s an awkwardness here that you need to watch for. The hex number \code{19} is twenty-five, and the decimal number 19 is nineteen, and they look the same. In this book, hex numbers are always printed in \code{this typeface}, and decimal numbers in the ordinary one.
+
+When we start to write circuits, hex numbers will have \code{0x} in front: \code{0x19} is twenty-five.
+
+\section{Adding in binary}
+
+To add two decimal numbers you work from the right, one column at a time. If a column comes to 10 or more, you write down the last digit and carry 1 into the next column.
+
+Binary is the same, with less to remember. A column can only contain zeros and ones, plus a possible carry from the right. So its total is 0, 1, 2 or 3, and in binary those are 00, 01, 10 and 11. Write down the right-hand digit and \index{carry}\emph{carry} the left-hand one.
+
+Here is 248 + 25, the sum that made our total wrap. The top line shows the carries.
+
+\begin{terminal}
+carry   1 1 1 1 1 0 0 0
+          1 1 1 1 1 0 0 0      248
+        + 0 0 0 1 1 0 0 1       25
+        -----------------
+        1 0 0 0 1 0 0 0 1      273
+\end{terminal}
+
+\noindent Follow it from the right. The first three columns come to 1, 0 and 0, with nothing to carry. In the fourth, 1 + 1 = 10, so write 0 and carry 1. In the fifth, 1 + 1 and the carry make 11, so write 1 and carry 1. In each of the last three, 1 + 0 and the carry make 10: write 0, carry 1. The last carry has nowhere to go, so it becomes a ninth digit.
+
+\section{Where the wrap comes from}
+
+The answer has nine bits, and the ninth has a weight of 256. A byte has only eight. If we keep the eight bits on the right and throw the ninth away, we’re left with 00010001, which is 17.
+
+That’s the wrap from Chapter 1. We had to say then that the total goes round “like the counter in a car”, as if it needed some special arrangement. In fact it’s what happens when you do nothing. Add two bytes, keep eight bits, and the answer has 256 taken off whenever it needed to. The last carry tells you that it happened.
+
+Do the second addition yourself: \code{11} + \code{19} in hex is 17 + 25, and you should get \code{2A}.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write 100, 200 and 255 in binary and then in hex.
+\end{exercise}
+
+\begin{exercise}
+Write the hex bytes \code{3C}, \code{80} and \code{7F} in binary and then in decimal.
+\end{exercise}
+
+\begin{exercise}
+Carry on Table~\ref{tab-count} up to 16. What do you notice about bit 0 as you count? What about bit 1?
+\end{exercise}
+
+\begin{exercise}
+Add 01011011 and 00100110 in binary. Check your answer by converting everything to decimal.
+\end{exercise}
+
+\begin{exercise}
+Add 10110100 and 01100000 in binary. What are the nine-bit answer and the eight-bit answer, in decimal? What’s the difference between them?
+\end{exercise}
+
+\begin{exercise}
+What does putting a 0 on the right-hand end of a binary number do to its value? What does rubbing out its right-hand digit do?
+\end{exercise}
+
+\begin{exercise}
+How many bits do you need to write any number from 0 to 1000? To write any number from 0 to 256? (The second is a trap, and we’ll fall into it on purpose in Chapter 19.)
+\end{exercise}
+
+\begin{exercise}
+How can you tell from its bits whether a number is even? Whether it can be divided by 4 exactly?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+You can count on your fingers in binary: finger down is 0, finger up is 1. How high can you count on two hands? Try it as far as 31 on one hand.
+\end{exercise}
+
+\begin{exercise}
+Why do you think circuits use two digits and not ten? Imagine a wire that has to carry one of ten different voltages, and what happens when the wire is long and the electricity supply isn’t quite steady.
+\end{exercise}

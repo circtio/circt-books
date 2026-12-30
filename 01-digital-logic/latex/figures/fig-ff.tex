@@ -1,0 +1,22 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (355,89.2);
+\path[draw,line width=1bp] (21,65.2) -- (68,65.2);
+\path[fill=ink] (68,65.2) -- (62.5,62.8) -- (62.5,67.6) -- cycle;
+\path[draw,line width=1bp] (160,65.2) -- (198,65.2);
+\path[fill=ink] (198,65.2) -- (192.5,62.8) -- (192.5,67.6) -- cycle;
+\path[draw,line width=1bp] (290,65.2) -- (337,65.2);
+\path[fill=ink] (337,65.2) -- (331.5,62.8) -- (331.5,67.6) -- cycle;
+\path[draw,line width=1bp,dash pattern=on 3bp off 2.4bp] (24,10) -- (114,10) -- (114,45.2);
+\path[fill=ink] (114,45.2) -- (116.4,39.7) -- (111.6,39.7) -- cycle;
+\path[draw,line width=1bp,dash pattern=on 3bp off 2.4bp] (24,10) -- (244,10) -- (244,45.2);
+\path[fill=ink] (244,45.2) -- (246.4,39.7) -- (241.6,39.7) -- cycle;
+\node[lab] at (14,62.1) {{\fontsize{9.88}{11.85}\selectfont\ttfamily d}};
+\path[draw,line width=1bp,fill=white] (68,85.2) rectangle (160,45.2);
+\node[lab] at (114,66.8) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Latch}};
+\node[lab,text=black!80] at (114,57) {{\fontsize{8}{9.6}\selectfont\sffamily open when }{\fontsize{8.32}{9.98}\selectfont\ttfamily clk}{\fontsize{8}{9.6}\selectfont\sffamily  = 0}};
+\path[draw,line width=1bp,fill=white] (198,85.2) rectangle (290,45.2);
+\node[lab] at (244,66.8) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Latch}};
+\node[lab,text=black!80] at (244,57) {{\fontsize{8}{9.6}\selectfont\sffamily open when }{\fontsize{8.32}{9.98}\selectfont\ttfamily clk}{\fontsize{8}{9.6}\selectfont\sffamily  = 1}};
+\node[lab] at (344,62.1) {{\fontsize{9.88}{11.85}\selectfont\ttfamily q}};
+\node[lab] at (14,6.9) {{\fontsize{9.88}{11.85}\selectfont\ttfamily clk}};
+\end{tikzpicture}%

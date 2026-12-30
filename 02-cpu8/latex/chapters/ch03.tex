@@ -1,0 +1,118 @@
+\chapter{Reading an Instruction}\label{ch03}
+
+The datapath of the last chapter had three controls, and the testbench set them. In a processor they have to be set by the instruction that’s being carried out. When the byte is \code{4C}, somebody has to notice the 4 and tell the ALU to subtract.
+
+That’s the decoder’s job. In Volume 1 you saw what CPU8’s decoder says about a few bytes. Now we’ll make one.
+
+\section{Two parts of a byte}
+
+Each instruction is a byte with two parts. The upper four bits are the opcode, which says what to do. The lower four say which box to do it with. In general, the thing that an instruction works on is called its \index{operand}\emph{operand}. In \code{3B} the opcode is 3 and the operand is the number in box B.
+
+Taking the parts out needs no gates. It’s just a matter of which wires go where: \code{ir[7..4]} and \code{ir[3..0]}. (\code{ir} is short for the instruction register, which will be holding the byte.)
+
+\section{What the rest of the machine needs to know}
+
+What does each kind of instruction need? Let’s make a table with a column for each control signal.
+
+\begin{table}[H]
+\caption{What the decoder has to say about each instruction.}\label{tab-decode}
+\begin{booktable}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+  Byte & \code{job} & \code{loads} & \code{stores} & \code{stops} & \code{reads} \\
+\midrule
+  \code{1}\emph{n} load & – & 1 & 0 & 0 & 1 \\
+  \code{2}\emph{n} store & – & 0 & 1 & 0 & 0 \\
+  \code{3}\emph{n} add & 0 & 0 & 0 & 0 & 1 \\
+  \code{4}\emph{n} subtract & 1 & 0 & 0 & 0 & 1 \\
+  \code{F0} stop & – & 0 & 0 & 1 & 0 \\
+  anything else & – & 0 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \code{loads} works the multiplexer in the datapath, and \code{job} tells the ALU what to do. \code{stores} and \code{stops} speak for themselves. \code{reads} means “this instruction needs a number from the memory”. Loads, adds and subtracts all do, and those are also the three that change the accumulator.
+
+The dashes mean “it doesn’t matter”. When the accumulator isn’t going to be written, the ALU can work out whatever it likes.
+
+The last row is important. A byte can have 256 values, and we’ve given a meaning to 65 of them. What should the machine do if it comes across \code{57}? We have to decide, since the circuit will do \emph{something}. We’ll have it do nothing and go on to the next instruction. An instruction that does nothing isn’t as silly as it sounds, and \code{00} is the usual one. It’s called a \index{no-operation}\emph{no-operation}.
+
+\section{A table in circt}
+
+We could write each output with gates or with a row of \code{==} signs. But it’s a table, and circt has a way of writing one.
+
+\listing{lst-decoder}{The decoder.}{../labs/03_decoder.rb}{12}{20}
+
+\noindent Look at \code{reads}. \code{case\_select(code, \{...\})} says: look up \code{code} in the table between the curly brackets. Each entry has the value to look for, an arrow \code{=>}, and the answer. If the value isn’t in the table, the answer is the \code{default}. So \code{reads} is 1 when \code{code} is 1, 3 or 4, and otherwise it’s 0. Inside, it’s a decoder and some OR gates, or a row of multiplexers. Circt will work that out.
+
+There’s something else that’s new. In Volume 1 we wrote constants with their width, as in \code{lit(2, width: 4)}. Here we’ve written \code{code == 1}. When a plain number is compared with a bus, or is an answer in a table, circt can see how wide it has to be, so you may leave \code{lit} out. We’ll do so from now on when the width is plain.
+
+\code{stops} compares the whole byte. Only \code{F0} means stop. The other bytes that begin with F will get meanings of their own later.
+
+\begin{note}{Ruby: brackets round a comparison}
+Why are there brackets in \code{loads <= (code == 1)}? Ruby reads \code{<=} before it reads \code{==}. Without the brackets, it would take the line to mean \code{(loads <= code) == 1}: connect \code{code} to \code{loads}, and then compare something with 1 and forget the answer. There’s no complaint. You just get the wrong circuit. So when you connect a comparison straight to an output, put brackets round it.
+\end{note}
+
+\section{Trying every byte}
+
+The first part of the lab prints a few instructions.
+
+\begin{terminal}
+ir box job loads stores stops reads
+1A 10 0 1 0 0 1
+2D 13 0 0 1 0 0
+3B 11 0 0 0 0 1
+4C 12 1 0 0 0 1
+F0 0 0 0 0 1 0
+00 0 0 0 0 0 0
+\end{terminal}
+
+\noindent The second part tries all 256 bytes.
+
+\listing{lst-decoder-all}{Counting over all 256 bytes.}{../labs/03_decoder.rb}{32}{37}
+
+\noindent It does two things. It counts how many bytes set each signal. There should be sixteen loads, one for each box, sixteen stores, one stop and forty-eight reads. And it makes sure that no instruction both reads and writes, or stops and does something else as well. An instruction that says two contradictory things is a sure sign of a mistake in the table.
+
+\begin{terminal}
+loads 16, stores 16, stops 1, reads 48
+\end{terminal}
+
+\noindent A decoder has no memory, so trying every input settles the matter. We’ll do the same when it’s four times as complicated.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which signals does the decoder set for \code{12}? For \code{2F}? For \code{F1}? For \code{35}?
+\end{exercise}
+
+\begin{exercise}
+How many of the 256 bytes set none of the signals?
+\end{exercise}
+
+\begin{exercise}
+Write \code{reads} with gates, starting from the four bits of \code{code}. You may use \code{loads}.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Take the brackets out of \code{loads <= (code == 1)} and run the lab. What does it print for \code{1A}, and what is the count of loads? Explain both.
+\end{exercise}
+
+\begin{exercise}
+Change the 4 in \code{job}’s table to a 5. Does the lab complain? What does this tell you about the lab?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-onehot}
+Suppose you were free to choose the opcodes for our five instructions. Choose four-bit codes that make the decoder as small as possible. Can every output be a single wire?
+\end{exercise}
+
+\begin{exercise}\label{ex-illegal}
+Some processors stop when they come to a byte that has no meaning. Give the decoder an output called \code{unknown}. What are the arguments for and against?
+\end{exercise}

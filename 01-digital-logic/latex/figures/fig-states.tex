@@ -1,0 +1,18 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (366,64);
+\path[draw,line width=1bp] (78,43) -- (146,43);
+\path[fill=ink] (146,43) -- (140.5,40.6) -- (140.5,45.4) -- cycle;
+\path[draw,line width=1bp] (220,43) -- (288,43);
+\path[fill=ink] (288,43) -- (282.5,40.6) -- (282.5,45.4) -- cycle;
+\path[draw,line width=1bp] (325,26) -- (325,4) -- (41,4) -- (41,26);
+\path[fill=ink] (41,26) -- (43.4,20.5) -- (38.6,20.5) -- cycle;
+\path[draw,line width=1bp,fill=white] (4,60) rectangle (78,26);
+\node[lab] at (41,39.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Idle}};
+\path[draw,line width=1bp,fill=white] (146,60) rectangle (220,26);
+\node[lab] at (183,39.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Shifting}};
+\path[draw,line width=1bp,fill=white] (288,60) rectangle (362,26);
+\node[lab] at (325,39.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Waiting}};
+\node[lab,text=black!87] at (112,47) {{\fontsize{8.5}{10.2}\selectfont\sffamily asked to send}};
+\node[lab,text=black!87] at (254,47) {{\fontsize{8.5}{10.2}\selectfont\sffamily last bit sent}};
+\node[lab,text=black!87] at (183,8) {{\fontsize{8.5}{10.2}\selectfont\sffamily byte taken}};
+\end{tikzpicture}%

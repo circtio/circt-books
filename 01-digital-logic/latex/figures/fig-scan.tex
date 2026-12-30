@@ -1,0 +1,37 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (381.8,171.9);
+\path[draw,line width=1bp] (56,111.5) -- (116.2,111.5);
+\path[fill=ink] (116.2,111.5) -- (110.7,109.1) -- (110.7,113.9) -- cycle;
+\path[draw,line width=1bp] (204.2,119.5) -- (289.8,119.5);
+\path[fill=ink] (289.8,119.5) -- (284.3,117.1) -- (284.3,121.9) -- cycle;
+\path[draw,line width=1bp,dash pattern=on 3bp off 2.4bp] (289.8,103.5) -- (204.2,103.5);
+\path[fill=ink] (204.2,103.5) -- (209.7,105.9) -- (209.7,101.1) -- cycle;
+\path[draw,line width=1bp] (333.8,155.9) -- (333.8,131.5);
+\path[fill=ink] (333.8,131.5) -- (331.4,137) -- (336.2,137) -- cycle;
+\path[draw,line width=1bp] (44,24) -- (116.2,24);
+\path[fill=ink] (116.2,24) -- (110.7,21.6) -- (110.7,26.4) -- cycle;
+\path[draw,line width=1bp] (204.2,24) -- (312.8,24);
+\path[fill=ink] (312.8,24) -- (307.3,21.6) -- (307.3,26.4) -- cycle;
+\path[draw,line width=1bp,dash pattern=on 3bp off 2.4bp] (160.2,91.5) -- (160.2,44);
+\path[fill=ink] (160.2,44) -- (157.8,49.5) -- (162.6,49.5) -- cycle;
+\node[lab] at (30,108.4) {{\fontsize{9.88}{11.85}\selectfont\ttfamily go, count}};
+\path[draw,line width=1bp,fill=register] (116.2,131.5) rectangle (204.2,91.5);
+\path[draw,line width=0.8bp] (121.2,91.5) -- (126.2,98.5) -- (131.2,91.5);
+\node[lab] at (160.2,113.1) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Controller}};
+\node[lab,text=black!80] at (160.2,103.3) {{\fontsize{8}{9.6}\selectfont\sffamily bytes left}};
+\path[draw,line width=1bp,fill=register] (289.8,131.5) rectangle (377.8,91.5);
+\path[draw,line width=0.8bp] (294.8,91.5) -- (299.8,98.5) -- (304.8,91.5);
+\node[lab] at (333.8,113.1) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Accumulator}};
+\node[lab,text=black!80] at (333.8,103.3) {{\fontsize{8}{9.6}\selectfont\sffamily total}};
+\path[draw,line width=1bp,fill=register] (116.2,44) rectangle (204.2,4);
+\path[draw,line width=0.8bp] (121.2,4) -- (126.2,11) -- (131.2,4);
+\node[lab] at (160.2,25.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily Program counter}};
+\node[lab,text=black!80] at (160.2,15.8) {{\fontsize{8}{9.6}\selectfont\sffamily address}};
+\node[lab] at (333.8,158.8) {{\fontsize{9.88}{11.85}\selectfont\ttfamily byte, ready}};
+\node[lab] at (30,20.9) {{\fontsize{9.88}{11.85}\selectfont\ttfamily base}};
+\node[lab] at (333.8,20.9) {{\fontsize{9.88}{11.85}\selectfont\ttfamily address}};
+\node[lab,text=black!87] at (247,123.5) {{\fontsize{8.84}{10.6}\selectfont\ttfamily busy}{\fontsize{8.5}{10.2}\selectfont\sffamily  = }{\fontsize{8.84}{10.6}\selectfont\ttfamily valid}};
+\node[lab,text=black!87] at (247,93.5) {{\fontsize{8.84}{10.6}\selectfont\ttfamily take}};
+\node[lab,text=black!87] at (258.5,28) {{\fontsize{8.5}{10.2}\selectfont\sffamily low 8 bits}};
+\node[lab l,text=black!87] at (164.2,64.7) {{\fontsize{8.84}{10.6}\selectfont\ttfamily launch}};
+\end{tikzpicture}%

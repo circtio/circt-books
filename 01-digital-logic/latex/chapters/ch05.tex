@@ -1,0 +1,130 @@
+\chapter{Carrying Numbers}\label{ch05}
+
+One wire was enough for a yes or a no. The byte itself needs eight. In this chapter we’ll see how circt deals with a group of wires that belong together, and how to take such a group apart and put it back.
+
+\section{Buses}
+
+A group of wires that carries one number is called a \index{bus}\emph{bus}. The number of wires in it is its \index{width}\emph{width}. In circt you say how wide an input or output is when you announce it:
+
+\begin{terminal}
+input :data, width: 8
+\end{terminal}
+
+\noindent This is a bus of eight wires called \code{data}. If you don’t mention a width, you get a single wire, which is what we’ve had up to now. In drawings, a bus is usually shown as one line, since eight lines side by side would only make a mess.
+
+The wires are numbered like the bits in Chapter 2, from 0 on the right. \code{data[0]} is the wire carrying the least significant bit, and \code{data[7]} the most significant.
+
+\section{Taking a bus apart}
+
+To pick out several neighbouring wires, give the first and the last. \code{data[7..4]} means the four wires from 7 down to 4, and \code{data[3..0]} means the other four. Part of a bus picked out like this is called a \index{slice}\emph{slice}.
+
+If \code{data} carries the byte \code{F8}, the slice \code{data[7..4]} carries 1111 and \code{data[3..0]} carries 1000. Those are the two hex digits, F and 8. Half a byte is called a \index{nibble}\emph{nibble}, so this has cut the byte into its upper and lower nibbles.
+
+You can also put buses side by side to make a wider one. \code{cat(x, y)}, short for “concatenate”, makes a bus with \code{x} on the left and \code{y} on the right.
+
+\listing{lst-fields}{Cutting a byte in two, and joining the halves the other way round.}{../labs/05_fields.rb}{3}{16}
+
+\noindent For \code{F8}, the output \code{swapped} is \code{8F}.
+
+No gates are used here. A slice is just some of the wires, led off somewhere else, and \code{cat} is wires brought together. It’s something for nothing: there’s nothing to buy, and nothing to wait for.
+
+\roomfor{18}{30}
+\section{Testing all the bytes}
+
+\listing{lst-fields-tb}{Every byte from 0 to 255.}{../labs/05_fields.rb}{18}{26}
+
+\noindent \code{256.times do |x|} does what follows 256 times, with \code{x} going from 0 to 255. (Counting from 0 again.)
+
+How do we know what to expect? A hex digit is worth sixteen times the one to its right. So if you divide a byte by 16, the whole number of times it goes is the upper nibble, and what’s left over is the lower one. For 248 that’s 15 times, with 8 left over, or F and 8.
+
+\begin{note}{Ruby: dividing}
+With whole numbers, \code{x / 16} gives how many times 16 goes into \code{x}, ignoring anything left over. \code{x \% 16} gives what’s left over, which is called the \emph{remainder}. So \code{248 / 16} is 15 and \code{248 \% 16} is 8.
+
+The remainder is just what we need for sums that wrap. \code{298 \% 256} is 42.
+\end{note}
+
+\noindent The test does its working by division, and the circuit does it by choosing wires. That’s deliberate. If the test worked in the same way as the circuit, a mistake in our thinking could make both of them wrong together, and they’d agree.
+
+\section{A number that doesn’t fit}
+
+\code{drive} refuses to put a number on a bus that’s too narrow for it. What would happen if it didn’t? The last lines of the file go round \code{drive} and find out.
+
+\listing{lst-toobig}{Forcing 298 onto eight wires.}{../labs/05_fields.rb}{28}{30}
+
+\begin{terminal}
+All 256 bytes checked
+298 arrived as 42
+\end{terminal}
+
+\noindent In binary, 298 is 100101010, which has nine digits. There are eight wires, so the leftmost 1 has nowhere to go and is lost. What arrives is 00101010, which is 42. It’s the wrap again.
+
+Notice that nothing complained. That’s how most mistakes with widths show themselves: a number is quietly wrong. If you have a bug you can’t explain, one of the first things to check is whether every bus is wide enough for the largest number it will ever carry.
+
+\section{Gates for buses}
+
+If you write \code{a \& b} and both are buses, you get one AND gate for each pair of wires: bit 0 with bit 0, bit 1 with bit 1, and so on. The other gates work in the same way. Gates used like this are called \index{bitwise}\emph{bitwise}.
+
+\begin{terminal}
+F8         1 1 1 1 1 0 0 0
+19         0 0 0 1 1 0 0 1
+                                
+F8 & 19    0 0 0 1 1 0 0 0    18
+F8 | 19    1 1 1 1 1 0 0 1    F9
+F8 ^ 19    1 1 1 0 0 0 0 1    E1
+~F8        0 0 0 0 0 1 1 1    07
+\end{terminal}
+
+\noindent A bitwise AND can be used to keep some bits of a number and turn the rest to 0. Look at one bit position. If the second input is 1, the output is a copy of the first. If the second is 0, the output is 0 whatever the first may be. So to keep the lower nibble of a byte, AND it with 00001111, or \code{0F}. A number used in this way is called a \index{mask}\emph{mask}, after the masks painters use to cover the parts they don’t want to paint.
+
+The library has bitwise gates that you can order in any width. The lab \code{05\_masks.rb} tries them at widths of 3, 8 and 13.
+
+\listing{lst-masks}{Ordering gates of different widths.}{../labs/05_masks.rb}{3}{9}
+
+\noindent Line 4 works out the largest number that fits, which is also the mask with every bit set. \code{2**bits} is Ruby for 2\textsuperscript{bits}.
+
+Why 13? Because nobody would choose it. Suppose the library’s designer had written an 8 somewhere by mistake, where it should have said “the width”. Our test at width 8 would never notice. A test at a peculiar width would.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+\code{data} carries \code{C5}. What do \code{data[7..4]}, \code{data[3..0]}, \code{data[6]} and \code{data[5..2]} carry, in binary?
+\end{exercise}
+
+\begin{exercise}
+With \code{data} as before, what’s \code{cat(data[0], data[7..1])}? What does that do to a byte in general? What about \code{cat(data[6..0], data[7])}?
+\end{exercise}
+
+\begin{exercise}
+Work out \code{A5 \& 3C}, \code{A5 | 3C} and \code{A5 \textasciicircum{} 3C}.
+\end{exercise}
+
+\begin{exercise}
+Which mask would you use to keep only bits 6 and 1 of a byte? Which mask, and which gate, would turn those two bits to 1 and leave the rest alone? Which would \emph{change} those two bits and leave the rest alone?
+\end{exercise}
+
+\begin{exercise}
+A circuit has to carry the number of days in a year. How wide should the bus be? What would you see on a leap year’s day if it were one wire short?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-fields}, change line 13 to \code{low <= data[4..1]}. For which bytes does the test still pass? Which is the first one to fail?
+\end{exercise}
+
+\begin{exercise}
+Add an output to \code{Fields} that is 1 when the two nibbles are the same. You can do it with one bitwise gate and a few single ones.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-eq}
+Make a component that compares two bytes and says whether they’re equal. An XNOR gate can compare one pair of bits. What will you do with the eight answers?
+\end{exercise}
+
+\begin{exercise}\label{ex-gray}
+In a \emph{Gray code}, each number differs from the one before it in exactly one bit. It’s used to read the position of a turning wheel. The Gray code of a four-bit number \code{n} is \code{n} XORed with \code{n} moved one place to the right, with a 0 brought in on the left. Make a component for it, using a slice and \code{cat}. Print all sixteen codes. Have your test check that each differs from the last in one bit.
+\end{exercise}

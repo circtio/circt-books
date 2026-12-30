@@ -1,0 +1,162 @@
+\chapter{Getting the Computer to Help}\label{ch09}
+
+If you did Exercise 7.5, you worked out a program in bytes by hand. You wrote down each opcode, counted bytes to find out where the jumps should go, and probably had to do it again when you put in an instruction that you’d forgotten. It’s slow, and it’s very easy to get wrong.
+
+It’s also just the sort of job that a computer does well. In this chapter we’ll write a program that does it for us.
+
+\section{Names instead of numbers}
+
+First we need a way to write instructions that’s easy for people to read. Every processor has one. Each instruction gets a short name, called a \index{mnemonic}\emph{mnemonic}, which means something that helps you remember.
+
+\begin{table}[H]
+\caption{Names for the instructions we have so far.}\label{tab-mnem}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Name & Instruction & Bytes \\
+\midrule
+  \code{LDA} \emph{box} & load A from a box & \code{1}\emph{n} or \code{11} \emph{b} \\
+  \code{STA} \emph{box} & store A in a box & \code{2}\emph{n} or \code{21} \emph{b} \\
+  \code{ADD} \emph{box} & add & \code{3}\emph{n} \\
+  \code{SUB} \emph{box} & subtract & \code{4}\emph{n} \\
+  \code{LDI} \emph{number} & load immediate & \code{A0} \emph{b} \\
+  \code{JZ} \emph{place} & jump if zero & \code{F8} \emph{h} \emph{l} \\
+  \code{JMP} \emph{place} & jump & \code{F9} \emph{h} \emph{l} \\
+  \code{JNZ} \emph{place} & jump if not zero & \code{FA} \emph{h} \emph{l} \\
+  \code{NOP} & do nothing & \code{00} \\
+  \code{HLT} & stop & \code{F0} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent (A is short for the accumulator. It’s the usual name, and from now on we’ll use it too.)
+
+Then we let ourselves give names to boxes and to places in the program. This is the multiplying program again.
+
+\listing{lst-times9}{The multiplying program, written for people.}{../labs/09_times.rb}{5}{25}
+
+\noindent A line like \code{times = 10} says that whenever we write \code{times} we mean 10. A name with a colon after it is a \index{label}\emph{label}. It stands for the address of whatever comes next. \code{JZ done} means “if zero, jump to wherever \code{done} is”, and we needn’t know where that is. Everything after a semicolon is a remark, for people. \code{AT 0x20} says “carry on from address \code{20}”.
+
+A way of writing programs in which each line is one instruction, with names for the numbers, is called \index{assembly language}\emph{assembly language}. The bytes that it stands for are called \index{machine code}\emph{machine code}. A program that turns the first into the second is an \index{assembler}\emph{assembler}.
+
+\section{The problem of looking ahead}
+
+Most of it is easy. To turn \code{ADD number} into a byte, look up \code{ADD} and find \code{3}; look up \code{number} and find 12; and there’s \code{3C}.
+
+But look at \code{JZ done}. When the assembler gets to that line, it hasn’t seen the label \code{done} yet. It doesn’t know the address, and it can’t know it until it has worked out how many bytes there are in between.
+
+The usual answer is to go through the program twice. The first time, work out only how long each instruction is, and write down the address of every label. The second time, all the names are known, and you can produce the bytes. It’s called a \index{two-pass assembler}\emph{two-pass assembler}.
+
+It works because you can tell how \emph{long} a jump is without knowing where it goes. Our assembler always uses the three-byte jumps, to make sure of that. (If it chose the short form for near places and the long form for far ones, the length would depend on the address and the address on the length.)
+
+\roomfor{11}{31}
+\section{One instruction into bytes}
+
+\listing{lst-encode}{Turning one instruction into its bytes.}{../labs/09_asm.rb}{11}{27}
+
+\noindent Four hashes list the instructions by their shape: those that stand alone, those with a byte after them, those with an address after them and those with a box number in the opcode. \code{encode} finds out which shape it has and puts the bytes together. (The hashes also have some instructions that we haven’t built yet, and so has line 19. Take no notice of them for now.)
+
+An address is split into its high and low bytes by dividing by 256, as in Chapter 5 of Volume 1.
+
+\code{LDA} and \code{STA} have two forms. The assembler picks the short one if the box is between 2 and 15, and the long one otherwise. So you no longer need to think about it. But \code{ADD} and \code{SUB} have only the short form. If you ask for box \code{40}, there’s no such instruction, and the assembler says so. A processor would have done \emph{something} with a wrong byte. A good tool refuses.
+
+\roomfor{45}{72}
+\section{Twice through the program}
+
+\listing{lst-assemble}{The two passes.}{../labs/09_asm.rb}{45}{68}
+
+\noindent Take it a step at a time. \code{tidy(line)} throws away the remark and splits the rest into words. If the first word ends in a colon, it’s a label, and we write down its name and the address we’ve got to, which is the number of bytes so far. If the second word is \code{=}, it’s a name for a number. Otherwise it’s an instruction. Its numbers are looked up and it goes to \code{encode}, and the bytes are added to the end of the list.
+
+In the first pass, a name that isn’t known yet counts as \code{FFFF}. In the second pass, a name that still isn’t known is an error. At the end, the two passes must have produced the same number of bytes. If they didn’t, some label is wrong, and it’s better to stop than to give you a program that nearly works.
+
+\begin{note}{Ruby: a block of text, and case}
+\code{<{}<\textasciitilde{}END} begins a piece of text that goes on over several lines, up to a line with only \code{END} on it. We use it to put a whole program in a Ruby file.
+
+\code{case x when \textquotesingle{}AT\textquotesingle{} then ... when \textquotesingle{}BYTES\textquotesingle{} then ... else ... end} compares \code{x} with each thing in turn and does what goes with the first that fits. It’s a tidier way of writing several \code{if}s.
+\end{note}
+
+\section{What comes out}
+
+With \code{show: true}, the assembler prints the bytes next to the lines they came from.
+
+\begin{terminal}
+0000  F9 00 20  JMP start
+0020  A0 01     start:  LDI 1
+0022  2D        STA one
+0023  A0 00     LDI 0
+0025  2B        STA total
+0026  1A        again:  LDA times
+0027  F8 00 33  JZ done
+002A  1B        LDA total
+002B  3C        ADD number
+002C  2B        STA total
+002D  1A        LDA times
+002E  4D        SUB one
+002F  2A        STA times
+0030  F9 00 26  JMP again
+0033  F0        done:   HLT
+20 bytes, 139 cycles, answer 21
+\end{terminal}
+
+\noindent Find \code{JZ done} in line \code{0027}. Its address is \code{0033}, and there’s \code{done} at \code{0033}. That’s the counting you don’t have to do any more.
+
+It takes 139 cycles, where the program in Chapter 6 took 94. We’ve added a jump at the start and four instructions to set up the boxes, and the jumps in the loop are now three bytes long and take five cycles, not three. Convenience has a price. For a loop that runs millions of times you might want to pay attention to it.
+
+\section{A mistake we made}
+
+The first time we wrote this chapter, the program had no \code{AT 0x20}. It started at address 0 and went on to the end. With the short jumps of Chapter 6 it had been ten bytes long, and it fitted nicely below its numbers in boxes 10 to 13. With long jumps it came to fourteen bytes. The last of them, the \code{HLT} at address 13, was in the same box as \code{one}.
+
+So before the program started we put a 1 in box 13, and wrote over the \code{HLT}. The program counted down properly, jumped to \code{done}, found a \code{01} there, and wandered off into the memory. The testbench said “still running after 500 cycles”.
+
+The assembler couldn’t have helped. It doesn’t know which boxes are meant for numbers. That’s what a memory map is for. When a program goes wrong in a way that makes no sense, print it out and check that nothing is sitting on top of anything else.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Assemble this by hand, starting at address \code{0020}.
+
+\begin{terminal}
+start:  LDI 9
+loop:   SUB one
+        JNZ loop
+        HLT
+\end{terminal}
+
+\noindent (\code{one} is box 13.) How many times is the \code{SUB} carried out?
+\end{exercise}
+
+\begin{exercise}
+What bytes does \code{LDA 1} become? What about \code{LDA 2}, \code{STA 0x40} and \code{LDI \textquotesingle{}A\textquotesingle{}}? (The assembler turns a letter in quotes into the number that stands for it. We’ll come to those numbers in Chapter 14. For now, \code{\textquotesingle{}A\textquotesingle{}} is \code{41}.)
+\end{exercise}
+
+\begin{exercise}
+Why must the name of a box be given \emph{before} the first line that uses it, while a label may come afterwards?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Spell a label wrongly and see what the assembler says. Then give the same label twice. What does it do? What should it do?
+\end{exercise}
+
+\begin{exercise}\label{ex-assembled}
+Write the programs from Exercise~\ref{ex-same}, Exercise~\ref{ex-divide} and Exercise~\ref{ex-sumto} in assembly language, and run them with \code{match}.
+\end{exercise}
+
+\begin{exercise}
+Take out \code{AT 0x20} and the jump at the beginning, set up the boxes from Ruby, and see our mistake for yourself.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-twice}
+Change the assembler so that it complains if a name is given twice.
+\end{exercise}
+
+\begin{exercise}\label{ex-disasm}
+Write the opposite: a \emph{disassembler}, which takes a list of bytes and prints the instructions. What will it do with bytes that are numbers and not instructions?
+\end{exercise}

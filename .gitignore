@@ -1,2 +1,14 @@
-out/
-build/__pycache__/
+__pycache__/
+preview/
+*/latex/*.aux
+*/latex/chapters/*.aux
+*/latex/*.log
+*/latex/*.out
+*/latex/*.toc
+*/latex/*.idx
+*/latex/*.ilg
+*/latex/*.ind
+*/latex/*.fls
+*/latex/*.fdb_latexmk
+*/latex/*.xdv
+*/latex/*.pdf

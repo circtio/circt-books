@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Typeset one volume: build.py VOLUME [out.pdf]
+"""Quick preview of one volume without LaTeX: build.py VOLUME [out.pdf]
 
-Reads manuscript/VOLUME/book.toml and its Markdown chapters. Listings are pulled from the lab
-directory and from the pinned circt-workspace checkout, so printed code is the code that runs."""
+Reads VOLUME/manuscript/book.toml and its Markdown chapters. Listings are pulled from the volume's labs
+and exercises and from the pinned circt-workspace checkout, so printed code is the code that runs."""
 import functools, glob, html, os, re, sys, tomllib
 from markdown_it import MarkdownIt
 from figures import RENDER
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-WORK = os.environ.get('CIRCT_WORKSPACE', '/home/user/circtio/circt-workspace')
+WORK = os.path.abspath(os.environ.get('CIRCT_WORKSPACE', os.path.join(ROOT, '..', 'circt-workspace')))
 esc = lambda s: html.escape(s, quote=False)
 problems = []
 
@@ -50,12 +50,18 @@ def code_html(text, first=1, ruby=True):
         rows.append(f'<div class="l"><i class="no">{first+n}</i>{hl(l) if ruby else esc(l)}</div>')
     return '<div class="code">' + ''.join(rows) + '</div>'
 
+def volumes():
+    return sorted(d for d in os.listdir(ROOT) if os.path.exists(os.path.join(ROOT, d, 'manuscript', 'book.toml')))
+
+def volume(prefix):
+    return next((v for v in volumes() if v.startswith(prefix)), None) or sys.exit(f'no manuscript for volume {prefix}')
+
 class Book:
     def __init__(s, vol):
-        s.dir = os.path.join(ROOT, 'manuscript', vol)
+        s.vol = os.path.join(ROOT, vol); s.dir = os.path.join(s.vol, 'manuscript')
         s.cfg = tomllib.load(open(os.path.join(s.dir, 'book.toml'), 'rb'))
         PREFER[:] = s.cfg.get('prefer', [])
-        s.labs = os.path.join(ROOT, 'labs', s.cfg['number']); s.ex = os.path.join(ROOT, 'exercises', s.cfg['number'])
+        s.labs = os.path.join(s.vol, 'labs'); s.ex = os.path.join(s.vol, 'exercises')
         s.md = MarkdownIt('commonmark', {'html': True, 'typographer': True}).enable(['smartquotes', 'table']).enable('strikethrough')
         s.labels, s.index, s.toc, s.used = {}, {}, [], set()
 
@@ -156,7 +162,8 @@ class Book:
             return f'<a href="#{k}">{nm}&nbsp;{num}</a>' if kind != 'ex' else f'<a href="#ex-{num.replace(".", "-")}">{nm}&nbsp;{num}</a>'
         return re.sub(r'\{@([\w-]+)\}', r, h)
 
-    def build(s, out):
+    def compose(s):
+        """The whole book as one HTML document."""
         c = s.cfg; parts = []; s.exn = {}; chn = 0; pn = 0; app = 0
         add = parts.append
         for item in c['contents']:
@@ -200,11 +207,14 @@ class Book:
             faces.append(f"@font-face{{font-family:'{fam}';font-weight:{m[2]};font-style:{m[3]};src:url(file://{f})}}")
         front = (f'<div class="titlepage"><p class="v booktitle" style="font-size:0;margin:0">{esc(c["title"])}</p><p class="v">Hardware Systems with circt-rb&ensp;·&ensp;Volume {int(c["number"])}</p>'
                  f'<p class="t">{esc(c["title"])}</p><p class="s">{esc(c["subtitle"])}</p></div>'
-                 f'<div class="colophon">{s.md.render(open(os.path.join(ROOT, "manuscript", "colophon.md")).read())}</div>')
+                 f'<div class="colophon">{s.md.render(open(os.path.join(HERE, "colophon.md")).read())}</div>')
         nfront = next((i for i, p in enumerate(parts) if 'class="chapter front"' not in p), 0)
         doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{esc(c["title"])}</title><meta name="author" content="{esc(c.get("author", "CIRCT project"))}">'
                f'<style>{"".join(faces)}{open(os.path.join(HERE, "book.css")).read()}</style></head><body>{cov}{front}{"".join(toc)}{s.refs("".join(parts))}{"".join(ix) if s.index else ""}</body></html>')
-        open(out.replace('.pdf', '.html'), 'w').write(doc)
+        return doc
+
+    def build(s, out):
+        doc = s.compose()
         unused = sorted(set(os.path.basename(f) for f in glob.glob(s.labs + '/*.rb')) - s.used)
         from weasyprint import HTML
         d = HTML(string=doc, base_url=ROOT).render(); d.write_pdf(out)
@@ -221,7 +231,7 @@ class Book:
 
     def inc_ports(s):
         import json
-        t = open(os.path.join(ROOT, 'labs', 'results', s.cfg['number'], 'wiring.txt')).read()
+        t = open(os.path.join(s.vol, 'results', 'wiring.txt')).read()
         d = json.loads(t); out = ['<div class="ports">\n']; seen = set()
         for k, v in d.items():
             nm = v['type'].split('::')[-1]
@@ -234,6 +244,5 @@ class Book:
         return '\n'.join(out) + '\n\n</div>\n'
 
 if __name__ == '__main__':
-    v = sys.argv[1]; hits = [d for d in os.listdir(os.path.join(ROOT, 'manuscript')) if d.startswith(v)]
-    b = Book(hits[0]); os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
-    b.build(sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'out', b.cfg['file']))
+    b = Book(volume(sys.argv[1])); os.makedirs(os.path.join(ROOT, 'preview'), exist_ok=True)
+    b.build(sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'preview', b.cfg['file']))

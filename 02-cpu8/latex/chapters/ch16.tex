@@ -1,0 +1,119 @@
+\chapter{A Slower Memory}\label{ch16}
+
+Our memory is a remarkable one. As soon as you give it an address, in the same clock cycle, the byte comes out. We’ve leaned on that since Volume 1.
+
+Small memories really can work like that. Large ones can’t. In a memory with 65,536 boxes, the address has to go through a good deal of decoding, and the answer has to come back along long wires. So the memory blocks in an FPGA, and those that chip makers offer, have a register in them. You give an address, there’s a clock edge, and \emph{then} the byte comes out. The answer is one cycle late.
+
+\roomfor{11}{16}
+\section{One word different}
+
+\listing{lst-syncread}{A memory whose answer comes after the next clock edge.}{../labs/16_slow.rb}{11}{12}
+
+\noindent In Chapter 15 of Volume 1, reading was \code{async\_read}. Here it’s \code{sync\_read}, and it has a clock. A read of this kind is called a \index{synchronous read}\emph{synchronous read}.
+
+What will our processor make of it? Let’s connect it and run our first program, the one that adds \code{F8}, \code{19} and \code{19}.
+
+\begin{terminal}
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 read      R 000A 3B  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0001 3B  A=3B Z=0
+  6 decode    -          A=3B Z=0
+  7 read      R 000B 3C  A=3B Z=0
+  8 execute   -          A=3B Z=0
+after 60 cycles it still hasn't stopped
+\end{terminal}
+
+\noindent It goes wrong in cycle 3. The processor asks for box \code{0A}, where there’s an \code{F8}, and gets \code{3B}. That’s the byte at address 1. It’s the answer to the \emph{previous} cycle’s question: during decode, the address pins were showing the PC, which was 1.
+
+So the processor loads \code{3B}, and goes on adding things that it shouldn’t. In the end it runs off into the empty memory.
+
+(Fetching works, by luck. The PC has been on the address pins since the cycle before, so by the time of the fetch, the answer has come. It’s a nasty kind of luck. If fetching had failed as well, the mistake would have been obvious.)
+
+\section{Waiting}
+
+The byte does come, one cycle later. So all the processor has to do is stay in the same state, with the same address on its pins, until it’s there. We’ll give it a new input, \code{mem\_ready}, that says “the byte you asked for is here”. This is the same idea as the \code{ready} of our scanner. Now it’s the processor’s turn to be kept waiting.
+
+What must it do while it waits? Nothing. And that needs some care, because some of its registers change by \emph{counting}. If the PC goes up by 1 in fetch and we spend two cycles in fetch, it’ll go up by 2.
+
+\listing{lst-stuck}{Waiting for the memory.}{../labs/16_cpu.rb}{118}{118}
+
+\noindent \code{stuck} is 1 if we want something from the memory and it isn’t ready. Then three registers have to hold still.
+
+\listing{lst-stuck-regs}{The state and the PC don’t move while the processor is stuck.}{../labs/16_cpu.rb}{133}{135}
+
+\listing{lst-stuck-sp}{Nor does the stack pointer.}{../labs/16_cpu.rb}{143}{144}
+
+\noindent What about the others? \code{ir}, \code{data}, \code{op1} and the rest just take whatever is on \code{mem\_data\_in}. In the first cycle of the wait that’s rubbish, and in the second it’s the right byte, which writes over the rubbish. It does no harm, as long as nobody uses the register before then, and nobody does. A and \code{z} change only in execute, and in execute we’re never waiting for anything.
+
+This is worth remembering. Doing the same thing twice is harmless if the second time gives the right answer. It’s the registers that depend on their own old value that you have to watch.
+
+\section{Who says when?}
+
+Something has to work out \code{mem\_ready}. For this memory it’s easy: a read is ready in the cycle after it was asked for. A write needn’t wait at all, because the memory takes it at the clock edge.
+
+\listing{lst-waiter}{One cycle late.}{../labs/16_slow.rb}{34}{38}
+
+\noindent \code{asked} remembers that we asked in the last cycle and haven’t been answered yet. If the processor is reading and hasn’t asked before, it isn’t ready. In the next cycle it is, and \code{asked} goes back to 0 for the next time.
+
+\begin{terminal}
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 fetch     R 0000 1A  A=00 Z=0
+  3 decode    -          A=00 Z=0
+  4 read      R 000A 3B  A=00 Z=0
+  5 read      R 000A F8  A=00 Z=0
+  6 execute   -          A=00 Z=0
+after 26 cycles, box 13 holds 42
+\end{terminal}
+
+\noindent In cycle 4 the wrong byte is there, and in cycle 5 the right one. The program took 18 cycles before and takes 26 now. It reads the memory eight times, so that’s one more cycle for each.
+
+The good thing about \code{mem\_ready} is that the processor doesn’t care \emph{why} it’s waiting or for how long. The memory could take one cycle or fifty. It could be busy with the scanner. It could be a memory where some boxes are quick and others slow. The processor stands still until it’s told to go on. If \code{mem\_ready} is always 1, this processor does exactly what the old one did.
+
+\section{Could we avoid it?}
+
+The first fetch in the log took two cycles, although the byte was already there in the first. If the processor had been designed for this memory, it would have known that.
+
+You could go further. The memory’s answer is one cycle late, so \emph{ask one cycle early}. During execute, the processor already knows where the next instruction is, unless it’s a jump. If it put the PC on the address pins then, the next instruction would be ready in time for fetch. With such overlapping you can win back most of what was lost. It gets complicated when there’s a jump, because then you’ve asked for the wrong thing and have to ask again.
+
+That idea, of starting on the next instruction before this one is finished, is behind almost everything that makes modern processors fast. We’ll take it up in a later volume.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many cycles does \code{LDA (page, slot)} take with the slow memory?
+\end{exercise}
+
+\begin{exercise}
+The multiplying loop of Chapter 6 took 28 cycles a round. What would it take now?
+\end{exercise}
+
+\begin{exercise}
+Suppose the state register were held but the PC weren’t. What would the processor fetch as its second instruction?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-always}
+Check that \code{PatientCPU} with \code{mem\_ready} always 1 is the same as \code{CPU}, with the random programs from Chapter 13.
+\end{exercise}
+
+\begin{exercise}\label{ex-moody}
+Make a memory that’s ready at random moments, using \code{Random.new}. Run some programs, and check that the \emph{answers} are the same as before. Why can’t you compare cycle by cycle now?
+\end{exercise}
+
+\begin{exercise}
+Leave out the \code{stuck} in the line for \code{sp}. Does \code{16\_slow.rb} notice? Write a program that does. (A write is always ready here, so the push is safe. What about the pop? You may need to call a subroutine twice.)
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-hog2}
+Put the patient processor on a board with the scanner, with the scanner first in line for the memory. How long does the list of 100 numbers take now?
+\end{exercise}

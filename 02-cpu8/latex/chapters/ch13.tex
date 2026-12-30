@@ -1,0 +1,123 @@
+\chapter{Two Processors, One Answer}\label{ch13}
+
+We’ve built a processor with more than twenty instructions. Every one of them has been tried once or twice, and each time it did the same as CPU8. Is that enough?
+
+In Chapter 3 we could try the decoder with every possible byte. We can’t do that with the whole processor. Its registers and its memory have so many possible values that we’d never get anywhere near the end. So we have to choose, and the question is how to choose well.
+
+\section{A faster simulator}
+
+First we need to be able to run a lot more. The simulator we’ve been using takes several thousandths of a second for each cycle of the processor. That’s nothing for a program of a hundred cycles, but it’s too slow for what we want to do now.
+
+You used another in the last part of Volume 1. It turns the circuit into a program for your own computer before it starts. The lab \code{13\_fast.rb} does for that simulator what \code{run} and \code{match} do for the other. \code{quick} runs a program and gives back the same kind of log. \code{difference} runs it on both processors and says where they first differ, or gives back nothing if they don’t.
+
+\section{Every instruction}
+
+The first plan is to try each of the 256 bytes as an instruction, with a few different numbers in A and in the memory.
+
+\listing{lst-every}{Every instruction, with four pairs of numbers.}{../labs/13_every.rb}{4}{14}
+
+\noindent The program is \code{LDI a}, then the byte in question, then \code{40} and \code{41} in case it’s a long instruction, then two stops. All the rest of the memory is filled with \emph{b}. So whatever box the instruction reads, it’ll find \emph{b} there, and if it jumps somewhere strange, it’ll run on through instructions that are all the same. We let it go for sixteen cycles and compare everything.
+
+\begin{terminal}
+1024 short programs, no difference
+\end{terminal}
+
+\noindent This doesn’t depend on our remembering what each instruction is supposed to do, or even on there \emph{being} such an instruction. The bytes that mean nothing are tried too, and the two processors agree about how to do nothing.
+
+\section{Any old thing}
+
+The second plan is to put random numbers in all 65,536 boxes and see what happens. That isn’t a sensible program, but the processor doesn’t know that. It fetches a byte and obeys it, whatever it is. And random bytes do things that no programmer would think of: jump into the middle of an instruction, write over the next one, call and return at any moment.
+
+\listing{lst-random}{One random program.}{../labs/13_random.rb}{8}{15}
+
+\noindent A test like this has one great danger. It may do much less than you think. If most of the programs stopped after three cycles, a thousand of them would prove very little. So we count. How many cycles did we get, and how many of the 256 different instructions were fetched at least once?
+
+\begin{terminal}
+300 programs, 20100 cycles, 256 of the 256 instructions were used
+\end{terminal}
+
+\noindent Counting what a test has reached is called measuring its \index{coverage}\emph{coverage}. It can’t tell you that the test is good. But if some instruction had never been used, it would tell you that the test is no good for that instruction.
+
+\section{Making mistakes on purpose}
+
+Now for the most useful question. \emph{If} there were a mistake, would we find it? There’s only one way to know. Let’s put some in.
+
+The lab \code{13\_mistakes.rb} takes our processor, changes one small thing in it, and tries three tests on it. The first is the little adding program from Chapter 5. The second is every instruction. If neither notices anything, we go on to sixty random programs. Table~\ref{tab-mistakes} shows what happened.
+
+\begin{table}[H]
+\caption{Seven deliberate mistakes, and which tests noticed them.}\label{tab-mistakes}
+\begin{booktable}
+\begin{tabular}{@{}P{0.32\linewidth}lll@{}}
+\toprule
+  The mistake & Adding program & Every instruction & Random programs \\
+\midrule
+  \code{DIV} gives the remainder & missed & caught &  \\
+  \code{CMP} changes A & missed & caught &  \\
+  \code{FA} jumps whatever \code{z} is & missed & caught &  \\
+  pop reads the box at \code{sp}, not \code{sp + 1} & missed & missed & caught \\
+  \code{STA (p, s)} swaps the halves of the address & missed & missed & caught \\
+  calls are never refused & missed & missed & missed \\
+  the PC has only 15 bits & missed & missed & caught \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The adding program misses everything. It gave the right answer in Chapter 5 and we were very pleased with it, but it has nothing to say about instructions that it doesn’t use.
+
+Trying every instruction does much better. It misses the pop, though. When there’s just one instruction to try, there has been no call, so a return is always refused. It takes a call \emph{and then} a return. And it misses the swapped address because every box holds the same number \emph{b}. The two halves of the pointer are the same, so swapping them changes nothing. We chose badly there, and it’s just as well to know.
+
+The random programs find both. They also find the PC that’s one bit too short, which only shows if a program gets to the upper half of the memory.
+
+And nobody finds the calls that are never refused. To notice it, you need 255 calls without a return. That will practically never happen by chance.
+
+\section{What to do about the last one}
+
+A thousand more random programs won’t help. What we need is a test written for this case by someone who knows it’s there. In fact we have one already: it’s in \code{12\_stack.rb}, the subroutine that calls itself for ever. It was written because we’d thought about what happens when the stack is full.
+
+So you need both kinds of test. A test that somebody has thought out finds the mistakes that they thought of. A random one finds some of those that they didn’t. When you can think of a rare event that matters, don’t wait for chance to find it. Go there directly.
+
+There’s a limit to all of this. We’re comparing with CPU8. If CPU8 is wrong about something, and we’ve copied the mistake, then the two agree and the test is happy. The best you can say after a comparison is that two designs, made separately, agree on everything that was tried. That’s worth a lot, but it isn’t a proof.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In Listing~\ref{lst-every}, \emph{b} is 0 or \code{25}. Which instruction does the processor find if it jumps to a box full of \code{25}? What about 0?
+\end{exercise}
+
+\begin{exercise}
+How would you change Listing~\ref{lst-every} so that it catches the swapped address?
+\end{exercise}
+
+\begin{exercise}
+A random program often stops early. About how many of the 256 bytes stop the machine at once, when the stack is empty? What does that say about the average length of a random program?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Suppose our processor and CPU8 disagree about the instruction \code{57}, which has no meaning. Does it matter?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-mutant}
+Add a mistake of your own to the list in \code{13\_mistakes.rb}. Try to find one that all three tests miss.
+\end{exercise}
+
+\begin{exercise}\label{ex-deep}
+Add \code{12\_stack.rb}’s endless calls to the mistakes lab as a fourth test. How many cycles does it need before it can see the mistake?
+\end{exercise}
+
+\begin{exercise}
+The random programs start with a number, 42, that decides which “random” numbers come out. Try some others. Why is it important to be able to have the same ones again?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-biased}
+Random bytes hardly ever make a call followed by a return. Write a generator that chooses among whole \emph{instructions} at random and gives them reasonable boxes and addresses. What should be likely, and what should be rare?
+\end{exercise}

@@ -1,0 +1,209 @@
+\chapter{One Bit at a Time}\label{ch14}
+
+Our machine takes in a byte on eight wires. Inside a chip that’s fine. But suppose the bytes come from another machine across the room. A cable with eight wires is thick and costs money, and one with eighty is worse. It would be much nicer to use one wire and send the bits one after another.
+
+In this chapter we’ll build both ends of such a cable. We need two new parts: one that hands out the bits of a byte in turn, and one that counts them.
+
+\section{A register that slides}
+
+A \index{shift register}\emph{shift register} is a row of flip-flops where each one takes its next value from its neighbour. At every edge, all the bits move along one place. It’s like a line of people passing buckets.
+
+The library’s can also be loaded with a whole byte at once.
+
+\librarylisting{lst-shift}{The library’s shift register.}{shift_register.rb}{26}{15}
+
+\noindent The last line of the \code{sequential} block has one \code{mux} inside another. Read it from left to right: “if \code{load} is 1, then \code{d}; or else, if \code{en} is 1, the shifted value; or else \code{q} as it is”. When there are several things that might happen, this is how you say which comes first.
+
+\code{dir} chooses the direction; we’ll always use 0, which means “to the right”. \code{d\_in} is the bit that enters at the left-hand end. \code{d\_out} is the bit at the right-hand end, which will fall off at the next edge.
+
+At the sending end, load a byte and shift it to the right eight times. Its bits come out on \code{d\_out} one at a time, starting with bit 0.
+
+At the receiving end, use another shift register that also shifts to the right, and connect the wire to its \code{d\_in}. The first bit to arrive goes in at the left. The next seven push it along until it reaches the right-hand end, where bit 0 belongs. After eight edges the byte is all there, in the right order.
+
+\begin{table}[H]
+\caption{Sending \code{19}, or 00011001. The bits go 1, 0, 0, 1, 1, 0, 0, 0.}\label{tab-shift}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Edge & On the wire before it & Sender after it & Receiver after it \\
+\midrule
+  load &  & 00011001 & 00000000 \\
+  1 & 1 & 00001100 & 10000000 \\
+  2 & 0 & 00000110 & 01000000 \\
+  3 & 0 & 00000011 & 00100000 \\
+  4 & 1 & 00000001 & 10010000 \\
+  5 & 1 & 00000000 & 11001000 \\
+  6 & 0 & 00000000 & 01100100 \\
+  7 & 0 & 00000000 & 00110010 \\
+  8 & 0 & 00000000 & 00011001 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Until the eighth edge, the receiver holds a jumble. Somebody has to know when to look, so we need to count.
+
+\section{A counter}
+
+A \index{counter}\emph{counter} is a register that adds 1 to itself, or takes 1 away. You could build one from the loop in the last chapter by using a constant 1 for the byte. The library’s can go either way, and can also be loaded with a number to start from.
+
+\librarylisting{lst-counter}{The library’s counter.}{counter.rb}{26}{16}
+
+\noindent It has an output called \code{tc}, for \index{terminal count}\emph{terminal count}, which is 1 when the counter has gone as far as it can: at 0 when counting down, and at 255 when counting up.
+
+We’ll load a number, count down once for each bit, and use \code{tc} to tell us when we’ve come to the last one. What number should we load? It seems obvious that it’s 8. Let’s check, by writing down what the counter says \emph{before} each edge.
+
+\begin{terminal}
+load 8:   before edges 1 to 9    8 7 6 5 4 3 2 1 0
+load 7:   before edges 1 to 8    7 6 5 4 3 2 1 0
+\end{terminal}
+
+\noindent \code{tc} is 1 when the count is 0. If we stop at the edge where \code{tc} is 1, then loading 8 gives nine edges, and loading 7 gives eight. So 7 is right. If we’d loaded 8, the ninth shift would have spoiled the byte.
+
+Being out by one like this is so common that it has a name, an \emph{off-by-one error}. The cure is to write out the numbers, as we’ve just done.
+
+\section{Trying the parts}
+
+The first lab, \code{14\_serial.rb}, has a sender, a receiver, a counter and the accumulator from the last chapter. They aren’t connected to each other yet. The testbench carries the bits between them.
+
+\listing{lst-serial}{Sending one byte, with the testbench doing the running about.}{../labs/14_serial.rb}{26}{33}
+
+\begin{terminal}
+00011111 -> F8 -> F8
+10011000 -> 19 -> 11
+10011000 -> 19 -> 2A
+\end{terminal}
+
+\noindent (In Ruby, \code{bits = []} makes an empty list, and \code{bits <{}< out} puts \code{out} on the end of it.)
+
+The bits are shown in the order they went down the wire, so they read backwards. We’ve ended up with 42 again.
+
+Line 27 picks up the bit before the sender gets its edge, because afterwards \code{d\_out} already shows the next one. In a real machine there’s no need for such care. Everything gets the \emph{same} edge. The receiver takes in the old bit at the very moment when the sender is moving on to the new one.
+
+\section{Who’s in charge?}
+
+A testbench that hands out edges one at a time isn’t a machine. We want one clock that goes to every part, and a circuit that tells each part what to do.
+
+Think about what the link might be doing at any moment.
+
+\begin{itemize}
+  \item It might be \emph{idle}, with nothing to send.
+  \item It might be \emph{shifting}, in the middle of a byte.
+  \item It might be \emph{waiting}, with a complete byte that the accumulator hasn’t taken yet.
+\end{itemize}
+
+\noindent Such a list of the different situations that a machine can be in is a list of its \index{state}\emph{states}. To know which one it’s in, the machine has to remember. Two flip-flops will do. We’ll call them \code{run} and \code{full}.
+
+\begin{table}[H]
+\caption{The states of the link.}\label{tab-link}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  \code{run} & \code{full} & State & It leaves this state when \\
+\midrule
+  0 & 0 & idle & somebody asks for a byte to be sent \\
+  1 & 0 & shifting & the eighth bit has gone \\
+  0 & 1 & waiting & the accumulator takes the byte \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A picture is often clearer. Each box is a state, and each arrow is a way of getting from one to another.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-states}
+\caption{The same thing as a picture. At each clock edge the machine either follows an arrow or stays where it is.}\label{fig-states}
+\end{figure}
+
+\noindent A machine that’s described in this way, by its states and the rules for moving between them, is called a \index{finite state machine}\emph{finite state machine}. We’ll design several.
+
+Now we turn the rules into gates. Before each edge we have to work out what \code{run} and \code{full} should be after it. We’ll give each of those a name ending in \code{\_d}, since it goes to the flip-flop’s \code{d} input.
+
+\listing{lst-link}{Working out the next state.}{../labs/14_link.rb}{56}{58}
+
+\noindent Read them aloud.
+
+\begin{itemize}
+  \item Line 56: we \emph{load} if we’ve been asked to send, and we’re not shifting, and we’re not waiting, and we’re not being reset.
+  \item Line 57: we’ll be shifting after the edge if we’re loading now, \emph{or} if we’re shifting now and this isn’t the last bit.
+  \item Line 58: we’ll be waiting after the edge if we’re shifting now and this \emph{is} the last bit, \emph{or} if we’re waiting now and the byte isn’t being taken.
+\end{itemize}
+
+\noindent Look at the second half of lines 57 and 58. They say how to \emph{stay} in a state. It’s easy to write down how a state begins and forget to say that it goes on. Then the machine stays in it for a single cycle.
+
+\section{The whole link}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-link}
+\caption{The link. One clock goes to every part with a triangle.}\label{fig-link}
+\end{figure}
+
+\noindent \code{run} enables the sender, the receiver and the counter. Since it’s the same wire for all three, they can’t get out of step. \code{full} goes to the accumulator as its \code{valid}: “I have a byte for you”. When the accumulator takes it, \code{take} comes back, and the link knows that it’s free.
+
+Most of \code{14\_link.rb} is connections. Here’s a sample.
+
+\listing{lst-linkwires}{Some of the connections.}{../labs/14_link.rb}{27}{33}
+
+\begin{note}{Ruby: doing something with each item of a list}
+\code{\%i[tx rx ticks]} is a quick way to write the list \code{[:tx, :rx, :ticks]}.
+
+\code{list.map \{ |u| ... \}} makes a new list by doing something to each item. In line 28, \code{children.map \{ |u| [u, pin] \}} makes a list such as \code{[[:tx, :clk], [:rx, :clk], ...]}. So that one line connects the clock to every part, and the reset too.
+\end{note}
+
+\section{Being a nuisance}
+
+The test asks the link to send a byte, and then does its best to confuse it.
+
+\listing{lst-link-tb}{Asking at the wrong moment.}{../labs/14_link.rb}{69}{81}
+
+\noindent While the link is shifting, the test goes on asking it to send, with \code{FF} on the data wires. If the link listened, the byte on its way would be spoiled. Then the test leaves the finished byte waiting for a cycle, with \code{ready} at 0, to make sure that it doesn’t get lost. Then it sets \code{ready} to 1.
+
+\begin{terminal}
+received F8, total F8
+received 19, total 11
+received 19, total 2A
+\end{terminal}
+
+\noindent In this test it takes eleven edges to deliver a byte: one to load, eight to shift, one of waiting and one to take. With eight wires it takes one. That’s what you pay for using a single wire.
+
+Our two ends share a clock, so there’s a second wire after all. Two machines on opposite sides of a room usually have a clock each, and the receiver has to work out from the bits themselves when to look. That can be done, and we’ll do it in a later volume.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Make a table like Table~\ref{tab-shift} for the byte \code{A5}.
+\end{exercise}
+
+\begin{exercise}
+What number would you load into the counter to send twelve bits?
+\end{exercise}
+
+\begin{exercise}
+Draw a picture like Figure~\ref{fig-states} for a door that opens when a button is pressed, stays open for as long as somebody is standing in it, and then shuts. What does the machine need to know at each edge?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In \code{14\_link.rb}, load 8 in place of 7 (line 55). What does the receiver get for \code{F8}? For \code{19}? Work it out first.
+\end{exercise}
+
+\begin{exercise}
+Remove \code{\& \textasciitilde{}full} from line 56. Think about whether the test will notice, then find out.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-parity}
+Send a ninth bit that makes the number of ones in the whole message even. It’s called a \index{parity bit}\emph{parity bit}. The receiver counts the ones, and raises \code{error} if the number is odd. Show that if any one bit is changed on the way, the error is noticed. What if two are?
+\end{exercise}
+
+\begin{exercise}\label{ex-lfsr}
+Take an eight-bit shift register that shifts right, and feed its \code{d\_in} with the XOR of its bits 0, 2, 3 and 4. Start it with 1 and write down its contents after each edge for a while. They look random. Check with a program that all 255 values other than 0 appear before it repeats. Why must you never start it with 0?
+\end{exercise}

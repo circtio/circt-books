@@ -1,0 +1,131 @@
+\chapter{Turning It into Instructions}\label{ch19}
+
+Now we’ll write it for the processor. The finished program is about two hundred instructions long. You’ll see all of it, a piece at a time. Every piece is something that you’ve done before.
+
+\section{Where things go}
+
+\begin{table}[H]
+\caption{The memory map of the picture program.}\label{tab-map19}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Addresses & What’s there \\
+\midrule
+  \code{0000}–\code{000F} & Numbers used by one-byte instructions, and the pointer \\
+  \code{0040}–\code{005B} & Other numbers \\
+  \code{0100}–\code{01FF} & The table of classes \\
+  \code{0200}–\code{024F} & \emph{cx} for each column \\
+  \code{0300}–\code{0317} & \emph{cy} for each row \\
+  \code{0400}–\code{0588} & The program \\
+  \code{0800}–\code{0F7F} & The screen \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Each table starts at the beginning of a page. That makes looking something up very easy: put the number of the page in \code{page}, and the thing you’re looking up in \code{slot}, and do an indirect load. There’s nothing to add.
+
+The program is 393 bytes long, so it wouldn’t fit in page 0, and that means no subroutines. (We saw in Chapter 12 that calls work only in page 0.) That’s a nuisance, because some pieces are needed over and over again.
+
+\section{Letting Ruby write some of it}
+
+But there’s another way of not writing the same thing twice. The program is a piece of text, and Ruby is good at making text. So let’s have Ruby methods that give back a few lines of assembly language.
+
+\listing{lst-set}{A piece of text that sets a box to a number.}{../labs/19_program.rb}{4}{6}
+
+\listing{lst-copy}{Copying one box to another.}{../labs/19_program.rb}{8}{10}
+
+\listing{lst-lookup}{Looking up a number in a table.}{../labs/19_program.rb}{16}{18}
+
+\noindent \code{copy(\textquotesingle{}x\textquotesingle{}, \textquotesingle{}left\textquotesingle{})} gives the two lines \code{LDA x} and \code{STA left}. \code{look\_up(\textquotesingle{}classes\textquotesingle{}, \textquotesingle{}sum\textquotesingle{}, \textquotesingle{}class\textquotesingle{})} gives six lines that find the class of the number in \code{sum}. Many assemblers can do this by themselves, and call such a thing a \index{macro}\emph{macro}.
+
+A macro isn’t a subroutine. Every time you use it, the instructions are written out again. It makes the program easier to write, but no shorter. On the other hand, there’s no call and no return, so it’s a little quicker.
+
+One more helps with the arithmetic. ADD, SUB and the others can reach only boxes 2 to 15, or 0 and 1, and most of our numbers are at \code{40} and above. So \code{combine} first copies the two numbers to the boxes \code{left} and \code{right}.
+
+\listing{lst-combine}{Doing something with two far-away numbers.}{../labs/19_program.rb}{20}{22}
+
+\roomfor{117}{135}
+\section{The outer loops}
+
+\listing{lst-loops}{Two loops, one inside the other.}{../labs/19_program.rb}{117}{131}
+
+\noindent There’s a loop for the rows and, inside it, a loop for the columns. For each letter we look up \emph{cx} and set \emph{x}, \emph{y} and the count of hops to 0. The end of a loop is found by subtracting: when \code{row} minus 24 is 0, we’ve finished.
+
+\roomfor{135}{154}
+\section{Is it out?}
+
+\listing{lst-isout}{Three reasons for leaving the loop.}{../labs/19_program.rb}{135}{150}
+
+\noindent Before each hop we ask three questions. Have we done twelve? Then the point stays, and we go to \code{inside}. Is \emph{x} or \emph{y} too large to be squared? Then it’s outside. Is the sum of the squares more than 64? Outside again.
+
+\code{size\_of} is another macro. It makes a negative number positive, in the way we saw in Chapter 10, and looks up its class. If the class isn’t 2, it goes straight to \code{outside}.
+
+\listing{lst-size}{The size of a number, whatever its sign.}{../labs/19_program.rb}{26}{38}
+
+\noindent The labels in it have \code{v} as part of their name, so that \code{size\_of(\textquotesingle{}x\textquotesingle{}, ...)} makes \code{plus\_x} and \code{size\_of(\textquotesingle{}y\textquotesingle{}, ...)} makes \code{plus\_y}. If they were both called \code{plus}, the assembler wouldn’t know which we meant.
+
+\section{The hop}
+
+The new \emph{x} is \emph{xx} $-$ \emph{yy}, divided by 4, plus \emph{cx}. We already have the squares. But \emph{xx} $-$ \emph{yy} may be negative, and \code{DIV} knows nothing about signs. So we remember the sign, make the number positive, divide, and put the sign back.
+
+\listing{lst-newx}{The new \emph{x}.}{../labs/19_program.rb}{154}{174}
+
+\noindent For the new \emph{y} we need 2 × \emph{x} × \emph{y} ÷ 4, plus \emph{cy}. Multiply the sizes, double the product by adding it to itself, and divide by 4. The answer is negative if just one of \emph{x} and \emph{y} was, and that’s an XOR of their leftmost bits.
+
+\listing{lst-newy}{The new \emph{y}.}{../labs/19_program.rb}{177}{202}
+
+\noindent Is there room? The largest sizes that get this far are such that \emph{xx} + \emph{yy} is no more than 64. Then neither square is more than 64, their difference can’t be less than $-$64 or more than 64, and twice the product is never more than the sum of the squares. (That last one is a small theorem. Try a few numbers.) So everything fits in a byte.
+
+\roomfor{205}{232}
+\section{Drawing}
+
+\listing{lst-draw}{The end of the loop, and the letter on the screen.}{../labs/19_program.rb}{205}{228}
+
+\noindent \code{at\_page} and \code{at\_slot} say where the next letter goes. After each letter we move on by one, and turn the page when the slot has wrapped, as in Chapter 11.
+
+\section{Assembling it}
+
+The pieces are put together with a plus sign, and assembled.
+
+\begin{terminal}
+393 bytes of instructions, up to 588
+the same as the image that comes with circt: true
+\end{terminal}
+
+\noindent The second line needs explaining. Among circt’s examples for CPU8 there’s a program that draws this picture, as a file of 2,048 bytes. We’ve written ours so that it does the same things in the same order, and it comes out the same, byte for byte. The people who made that file used an assembler of their own. So this is a good test of ours.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write out the lines that \code{look\_up(\textquotesingle{}x\_table\textquotesingle{}, \textquotesingle{}column\textquotesingle{}, \textquotesingle{}cx\textquotesingle{})} gives, and the bytes that they become.
+\end{exercise}
+
+\begin{exercise}
+Why does Listing~\ref{lst-newy} do \code{AND top\_bit} on \emph{x} and \emph{y} before the XOR? Would it work to XOR first and then do one AND?
+\end{exercise}
+
+\begin{exercise}
+How many cycles does \code{combine} take? How many would it take if all three numbers were in boxes 2 to 15?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The box \code{zero} holds 0, and is used in \code{SUB zero}. What is that for? What could take its place?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-tighten}
+Find a place where the program loads a number that’s already in A. Take out the useless instruction and check that the picture is the same. How many cycles does it save?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-page0}
+You could use subroutines if the calls and the subroutines were all in page 0. How much of this program would you move there? Remember that boxes \code{F0} to \code{FF} are for the stack.
+\end{exercise}

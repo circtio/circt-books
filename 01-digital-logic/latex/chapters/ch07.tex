@@ -1,0 +1,135 @@
+\chapter{Adding One Column}\label{ch07}
+
+In Chapter 2 we added two bytes on paper by working from the right, a column at a time. In this chapter we’ll build a circuit that does one column. We’ll also learn how to build a component out of smaller components, which is how we’ll make nearly everything from here on.
+
+\section{Two bits}
+
+In the rightmost column there are two bits to add. The total is 0, 1 or 2, which in binary is 00, 01 or 10. We write down the right-hand digit and carry the left-hand one. So the circuit needs two inputs, \code{a} and \code{b}, and two outputs. We’ll call the digit we write down \code{sum}, and the carry \code{cout}, for “carry out”.
+
+\begin{table}[H]
+\caption{Adding two bits.}\label{tab-half}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  \code{a} & \code{b} & Total & \code{cout} & \code{sum} \\
+\midrule
+  0 & 0 & 0 & 0 & 0 \\
+  0 & 1 & 1 & 0 & 1 \\
+  1 & 0 & 1 & 0 & 1 \\
+  1 & 1 & 2 & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent We’ve met both of those columns. \code{cout} is 1 when both inputs are 1, so it’s AND. \code{sum} is 1 when the inputs differ, so it’s XOR. Two gates, and we have a circuit that adds.
+
+It’s called a \index{half adder}\emph{half adder}. Why half? Because it can only do the rightmost column. All the others have a third bit to add, the carry from the column to the right.
+
+\section{Components inside components}
+
+We could write the half adder in the way we’ve written everything so far:
+
+\begin{terminal}
+sum  <= a ^ b
+cout <= a & b
+\end{terminal}
+
+\noindent There’s another way. The library has an XOR gate and an AND gate as ready-made components. We can put one of each inside our component and connect them up, like soldering two parts to a board.
+
+\listing{lst-half}{A half adder made of two library gates.}{../labs/07_adders.rb}{3}{14}
+
+\noindent Line 8 puts an XOR gate inside and names it \code{parity}. (\emph{Parity} is a word for whether a number is odd or even. The gate gives 1 when the number of ones going in is odd.) Line 9 adds an AND gate named \code{carry}. A component placed inside another is called an \index{instance}\emph{instance}.
+
+The \code{port} lines are the connections. The arrow \code{=>} goes from where a signal starts to where it ends. \code{[:parity, :y]} means “the port called \code{y} on the part called \code{parity}”. So line 12 connects the output of the XOR gate to our output \code{sum}.
+
+In line 10, the signal \code{a} goes to two places, so there’s a list of two after the arrow. A signal can go to as many places as you like. This is called \index{fan-out}\emph{fan-out}.
+
+What you mustn’t do is connect two \emph{outputs} to the same place. If one said 1 and the other said 0, what would the wire do? In a real chip, something gets hot. If two signals need to share a destination, put a multiplexer in between to choose.
+
+So there are now two ways to describe a circuit. You can say what it does, with signs like \code{\&} and \code{\textasciicircum{}} in a \code{behavior} block. Or you can say what it’s made of, with instances and connections. You’re free to mix them. Use whichever would be easier to explain to a friend.
+
+\section{Three bits}
+
+In every other column there are three bits: \code{a}, \code{b} and the carry coming in, which we’ll call \code{cin}. The total can now be as much as 3, or 11 in binary, so two outputs are still enough. This circuit is called a \index{full adder}\emph{full adder}.
+
+We could start again with a truth table of eight rows. But when you add three numbers on paper, you add the first two and then add the third to the result. We can do the same with two half adders.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-full}
+\caption{A full adder made from two half adders.}\label{fig-full}
+\end{figure}
+
+\noindent The sum is straightforward. The first half adder adds \code{a} and \code{b}, and the second adds \code{cin} to what the first one got.
+
+There are two carries, one from each half adder, and only one \code{cout}. If both could be 1 at once we’d have a problem. Can they? If the first carry is 1, then \code{a} and \code{b} are both 1. Their sum digit is then 0, so the second half adder is adding 0 and \code{cin}, which can’t give a carry. So at most one of the carries is ever 1, and an OR gate is all we need.
+
+\listing{lst-full}{The full adder in circt.}{../labs/07_adders.rb}{16}{33}
+
+\noindent This component has our own half adder inside it, twice. Each instance is a separate circuit with its own gates, although they’re built from the same plan. And each half adder has two gates inside. Building in layers like this is how people manage to design circuits with billions of gates in them. Nobody could think about a billion gates. You can think about a few parts at a time, if each part is something you understand and have tested.
+
+\roomfor{40}{56}
+\section{Testing it}
+
+\listing{lst-adders-tb}{Trying all the settings of three bits.}{../labs/07_adders.rb}{40}{52}
+
+\noindent Here one loop is inside another. For each value of \code{a}, both values of \code{b} are tried, and for each of those, both values of \code{c}. That’s all eight settings.
+
+The expected answers come from ordinary adding. The total of three bits is \code{a + b + c}. The digit to write down is the remainder after dividing by 2, and the digit to carry is how many times 2 goes into it.
+
+\begin{terminal}
+000 -> 00
+001 -> 01
+010 -> 01
+011 -> 10
+100 -> 01
+101 -> 10
+110 -> 10
+111 -> 11
+\end{terminal}
+
+\noindent After the arrow come \code{cout} and \code{sum}, so you can read them together as a two-bit number. It’s how many ones there are before the arrow.
+
+Compare 011 and 110. Both have two ones, so both give 10. But the carry comes by different routes. For 110 it’s the first half adder that produces it. For 011, \code{a} is 0, and it’s the second. If one of the two wires into the OR gate had been left off, one of these lines would be wrong and the other right. That’s why we print every line of a small table and don’t just say “passed”. When something goes wrong, the pattern of wrong lines is a clue.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Fill in an eight-row truth table for the full adder. Then write \code{cout} as a circuit, using the method of Chapter 4.
+\end{exercise}
+
+\begin{exercise}
+Describe \code{cout} and \code{sum} in words, without using the word “add”. (How many of the three inputs have to be 1?)
+\end{exercise}
+
+\begin{exercise}
+How many gates does a signal pass through on the way from \code{a} to \code{cout}, by the longest way round? From \code{cin} to \code{cout}?
+\end{exercise}
+
+\begin{exercise}
+Could the OR gate in Figure~\ref{fig-full} be replaced by an XOR gate? Why?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Take out line 30 of Listing~\ref{lst-full}. Which of the eight lines will be wrong? Predict it, then see.
+\end{exercise}
+
+\begin{exercise}
+Exchange \code{:a} and \code{:b} in lines 27 and 28. Does it make any difference? Why?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-fullsub}
+Make a component that does one column of a \emph{subtraction} in binary: \code{a - b}, less 1 if the column to the right had to borrow. It has two outputs, the digit to write down and whether this column has to borrow. Begin with a table of eight rows, and check it by doing 1000 $-$ 0011 on paper.
+\end{exercise}
+
+\begin{exercise}\label{ex-count}
+Make a component with seven single-wire inputs that counts how many of them are 1. The answer is a three-bit number. It can be done with four full adders and nothing else. (A full adder counts three things. Think about what each output is worth.)
+\end{exercise}

@@ -1,0 +1,171 @@
+\chapter{Taking Away}\label{ch10}
+
+Our machine has to count down the number of boxes left, so it must be able to subtract. We could build a new circuit for it. It turns out that we don’t have to. In this chapter we’ll persuade the adder from Chapter 8 to do both jobs, and then see how a circuit can tell us that its answer didn’t fit.
+
+\section{Subtracting with an adder}
+
+Taking away 25 is the same as adding $-$25. And we know how to make $-$25: invert the bits of 25 and add 1. So
+
+\begin{terminal}
+a - b  is the same as  a + ~b + 1
+\end{terminal}
+
+\noindent We have an adder. We need to invert \code{b}, and we need to add an extra 1. The adder has a place for that already. It’s the input \code{cin}, the carry into column 0, which we have been setting to 0.
+
+Now suppose we want one circuit that can add \emph{or} subtract, whichever we ask for. Let a signal called \code{sub} be 1 for subtracting. When it’s 1 we want \code{\textasciitilde{}b}, and when it’s 0 we want \code{b} as it stands. Look back at the truth table for XOR:
+
+\begin{itemize}
+  \item \code{b \textasciicircum{} 0} is \code{b}.
+  \item \code{b \textasciicircum{} 1} is \code{\textasciitilde{}b}.
+\end{itemize}
+
+\noindent So an XOR gate is an inverter that can be switched on and off. We use eight, one for each bit of \code{b}, with \code{sub} as the switch. The same signal goes to \code{cin}, and supplies the extra 1 just when it’s needed.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-addsub}
+\caption{An adder that can also subtract.}\label{fig-addsub}
+\end{figure}
+
+\listing{lst-reuse}{Adding and subtracting with one adder.}{../labs/10_reuse.rb}{3}{27}
+
+\noindent \code{rhs} is short for “right-hand side”, the second number in the sum. The lines about \code{cout} and \code{overflow} are for later in the chapter.
+
+\begin{example}{Taking 1 from 42}\label{exa-sub}
+\code{a} is 00101010 and \code{b} is 00000001. With \code{sub} = 1, the XOR gates turn \code{b} into 11111110. The adder works out 00101010 + 11111110 + 1. In nine bits that’s 100101001. Keep eight, and the answer is 00101001, which is 41.
+\end{example}
+
+\section{When the answer is below zero}
+
+What is 0 $-$ 1? For signed numbers it’s $-$1, and there’s no difficulty. For unsigned numbers there’s no answer, since they don’t go below 0. The circuit wraps, and gives \code{FF}, or 255.
+
+When we subtract on paper and a column is too small, we borrow from the column to the left. If the leftmost column has to borrow, there’s nowhere to borrow from. So a circuit that subtracts has an output for “I had to borrow”, and it’s called the \index{borrow}\emph{borrow}. It’s 1 when \emph{a} is less than \emph{b}, reading both as unsigned.
+
+Can we get it from the adder? We’re adding \code{\textasciitilde{}b + 1}, which is 256 $-$ \emph{b} when read as unsigned. So the adder is really working out \emph{a} + 256 $-$ \emph{b}. If \emph{a} is at least \emph{b}, that’s 256 or more, and the carry out is 1. If \emph{a} is less than \emph{b}, it’s under 256, and the carry out is 0.
+
+So the adder’s carry is the \emph{opposite} of the borrow. Line 24 deals with that. When \code{sub} is 1 it inverts the carry, using XOR as a switchable inverter once more. The output \code{cout} then means “the unsigned answer didn’t fit”, for adding and for subtracting alike.
+
+\section{When a signed answer doesn’t fit}
+
+A signed byte can be anything from $-$128 to 127. What happens if you add 127 and 1?
+
+\begin{terminal}
+          0 1 1 1 1 1 1 1       127
+        + 0 0 0 0 0 0 0 1         1
+        -----------------
+          1 0 0 0 0 0 0 0       −128 when read as signed
+\end{terminal}
+
+\noindent The answer ought to be 128, and it has come out as $-$128. This is called \index{overflow}\emph{overflow}. It’s not the same as a carry. There was no carry out of the top column here. And $-$1 + 1 \emph{did} have a carry, but its answer of 0 was quite right. So we need a second warning.
+
+When you add, overflow can happen only if both numbers have the same sign. (If one is negative and one is positive, the answer lies somewhere between them, and it’s bound to fit.) And you can recognise it because the answer comes out with the wrong sign. Two positive numbers can’t have a negative sum.
+
+There’s a quick way for the circuit to detect it. Look at the leftmost column, the one with the sign bits.
+
+\begin{itemize}
+  \item If both sign bits are 0, the answer’s sign bit should be 0. It goes wrong if a carry comes \emph{in}. No carry goes out.
+  \item If both are 1, the answer’s sign bit should be 1. It goes wrong if \emph{no} carry comes in. But a carry goes out.
+  \item If one is 0 and the other is 1, the column passes on whatever carry comes in, and overflow is impossible.
+\end{itemize}
+
+\noindent In both of the bad cases, the carry into the column differs from the carry out. In all the good cases they’re the same. “Differs” means XOR. The adder’s \code{carries} output lets us see both, and line 25 is \code{steps[7] \textasciicircum{} steps[6]}.
+
+It works for subtraction too, because subtraction here is an addition.
+
+\section{Flags}
+
+One-bit remarks about an answer are called \index{flags}\emph{flags}. We’ve met two, and there are two more that everyone uses.
+
+\begin{table}[H]
+\caption{The four usual flags.}\label{tab-flagnames}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Flag & It’s 1 when \\
+\midrule
+  C, for carry & the answer doesn’t fit when read as unsigned \\
+  V, for overflow & the answer doesn’t fit when read as signed \\
+  Z, for zero & the answer is 0 \\
+  N, for negative & the sign bit of the answer is 1 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The circuit doesn’t know whether you think of your numbers as signed or unsigned, so it gives you both C and V. You look at the one that matters to you.
+
+Table~\ref{tab-flags} has some examples in four bits, where an unsigned number can be 0 to 15 and a signed one $-$8 to 7. Work through each line.
+
+\begin{table}[H]
+\caption{Flags for some four-bit sums.}\label{tab-flags}
+\begin{booktable}
+\begin{tabular}{@{}llllllll@{}}
+\toprule
+  Sum & As unsigned & As signed & Answer & C & V & Z & N \\
+\midrule
+  \code{3} + \code{2} & 3 + 2 = 5 & 3 + 2 = 5 & \code{5} & 0 & 0 & 0 & 0 \\
+  \code{F} + \code{1} & 15 + 1 = 16 & $-$1 + 1 = 0 & \code{0} & 1 & 0 & 1 & 0 \\
+  \code{7} + \code{1} & 7 + 1 = 8 & 7 + 1 = 8 & \code{8} & 0 & 1 & 0 & 1 \\
+  \code{8} + \code{8} & 8 + 8 = 16 & $-$8 + $-$8 = $-$16 & \code{0} & 1 & 1 & 1 & 0 \\
+  \code{0} $-$ \code{1} & 0 $-$ 1 = $-$1 & 0 $-$ 1 = $-$1 & \code{F} & 1 & 0 & 0 & 1 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent In the last line, C is 1 because an unsigned number can’t be $-$1, and V is 0 because a signed one can.
+
+\section{The tests}
+
+The library has an adder-subtractor of its own, \code{AddSub}, with outputs for all four flags. The lab \code{10\_flags.rb} tests it in four bits, for every pair of numbers. The expected flags come straight from the meanings in Table~\ref{tab-flagnames}.
+
+\listing{lst-overflow}{Would this signed answer fit?}{../labs/10_flags.rb}{3}{6}
+
+\noindent \code{(-top...top).cover?(x)} asks whether \code{x} is at least \code{-top} and less than \code{top}. For four bits, \code{top} is 8.
+
+\listing{lst-flags-tb}{Working out the flags that we expect.}{../labs/10_flags.rb}{21}{29}
+
+\noindent Ruby’s own numbers can be as large or as small as you like. So \code{exact} and \code{unsigned} are the true answers, and we just ask whether each of them fits. \code{r[3]} is the sign bit of a four-bit answer.
+
+Then \code{10\_reuse.rb} checks our own circuit against the library’s, for 98 sums with bytes.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Work out \code{19} $-$ \code{08} with the method of this chapter: invert, add, add 1. Show the carries.
+\end{exercise}
+
+\begin{exercise}
+Give the answer and all four flags for these sums in eight bits: \code{80} $-$ \code{01}, \code{7F} + \code{7F}, \code{C0} + \code{40}, \code{05} $-$ \code{05}.
+\end{exercise}
+
+\begin{exercise}
+After working out \emph{a} $-$ \emph{b} for two unsigned numbers, which flags tell you that \emph{a} and \emph{b} were equal? That \emph{a} was less than \emph{b}? That \emph{a} was greater?
+\end{exercise}
+
+\begin{exercise}
+Can Z and N both be 1? Can Z and V?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-reuse}, connect \code{sub} to \code{rhs} as now, but connect a constant 0 to \code{cin}. What does the circuit give for 42 $-$ 1? For 42 + 1?
+\end{exercise}
+
+\begin{exercise}
+Change line 24 to \code{cout <= carry}. Does the test find it? Which of the 98 sums could show the difference?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-sat}
+When you turn up the volume of a recording, you’d rather a loud note stuck at the loudest level than wrapped round to a different one. Make an adder for signed bytes that gives 127 when the answer is too large and $-$128 when it’s too small.
+\end{exercise}
+
+\begin{exercise}\label{ex-wide}
+Subtract two \emph{sixteen}-bit numbers with two eight-bit subtractors. The library’s \code{Subtractor} has an input \code{bin} for a borrow coming in and an output \code{bout} for the borrow going out. Which of the two parts gives you C and V for the whole answer? How do you find Z?
+\end{exercise}

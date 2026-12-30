@@ -1,0 +1,159 @@
+\chapter{One Box, Many Jobs}\label{ch11}
+
+We now have circuits that add, subtract and do the bitwise operations. Our adding-up machine needs only the first of these. But suppose you were building a machine that could be asked to do different jobs at different times: add these, now compare those, now pick out some bits. It would be handy to have all these circuits in one box, with a control that says which job to do.
+
+A box like that is called an \index{arithmetic and logic unit}\emph{arithmetic and logic unit}, and everybody shortens it to \index{ALU}\emph{ALU}. You’ll find one at the centre of every computer. In this chapter we’ll build a small one, and then look at the larger one in the library.
+
+\section{A small ALU}
+
+Ours will do four jobs. Two bits are enough to choose among four things, so the control is a two-bit bus. We’ll call it \code{op}, for “operation”.
+
+\begin{table}[H]
+\caption{The four jobs of our small ALU.}\label{tab-smallop}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  \code{op} & Job \\
+\midrule
+  00 & \code{a + b} \\
+  01 & \code{a - b} \\
+  10 & \code{a \& b} \\
+  11 & \code{a | b} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent It takes very little to build. The adder-subtractor from the last chapter does the first two jobs, and gates do the others. Then multiplexers pick the answer we want.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-small}
+\caption{A small ALU. Every part works all the time, and \code{op} chooses which answer gets out.}\label{fig-small}
+\end{figure}
+
+\listing{lst-small}{The small ALU.}{../labs/11_small_alu.rb}{4}{29}
+
+\noindent Bit 0 of \code{op} does two things. It tells the adder whether to subtract, and it chooses between AND and OR. Bit 1 then chooses between arithmetic and logic. We picked the numbers in Table~\ref{tab-smallop} so that this would work out neatly. It’s a common trick: if you’re free to choose the codes, choose the ones that make the circuit small.
+
+As with the multiplexer in Chapter 6, everything works all the time. While you’re asking for AND, the adder is adding too. Its answer just isn’t chosen.
+
+The test tries nine values in each input with all four jobs, and works out the answers with Ruby’s own arithmetic.
+
+\listing{lst-small-tb}{Four jobs on 81 pairs of bytes.}{../labs/11_small_alu.rb}{34}{44}
+
+\section{Moving bits along}
+
+There’s another sort of job that ALUs do. It’s called a \index{shift}\emph{shift}, and it moves all the bits of a number one or more places to the left or right.
+
+In decimal, if you move the digits of 25 one place left and put a 0 in the gap, you get 250. You’ve multiplied by ten. In binary, moving one place left multiplies by two: 00011001 is 25, and 00110010 is 50. If a 1 falls off the left-hand end, the answer didn’t fit in a byte.
+
+Moving to the right divides by two and throws away the remainder: 00011001 becomes 00001100, which is 12.
+
+When you shift right, something must fill the gap at the left-hand end. There are two choices, and you know both from Chapter 9.
+
+\begin{itemize}
+  \item Fill with zeros. This is called a \index{logical shift}\emph{logical shift}, and it’s right for unsigned numbers.
+  \item Fill with copies of the sign bit. This is called an \index{arithmetic shift}\emph{arithmetic shift}, and it’s right for signed ones. $-$8 is 11111000. Shift it right by one, copying the sign bit, and you have 11111100, which is $-$4.
+\end{itemize}
+
+\noindent And there’s a third. In a \index{rotate}\emph{rotate}, the bits that fall off one end come back in at the other. Nothing is lost. After eight rotations by one, a byte is back where it started.
+
+\section{The library’s ALU}
+
+The library’s ALU can do sixteen jobs, so its \code{op} is four bits wide. As well as the ones we’ve talked about, it can multiply and divide. We won’t look at how, as we don’t need them yet; the ALU works out the answer and gives you the low byte of it. Its \emph{increment} adds 1 and its \emph{decrement} takes 1 away.
+
+A good way to get to know a box like this is to give it the same two numbers and try every job.
+
+\begin{table}[H]
+\caption{All sixteen jobs, with \code{a} = \code{81} and \code{b} = \code{02}.}\label{tab-alu}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  \code{op} & Job & Answer & C & V \\
+\midrule
+  \code{0} & \code{a + b} & \code{83} & 0 & 0 \\
+  \code{1} & \code{a - b} & \code{7F} & 0 & 1 \\
+  \code{2} & \code{a \& b} & \code{00} & 0 & 0 \\
+  \code{3} & \code{a | b} & \code{83} & 0 & 0 \\
+  \code{4} & \code{a \textasciicircum{} b} & \code{83} & 0 & 0 \\
+  \code{5} & \code{\textasciitilde{}a} & \code{7E} & 0 & 0 \\
+  \code{6} & shift left by \code{b} & \code{04} & 1 & 0 \\
+  \code{7} & logical shift right by \code{b} & \code{20} & 1 & 0 \\
+  \code{8} & arithmetic shift right by \code{b} & \code{E0} & 1 & 0 \\
+  \code{9} & rotate left by \code{b} & \code{06} & 1 & 0 \\
+  \code{A} & rotate right by \code{b} & \code{60} & 1 & 0 \\
+  \code{B} & multiply, low byte & \code{02} & 1 & 0 \\
+  \code{C} & divide & \code{40} & 0 & 0 \\
+  \code{D} & remainder & \code{01} & 0 & 0 \\
+  \code{E} & increment \code{a} & \code{82} & 0 & 0 \\
+  \code{F} & decrement \code{a} & \code{80} & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent In binary, \code{81} is 10000001. With a 1 at each end it’s a good number for watching shifts. Follow the bits in rows \code{6} to \code{A} with a pencil, moving two places each time.
+
+The subtraction overflows. Read as signed, \code{81} is $-$127, and taking away 2 more gives $-$129, which is too low for a signed byte.
+
+Look at OR and XOR. They give the same answer. That’s because \code{81} and \code{02} have no 1 in the same place, and 1-with-1 is the only case where OR and XOR differ. If this were our only test, we’d never notice a circuit with an OR where the XOR should be. So the lab also tries \code{0C} and \code{0A}, which both have a 1 in bit 3.
+
+When you choose numbers for a test, ask yourself which mistakes they’d fail to show up.
+
+\section{Reading the small print}
+
+Everyone who designs an ALU has to make some decisions that aren’t obvious, and it’s worth finding out what they were before you rely on one.
+
+\emph{Shifting by 8 does nothing.} This ALU looks only at the lowest three bits of \code{b} to find how far to shift. Three bits can say 0 to 7. In binary 8 is 1000, whose lowest three bits are 000.
+
+\emph{C after a shift is the end bit of the number you started with.} For a shift by one place, that’s the bit that fell off. For a shift by two, you might expect C to be the last bit that fell off, but it isn’t. It’s still the first.
+
+\emph{Dividing by zero gives zero, and sets C.} There is no right answer to a division by zero, so the designer picked one, and used a flag to warn you.
+
+Another designer might have chosen differently on all three. The place to find out is the component’s own description, and the way to be certain is to test it.
+
+\listing{lst-alu-edge}{Testing the small print.}{../labs/11_alu.rb}{18}{28}
+
+\noindent Each line gives the job, \code{a}, \code{b} and the carry in, and then the answer, C and V that we expect. \code{H::ALU::OP\_ADD} is the library’s name for the number of the adding job, which saves having to remember it.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Fill in rows \code{0} to \code{A} of Table~\ref{tab-alu} for \code{a} = \code{C3} and \code{b} = \code{01}.
+\end{exercise}
+
+\begin{exercise}
+How could you use an ALU to find out whether bit 5 of a byte is 1? To find out whether two bytes are equal? You may look at the flags.
+\end{exercise}
+
+\begin{exercise}
+Shifting left by 1 multiplies by 2, and shifting left by 3 multiplies by 8. How could you multiply by 10 with two shifts and an addition?
+\end{exercise}
+
+\begin{exercise}
+Shift $-$7 right by one with an arithmetic shift. What do you get? Is it what you’d call $-$7 divided by 2?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Swap \code{a | b} and \code{a \& b} on line 23 of Listing~\ref{lst-small}. How many of the 324 tests come before the first failure?
+\end{exercise}
+
+\begin{exercise}
+Write one more test for the library’s ALU that would catch a rotate left which was really a shift left.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+Add XOR and NOT to the small ALU. \code{op} will need another bit. Choose the codes with care.
+\end{exercise}
+
+\begin{exercise}\label{ex-barrel}
+Build a circuit that shifts a byte left by any distance from 0 to 7. Use three multiplexers in a row. The first shifts by 0 or 1, the second by 0 or 2 and the third by 0 or 4. What controls each of them?
+\end{exercise}

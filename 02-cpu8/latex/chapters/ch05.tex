@@ -1,0 +1,180 @@
+\chapter{The First Processor}\label{ch05}
+
+We have three pieces, and we’ve tested each. Now we’ll join them, add the registers that are missing, and run a program.
+
+\section{What’s missing}
+
+The datapath needs a number to work on, the decoder needs an instruction to look at, and somebody has to keep our place in the list. That’s three registers:
+
+\begin{itemize}
+  \item the \emph{program counter}, or PC, which holds the address of the next instruction;
+  \item the \emph{instruction register}, \code{ir}, which holds the instruction that’s being carried out;
+  \item the \emph{data register}, \code{data}, which holds the number that was read.
+\end{itemize}
+
+\noindent And there’s the memory’s address. In fetch it should be the PC. In read and write it should be the box number from the instruction. That’s a multiplexer.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-first}
+\caption{The first processor. The controller and decoder work all the dashed controls, which aren’t shown separately.}\label{fig-first}
+\end{figure}
+
+\noindent The memory is drawn with a broken outline because it isn’t part of the processor. The processor has pins that go to a memory: an address, a byte coming in, a byte going out, and two wires that say “I’m reading” and “I’m writing”. What’s at the other end is no concern of the processor’s.
+
+\section{One box or many?}
+
+We could make three components and connect them, as we did with the scanner. The trouble is that there are a great many wires between these three, and we’ll be adding more in nearly every chapter. Each new control would have to be named in the decoder, in the controller, in the datapath and in the wiring between them.
+
+So we’ll put them all in one component, and keep the three pieces as three paragraphs in the \code{behavior} block. The circuit is the same. Only the way it’s written down is different.
+
+\listing{lst-cpu-pins}{The pins.}{../labs/05_cpu.rb}{6}{17}
+
+\noindent The names of the pins are CPU8’s. If ours fits the same socket, we can test both with the same testbench. The first seven are the ones that matter. The rest let us see inside.
+
+\listing{lst-cpu-wires}{The registers and the wires inside.}{../labs/05_cpu.rb}{19}{29}
+
+\noindent The first six of these will be registers, and the others are just wires. You can’t tell which from the way they’re declared. A name becomes a register if the \code{sequential} block connects to it.
+
+\section{The registers}
+
+It’s best to read the end of the file first, because it says what the machine remembers.
+
+\listing{lst-cpu-regs}{Everything the processor remembers.}{../labs/05_cpu.rb}{75}{80}
+
+\noindent This is the whole of “what’s next” for the machine, in six lines. Each says \emph{when} a register changes and \emph{what} it takes.
+
+\begin{itemize}
+  \item \code{state} always moves on.
+  \item \code{pc} goes up by 1 in fetch. That’s you, moving your finger as soon as you’ve read the line.
+  \item \code{ir} takes the byte from the memory in fetch, and \code{data} takes it in read.
+  \item \code{acc} and \code{z} you know from Chapter 2.
+\end{itemize}
+
+\section{The logic}
+
+Now the \code{behavior} block, a paragraph at a time. It works out what the registers need.
+
+\listing{lst-cpu-dec}{The decoder.}{../labs/05_cpu.rb}{38}{45}
+
+\noindent This is Chapter 3 again. \code{code}, \code{loads} and the others are just names for pieces of logic, so they’re written with a plain \code{=}. (There are no brackets needed round \code{code == 1} here. It’s only after \code{<=} that you have to be careful.)
+
+\listing{lst-cpu-ctl}{The controller.}{../labs/05_cpu.rb}{47}{54}
+
+\noindent This is Chapter 4, except that the table gives \code{next\_state} and the register is somewhere else.
+
+\listing{lst-cpu-mem}{The multiplexers, and the memory’s pins.}{../labs/05_cpu.rb}{56}{63}
+
+\noindent \code{result} is the multiplexer from Chapter 2. \code{mem\_addr} is the one in Figure~\ref{fig-first}. The box number is four bits and the address is sixteen. Circt fills the rest with zeros, which is right for an address.
+
+The accumulator is connected to \code{mem\_data\_out} all the time. That does no harm, because the memory takes no notice unless \code{mem\_write\_en} is 1.
+
+And that’s the processor: eighty lines, and nearly half of them are declarations.
+
+\section{A bench to test it on}
+
+A processor by itself does nothing. It needs a memory. The testbench will be the memory: a Ruby list of 65,536 numbers, one for each address.
+
+\listing{lst-fill}{Filling a memory.}{../labs/05_bench.rb}{10}{14}
+
+\noindent \code{fill(0 => program, 10 => [0xf8, 0x19])} gives a memory with the program at address 0, two numbers starting at address 10, and zeros everywhere else.
+
+\begin{note}{Ruby: pairs}
+A collection of pairs like \code{\{0 => \textquotesingle{}start\textquotesingle{}, 1 => \textquotesingle{}fetch\textquotesingle{}\}} is called a \emph{hash}. You give it the thing on the left of an arrow and it gives you the thing on the right. If \code{NAMES} is that hash, \code{NAMES[1]} is \code{\textquotesingle{}fetch\textquotesingle{}}. When a hash is the last thing handed to a method, you may leave out the curly brackets.
+\end{note}
+
+\noindent The method that does the work is \code{run}. It resets the processor and then, for each clock cycle, does the following.
+
+\listing{lst-run}{One clock cycle, seen from the memory’s side.}{../labs/05_bench.rb}{23}{39}
+
+\noindent Line 24 stops when the processor has halted. The next two lines look at the memory pins. If the processor is reading, it’s given the byte from that address. If it’s writing, the byte is put in the list, but only after the clock edge, as it would be in a real memory.
+
+Each cycle adds a row to \code{log}: the state, \code{R} or \code{W} or \code{-}, the address, the byte, and the accumulator and \code{z} as they were before the edge. When the processor is neither reading nor writing, the address and the byte mean nothing, so we put zeros. \code{show(log)} prints it all neatly.
+
+\roomfor{3}{10}
+\section{It works}
+
+\listing{lst-sum}{The program from Volume 1, on our own processor.}{../labs/05_sum.rb}{3}{6}
+
+\noindent (\code{match} does the same as \code{run} and something more, which we’ll come to.) The first three bytes at address 10 are our old friends, and \code{55} is in box 13 so that we’d notice if nothing were written there.
+
+\begin{terminal}
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 read      R 000A F8  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0001 3B  A=F8 Z=0
+  6 decode    -          A=F8 Z=0
+  7 read      R 000B 19  A=F8 Z=0
+  8 execute   -          A=F8 Z=0
+  9 fetch     R 0002 3C  A=11 Z=0
+ 10 decode    -          A=11 Z=0
+ 11 read      R 000C 19  A=11 Z=0
+ 12 execute   -          A=11 Z=0
+ 13 fetch     R 0003 2D  A=2A Z=0
+ 14 decode    -          A=2A Z=0
+ 15 write     W 000D 2A  A=2A Z=0
+ 16 fetch     R 0004 F0  A=2A Z=0
+ 17 decode    -          A=2A Z=0
+18 cycles, box 13 holds 2A
+\end{terminal}
+
+\noindent There it is. In cycle 1 the processor reads its first instruction. In cycle 15 it writes \code{2A}, which is 42. Nobody told it when to add or which box to look in, except the five bytes in the memory.
+
+Follow one instruction through, say the one at address \code{0001}. Then look at the accumulator in the row \emph{after} each execute. The new total appears there, because the register changed at the edge between the two.
+
+\section{Comparing notes}
+
+Is it right? We got the answer we wanted from one program. But we have something better to go on. The library has CPU8, which is supposed to obey the same instructions.
+
+\listing{lst-match}{Running the same program on both.}{../labs/05_bench.rb}{51}{61}
+
+\noindent \code{match} makes a second copy of the memory, runs our processor on one copy and CPU8 on the other, and compares the two logs row by row. Then it compares every box of the two memories.
+
+That’s a strict test. It isn’t enough for the answers to be the same. In every cycle the two processors have to be in the same state, reading or writing the same box, with the same number in the accumulator. We passed.
+
+There’s one thing that it doesn’t compare, and that’s the PC. CPU8 moves its PC on in decode and we do it in fetch, so for one cycle in each instruction they’re different. That’s allowed. Nobody outside can tell, since the addresses that go to the memory are the same. When you compare two machines, decide what they’ve promised to do in the same way, and compare that.
+
+The lab \code{05\_odd.rb} runs another program, which has a subtraction that gives zero, one that goes below zero, and a byte that means nothing.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write out the log for the program \code{1A 4A 2B F0}, with 9 in box 10. How many cycles are there?
+\end{exercise}
+
+\begin{exercise}
+In cycle 8 of the log above, what are the values of \code{pc}, \code{ir} and \code{data}?
+\end{exercise}
+
+\begin{exercise}
+Suppose \code{data} were left out, and the ALU were connected straight to \code{mem\_data\_in}. Which address is on the pins in cycle 8? What would a real memory be showing, and what would the ALU add? Would our testbench notice?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Make the PC go up in decode, as CPU8’s does. Does \code{match} notice? Should it?
+\end{exercise}
+
+\begin{exercise}
+Leave out the \code{stops} in the controller’s table, so that it’s just \code{mux(stores, WRITE, mux(reads, READ, EXECUTE))}. What does \code{05\_sum.rb} print?
+\end{exercise}
+
+\begin{exercise}\label{ex-swap2}
+Write a program that swaps the numbers in boxes 10 and 11, and run it with \code{match}.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-three}
+Build the processor from three components, using \code{Decoder} from Chapter 3, \code{Controller} from Chapter 4 and \code{Path} from Chapter 2, and check that it matches. How many wires go between them?
+\end{exercise}
+
+\begin{exercise}\label{ex-counter}
+Add an output called \code{instructions} that counts how many instructions have been carried out. Which state should add one to it?
+\end{exercise}

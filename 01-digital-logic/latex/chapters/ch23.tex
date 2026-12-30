@@ -1,0 +1,168 @@
+\chapter{The Same Sum, by Following Orders}\label{ch23}
+
+Our machine does one job. If you’d rather have the largest byte than the sum, you have to change the circuit. In Chapter 16 we met another way to go about things: a processor, which reads its orders from a memory. Give it different orders and it does a different job.
+
+In this chapter we’ll give our three bytes to a real processor, a small one called CPU8, and watch it work through the program from Chapter 16. We won’t take it apart completely. But you’ll recognise nearly everything in it.
+
+\section{What’s inside}
+
+Most of the parts will be familiar, but there are two registers that we haven’t met. The \index{instruction register}\emph{instruction register} holds the instruction that’s being carried out, and the \index{data register}\emph{data register} holds the number that has just been read from the memory. We’ll see why they’re needed.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-cpu}
+\caption{CPU8, simplified. The dashed lines are control.}\label{fig-cpu}
+\end{figure}
+
+\noindent Go round it and name the parts.
+
+\begin{itemize}
+  \item The \emph{PC} holds the address of the next instruction (Chapter 16).
+  \item The \emph{memory} holds the instructions and the numbers (Chapter 15).
+  \item The \emph{accumulator} holds the total, and with the \emph{ALU} it makes a loop (Chapters 11 and 13).
+  \item The \emph{decoder} turns an opcode into control signals (Chapter 16).
+  \item The \emph{controller} is a finite state machine (Chapters 14 and 19).
+\end{itemize}
+
+\section{One thing at a time}
+
+The scanner could read a byte and add it on the same edge, because it always knew what it wanted from the memory. A processor doesn’t. First it has to read an instruction. Only then does it know that it needs a number, and which box it’s in. So then it has to read the memory again.
+
+The memory can show only one box at a time, so these two readings have to be done in different cycles. For each instruction, the controller goes through several states.
+
+\begin{table}[H]
+\caption{The controller’s states. CPU8 numbers them in hex.}\label{tab-states}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  State & Name & What happens \\
+\midrule
+  \code{01} & fetch & Read the instruction that the PC points at \\
+  \code{02} & decode & Work out what it says, and move the PC on \\
+  \code{05} & read & Read the number it needs \\
+  \code{06} & execute & Change the accumulator \\
+  \code{07} & write & Write the accumulator into the memory \\
+  \code{FF} & halt & Stop here \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent To \index{fetch}\emph{fetch}, \index{decode}\emph{decode} and \index{execute}\emph{execute}, again and again: that’s what every processor does, from the one in a washing machine to the one in a supercomputer.
+
+\section{Following one instruction}
+
+The lab \code{23\_cpu.rb} puts the program \code{1A 3B 3C 2D F0} in the memory at address 0, and our three bytes in boxes 10 to 12. It puts \code{55} in box 13, where the answer will go. If the program failed to write anything, we’d still see the \code{55} there.
+
+Then it gives the processor one clock cycle after another, and prints a line for each. Here are the four lines for the second instruction, \code{3B}: “add the number in box 11”.
+
+\begin{terminal}
+ 5 01 0001 F8 0001 10 F8 0
+ 6 02 0001 F8 0001 00 F8 0
+ 7 05 0002 F8 000B 10 F8 0
+ 8 06 0002 F8 0002 00 11 0
+\end{terminal}
+
+\noindent The columns are the number of the cycle, the state, the PC, the accumulator before the edge, the address going to the memory, whether the memory is being read and written, the accumulator after the edge, and the Z flag.
+
+\emph{Cycle 5, fetch.} The PC says \code{0001}, so that’s the address. The byte there is \code{3B}. It goes into the instruction register.
+
+\emph{Cycle 6, decode.} The decoder sees a 3 and gets the ALU ready to add. The PC moves on to \code{0002}.
+
+\emph{Cycle 7, read.} The address changes to \code{000B}, which is 11. It comes from the instruction itself. The byte there, \code{19}, goes into the data register.
+
+\emph{Cycle 8, execute.} The ALU adds the accumulator, \code{F8}, and the data register, \code{19}. The accumulator becomes \code{11}. The total has wrapped, as it always does at this point.
+
+Now look at the address in cycle 8. It has gone back to \code{0002}, where the \emph{next instruction} is. So the memory is showing \code{3C}. If the ALU took its number straight from the memory at that moment, it would add \code{F8} and \code{3C}, which is wrong. That’s why there’s a data register. The number we wanted was on the wires for one cycle only, and somebody had to write it down.
+
+The instruction register is there for the same reason. By cycle 7 the memory is showing something else, but the processor still needs to know what it was asked to do.
+
+\section{Counting the cycles}
+
+\begin{table}[H]
+\caption{The whole program.}\label{tab-cpucost}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Cycles & Instruction & Result \\
+\midrule
+  0 & (getting started) &  \\
+  1–4 & load from box 10 & accumulator = \code{F8} \\
+  5–8 & add box 11 & accumulator = \code{11} \\
+  9–12 & add box 12 & accumulator = \code{2A} \\
+  13–15 & store in box 13 & box 13 = \code{2A} \\
+  16–17 & stop &  \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent It takes eighteen cycles. In that time the processor reads the memory eight times: five times for instructions, and three times for our bytes. The scanner took one cycle to start and three to add.
+
+So a machine that’s built for one job does it in fewer steps, because nobody has to tell it what the job is. A processor spends much of its time finding out what to do next. What you get in return is that you can change its mind. That’s a very good bargain, and it’s why there are processors in so many things. But where speed matters most, as in drawing pictures on a screen, you’ll often find a special circuit doing the work, with a processor telling it when to start.
+
+(We can’t say that the scanner is four times \emph{faster}. That depends on how long each machine’s cycle has to be, and we haven’t measured it.)
+
+\section{Do they agree?}
+
+The last lab gives three lists to both machines.
+
+\begin{table}[H]
+\caption{The scanner and CPU8.}\label{tab-agree}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Bytes & Scanner & CPU8 & CPU8’s Z flag \\
+\midrule
+  \code{F8 19 19} & \code{2A} & \code{2A} & 0 \\
+  \code{FD 03 00} & \code{00} & \code{00} & 1 \\
+  \code{FD 02 00} & \code{FF} & \code{FF} & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent They agree every time.
+
+In the second row the sum is exactly 256, so the total has wrapped to 0, and the ALU has set the Z flag. Now, here’s an interesting thought. Suppose there were an instruction that said “jump to line 9, but \emph{only if Z is 1}”. Then the program could do one thing if the checksum came to zero and something else if it didn’t. It could look at a number and make up its mind.
+
+With one instruction like that, a list of orders becomes something much more powerful. You can repeat a step until a count reaches zero, and add up a list of any length. You can compare two things and choose. Almost everything that computers do is made out of such choices.
+
+That’s where the next volume begins. You have all the parts. We’re going to build a processor.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write out the four lines for the third instruction, \code{3C}, which is carried out in cycles 9 to 12.
+\end{exercise}
+
+\begin{exercise}
+How many cycles would CPU8 need to add up \emph{n} bytes with a program like this one: a load, then an add for each of the others, then a store and a stop?
+\end{exercise}
+
+\begin{exercise}
+With the codes in Chapter 16, why can’t you write a program to add up a hundred bytes?
+\end{exercise}
+
+\begin{exercise}
+The scanner has three registers: the address, the number of bytes left and the total. Suppose a program were to add up a long list by repeating the same few instructions. What would it have to keep, and where?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Change the program so that it also stores the total after the first addition, in box 14. You’ll need to change some of the checks as well. How many cycles does it take now?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-cpuneg}
+The opcode 4 means “subtract”. Write a program that works out the \emph{negative} of the checksum and stores it in a fourth box. Then write another that adds up all four boxes. What must the answer be, and why would that be a useful thing to put at the end of a file?
+\end{exercise}
+
+\begin{exercise}\label{ex-hybrid}
+Draw a machine in which CPU8 and the scanner share one memory, and the processor tells the scanner when to start. Make a table like Table~\ref{tab-own} to show whose turn it is. What does the processor do while it waits?
+\end{exercise}

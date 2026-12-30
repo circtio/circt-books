@@ -1,0 +1,37 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (399,147.2);
+\path[draw,line width=0.8bp] (52.54,74.35) -- (81.2,74.35);
+\path[fill=ink] (81.2,74.35) -- (76.82,72.44) -- (76.82,76.27) -- cycle;
+\path[draw,line width=0.8bp] (130.56,74.35) -- (167.02,74.35);
+\path[fill=ink] (167.02,74.35) -- (162.64,72.44) -- (162.64,76.27) -- cycle;
+\path[draw,line width=0.8bp] (216.38,74.35) -- (234.05,74.35) -- (234.05,111.37) -- (260.64,111.37);
+\path[fill=ink] (260.64,111.37) -- (256.26,109.46) -- (256.26,113.28) -- cycle;
+\path[draw,line width=0.8bp] (216.38,74.35) -- (234.05,74.35) -- (234.05,57.08) -- (260.64,57.08);
+\path[fill=ink] (260.64,57.08) -- (256.26,55.17) -- (256.26,58.99) -- cycle;
+\path[draw,line width=0.8bp] (216.38,74.35) -- (234.05,74.35) -- (234.05,15.13) -- (260.64,15.13);
+\path[fill=ink] (260.64,15.13) -- (256.26,13.22) -- (256.26,17.04) -- cycle;
+\path[draw,line width=0.8bp] (310,111.37) -- (346.46,111.37);
+\path[fill=ink] (346.46,111.37) -- (342.08,109.46) -- (342.08,113.28) -- cycle;
+\path[draw,line width=0.8bp] (371.14,123.31) -- (371.14,134.46) -- (105.88,134.46) -- (105.88,86.3);
+\path[fill=ink] (105.88,86.3) -- (103.97,90.67) -- (107.79,90.67) -- cycle;
+\path[draw,line width=0.8bp] (310,57.08) -- (321.14,57.08) -- (321.14,33.99) -- (94.73,33.99) -- (94.73,62.41) -- (105.88,62.41);
+\path[fill=ink] (105.88,62.41) -- (101.5,60.5) -- (101.5,64.32) -- cycle;
+\path[draw,line width=0.8bp,fill=white] (3.18,86.3) rectangle (52.54,62.41);
+\node[lab] at (27.86,71.89) {\bfseries{\fontsize{7.56}{9.08}\selectfont\sffamily start}};
+\path[draw,line width=0.8bp,fill=white] (81.2,86.3) rectangle (130.56,62.41);
+\node[lab] at (105.88,71.89) {\bfseries{\fontsize{7.56}{9.08}\selectfont\sffamily fetch}};
+\path[draw,line width=0.8bp,fill=white] (167.02,86.3) rectangle (216.38,62.41);
+\node[lab] at (191.7,71.89) {\bfseries{\fontsize{7.56}{9.08}\selectfont\sffamily decode}};
+\path[draw,line width=0.8bp,fill=white] (260.64,123.31) rectangle (310,99.43);
+\node[lab] at (285.32,108.91) {\bfseries{\fontsize{7.56}{9.08}\selectfont\sffamily read}};
+\path[draw,line width=0.8bp,fill=white] (346.46,123.31) rectangle (395.82,99.43);
+\node[lab] at (371.14,108.91) {\bfseries{\fontsize{7.56}{9.08}\selectfont\sffamily execute}};
+\path[draw,line width=0.8bp,fill=white] (260.64,69.02) rectangle (310,45.14);
+\node[lab] at (285.32,54.61) {\bfseries{\fontsize{7.56}{9.08}\selectfont\sffamily write}};
+\path[draw,line width=0.8bp,fill=white] (260.64,27.07) rectangle (310,3.18);
+\node[lab] at (285.32,12.66) {\bfseries{\fontsize{7.56}{9.08}\selectfont\sffamily halt}};
+\node[lab,text=black!87] at (247.34,103.41) {{\fontsize{7.03}{8.44}\selectfont\ttfamily reads}};
+\node[lab,text=black!87] at (247.34,60.26) {{\fontsize{7.03}{8.44}\selectfont\ttfamily stores}};
+\node[lab,text=black!87] at (247.34,18.31) {{\fontsize{7.03}{8.44}\selectfont\ttfamily stops}};
+\node[lab,text=black!87] at (238.51,137.64) {{\fontsize{6.77}{8.12}\selectfont\sffamily next instruction}};
+\end{tikzpicture}%

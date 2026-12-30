@@ -1,0 +1,144 @@
+\chapter{Longer Instructions}\label{ch07}
+
+The multiplying program has an awkward corner. Box 13 has to hold a 1, only because the program needs to subtract 1 and an instruction can name a box but not a number. Somebody has to put that 1 in the box before the program starts. It would be nicer if the program could do it for itself.
+
+There’s a second problem. Four bits can name only sixteen boxes, and boxes 0 to 9 are full of program. If the program were any longer there’d be no room for its numbers.
+
+Both have the same cure: instructions that are longer than one byte.
+
+\section{A second byte}
+
+\code{A0 05} is a single instruction, two bytes long. It means “take the number 5”. The number is in the instruction itself, in the byte that comes after the opcode. A number that’s part of the instruction is called \index{immediate}\emph{immediate}, because you have it straight away and don’t need to look in a box.
+
+Two more instructions use the second byte as a box number. \code{11 40} is “take the number in box \code{40}”, and \code{21 40} is “write the total in box \code{40}”. With a whole byte for the box number, they can reach boxes \code{00} to \code{FF}.
+
+\begin{table}[H]
+\caption{The two-byte instructions. \emph{b} is the second byte.}\label{tab-long2}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Bytes & Instruction \\
+\midrule
+  \code{A0} \emph{b} & Take the number \emph{b} itself \\
+  \code{11} \emph{b} & Take the number in box \emph{b} \\
+  \code{21} \emph{b} & Write the total in box \emph{b} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \code{11} and \code{21} used to mean “box 1”. That’s what we saw at the end of Chapter 16 in Volume 1: CPU8’s designers needed some opcodes for longer instructions and took these two, along with \code{10} and \code{20}. So the short load and store reach only boxes 2 to 15. To reach box 0 or 1 you have to use the long form.
+
+In a program you’ll now have bytes that are instructions and bytes that belong to the instruction before them, one after another, and nothing marks which is which. \code{A0 1A F0} is “take the number \code{1A}, stop”. It isn’t “take something, load box A, stop”. The only way to tell is to start at the beginning and know how long each instruction is.
+
+\section{One more state}
+
+Reading the second byte takes another trip to the memory, so it takes another cycle. We’ll need a new state for it, \code{operand1}, whose number is 3. The byte needs somewhere to stay, so there’s a new register, \code{op1}.
+
+Where is the second byte? In the box after the opcode. The PC has already moved on by 1, so it’s pointing right at it. All we have to do is read the box that the PC points at and move the PC on again, just as in fetch.
+
+\begin{note}{Two ways to keep your place}
+Volume 1 said that the PC steps by the \emph{length} of the instruction. That’s how CPU8 does it: its PC stays at the opcode while the other bytes are read from PC + 1 and PC + 2, and then jumps over them all. Ours takes one step for each byte. The addresses that go to the memory are the same. Ours needs less hardware, since a counter that only ever goes up by 1 is simpler than an adder that can add 1, 2 or 3. CPU8’s has the advantage that the PC always holds the address of an opcode, which makes it easier to see what the machine is doing.
+\end{note}
+
+\section{The changes}
+
+The decoder has to say how long the instruction is.
+
+\listing{lst-len}{Lengths, and where the box number comes from.}{../labs/07_cpu.rb}{46}{49}
+
+\noindent \code{now} means “the number is already here”, in the instruction. It’s 1 for any opcode of A. \code{length} is 2 for the three new instructions, and 1 for all the others.
+
+\code{box} was always the lower four bits of the opcode. Now it depends on the length. For a two-byte instruction it’s the second byte. Everything that uses \code{box} can stay as it is.
+
+\listing{lst-next7}{The controller.}{../labs/07_cpu.rb}{57}{64}
+
+\noindent Here’s the neat part. \code{work} is the choice we used to make in decode: halt, write, read or execute. For a one-byte instruction we still make it in decode. For a two-byte instruction we go to \code{operand1} first and make \emph{the same choice} there. So \code{11 40} goes fetch, decode, operand1, read, execute. It’s the same as \code{1A} with one step put in.
+
+For \code{A0}, \code{reads} is 0, so it goes from \code{operand1} to execute. There it has to write the accumulator, and what it writes is the byte in \code{op1}. That means one more input on the multiplexer in front of the accumulator:
+
+\listing{lst-res7}{Three places a new total can come from.}{../labs/07_cpu.rb}{69}{69}
+
+\noindent And in the registers, the PC steps in two states now, and \code{op1} is new.
+
+\listing{lst-regs7}{Stepping over both bytes.}{../labs/07_cpu.rb}{89}{92}
+
+\section{Watching it}
+
+The lab \code{07\_five.rb} has a program that sets out the boxes for a multiplication: 5 in box \code{40}, 1 in box D and 6 in box C. This is how it starts.
+
+\begin{terminal}
+  0 start     -          A=00 Z=0
+  1 fetch     R 0000 A0  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 05  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0002 21  A=05 Z=0
+  6 decode    -          A=05 Z=0
+  7 operand1  R 0003 40  A=05 Z=0
+  8 write     W 0040 05  A=05 Z=0
+\end{terminal}
+
+\noindent In cycle 3 the byte \code{05} is read from address 1. It’s never treated as an instruction. In cycle 7 the byte \code{40} is read, and in cycle 8 it’s the address.
+
+An immediate load takes four cycles, the same as loading from a nearby box. But the second byte takes up room in the program.
+
+\begin{table}[H]
+\caption{What loads and stores cost.}\label{tab-cost7}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Instruction & Bytes & Cycles \\
+\midrule
+  load, box in the opcode & 1 & 4 \\
+  load, box in the second byte & 2 & 5 \\
+  load immediate & 2 & 4 \\
+  store, box in the opcode & 1 & 3 \\
+  store, box in the second byte & 2 & 4 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent So a sensible programmer keeps the numbers that are used most in boxes 2 to 15. Add and subtract can reach \emph{only} those sixteen boxes, which makes them more precious still.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Split these bytes into instructions: \code{A0 F0 21 11 11 21 2B F0}. How many cycles do they take?
+\end{exercise}
+
+\begin{exercise}
+A program begins \code{A0 05}, but by mistake someone jumps to address 1. What does the processor do?
+\end{exercise}
+
+\begin{exercise}
+How would you put 0 in the accumulator without using an immediate load? Which way is shorter? Which is quicker?
+\end{exercise}
+
+\begin{exercise}
+Load immediate affects \code{z}. What is \code{z} after \code{A0 00}? What about after \code{A0 00 21 40}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Write the whole multiplying program so that it needs nothing in the boxes beforehand. Use \code{A0} to set them up. Run it with \code{match}. (You’ll have to work out the jump addresses again. Remember how you feel about this when you get to Chapter 9.)
+\end{exercise}
+
+\begin{exercise}
+Change \code{result} so that the new input is missing. Which lab finds out?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-addimm}
+CPU8 has no “add the number \emph{b} itself”. Give our processor one, using the opcode \code{F4}, which isn’t taken. How many lines do you have to change? What does it do to the time for one round of the multiplying loop?
+\end{exercise}
+
+\begin{exercise}\label{ex-code}
+You have to choose which instructions should have a one-byte form. How would you decide? What would you measure?
+\end{exercise}

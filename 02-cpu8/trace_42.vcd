@@ -1,0 +1,112 @@
+$timescale 1 ns $end
+$scope module bench $end
+$var wire 16 a pc_out $end
+$var wire 8 b state_out $end
+$var wire 16 c mem_addr $end
+$var wire 1 d mem_read_en $end
+$var wire 1 e mem_write_en $end
+$var wire 8 f mem_data_out $end
+$var wire 8 g acc_out $end
+$var wire 1 h halted $end
+$upscope $end
+$enddefinitions $end
+#0
+b0 a
+b0 b
+b0 c
+0d
+0e
+b0 f
+b0 g
+0h
+#1
+b0 a
+b1 b
+b0 c
+1d
+0e
+b0 f
+b0 g
+0h
+#2
+b1 a
+b10 b
+b1 c
+0d
+0e
+b0 f
+b0 g
+0h
+#3
+b1 a
+b11 b
+b1 c
+1d
+0e
+b0 f
+b0 g
+0h
+#4
+b10 a
+b110 b
+b10 c
+0d
+0e
+b0 f
+b0 g
+0h
+#5
+b10 a
+b1 b
+b10 c
+1d
+0e
+b101010 f
+b101010 g
+0h
+#6
+b11 a
+b10 b
+b11 c
+0d
+0e
+b101010 f
+b101010 g
+0h
+#7
+b11 a
+b111 b
+b1101 c
+0d
+1e
+b101010 f
+b101010 g
+0h
+#8
+b11 a
+b1 b
+b11 c
+1d
+0e
+b101010 f
+b101010 g
+0h
+#9
+b100 a
+b10 b
+b100 c
+0d
+0e
+b101010 f
+b101010 g
+0h
+#10
+b100 a
+b11111111 b
+b100 c
+0d
+0e
+b101010 f
+b101010 g
+1h
+#11

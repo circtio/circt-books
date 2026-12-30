@@ -1,0 +1,124 @@
+\chapter{A Few Boxes Close at Hand}\label{ch17}
+
+When you work at a desk, you keep the things you’re using on the desk and the rest in a cupboard. Machines do the same. A processor keeps the few numbers it’s working on in a small, quick memory of its own, and goes to the big memory only when it has to.
+
+There’s another reason for it. To add two numbers you need both at the same time. The RAM from Chapter 15 has one address, so it can show you only one box at a time. The small memory can do better.
+
+\section{Looking in two boxes at once}
+
+Go back to the picture of a memory, in Figure~\ref{fig-inside}. The boxes are registers, and a big multiplexer picks one of them to look at. Nothing stops us from having \emph{two} big multiplexers looking at the same registers, each with an address of its own. Then we can see any two boxes at once.
+
+A small memory made like this is called a \index{register file}\emph{register file}. Each way of getting at it is a \index{memory port}\emph{port}: this one has two read ports and one write port. (It’s the same word as for the inputs and outputs of a component, which is a pity, but everyone uses it.) The library’s has eight registers of a byte each. We’ll call them R0 to R7.
+
+\librarylisting{lst-regfile}{The library’s register file.}{register_file.rb}{16}{18}
+
+\noindent It’s written like the RAM in Chapter 15, but with two \code{async\_read} lines.
+
+\code{raddr1} and \code{raddr2} say which registers to look at, and \code{rdata1} and \code{rdata2} show what’s in them. \code{waddr} says which one to write. Since there are eight, each address is three bits wide.
+
+\section{Registers and an ALU}
+
+Now connect the two read ports to the two inputs of the ALU from Chapter 11, and send its answer back to the write port.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-bank}
+\caption{A register file and an ALU. The mux lets in a number from outside.}\label{fig-bank}
+\end{figure}
+
+\noindent You’ve seen this loop before. It’s the accumulator from Chapter 13, except that we can now choose \emph{which} registers go round and \emph{what} is done to them on the way. The answer going back to the registers is called \index{writeback}\emph{writeback}.
+
+We need some way to get numbers into the registers to start with. The multiplexer does that. When \code{load} is 1 it lets in a number from outside, on the bus called \code{imm}. That’s short for \index{immediate}\emph{immediate}, the usual word for a number that is supplied along with the order to use it.
+
+\listing{lst-bank}{Connecting them.}{../labs/17_bank.rb}{17}{38}
+
+\roomfor{40}{54}
+\section{Trying it}
+
+\listing{lst-bank-tb}{R0 becomes R0 + R1, twice.}{../labs/17_bank.rb}{40}{50}
+
+\noindent The first two edges put \code{F8} in R0 and \code{19} in R1. Then we ask for R0 + R1, to be written into R0, and give two edges.
+
+\begin{table}[H]
+\caption{What the test sees around each edge.}\label{tab-bank}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  Edge & R0 before & \code{result} before & R0 after & \code{result} after \\
+\midrule
+  first add & \code{F8} & \code{11} & \code{11} & \code{2A} \\
+  second add & \code{11} & \code{2A} & \code{2A} & \code{43} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Is it safe to read R0 and write it in the same cycle? Yes. The read shows the old value until the edge. At the edge the new value goes in. It’s the same as \code{total} in Chapter 13.
+
+And the same trap is waiting for us. After the second edge R0 holds \code{2A}, the right answer, but \code{result} says \code{43}. The ALU is already working out what R0 \emph{would} become if there were a third edge. One signal tells you what is, and the other tells you what’s next.
+
+The lab goes on to do an XOR with \code{we} at 0. The answer appears on \code{result}, and nothing is stored. You can look at an answer without committing yourself to it.
+
+\section{What tells it what to do?}
+
+In this lab the testbench decides which registers to use and what to do with them. For one cycle it has to supply all these bits:
+
+\begin{table}[H]
+\caption{Everything needed for one step.}\label{tab-fields}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Signal & Bits & Says \\
+\midrule
+  \code{op} & 4 & what the ALU should do \\
+  \code{left}, \code{right} & 3 + 3 & which registers to read \\
+  \code{dst} & 3 & which register to write \\
+  \code{load}, \code{imm} & 1 + 8 & whether to use a number from outside, and which \\
+  \code{we} & 1 & whether to write at all \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent That’s 23 bits. If you kept a list of such 23-bit numbers in a memory, and used a program counter to step through it, the testbench could go home. The numbers would be instructions, and you’d have a processor. That’s how close we are.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+R1 holds 5 and R2 holds 9. Give a sequence of steps for the circuit in Figure~\ref{fig-bank} that leaves twice R1 plus R2 in R3.
+\end{exercise}
+
+\begin{exercise}
+Give a sequence of steps that swaps R2 and R3, using R4 as a spare.
+\end{exercise}
+
+\begin{exercise}
+Subtract a register from itself and store the answer in the same register. What do you get? When would that be useful?
+\end{exercise}
+
+\begin{exercise}
+How many bits would Table~\ref{tab-fields} need if there were 32 registers?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Hold all the controls still so that R1 + R1 goes into R1, and give four edges. Start with 3 in R1. Predict what it holds at the end.
+\end{exercise}
+
+\begin{exercise}
+Swap \code{left} and \code{right} in Listing~\ref{lst-bank}. Which check fails first? Why don’t the additions notice?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-r0}
+Some processors have a register 0 that always holds 0, whatever you write to it. It’s surprisingly handy. Put the library’s register file inside a component of your own that behaves like this.
+\end{exercise}
+
+\begin{exercise}\label{ex-fib}
+In the sequence 1, 1, 2, 3, 5, 8, 13, each number is the sum of the two before it. Make a machine that works it out in the registers with no help from the testbench, except for a clock and a reset. You’ll need a small state machine to supply the controls. Which is the first number that doesn’t fit?
+\end{exercise}

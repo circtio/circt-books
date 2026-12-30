@@ -1,0 +1,141 @@
+\chapter{Adding Up a List}\label{ch01}
+
+A computer is built from switches. Each switch is either on or off, and there’s no in-between. That doesn’t sound like much to work with, but one switch can answer a yes-or-no question, and a row of switches can stand for a number, much as a row of digits does.
+
+Digital logic is the craft of connecting switches so that they do something useful. In this book we’ll use it to build one machine. Its job is to add up a list of numbers. In this chapter we’ll do that job ourselves, with pencil and paper, and pay close attention to what we’re doing, because the machine will have to do the same things.
+
+\section{The numbers and where they’re kept}
+
+We’ll write “off” as 0 and “on” as 1. A single 0 or 1 is called a \index{bit}\emph{bit}.
+
+Two switches side by side can be set in four ways: 00, 01, 10 and 11. Three can be set in eight ways. Every switch you add doubles the number, since each of the old settings can now be combined with the new switch off or with it on. Carry on to eight switches and there are 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256 settings.
+
+A group of eight bits is called a \index{byte}\emph{byte}. With 256 settings, a byte can stand for any number from 0 to 255. (That’s 256 numbers, because 0 is one of them.) The next chapter explains which setting stands for which number. For now, all you need to know is that a byte holds a number from 0 to 255 and no bigger.
+
+Our list is going to be kept in a \index{memory}\emph{memory}. You can picture a memory as a long row of boxes, each holding one byte. The boxes are numbered, starting from 0, and the number of a box is its \index{address}\emph{address}.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-boxes}
+\caption{Part of a memory. The number inside each box is what it holds. The number underneath is its address.}\label{fig-boxes}
+\end{figure}
+
+\noindent Take care not to mix up the two numbers. In Figure~\ref{fig-boxes}, the box with address 1 holds 25, and so does the box with address 2. The box with address 3 holds 7. An address says \emph{where}. The number inside says \emph{what}.
+
+\section{Doing it by hand}
+
+Suppose someone asks for the sum of three bytes, starting at address 0. Take a sheet of paper and write a 0 on it. That’s the \index{running total}\emph{running total}, the sum of what we’ve added so far. Put a finger on box 0. Then repeat the following steps.
+
+\begin{enumerate}
+  \item Read the number in the box you’re pointing at.
+  \item Add it to the running total. Cross out the old total and write the new one.
+  \item Move your finger to the next box.
+  \item Count one off the number of boxes still to do. If none are left, stop.
+\end{enumerate}
+
+\noindent Table~\ref{tab-hand} shows how it goes.
+
+\begin{table}[H]
+\caption{Adding three bytes by hand.}\label{tab-hand}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  Finger on box & It holds & Old total & New total & Boxes left \\
+\midrule
+  0 & 248 & 0 & 248 & 2 \\
+  1 & 25 & 248 & 273 & 1 \\
+  2 & 25 & 273 & 298 & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The answer is 298.
+
+\section{Making the answer fit}
+
+Our machine has a restriction that you and your paper don’t. It’s going to keep its total in a single byte, and a byte stops at 255. On the second line of the table we already have 273. What should the machine do?
+
+Many cars have a counter on the dashboard that shows how far the car has travelled. When all its digits reach 9 it goes round to zero and carries on counting. We’ll have our total do the same. After 255 it goes to 0, then 1, then 2.
+
+Going all the way round, from 0 back to 0, takes 256 steps: 255 to get from 0 up to 255, and one more to get to 0 again. So when a total goes past 255, the machine’s answer is 256 less than the true one. The 273 becomes 273 $-$ 256 = 17. We say that the total has \index{wrap}\emph{wrapped}.
+
+\begin{table}[H]
+\caption{The same sum when the total must fit in a byte.}\label{tab-wrapped}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  Finger on box & It holds & Old total & True sum & New total \\
+\midrule
+  0 & 248 & 0 & 248 & 248 \\
+  1 & 25 & 248 & 273 & 17 \\
+  2 & 25 & 17 & 42 & 42 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The answer is now 42. You get the same thing by adding up in the ordinary way and subtracting 256 at the end: 298 $-$ 256 = 42. If the list were longer you might have to subtract 256 several times.
+
+\section{What use is a sum that wraps?}
+
+An answer of 42 when the real sum is 298 may look like a broken machine. It’s surprisingly useful, though.
+
+Imagine reading a list of a thousand numbers to a friend over a bad telephone line. At the end you’d like to know whether they heard them all correctly. You could read the whole list again. Or each of you could add up the list, wrapping at 256, and compare your answers. If your friend misheard a single number, your answers will differ. One extra byte has checked a thousand.
+
+A sum used in this way is called a \index{checksum}\emph{checksum}. It isn’t perfect. If your friend wrote down two of the numbers in the wrong order, the sum would come out the same. But it catches most accidents, and it’s very cheap.
+
+\section{What the machine will need}
+
+Look back at the four steps. To carry them out you used
+
+\begin{itemize}
+  \item a memory, holding the list;
+  \item something that adds two numbers;
+  \item somewhere to write the running total, where it stays until you change it;
+  \item a finger, to keep your place in the memory;
+  \item a count of how many boxes are left, so that you know when to stop.
+\end{itemize}
+
+\noindent You also used something that’s easy to overlook. You knew \emph{when} to do each thing. You didn’t move your finger before you had read the number, and you didn’t write down the new total until you had worked it out. Try doing the steps in the wrong order and you’ll add one number twice or miss one completely. Much of the skill in designing machines is in getting this right, and it will take up a good part of the book.
+
+We’ll build these things one at a time and put them together in Chapter 19. The first is the part that adds, and before we can build that we need to know how eight switches represent a number.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Add up all five bytes in Figure~\ref{fig-boxes}, starting at address 0 and keeping the total in a byte. Write out the steps as in Table~\ref{tab-wrapped}.
+\end{exercise}
+
+\begin{exercise}
+Three bytes, 200, 100 and 50, are added in the same way. What is the checksum? How many times does the total wrap?
+\end{exercise}
+
+\begin{exercise}
+How many settings do ten switches have? How many switches do you need to have at least a thousand settings?
+\end{exercise}
+
+\begin{exercise}
+A list has the checksum 42. Two of its bytes are swapped. What’s the checksum now? One of its bytes is changed from 25 to 26. What’s the checksum now?
+\end{exercise}
+
+\begin{exercise}
+Find two different lists of three bytes that have a checksum of 42 and have no byte in common.
+\end{exercise}
+
+\begin{exercise}
+The largest possible sum of three bytes is 255 + 255 + 255. How many times can the total wrap when three bytes are added? What about ten bytes?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Give a helper the four steps on a sheet of paper and a row of numbered boxes, and ask them to follow the steps \emph{exactly} as written, doing nothing you haven’t said. Do they get the right answer? If you asked for a list of no boxes at all, what would they do? Rewrite the steps so that this works too.
+\end{exercise}
+
+\begin{exercise}
+Suppose you wanted to find the largest number in the list and not the sum. Which of the five items above would you still need? Which would you change, and to what?
+\end{exercise}

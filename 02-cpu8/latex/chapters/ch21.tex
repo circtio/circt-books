@@ -1,0 +1,129 @@
+\chapter{A Mistake Nobody Could See}\label{ch21}
+
+The picture is right and the time is wrong. Where do the 46,146 cycles go?
+
+Looking at the end won’t help. We need to find the \emph{first} moment at which the machine does something that we didn’t expect. Everything before that can be ruled out, and everything after it may only be a consequence.
+
+\section{The first late letter}
+
+We have a timetable for all 1,920 letters. So stop the machine at each of those times and see whether it’s writing the right letter in that very cycle.
+
+\listing{lst-late}{Finding the first letter that isn’t on time.}{../labs/20_compare.rb}{5}{17}
+
+\begin{terminal}
+letters 0 to 96 are on time
+letter 97 is late: row 1, column 17, c=(-5,-4)
+\end{terminal}
+
+\noindent That’s very useful. Ninety-seven letters came exactly when they should have. So our costs are right, for all the ways through the program that those letters took. The first letter that’s late isn’t the most difficult one. It has \emph{c} = ($-$5, $-$4), which was the first line in Chapter 17. It should take three hops.
+
+\section{Watching one letter}
+
+Now we’ll follow that letter. The program writes the sum of the squares in the box \code{sum}, at \code{4F}. Each time it does, we note the count, \emph{x}, \emph{y} and the number that was written. Then we work out for ourselves what it ought to have been.
+
+\begin{terminal}
+count  x    y    sum  true sum
+  0     0    0     0      0
+  1    -5   -4    41     41
+  2    -3    6    45     45
+  3   -11  -13    34    290
+\end{terminal}
+
+\noindent There it is, in the last line. The point is at $-$11, $-$13. The squares are 121 and 169, and each of those fits in a byte. But their \emph{sum} is 290, and it doesn’t. What’s left is 290 $-$ 256 = 34. And 34 is less than 64, so the program concludes that the point is still inside the circle, and hops once more.
+
+After that the point is somewhere quite wrong. As it happens, its next position is found to be outside. So the letter is a \code{\#}, just as it should be, but one hop late.
+
+\section{How did it get there?}
+
+Go back to Chapter 18. We were careful. We said that \emph{x} must be less than 16, because 16 × 16 doesn’t fit in a byte, and that 15 × 15 does. All that is true. Then we added two of them, and forgot to ask the question again.
+
+We even wrote down, in Chapter 19, a proper argument that nothing else can overflow. It began “\emph{xx} + \emph{yy} is no more than 64”, and that had been tested, but with a sum that had already lost its carry.
+
+(It isn’t a mistake that we planted. It’s in the program that comes with circt, and we wrote the same thing without noticing. That’s how it usually goes.)
+
+With Ruby we can find out how much damage it does. \code{21\_count.rb} follows every point twice, once with proper sums and once with sums in a byte.
+
+\begin{terminal}
+c=(-5,-4): 21 letters, 1 hop late
+c=(1,-4): 21 letters, 1 hop late
+c=(4,-1): 12 letters, 1 hop late
+c=(4,1): 12 letters, 1 hop late
+c=(-5,4): 21 letters, 1 hop late
+c=(1,4): 21 letters, 1 hop late
+108 letters are late, 0 letters are different
+\end{terminal}
+
+\noindent So 108 letters take one hop too many, and none of them comes out wrong. (Do they account for all of the missing cycles? Exercise~\ref{ex-total} asks you to add them up. They do, to the last one.) It was luck. If we’d set the limit at four hops, those 21 letters with \emph{c} = ($-$5, $-$4) would have passed it with their one hop too many, and we’d have had dots where there should be hashes.
+
+And that’s the trouble with only looking at the answer. A test that compared the pictures would pass this program for ever. We found the mistake because we’d made a second, quite separate prediction, and it was exact.
+
+\section{Mending it}
+
+How should we put it right? We could check for a carry after the addition, but the processor doesn’t keep the carry. We could add up halves of the squares, and lose some accuracy.
+
+There’s a much simpler way. Look at the sizes. If \emph{x} is 9 or more, \emph{x} × \emph{x} is at least 81, and the point is already outside the circle, whatever \emph{y} is. There’s no need to square it. So “safe to square” should mean 8 or less and not 15 or less. And the largest sum is then 64 + 64 = 128, which fits comfortably.
+
+The limit is in the table of classes. We have to change the entries for 9 to 15 from 2 to 1. That’s seven bytes, and none of them is an instruction.
+
+\listing{lst-fix}{Seven bytes changed, and a new timetable.}{../labs/21_fixed.rb}{3}{7}
+
+\noindent In the timetable, \code{largest} is now 8. Everything else stays as it was. And now:
+
+\begin{terminal}
+all 1920 letters on time, and it stopped at 6811650
+\end{terminal}
+
+\noindent Every letter is written in exactly the cycle that we said, and so is the end. We do understand this program.
+
+It’s also faster than before, by 145,498 cycles, since the points that fly off are now noticed earlier. That’s often the way. A mended program is simpler to think about, and what’s simpler to think about often has less to do.
+
+\section{Looking back}
+
+It’s worth going over how we found this, because you can use the same method for other things.
+
+We’d worked out beforehand how long the program should take, and we’d done it exactly. If we had only measured the time, 6,957,148 would have looked as reasonable as any other number.
+
+When the two numbers didn’t agree, we didn’t look at the end of the run, where everything was already 46,146 cycles out. We looked for the first letter that was late. There the difference was a single hop, and we could follow it by hand.
+
+And the mistake itself was an ordinary one. We checked that each number fitted in a byte, and then did one more addition without checking again. When you’ve shown that something is small enough, make sure that the next step doesn’t make it larger.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+For which sizes of \emph{x} and \emph{y}, both 15 or less, does the sum of the squares wrap round to 64 or less? Find the smallest \emph{x} for which it happens.
+\end{exercise}
+
+\begin{exercise}
+The first late letter was late by one hop. Which costs in Table~\ref{tab-costs20} do you add up to find by how many cycles?
+\end{exercise}
+
+\begin{exercise}
+Before the program was mended, was there any danger in the line that works out \emph{xx} $-$ \emph{yy}? What about 2 × \emph{x} × \emph{y}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-otherlimit}
+For which limits up to 30 would the mistake have changed the picture? Use the methods in \code{21\_count.rb}. Then, with twelve hops, see whether any point from $-$4 to 3.75 would have been drawn wrongly.
+\end{exercise}
+
+\begin{exercise}\label{ex-total}
+Show that these 108 letters account for all of the missing 46,146 cycles.
+\end{exercise}
+
+\begin{exercise}
+Put 2 back in the entry for size 9 only. Is the timetable still right? Is the \emph{picture} still right?
+\end{exercise}
+
+\begin{exercise}\label{ex-carryfix}
+Suppose the processor had the carry flag from Exercise~\ref{ex-carry}. Mend the program with it, leaving the table alone. How many cycles does it cost?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Think of a program that you use, whose answers “look right”. How would you find out if it had a mistake of this kind?
+\end{exercise}

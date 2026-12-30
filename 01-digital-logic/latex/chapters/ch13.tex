@@ -1,0 +1,175 @@
+\chapter{A Running Total}\label{ch13}
+
+Chapter 1 asked for “somewhere to write the running total, where it stays until you change it”. We can now build it. In this chapter we’ll put it together with the adder from Chapter 8 and the decision from Chapter 3, and we’ll have a machine that adds up whatever bytes we hand it.
+
+\section{A register}
+
+A flip-flop remembers one bit. Put eight of them side by side, sharing one clock, one enable and one reset, and you have something that remembers a byte. It’s called a \index{register}\emph{register}.
+
+\librarylisting{lst-register}{The library’s register.}{register.rb}{14}{12}
+
+\noindent It’s the flip-flop from the last chapter, with a width. (\code{default: 0} means that if nobody connects that input, it’s 0.) At a rising edge, if \code{en} is 1, the whole byte on \code{d} is taken in at once. In drawings, we’ll mark parts that have a clock with a small triangle in the corner.
+
+\section{The loop}
+
+Here is the plan. The register holds the total. The adder adds the byte to it. The answer goes back to the register.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-loop}
+\caption{The heart of the machine. The total goes round to be added to.}\label{fig-loop}
+\end{figure}
+
+\noindent It’s a loop, and in the last chapter we were worried about loops. Suppose we’d used no register, and just connected the adder’s output to its own input. We’d be asking for a number that’s equal to itself plus 25. There isn’t one, and the circuit would chase its tail for ever.
+
+The register makes it safe. Between edges, the register isn’t listening. The total sits still, and the adder works out what the \emph{next} total should be and waits. Then comes an edge, and the register takes in the new total. Now the adder has a new number to add to, and it starts again. The loop goes round exactly once for each edge.
+
+This is the pattern to remember from this chapter: \emph{registers hold what is; gates work out what’s next}. Nearly every digital machine is made like that.
+
+\section{Only when there’s a byte}
+
+At some edges there’s no byte to add. That’s what \code{take} is for, from Chapter 3. We connect it to the register’s enable. If \code{take} is 0 the register keeps what it has. The adder will have worked out a sum using whatever happened to be on the wires, but nobody writes it down.
+
+We need one more thing. When we’ve finished one list we’d like to begin another, starting from 0. Reset would do it, but reset is for the whole machine, and there will be parts we don’t want to disturb. So we add an input called \code{clear}. When it’s 1, a multiplexer sends 0 to the register in place of the sum. And the register has to be enabled too, whether or not there’s a byte, so the enable becomes \code{take | clear}.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-acc}
+\caption{The complete circuit.}\label{fig-acc}
+\end{figure}
+
+\noindent A register that adds to itself like this is called an \index{accumulator}\emph{accumulator}. (We’ve left out one wire: \code{clear} works the multiplexer as well.)
+
+In Figure~\ref{fig-acc}, notice that the top row carries the numbers and the bottom row makes the decisions. Engineers have names for the two. The parts that numbers flow through are the \index{datapath}\emph{datapath}, and the signals that say what should happen are the \index{control}\emph{control}.
+
+\section{What if everything happens at once?}
+
+What should the machine do if \code{clear} is 1 and there’s a byte waiting? We have to decide, and then make the circuit agree with us.
+
+\begin{table}[H]
+\caption{What happens at the next edge.}\label{tab-accprio}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Inputs & \code{take} & The total \\
+\midrule
+  \code{rst} is 1 & 0 & is 0 already \\
+  \code{clear} is 1 and \code{rst} is 0 & 0 & becomes 0 \\
+  \code{valid} and \code{ready} are 1, and the others 0 & 1 & becomes the new sum \\
+  anything else & 0 & stays as it is \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent So \code{clear} wins. And \code{take} is 0 in that row, which tells whoever is sending the byte that it \emph{hasn’t} been taken, so they should go on offering it. If we forgot that detail, the first byte of a new list would sometimes vanish.
+
+\roomfor{23}{42}
+\section{In circt}
+
+\listing{lst-acc}{The parts, and how they’re connected.}{../labs/13_checksum.rb}{23}{38}
+
+\noindent \code{prior} is the total before the edge, and \code{candidate} is the sum, which will become the total if it’s accepted. Trace the loop with your finger: \code{prior} goes to the adder in line 29, the adder’s answer comes out as \code{candidate} in line 32, and the register’s output becomes \code{prior} in line 38.
+
+\listing{lst-acc2}{The decisions.}{../labs/13_checksum.rb}{40}{49}
+
+\begin{itemize}
+  \item Line 42 makes sure that \code{take} can’t be 1 during a reset or a clear, by pretending not to be ready.
+  \item Line 43 enables the register for either reason.
+  \item Line 44 is the multiplexer that chooses between 0 and the sum.
+  \item Line 47 makes an output called \code{wrap}, which is 1 when the byte being taken makes the total go past 255. We AND the adder’s carry with \code{enable} because, when no byte is being taken, the carry is about a sum that nobody wants.
+\end{itemize}
+
+\section{The sum from Chapter 1}
+
+The testbench gives the machine five edges. On two of them no byte should be taken: once because the machine isn’t ready, and once because nothing is offered.
+
+\listing{lst-acc-tb}{Five edges, looked at before and after.}{../labs/13_checksum.rb}{55}{69}
+
+\noindent \code{exact} is the true sum of the bytes taken so far, without wrapping. Line 61 reads “\code{take} is 1 if \code{v} is 1 and \code{r} is 1, otherwise 0”. (Here Ruby itself is making the decision, so it’s \code{\&\&}.)
+
+\begin{terminal}
+11 F8 00 1 0 F8
+10 19 F8 0 0 F8
+11 19 F8 1 1 11
+01 FF 11 0 0 11
+11 19 11 1 0 2A
+\end{terminal}
+
+\noindent On each line you see \code{valid} and \code{ready}, the byte, the total before the edge, \code{take}, \code{wrap}, and the total after the edge. \code{2A} is 42. The machine has got the answer that we worked out with a pencil.
+
+\section{Before the edge and after it}
+
+Look at the third line again, where \code{wrap} is 1. The test reads \code{wrap} in the block that \code{edge} carries out \emph{before} the edge. Suppose that we had read it afterwards.
+
+By then the total has become \code{11}. The new total has gone round the loop, and the adder is already working out the next sum. The byte wires still say \code{19}, so it’s adding \code{11} + \code{19} = \code{2A}. There’s no carry in that, and \code{wrap} is 0. We’d have thought that \code{wrap} was broken.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-wrap}
+\caption{The third and fifth edges of the test. \code{wrap} tells you about the edge that is coming, so it goes away as soon as the edge has passed.}\label{fig-wrap}
+\end{figure}
+
+\noindent Nothing is wrong with the circuit. There are two sorts of signal here, and they tell you about different moments.
+
+\begin{itemize}
+  \item \code{take}, \code{wrap} and \code{sum} come from gates. They tell you what is \emph{about to} happen at the next edge.
+  \item \code{total} comes from a register. It tells you what \emph{has} happened, up to the last edge.
+\end{itemize}
+
+\noindent Whenever you look at a signal, ask which sort it is. Confusing the two is probably the commonest mistake in digital design, and we’ll run into it several more times.
+
+\section{Drawing pictures of signals}
+
+Figure~\ref{fig-wrap} was drawn for the book, but a computer can draw such pictures of your own circuits. The simulator writes a file of all the changes in all the signals, and a program called a waveform viewer shows them on the screen. The usual kind of file is called a \index{VCD}\emph{VCD}, for “value change dump”, and a well-known free viewer is GTKWave.
+
+The lab \code{trace\_42.rb} writes one, for an adder with a register after it. There’s no loop in this one.
+
+\begin{terminal}
+VCD=1 bundle exec ruby "$BOOK/trace_42.rb" > trace_42.vcd
+\end{terminal}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-trace42}
+\caption{What the viewer shows for \code{trace\_42.rb}.}\label{fig-trace42}
+\end{figure}
+
+\noindent Read it from left to right, using the numbers at the top. At 2 the adder is already showing \code{2A}, but the register’s output \code{q} is still \code{00}. At 3 comes a rising edge, and \code{q} becomes \code{2A}. At 4 and 5 the adder has moved on, but \code{en} is 0 and \code{q} doesn’t budge. At 10 the clock is low and \code{rst} goes to 1, and \code{q} drops to 0 at once, without waiting for an edge. That’s the asynchronous reset we discovered in the last chapter.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The machine is reset and then given \code{80}, \code{80}, \code{FF}, \code{01}, with \code{valid} and \code{ready} always 1. Write the lines that the test would print.
+\end{exercise}
+
+\begin{exercise}
+Go on with Figure~\ref{fig-wrap} for one more cycle, in which \code{clear} is 1, \code{valid} is 1 and \code{byte} is \code{19}.
+\end{exercise}
+
+\begin{exercise}
+Which signals in Figure~\ref{fig-acc} can change in the middle of a cycle? Which can change only at an edge?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Change line 47 of Listing~\ref{lst-acc2} to \code{wrap <= carry}. Which line of the test fails?
+\end{exercise}
+
+\begin{exercise}
+Take \code{\& \textasciitilde{}clear} out of line 42. Does the test notice? If it doesn’t, add a check that does.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-wraps}
+Add a register that counts how many times the total has wrapped since the last \code{clear}. The count and the total together make a sixteen-bit number. What number is it?
+\end{exercise}
+
+\begin{exercise}\label{ex-fletcher}
+Our checksum can’t tell when two bytes have been swapped. Here’s one that can. Keep \emph{two} totals. The first adds up the bytes as before. At each edge, the second adds up the new value of the first. Build it, and check that it gives different answers for \code{F8 19 19} and \code{19 F8 19}.
+\end{exercise}

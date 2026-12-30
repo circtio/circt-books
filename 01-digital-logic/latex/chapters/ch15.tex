@@ -1,0 +1,114 @@
+\chapter{Boxes with Numbers on Them}\label{ch15}
+
+In Chapter 1, the list was in a memory, a row of numbered boxes. Up to now the testbench has been playing the part of the memory. In this chapter we’ll replace it with a circuit.
+
+\section{What’s inside}
+
+You could build a memory from parts you already have. Use a register for each box. To \emph{write} a byte into a box, bring the byte to all the registers on a bus, and use a decoder to enable just the one you want. (That’s the circuit from Chapter 6.) To \emph{read} a box, connect all the registers to a big multiplexer, and let the address choose which one gets through.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-inside}
+\caption{A memory with four boxes, made of parts we know.}\label{fig-inside}
+\end{figure}
+
+\noindent (To keep the drawing readable, \code{din} is shown going only to box 0. It goes to all four.)
+
+Real memories use a much more compact arrangement, because a chip may hold billions of bits. But they do the same job, and if you’re ever unsure what a memory would do, think of this picture.
+
+The number of boxes is called the \index{depth}\emph{depth} of the memory. The one we’ll use has 256 boxes with a byte in each. Eight bits are enough for its addresses, from \code{00} to \code{FF}. We’ll call a block of 256 bytes a \index{page}\emph{page}.
+
+\section{A memory you can write to}
+
+The library’s memory is called \index{RAM}\emph{RAM}, which stands for \emph{random access memory}. The name means that you can go to any box you like, in any order.
+
+\librarylisting{lst-ram}{The library’s RAM.}{ram.rb}{16}{14}
+
+\noindent \code{memory :mem, depth: 256, width: 8} sets out 256 boxes, eight bits wide, and calls them \code{mem}. The other two lines are circt’s words for the two halves of Figure~\ref{fig-inside}. \code{sync\_write} says how a box is written, at a clock edge. \code{async\_read} says how a box is read, without waiting for one. (You met both of those words in Chapter 12.)
+
+\code{we} is the \index{write enable}\emph{write enable}. If it’s 1 at a rising edge, the byte on \code{din} is stored in the box chosen by \code{addr}. If it’s 0, nothing is stored.
+
+Reading is different. It doesn’t wait for the clock. Whatever \code{addr} says, the byte in that box is on \code{dout} as soon as the signals have settled, as you’d expect from the big multiplexer.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-ramw}
+\caption{Writing \code{F8} into box 0, and then looking in boxes 1 and 0.}\label{fig-ramw}
+\end{figure}
+
+\noindent Before the first edge, \code{F8} is waiting on \code{din}, but \code{dout} still shows what’s in the box now, which is 0. After the edge it shows \code{F8}. Then \code{din} changes to \code{FF}, but there’s no rising edge, so nothing is written.
+
+There are other memories in which reading waits for the clock as well, and the byte appears after the \emph{next} edge. We’ll meet them in a later volume. For now, just remember that it’s a question to ask about any memory you use.
+
+\section{A memory you can only read}
+
+Sometimes the contents never need to change. Then you can leave out \code{we} and \code{din}, and settle what’s in the boxes when the circuit is built. That’s a \index{ROM}\emph{ROM}, for \emph{read-only memory}. The other sort, RAM, usually forgets everything when the power goes off, but a ROM doesn’t.
+
+\librarylisting{lst-rom}{The library’s ROM.}{rom.rb}{16}{11}
+
+\noindent It has an enable. When \code{en} is 0, the output is 0.
+
+\section{Copying}
+
+The lab copies our three bytes from a ROM to a RAM.
+
+\listing{lst-copy}{Copying three bytes.}{../labs/15_memory.rb}{7}{16}
+
+\begin{note}{Ruby: `each\_with\_index`}
+\code{list.each\_with\_index do |value, i|} goes through the list like \code{each}, and also counts. \code{value} is the item and \code{i} is its position, starting from 0.
+\end{note}
+
+\noindent For each byte, the test puts the address on the ROM and checks what comes out. It gives that byte to the RAM and checks that the box is 0 before the edge and holds the byte afterwards. Line 14 changes \code{din} while the clock is high, to make sure that nothing is written without an edge.
+
+(The check for 0 works because our simulator’s memory starts out full of zeros. A real RAM starts out full of rubbish. Always write to a box before you rely on what’s in it.)
+
+\begin{terminal}
+[248, 25, 25]
+\end{terminal}
+
+\section{Going past the end}
+
+What happens if you count past the last address? The address is eight bits wide, so it wraps, like any other number: after \code{FF} comes \code{00}. If a list starts in box 254 and has three bytes, they’re in boxes 254, 255 and 0. That will be quite useful to us, as it means that a list can start anywhere.
+
+The end of the lab tries out two ways in which a \emph{testbench} can fill the library’s ROM with too many bytes. One of them wraps round to box 0, and the other quietly throws the extra bytes away. Neither gives any warning. So if you ever find that box 0 holds something strange, look for a list that ran off the other end.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+A memory has 4,096 boxes. How wide is its address? How many does it take for 65,536 boxes?
+\end{exercise}
+
+\begin{exercise}
+In Figure~\ref{fig-inside}, \code{addr} is 2 and \code{we} is 1. What is on each of the dashed wires? What’s on \code{dout} before the edge? After it?
+\end{exercise}
+
+\begin{exercise}
+How many two-way multiplexers of bytes does it take to read a memory of 256 boxes, if you make it as in Figure~\ref{fig-inside}?
+\end{exercise}
+
+\begin{exercise}
+Redraw \code{dout} in Figure~\ref{fig-ramw} for a memory whose reading waits for the clock.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-copy}, set \code{we} to 0 in line 10. Which check fails, and what does it say?
+\end{exercise}
+
+\begin{exercise}
+The test writes three bytes and reads them back. Suppose that the RAM ignored bit 7 of its address. Would the test notice? Add something that would.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-ram1k}
+Make a memory with 1,024 boxes out of four with 256. Two of the ten address bits choose which of the four to use. Test it by writing a different byte in each of some well-chosen boxes and then reading them all back.
+\end{exercise}
+
+\begin{exercise}\label{ex-dualram}
+Build the memory in Figure~\ref{fig-inside} with 16 boxes, using registers, a decoder and multiplexers from the library, but with \emph{separate} addresses for reading and writing. Now you can read one box while you write to another. What comes out if they’re the same box?
+\end{exercise}

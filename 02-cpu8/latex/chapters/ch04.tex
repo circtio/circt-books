@@ -1,0 +1,116 @@
+\chapter{One Step at a Time}\label{ch04}
+
+We have a datapath, and a decoder to work its controls. Why not connect one to the other and be done?
+
+Because the memory can show only one box at a time. To carry out \code{3B} the machine has to read the box where the instruction is, and then box B. That’s two readings, so it takes at least two clock cycles. Something has to know which of them we’re in.
+
+In this chapter we’ll build the controller, which is a finite state machine like the ones in Chapters 14 and 19 of Volume 1.
+
+\section{The steps}
+
+In Chapter 1 you did five things for each instruction. We’ll give the machine a state for each thing that needs a clock cycle, and use the names and numbers that CPU8 uses.
+
+\begin{table}[H]
+\caption{The states.}\label{tab-steps}
+\begin{booktable}
+\begin{tabular}{@{}llP{0.69\linewidth}@{}}
+\toprule
+  Number & Name & What happens \\
+\midrule
+  \code{00} & start & Nothing. We’ve just been reset \\
+  \code{01} & fetch & Read the box that the PC points at. Keep the byte in the instruction register. Move the PC on \\
+  \code{02} & decode & The decoder looks at the byte \\
+  \code{05} & read & Read the box that the instruction names. Keep the number in the data register \\
+  \code{06} & execute & Change the accumulator \\
+  \code{07} & write & Write the accumulator in the box that the instruction names \\
+  \code{FF} & halt & Stay here \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent (There are gaps in the numbers. We’ll fill them in later.)
+
+Not every instruction needs every step. A load, an add or a subtract has to read a number and then use it. A store has to write one. An instruction that does nothing passes through execute without doing anything there.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-states}
+\caption{The way through the states.}\label{fig-states}
+\end{figure}
+
+\section{In circt}
+
+First we give the numbers names, so that the program can be read.
+
+\listing{lst-names}{Names for the states.}{../labs/04_control.rb}{3}{8}
+
+\noindent A word in capital letters is Ruby’s way of naming a number that won’t change. From now on \code{FETCH} means 1.
+
+The controller has three inputs, \code{reads}, \code{stores} and \code{stops}, all from the decoder. Here’s what it does with them.
+
+\listing{lst-next}{What’s next.}{../labs/04_control.rb}{35}{42}
+
+\noindent It’s a table again, and you can check it against Figure~\ref{fig-states}. On the left is the state we’re in, and on the right the one that comes next. From decode there’s a choice. Read the \code{mux} inside a \code{mux} from left to right, as we did in Volume 1: if it’s a stop, halt. Otherwise, if it’s a store, write. Otherwise, if it needs a number, read. Otherwise, execute.
+
+Fetch is the default. That takes care of start, execute and write, which all go back to fetch. It also means that if the state register should somehow find itself holding a number that isn’t a state, the machine goes back to fetching instructions and doesn’t wander off for ever.
+
+Halt goes to halt. The only way out is a reset.
+
+\listing{lst-now}{What is.}{../labs/04_control.rb}{26}{33}
+
+\noindent The outputs depend on the state. \code{keep\_ir} tells the instruction register to take the byte that has come from the memory, and \code{keep\_data} tells the data register to do so. Each is 1 in one state only. The accumulator may be written in execute, but only if the instruction is one of those that read a number. A do-nothing instruction goes through execute too, and must leave the accumulator alone.
+
+\section{Four kinds of instruction}
+
+The lab tries one instruction of each kind and prints the states it goes through, from one fetch to the next.
+
+\begin{terminal}
+load, add, subtract: 1 2 5 6
+store: 1 2 7
+stop: 1 2 FF FF FF FF
+nothing: 1 2 6
+\end{terminal}
+
+\noindent A load takes four cycles, a store takes three and an instruction that does nothing takes three. You can now work out how long a program will take before you run it. The program from Volume 1 has a load, two adds, a store and a stop: 4 + 4 + 4 + 3 + 2 = 17, and one more for start, which makes 18.
+
+\section{Is decode necessary?}
+
+Nothing gets written down in decode. The machine just looks at the byte. Couldn’t we go straight from fetch to read?
+
+We could, if the decoder looked at the byte as it came out of the memory. But then in a single cycle the signal would have to go through the memory, then through the decoder, and then to the state register. The longest path between two registers sets the speed of the clock (Volume 1, Chapter 12), and that would be a long one. With a decode step, the byte is caught in the instruction register and the decoder has a whole cycle to itself.
+
+So we have a choice between fewer cycles and shorter ones. CPU8’s designers chose shorter ones. So will we, because we want to compare our machine with theirs cycle by cycle.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many cycles does each of these take, from start to halt? \code{1A 2B F0}. \code{1A 3A 3A 3A 2B F0}. \code{00 00 00 F0}.
+\end{exercise}
+
+\begin{exercise}
+In which states is the memory being read? In which is it neither read nor written?
+\end{exercise}
+
+\begin{exercise}
+Draw Figure~\ref{fig-states} for a machine without a decode state. What’s the shortest instruction now?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-next}, swap \code{stores} and \code{reads}, and also \code{WRITE} and \code{READ}, so that reads are tested first. Does the lab print anything different? Why, or why not? (Remember what the last test in Chapter 3 made sure of.)
+\end{exercise}
+
+\begin{exercise}
+Change the default to \code{HALT}. What’s the first thing that goes wrong?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-single}
+Give the controller an input called \code{step\_mode} and another called \code{press}. When \code{step\_mode} is 1, the machine should wait before each fetch until \code{press} is 1. It would be handy for watching a program one instruction at a time. How will you stop one press from being counted many times? (Volume 1 had an exercise about a push button.)
+\end{exercise}

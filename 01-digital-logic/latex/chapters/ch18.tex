@@ -1,0 +1,118 @@
+\chapter{A Pile of Plates}\label{ch18}
+
+Here’s a problem that turns up in programs. Suppose there’s a piece of work that you need in several places, such as adding up a list. You don’t want to write it out every time. So you write it once, and wherever you need it, you jump to it. A piece of a program used in this way is called a \index{subroutine}\emph{subroutine}.
+
+But when it’s finished, where should it jump back to? It has been used from several places. So before jumping, you write down the address to come back to.
+
+Now suppose that the subroutine itself uses \emph{another} subroutine. There are now two addresses to come back to. The second subroutine will finish first, so its address is needed first. And if that one uses a third, there’ll be three. The addresses are always needed in the opposite order to that in which they were written down.
+
+It’s like a pile of plates. You put plates on the top, and you take them off the top. The last one on is the first one off. A memory that works in this way is called a \index{stack}\emph{stack}. Putting something on it is called a \index{push}\emph{push} and taking something off is called a \index{pop}\emph{pop}.
+
+\section{A pointer to the top}
+
+You don’t need a special memory. You need an ordinary RAM and a register that remembers how high the pile is. It’s called the \index{stack pointer}\emph{stack pointer}, or SP. A \index{pointer}\emph{pointer} is a register that holds an address.
+
+We’ll use eight boxes, numbered 0 to 7, and we’ll start at box 7 and work \emph{down}. (It would work just as well the other way up. Going down is a very old custom.) SP will hold the address of the next free box.
+
+\begin{itemize}
+  \item To push, write the byte in the box that SP points at, and then take 1 from SP.
+  \item To pop, add 1 to SP. That’s the box with the last byte in it. Read it.
+\end{itemize}
+
+\begin{table}[H]
+\caption{Two pushes and two pops.}\label{tab-stack}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Action & SP before & In the memory & SP after \\
+\midrule
+  push \code{10} & 7 & write \code{10} in box 7 & 6 \\
+  push \code{20} & 6 & write \code{20} in box 6 & 5 \\
+  pop & 5 & read \code{20} from box 6 & 6 \\
+  pop & 6 & read \code{10} from box 7 & 7 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The bytes come out in the opposite order. Notice also that popping doesn’t rub anything out. The \code{20} is still in box 6. But SP says that box 6 is free, so the next push will write over it.
+
+\section{Too many and too few}
+
+The library has a stack pointer that can go down and up. It also has outputs called \code{empty}, which is 1 when SP is at the top box, and \code{full}, which is 1 when SP is 0.
+
+\librarylisting{lst-sp}{The library’s stack pointer.}{stack_pointer.rb}{25}{14}
+
+\noindent (\code{:initial\_rhdl} is a parameter. It’s the address of the top box, where SP starts. The note in the listing mentions the 6502, a famous old processor whose stack works like this one. We’ll build a 6502 in Volume 3.)
+
+With SP going from 7 (empty) to 0 (full), our stack can hold seven bytes. Box 0 is never used. It seems a waste, but count the possibilities. A stack in eight boxes could have 0, 1, 2 and so on up to 8 bytes on it. That’s nine different situations, and a three-bit pointer can only tell eight apart.
+
+What if you pop when the stack is empty? The library’s pointer simply goes from 7 round to 0. A moment ago it said that the stack was empty. Now it says that it’s full, and the next byte you read will be rubbish. So whoever uses the pointer has to make sure that this never happens. In our stack we’ll refuse to push when it’s full and to pop when it’s empty.
+
+\listing{lst-stack}{Checking before doing.}{../labs/18_stack.rb}{33}{41}
+
+\noindent \code{push} and \code{pop} are what we’ve been asked to do, and \code{storing} and \code{taking} are what we’ll really do. Line 34 agrees to push if we’ve been asked to, and we haven’t also been asked to pop, and there’s room, and we aren’t being reset.
+
+\code{storing} goes to the stack pointer, so that it moves. It also goes to the RAM’s write enable. That’s easy to forget. If we only stopped the pointer, a push on to a full stack would still write into box 0.
+
+Line 37 chooses the address: SP for a push, SP + 1 for a pop. The outputs \code{put} and \code{got} tell the caller whether the request was accepted. There’s \emph{always} some byte on \code{top}, even when the stack is empty, so without \code{got} nobody could tell whether it meant anything. You’ve seen this before. It’s the reason for \code{valid}.
+
+\roomfor{47}{65}
+\section{Trying to break it}
+
+\listing{lst-stack-tb}{Popping when empty, pushing when full.}{../labs/18_stack.rb}{47}{61}
+
+\noindent The test pops an empty stack, then asks for a push and a pop at once. Both should be refused. Then it pushes seven bytes, tries an eighth, and pops them all.
+
+\begin{note}{Ruby: counting up and down}
+\code{1.upto(7)} counts 1, 2, … 7, and \code{7.downto(1)} counts 7, 6, … 1.
+\end{note}
+
+\begin{terminal}
+[70, 60, 50, 40, 30, 20, 10]
+\end{terminal}
+
+\noindent The byte is read in the block, before the edge. After the edge SP has moved and \code{top} shows the \emph{next} one down, so we’d have got 60, 50, 40 and so on, and missed the 70.
+
+At the end, the lab tries out the library’s pointer by itself, and confirms that it does wrap at both ends if you don’t stop it.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Starting with an empty stack: push A, push B, pop, push C, push D, pop, pop, pop. In what order do they come off?
+\end{exercise}
+
+\begin{exercise}
+Work out (3 + 4) × (2 + 5) with a stack. Push numbers, and let “add” mean “pop two, add them, push the answer”. How high does the pile get?
+\end{exercise}
+
+\begin{exercise}
+Suppose that SP pointed at the \emph{last byte pushed} and not at the next free box. Write the rules for push and pop. What would SP have to be when the stack is empty?
+\end{exercise}
+
+\begin{exercise}
+Write a rule that gives the number of bytes on our stack, if you know SP.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Remove \code{\& \textasciitilde{}full} from line 34. Which check fails? What has been damaged?
+\end{exercise}
+
+\begin{exercise}\label{ex-random}
+Write a test that pushes and pops at random a thousand times, and keeps a Ruby list alongside to say what should come off. (\code{rand(2)} gives 0 or 1 at random. \code{list.pop} takes the last item off a list.)
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-stack8}
+Change the stack so that it can hold eight bytes. SP will need another bit.
+\end{exercise}
+
+\begin{exercise}\label{ex-fifo}
+A \index{queue}\emph{queue} is like the line at a bus stop: first in, first out. Make one with eight boxes and \emph{two} pointers, one that says where the next byte goes in and one that says where the next one comes out. Both go round and round. When the two pointers are equal, is the queue empty or full? How will you tell?
+\end{exercise}

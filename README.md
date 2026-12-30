@@ -1,0 +1,51 @@
+# Hardware Systems with circt-rb
+
+Six books that teach digital logic design from nothing, with [circt](https://github.com/circtio/circt-workspace) as the language.
+They're meant to be read in order. Each uses only what the earlier ones have taught.
+
+| Volume | The reader builds | State |
+| --- | --- | --- |
+| [1 Building Digital Logic](01-digital-logic) | a machine that adds up a list | rewritten |
+| [2 From Digital Logic to an 8-bit CPU](02-cpu8) | a processor that draws a picture | rewritten |
+| [3 From an 8-bit CPU to the MOS 6502](03-mos-6502) | a 6502 | original edition |
+| [4 From the 6502 to an Apple II System](04-apple-ii) | the computer around it | original edition |
+| [5 From the Apple II to a Game Boy System](05-game-boy) | a console | original edition |
+| [6 From the Game Boy to Linux on RISC-V](06-risc-v-linux) | a computer that boots Linux | original edition |
+
+## What's in a book's folder
+
+- `CIRCT-….pdf`, the book.
+- `latex/`, its LaTeX source.
+- `manuscript/`, the text that the LaTeX is written from.
+- `labs/`, the programs printed in the book, and `results/`, what they print when they're run.
+- `exercises/`, the programs in the answers.
+- `trace_42.vcd`, a waveform from `labs/trace_42.rb`.
+- `original/`, the PDF of the first edition.
+
+Volumes that haven't been rewritten yet have only the original PDF, its labs and their results. There is no LaTeX for the original
+editions, which were made with another program.
+
+## Making the PDFs
+
+You need Python 3.11 with `markdown-it-py` and `lxml`, a TeX Live with XeLaTeX, `latexmk` and the Source fonts, and a checkout of
+`circt-workspace`, because a few listings are quoted from it.
+
+```sh
+export CIRCT_WORKSPACE=../circt-workspace
+build/make.sh 02
+```
+
+That checks that nothing is used before it's taught, writes `02-cpu8/latex` from `02-cpu8/manuscript`, and compiles it.
+To change a book, change the manuscript: `latex/` is written afresh each time. To compile the LaTeX as it stands, run `latexmk` in that folder.
+
+## Running the labs
+
+The appendix "Setting Up" in Volume 1 explains it from the beginning. In short, from the root of `circt-workspace`:
+
+```sh
+ruby ../circt-books/run.rb 02 --list
+ruby ../circt-books/run.rb 02 05_cpu.rb
+```
+
+`STYLE.md` says how the books are written, and `SERIES.md` what each volume hands to the next.
+Code quoted from circt is under the MIT licence in `LICENSES/circt-MIT.txt`.

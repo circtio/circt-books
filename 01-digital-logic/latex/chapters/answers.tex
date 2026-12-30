@@ -1,0 +1,226 @@
+\chapter{Answers to Selected Exercises}\label{answers}
+
+Try the exercise before you look here. If your answer is different, don’t assume that yours is wrong until you’ve found out where the two part company.
+
+Every circuit in this appendix has been run, along with its test. The files are in \code{01-digital-logic/exercises}. There’s usually more than one good way to design a circuit, so if yours passes the same test it’s as good as ours.
+
+\section{Chapter 1}
+
+\textbf{1.} The new totals are 248, 17, 42, 49 and 179. \textbf{2.} 94. The true sum is 350, and the total wraps once. \textbf{3.} 1,024, so ten switches are enough for a thousand. \textbf{4.} Still 42 after the swap. If a 25 becomes 26, it’s 43. \textbf{5.} There are many. For example, 42, 0, 0 and 20, 11, 11. \textbf{6.} Twice for three bytes, since 765 $-$ 2 × 256 = 253. Ten bytes can come to 2,550, which wraps nine times.
+
+\textbf{7.} Most people’s steps add one number before finding out that there was nothing to add. Asking “are any left?” \emph{before} reading a box puts it right.
+
+\section{Chapter 2}
+
+\textbf{1.} 100 is 01100100, or \code{64}. 200 is 11001000, or \code{C8}. 255 is 11111111, or \code{FF}. \textbf{2.} \code{3C} is 00111100, or 60. \code{80} is 10000000, or 128. \code{7F} is 01111111, or 127. \textbf{3.} Bit 0 changes every time and bit 1 every second time. \textbf{4.} 10000001. In decimal, 91 + 38 = 129. \textbf{5.} 276 in nine bits and 20 in eight. They differ by 256. \textbf{6.} It doubles the number. Rubbing out the right-hand digit halves it and throws away any remainder. \textbf{7.} Ten bits, and nine bits. (256 is one more than eight bits can hold.) \textbf{8.} It’s even if bit 0 is 0. It can be divided by 4 if bits 1 and 0 are both 0. \textbf{9.} 1,023.
+
+\section{Chapter 3}
+
+\textbf{1.} Bytes are taken at moments 1, 3 and 5. At 2 the helper is waiting for you, and at 4 you’re waiting for the helper. \textbf{2.} Eight settings, and only one gives a 1. Use one gate for two of the inputs, and a second gate for its output and the third input. \textbf{3.} A circuit whose output is always 0. \textbf{4.} 0 and 0. In this simulator, an input that nobody has set is 0. (In a real chip you couldn’t rely on that.) \textbf{5.} 0 and 0, with no complaint about the spelling.
+
+\section{Chapter 4}
+
+\textbf{1.} They’re the same: 1, 0, 0, 0. It’s another of De Morgan’s laws. \textbf{2.} \code{(a \& b \& \textasciitilde{}c) | (a \& \textasciitilde{}b \& c) | (\textasciitilde{}a \& b \& c)}. \textbf{3.} XOR. For a third switch, XOR it with the output of the first gate. \textbf{5.} Sixteen, since each of the four rows can be 0 or 1. Two that we haven’t named are “always 1” and “a copy of \code{a}”. \textbf{6.} All four would, because the output \code{different} is now the wrong way round everywhere. The test stops at the first. \textbf{7.} The program stops with \code{key not found: :raedy}. \textbf{8.} The third row, where \code{valid} is 1 and \code{ready} is 0.
+
+\textbf{Exercise~\ref{ex-wait}}
+
+\piece{../exercises/04_waiting.rb}{10}{14}
+
+\noindent \textbf{Exercise~\ref{ex-priority}} The second helper is served only if the first isn’t asking.
+
+\piece{../exercises/04_priority.rb}{10}{13}
+
+\section{Chapter 5}
+
+\textbf{1.} 1100, 0101, 1 and 0001. \textbf{2.} \code{E2}. It moves every bit one place to the right, and the one that falls off comes back at the left. The other does the same in the opposite direction and gives \code{8B}. \textbf{3.} \code{24}, \code{BD} and \code{99}. \textbf{4.} \code{42} in all three cases: AND to keep, OR to set, XOR to change. \textbf{5.} Nine wires. With eight, 366 would arrive as 110. \textbf{6.} It passes for the 16 bytes whose lowest five bits are all the same. The first to fail is 1.
+
+\textbf{Exercise~\ref{ex-eq}} Invert the XOR of the two bytes, which gives a 1 wherever they agree, and AND all eight.
+
+\piece{../exercises/05_equal.rb}{8}{11}
+
+\noindent \textbf{Exercise~\ref{ex-gray}} The codes, in decimal, begin 0, 1, 3, 2, 6, 7.
+
+\piece{../exercises/05_gray.rb}{7}{9}
+
+\section{Chapter 6}
+
+\textbf{2.} Seven for eight inputs, fifteen for sixteen. \textbf{3.} With \code{a} at 0 it’s \code{sel \& b}, an AND gate. With \code{b} at 1 it’s \code{sel | a}, an OR gate. \textbf{4.} Connect the lowest two bits of the address to both. The top bit enables one decoder directly and the other through the NOT gate. \textbf{5.} \code{01} when \code{sel} is 0, and \code{00} when it’s 1. \textbf{6.} The check on the byte, when \code{index} is 1. It expects 25 and gets 165.
+
+\textbf{Exercise~\ref{ex-big}} \code{first <= mux(swap, b, a)} and \code{second <= mux(swap, a, b)}.
+
+\textbf{Exercise~\ref{ex-regsel}}
+
+\piece{../exercises/06_devices.rb}{10}{14}
+
+\section{Chapter 7}
+
+\textbf{2.} \code{cout} is 1 when two or more of the inputs are 1. \code{sum} is 1 when an odd number of them are. \textbf{3.} Three from \code{a} (XOR, AND, OR), and two from \code{cin} (AND, OR). \textbf{4.} Yes. XOR and OR differ only when both inputs are 1, and that never happens here. \textbf{5.} 011 and 101, where the carry is made by the second half adder. \textbf{6.} None. \emph{a} + \emph{b} is the same as \emph{b} + \emph{a}.
+
+\textbf{Exercise~\ref{ex-fullsub}} The digit is the same as for adding.
+
+\piece{../exercises/07_take_away.rb}{10}{13}
+
+\noindent \textbf{Exercise~\ref{ex-count}} Give six of the inputs to two full adders. Each has an output worth 1 (\code{sum}) and one worth 2 (\code{cout}). A third full adder adds the two outputs worth 1 and the seventh input. A fourth adds up the three carries, which are all worth 2. Its \code{sum} is worth 2 and its \code{cout} is worth 4.
+
+\section{Chapter 8}
+
+\textbf{1.} Columns 0 and 1 make a carry, and all the others pass it on, so every carry is 1. The sum is \code{02} with a carry out. \textbf{2.} Any two bytes that are each other’s inverse, such as \code{F0} and \code{0F}. The sum is \code{FF} with \code{cin} at 0, and \code{00} with a carry if it’s 1. \textbf{3.} 16 and 128 units. \textbf{4.} Ten bits, since 4 × 255 = 1,020. \textbf{5.} The first and third are still right, because in both of them the carries \code{c4} and \code{c5} are the same. \code{11} + \code{19} comes out as \code{0A}. The test catches it. \textbf{6.} 0.
+
+\textbf{Exercise~\ref{ex-add3}} The first sum needs nine bits and the second ten.
+
+\piece{../exercises/08_add_three.rb}{9}{12}
+
+\noindent \textbf{Exercise~\ref{ex-cla}} With gates that can have as many inputs as you like, a signal goes through three to reach \code{c4}: one to make \code{m} or \code{p}, an AND and an OR.
+
+\piece{../exercises/08_lookahead.rb}{10}{22}
+
+\section{Chapter 9}
+
+\textbf{1.} $-$100, 100, $-$128, $-$64. \textbf{2.} \code{FE}, \code{CE}, \code{9C}. \textbf{3.} \code{11}, which is 17, and \code{DF}, which is $-$33. \textbf{5.} \code{009C} and \code{FF9C}. \textbf{6.} \code{007F} and \code{FF80}. \textbf{7.} 128, the first byte whose sign bit is 1. \textbf{8.} 128, which are all the pairs where one sign bit is 1 and the other is 0.
+
+\textbf{Exercise~\ref{ex-abs}} For $-$128 it gives \code{80}, which is 128 if you read it as unsigned.
+
+\piece{../exercises/09_size.rb}{8}{13}
+
+\section{Chapter 10}
+
+\textbf{1.} \code{19} + \code{F7} + 1 is \code{11} with a carry, and \code{11} is 17. \textbf{2.} \code{80} $-$ \code{01} = \code{7F}, with V only. \code{7F} + \code{7F} = \code{FE}, with V and N. \code{C0} + \code{40} = \code{00}, with C and Z. \code{05} $-$ \code{05} = \code{00}, with Z. \textbf{3.} Z means that they were equal. C means that \emph{a} was less. If neither is 1, \emph{a} was greater. \textbf{4.} Z and N can’t. Z and V can: try \code{80} + \code{80}. \textbf{5.} 40, because the extra 1 is missing. Adding is unharmed, and gives 43. \textbf{6.} Yes. Every one of the 49 subtractions has the wrong \code{cout}.
+
+\textbf{Exercise~\ref{ex-sat}} If the numbers overflow, they had the same sign, so the sign of either tells you which limit to use.
+
+\piece{../exercises/10_stick.rb}{8}{15}
+
+\noindent \textbf{Exercise~\ref{ex-wide}} Connect the \code{bout} of the low part to the \code{bin} of the high part, as with carries. C and V come from the high part. The answer is zero only if \emph{both} parts are, so AND the two.
+
+\section{Chapter 11}
+
+\textbf{1.} \code{C4}, \code{C2}, \code{01}, \code{C3}, \code{C2}, \code{3C}, \code{86}, \code{61}, \code{E1}, \code{87}, \code{E1}. C is 1 for all the shifts and rotates, and 0 for the others. V is always 0. \textbf{2.} AND it with \code{20} and look at Z. For equality, subtract one from the other, or XOR them, and look at Z. \textbf{3.} Add the number shifted by 3 to the number shifted by 1. \textbf{4.} $-$4. Half of $-$7 is $-$3½, and this kind of shift always rounds \emph{down}. \textbf{5.} Six.
+
+\textbf{Exercise~\ref{ex-barrel}} Each bit of the distance controls one multiplexer.
+
+\piece{../exercises/11_barrel.rb}{8}{12}
+
+\section{Chapter 12}
+
+\textbf{2.} \code{q} changes at every rising edge, so it goes through a whole cycle in the time that the clock goes through two. \textbf{3.} 2 + 7 + 1 = 10 nanoseconds, or 100 megahertz. \textbf{5.} The second check, just after a 1 should have been stored.
+
+\textbf{6.} \code{q <= q \textasciicircum{} t}, in a \code{sequential} block.
+
+\textbf{Exercise~\ref{ex-edge}} Remember what the button was doing at the last edge, and compare.
+
+\piece{../exercises/12_press.rb}{13}{19}
+
+\section{Chapter 13}
+
+\textbf{1.} The last four columns of each line are
+
+\begin{terminal}
+00 1 0 80
+80 1 1 00
+00 1 0 FF
+FF 1 1 00
+\end{terminal}
+
+\noindent \textbf{3.} The sum, \code{take} and the multiplexer’s output come from gates and may change at any time. The total changes only at an edge, or when \code{rst} goes to 1. \textbf{4.} The second line. Adding \code{F8} and \code{19} gives a carry, though nobody is taking the byte. \textbf{5.} Yes, it’s caught by the last part of the test, where \code{clear} and a byte arrive together.
+
+\textbf{Exercise~\ref{ex-wraps}} It’s the true sum, as long as it’s less than 65,536. Enable the new register with \code{wrap | clear}.
+
+\piece{../exercises/13_long_total.rb}{28}{32}
+
+\noindent \textbf{Exercise~\ref{ex-fletcher}} The first totals are both \code{2A}. The second totals are \code{33} and \code{54}.
+
+\piece{../exercises/13_two_totals.rb}{14}{18}
+
+\section{Chapter 14}
+
+\textbf{1.} The wire carries 1, 0, 1, 0, 0, 1, 0, 1. The receiver holds \code{80}, \code{40}, \code{A0}, \code{50}, \code{28}, \code{94}, \code{4A}, \code{A5}. \textbf{2.} 11. \textbf{4.} \code{7C} and \code{0C}. There’s one shift too many, so each byte has been halved. \textbf{5.} It passes. The test never asks for a new byte while one is waiting. A test that did would find that the waiting byte gets lost.
+
+\textbf{Exercise~\ref{ex-parity}} The parity bit is the XOR of all eight bits. The receiver XORs all nine, and expects 0. If two bits change, the number of ones is even again and nobody notices.
+
+\textbf{Exercise~\ref{ex-lfsr}} It begins \code{01}, \code{80}, \code{40}, \code{20}, \code{10}, \code{88}. If it ever held 0, the XOR would be 0 and it would stay there for ever.
+
+\piece{../exercises/14_random_bits.rb}{11}{13}
+
+\section{Chapter 15}
+
+\textbf{1.} 12 bits, and 16 bits. \textbf{2.} Only the wire to box 2 is 1. \code{dout} shows the old contents of box 2 before the edge, and the new byte after it. \textbf{3.} 255. \textbf{5.} The one after the edge: it expects 248 and gets 0. \textbf{6.} No, since it uses only boxes 0 to 2. Write different bytes to boxes 0 and 128, and read both back.
+
+\textbf{Exercise~\ref{ex-ram1k}} A decoder, enabled by \code{we}, sends the write to one of the four memories, and a \code{Mux4} picks which one to read. Both use the top two address bits. Test it with addresses that differ in just one bit, such as 0, 1, 2, 4, 8 and so on up to 512. Then a wire that’s missing or connected to the wrong place will always show.
+
+\textbf{Exercise~\ref{ex-dualram}} You see the old contents until the edge, and the new byte afterwards.
+
+\section{Chapter 16}
+
+\textbf{1.} \code{1A 3B 2C 3D 2E F0}. Storing the accumulator doesn’t change it. \textbf{2.} \code{1A 2C 1B 2A 1C 2B F0}. \textbf{3.} \code{11 40}, then \code{3B}, then \code{F0}. The PC is 0, 2 and 3. \textbf{4.} It would carry on into the bytes that follow, and treat them as instructions, including your numbers. \textbf{5.} Any address whose bits 9 and 8 are 0 but where a higher bit is 1, such as \code{0400}. The test doesn’t find it.
+
+\textbf{Exercise~\ref{ex-relpc}} Extend the signed byte to sixteen bits, add it to the PC, and use the PC’s \code{load}.
+
+\piece{../exercises/16_back.rb}{28}{32}
+
+\section{Chapter 17}
+
+\textbf{1.} R3 $\leftarrow$ R1 + R1, then R3 $\leftarrow$ R3 + R2, which makes 19. \textbf{2.} R4 $\leftarrow$ R2 AND R2, then R2 $\leftarrow$ R3 AND R3, then R3 $\leftarrow$ R4 AND R4. (A number ANDed with itself is unchanged.) \textbf{3.} 0. It’s a way to clear a register without needing a 0 from outside. \textbf{4.} 29. The three register numbers need five bits each. \textbf{5.} 48. \textbf{6.} The first one, which looks at \code{x} and \code{y}. The additions don’t notice, because the order doesn’t matter when you add.
+
+\textbf{Exercise~\ref{ex-r0}} It’s enough to change what’s \emph{read}. Whatever has been written to register 0, nobody will ever see it.
+
+\piece{../exercises/17_zero_register.rb}{21}{25}
+
+\noindent \textbf{Exercise~\ref{ex-fib}} Put 0 in R1 and 1 in R0. Then take turns: R1 $\leftarrow$ R1 + R0, and R0 $\leftarrow$ R0 + R1. The first number that doesn’t fit is 377, which comes out as 121.
+
+\section{Chapter 18}
+
+\textbf{1.} B, D, C, A. \textbf{2.} Push 3, push 4, add, push 2, push 5, add, multiply. The answer is 49, and the pile is never more than three high. \textbf{3.} To push, take 1 from SP and then write. To pop, read and then add 1. When the stack is empty, SP has to be one past the end, at 8, which needs a fourth bit. \textbf{4.} 7 $-$ SP. \textbf{5.} The check on \code{put} for the eighth byte. The byte is written in box 0 and SP wraps to 7, so the stack looks empty and all seven bytes are lost.
+
+\textbf{Exercise~\ref{ex-stack8}} Keep a four-bit count of the free boxes, which goes from 8 to 0. See \code{18\_eight.rb}.
+
+\textbf{Exercise~\ref{ex-fifo}} Equal pointers could mean either. One cure is to give each pointer an extra bit at the top, which tells you whether it has been round an odd or an even number of times. If the pointers are the same in every bit, the queue is empty. If they differ only in the extra bit, it’s full.
+
+\piece{../exercises/18_queue.rb}{18}{25}
+
+\section{Chapter 19}
+
+\textbf{1.}
+
+\begin{terminal}
+01 1 0 80 1 0
+02 1 1 10 0 1
+\end{terminal}
+
+\noindent \textbf{2.} 1 + \emph{n} + \emph{p}. \textbf{3.} It misses a bad count and a count of 0. \textbf{5.} None of them gets the chance. \code{drive} stops with \code{bad count=257}.
+
+\textbf{Exercise~\ref{ex-stuck}} If a byte were “taken” while the machine was idle, \code{remaining} would go from 0 round to 511. The controller’s own test, \code{19\_control.rb}, finds it. The scanner’s doesn’t, because in the scanner \code{take} is never 1 when the machine is idle. The guard isn’t needed there. It’s a good idea all the same, since the controller might be used in some other machine.
+
+\textbf{Exercise~\ref{ex-stride}} Connect it to \code{inc} on the program counter, with zeros in front. A stride of 0 acts as 1, as we saw in Chapter 16. \textbf{8.} Only the accumulator.
+
+\section{Chapter 20}
+
+\textbf{2.} 2\emph{n} + 1: \emph{n} to fill, one to start and \emph{n} to add. \textbf{3.} The byte that the scanner is reading. \code{busy} tells them. \textbf{4.} \code{10}. The first check to complain is the one that expects \code{write} to be 0. \textbf{5.} When the machine is idle and \code{ready} is 1, the caller’s writes go to the \emph{scanner’s} address, so the list ends up in the wrong place. Both tests find it.
+
+\textbf{Exercise~\ref{ex-grant}} \code{grant} is \code{running \& \textasciitilde{}ready}. The multiplexer chooses the caller when \code{grant} is 1 or the machine is idle, and the write guard allows a write in the same cases. \code{ready} must then be steady well before each edge, because it now decides what address the memory sees.
+
+\textbf{Exercise~\ref{ex-store}} A list of 256 bytes fills the page. The checksum would be written over its first byte.
+
+\section{Chapter 21}
+
+\textbf{1.} \code{51} and \code{67}. \textbf{2.} 1 + 256 + 266 = 523. \textbf{3.} The very first line would catch all three. \textbf{4.} Of the three, only the one from Exercise 20.5. It’s a useful warning: the big test isn’t better than the small ones at \emph{everything}, so keep them all. \textbf{5.} A machine that ignores \code{ready} passes if there are never any pauses. With pauses it fails at once.
+
+\section{Chapter 22}
+
+\textbf{1.} About seven minutes. For 32 bits, about 58,000 years. \textbf{2.} A gate if the clock is at 0, since nothing has just been stored. If it first shows when the clock goes to 1, a register. \textbf{4.} Nine: \code{PageSum}, \code{Scanner}, \code{ScanControl}, \code{Checksum}, \code{Accept} and the library’s RAM, program counter, adder and register.
+
+\textbf{Exercise~\ref{ex-equiv}} Build an eight-bit adder from two of the four-bit ones and give it all 131,072 sums. It’s in \code{22\_same.rb}.
+
+\section{Chapter 23}
+
+\textbf{1.}
+
+\begin{terminal}
+ 9 01 0002 11 0002 10 11 0
+10 02 0002 11 0002 00 11 0
+11 05 0003 11 000C 10 11 0
+12 06 0003 11 0003 00 2A 0
+\end{terminal}
+
+\noindent \textbf{2.} 4\emph{n} + 6. \textbf{3.} An instruction has only four bits for the box number, so it can reach only sixteen boxes. \textbf{4.} The address of the next byte, how many are left, and the total so far. The total can stay in the accumulator. The other two would have to be kept in the memory, or in more registers if the processor had them. \textbf{5.} 21. A store takes three.
+
+\textbf{Exercise~\ref{ex-cpuneg}} Load a 0 from a spare box, and subtract the three bytes: \code{19 4A 4B 4C 2D F0}, with 0 in box 9. The answer is \code{D6}. Adding up all four boxes gives 0. So whoever receives the file can just add up \emph{everything}, including the last byte, and check for zero.

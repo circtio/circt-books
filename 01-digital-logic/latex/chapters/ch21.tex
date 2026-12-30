@@ -1,0 +1,128 @@
+\chapter{Trying to Break It}\label{ch21}
+
+The machine has added up three bytes and got the right answer. Does that mean it works?
+
+Suppose somebody had made the counter eight bits wide by mistake. Three bytes would still come out right. A list of 256 would be taken for an empty one, and we’d never have known. A test can only find a mistake that it gives a chance to show itself. So testing is a matter of thinking what might be wrong, and arranging for it to matter.
+
+In this chapter we’ll test the machine on whole pages, with pauses in unpredictable places, and check it at every step.
+
+\section{Knowing the right answer}
+
+To check an answer, you need to know the right one, and you have to find it in some \emph{other} way. If your check works in the same way as the machine, it may make the same mistakes.
+
+Our testbench keeps a copy of the page in a Ruby list called \code{page}. This is how it finds the bytes that ought to be added:
+
+\begin{terminal}
+expected = page.rotate(base).first(n)
+\end{terminal}
+
+\noindent \code{rotate(base)} turns the list round so that the item at position \code{base} comes first, and \code{first(n)} takes the first \code{n}. Then \code{expected.sum \% 256} is the checksum. There’s no clock here, no address that counts up, and no register. It has nothing in common with the machine except the answer. A separate way of finding the right answer is called a \index{reference model}\emph{reference model}.
+
+Never let the reference peek at the machine. Suppose we’d checked each step by reading \code{total}, adding the next byte in Ruby, and comparing that with the next \code{total}. If the machine then added some byte twice, the wrong total would become part of our next prediction, and every step after that would look right.
+
+\section{Checking every step}
+
+In Chapter 19 we wrote down what must be true after \emph{k} bytes: the count, the address and the total. We’ll check all of it, before and after every edge.
+
+\listing{lst-stress}{Adding up a list, with pauses, and checking everything.}{../labs/21_stress.rb}{3}{32}
+
+\noindent It’s long, but there’s nothing new in it. For each byte,
+
+\begin{itemize}
+  \item lines 12 to 18 make zero, one or two pauses, and check that nothing moves;
+  \item lines 19 to 22 offer the byte, and check that the machine is about to take it;
+  \item lines 23 to 25 check that the count, the total and \code{done} are right afterwards.
+\end{itemize}
+
+\noindent \code{rng.rand(0..2)} gives 0, 1 or 2 at random. (\code{\& 255} is another way to write \code{\% 256}, and \code{>{}> 8} moves a number eight places to the right, which is the same as dividing by 256.)
+
+The loop runs once for each byte in \code{expected}. It doesn’t wait for the machine to say \code{done}. That’s deliberate. If the machine broke in such a way that it never finished, a test that waited for it would never finish either. This one will fail a check, and tell us where.
+
+\section{Choosing the numbers}
+
+The first full page has the address itself in every box: 0 in box 0, 1 in box 1, and so on. Adding all 256 gives 32,640, which is \code{7F80} in hex. So the checksum is \code{80}, wherever you start.
+
+It’s a neat test, and its neatness is a weakness. Suppose somebody had connected the scanner’s byte input to the \emph{address} by mistake. With this page we’d never know. So then we fill the page with random bytes and do it again, for lists of 0, 1, 2, 3, 255 and 256 bytes. Those are the lengths that are most likely to cause trouble, the shortest and the longest. We start at \code{FF}, so that the address wraps after the very first byte.
+
+\begin{terminal}
+base FE size 256 stalls 266 total 80
+base FF size   0 stalls   0 total 00
+base FF size   1 stalls   1 total 71
+base FF size   2 stalls   3 total C2
+base FF size   3 stalls   4 total 29
+base FF size 255 stalls 223 total 4B
+base FF size 256 stalls 251 total 57
+\end{terminal}
+
+\noindent (“Stalls” are pauses.) If it’s random, how is it that you’ll see the same numbers when you run it? A computer makes “random” numbers by a calculation that begins with a number called the \index{seed}\emph{seed}. Ours is 42. The same seed always gives the same numbers. It means that when a test fails you can run it again and it will fail in the same way, which makes the mistake much easier to find.
+
+The lab also resets the machine in the middle of a job, and asks it for 257 and 511 bytes, the smallest and the largest numbers that it should refuse.
+
+\section{A mistake that the answer doesn’t show}
+
+We’ve known since Chapter 1 that swapping two bytes doesn’t change a checksum. The lab \code{21\_fault.rb} runs the machine twice, once with \code{F8 19 19} in the memory and once with \code{19 F8 19}, and records the total after each byte.
+
+\begin{table}[H]
+\caption{The right list, and one with two bytes swapped.}\label{tab-fault}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  After byte & Right list & Wrong list \\
+\midrule
+  1 & \code{F8} & \code{19} \\
+  2 & \code{11} & \code{11} \\
+  3 & \code{2A} & \code{2A} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent If you looked only at the end you’d say that both runs were fine. Even if you looked at the last two steps you’d say so.
+
+This is why, when something is wrong, you should look for the \emph{first} place where the machine and the reference disagree. Everything after that may be a consequence of it, and some of what comes after may even look healthy. Go to that edge, and work backwards.
+
+\begin{itemize}
+  \item If the address is wrong, look at the program counter, and at \code{take}.
+  \item If the address is right and the byte is wrong, look at what was written into the memory, and when.
+  \item If the byte is right and \code{take} is wrong, look at \code{busy} and \code{ready}.
+  \item If all of those are right and the new total is wrong, there’s not much left. Look at the adder, the clear and the register’s enable.
+\end{itemize}
+
+\noindent It’s slower than guessing, for about the first five minutes.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In the output above, the first random byte was \code{71}. What were the second and third?
+\end{exercise}
+
+\begin{exercise}
+A job needs one edge to start, one for each byte and one for each pause. How many edges did the first line take?
+\end{exercise}
+
+\begin{exercise}
+For each of these mistakes, say which line of the output would be the first to go wrong: the counter is eight bits wide; the address stops at \code{FF} and doesn’t wrap; the machine ignores \code{ready}.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Make the mistakes in Exercises 19.6, 20.4 and 20.5 again, one at a time, and run \code{21\_stress.rb}. Which does it catch?
+\end{exercise}
+
+\begin{exercise}
+Change \code{rng.rand(0..2)} to \code{rng.rand(0..0)}, so that there are never any pauses. The test still passes. Name a mistake that it can no longer find, and check that it can’t.
+\end{exercise}
+
+\begin{exercise}\label{ex-coverage}
+Add some counters to the testbench to find out which rows of Table~\ref{tab-scan} are visited. Are there any that aren’t?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-mutate}
+Write a program that makes one small change at a time to a copy of \code{19\_scanner.rb} or \code{19\_control.rb}, such as changing an \code{\&} to a \code{|}, runs the test, and lists the changes that \emph{weren’t} noticed. For each of them, decide whether the test is too weak or whether the change makes no difference.
+\end{exercise}

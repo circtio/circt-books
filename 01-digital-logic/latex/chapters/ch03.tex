@@ -1,0 +1,180 @@
+\chapter{The First Circuit}\label{ch03}
+
+In Chapter 1 we listed what our machine needs: a memory, an adder, somewhere to keep the total, and so on. We’ll begin with something smaller than any of them, a circuit that makes one decision. It will let us meet the idea of a circuit, and the language we’ll use to describe one, without having too much to think about at once.
+
+\section{Wires and gates}
+
+Inside a chip, bits travel on wires. A wire that is at a high voltage stands for 1, and one at a low voltage stands for 0. That’s all we’ll need to know about voltage. A bit that’s being carried on a wire, and may change as time goes by, is called a \index{signal}\emph{signal}, and we give each signal a name.
+
+A wire can’t be empty. It’s always at some voltage, so it always says 0 or 1, even when nobody has anything to say. Remember this, because it’s the reason for the circuit we’re about to build.
+
+A \index{gate}\emph{gate} is a small circuit that takes one or more signals in and gives one signal out. The value of the output is decided by the values of the inputs. If an input changes, the output changes to suit, almost at once.
+
+The gate we’ll use first is called \index{AND gate}\emph{AND}. It has two inputs, and its output is 1 when both of them are 1. In the other three cases it’s 0.
+
+\section{Is there a byte to add?}
+
+Go back to the pencil and paper, and imagine that you’re working with a helper. The helper looks in the boxes and calls out the numbers, and you do the adding. The helper isn’t always quick. Sometimes the box is hard to open. And you aren’t always quick either. Sometimes you’re still adding when the helper is ready with the next number.
+
+You both agree on some signals. The helper holds up a card saying “I have a number for you”. You hold up a card saying “I’m ready for a number”. A number changes hands only when \emph{both} cards are up. If only the helper’s card is up, the helper waits. If only yours is, you wait.
+
+In our machine, the memory is the helper. It will tell us with a signal called \code{valid} that it has a byte for us. The machine will have a signal called \code{ready} that says it can accept one. And we need a third signal, \code{take}, that says a byte is being taken. \code{take} should be 1 when \code{valid} and \code{ready} are both 1, and that’s what an AND gate does.
+
+Why bother with the signal at all? Because of what we said about wires. The eight wires that bring us the byte always carry \emph{some} number. If the memory isn’t ready, it may be the last byte again, or half of one byte and half of another. Without a signal to tell us whether to believe it, we’d add it to the total.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-and}
+\caption{An AND gate. The inputs are on the left and the output on the right.}\label{fig-and}
+\end{figure}
+
+\noindent Figure~\ref{fig-and} shows the symbol for an AND gate. Everyone who draws circuits uses it.
+
+\section{Describing it}
+
+Circuits today are rarely drawn. They’re written, in a language made for the purpose, and a program reads the description. The language we’ll use is part of a project called \index{circt}\emph{circt}.
+
+Here is the description of our circuit. In circt a circuit is called a \index{component}\emph{component}.
+
+\listing{lst-first}{Our first component.}{../labs/03_first.rb}{3}{11}
+
+\noindent Let’s take it a line at a time.
+
+\begin{itemize}
+  \item Line 3 says that we’re describing a component and that we’ll call it \code{Accept}. The description goes on until the last \code{end}, on line 11.
+  \item Lines 4 and 5 say that it has two inputs, named \code{valid} and \code{ready}. When a name is being announced, it’s written with a colon in front.
+  \item Line 6 says that it has one output, \code{take}. The inputs and outputs of a component are called its \index{port}\emph{ports}.
+  \item Lines 8 and 10 are the beginning and end of the part that says what the component does.
+  \item Line 9 does the work. The sign \code{\&} stands for an AND gate. \code{valid \& ready} is an AND gate with those two signals as its inputs. The arrow \code{<=} means “is driven by”, so the whole line says “the output \code{take} is driven by the AND of \code{valid} and \code{ready}”.
+\end{itemize}
+
+\noindent Line 9 looks like an instruction, but it isn’t one. It doesn’t mean “work out the answer now”. It says how the wires are connected. Once the circuit has been built, \code{take} follows \code{valid} and \code{ready} all the time, whether or not anybody is looking.
+
+\section{Trying it out}
+
+We’re not going to make a chip. We’re going to use a program that works out what the circuit would do. A program like that is called a \index{simulator}\emph{simulator}, and running it is called \index{simulation}\emph{simulation}. Engineers do this too, for months, before anyone pays for a real chip.
+
+The rest of the file builds one of our components in the simulator, sets its inputs and looks at its output.
+
+\listing{lst-first-try}{Setting the inputs and reading the output.}{../labs/03_first.rb}{13}{22}
+
+\noindent Line 13 makes a component of the kind we described and calls it \code{gate}. You can have a description without having the thing, just as you can have a plan of a house without the house; \code{.new} is what builds it. Lines 15 and 16 put a 1 on each input. Line 17 tells the simulator to work out what follows, which is called letting the change \index{propagate}\emph{propagate}. In line 18, \code{get\_output} reads the output, and \code{puts} shows it on the screen. Then we put 0 on \code{ready} and look again.
+
+Before you can run this, your computer needs some software, and Appendix~\ref{setup} explains what to do. When you’ve finished there, type this:
+
+\begin{terminal}
+bundle exec ruby "$BOOK/03_first.rb"
+\end{terminal}
+
+\noindent You should see
+
+\begin{terminal}
+1
+0
+\end{terminal}
+
+\noindent The first line is \code{take} when both inputs are 1. The second is \code{take} when \code{ready} has gone to 0. You have built a circuit and it works.
+
+\begin{note}{Ruby: what's in a program}
+The file is a \emph{program}: a list of instructions for the computer, in the language called Ruby. Ruby starts at the top and works down.
+
+The first line of the file, \code{require \textquotesingle{}circt/components\textquotesingle{}}, tells Ruby to load circt. Without it, Ruby wouldn’t know what a component is.
+
+\code{gate.set\_input(:valid, 1)} asks the thing called \code{gate} to do something. The part after the dot says what, and the parts in brackets say the details. Things that can be asked for in this way are called \emph{methods}.
+\end{note}
+
+\section{Trying everything}
+
+Two tests aren’t enough. What if the output were simply a copy of \code{ready}? Then we’d have seen the same 1 and 0. There are four possible settings of two inputs, and it’s no trouble to try them all.
+
+We could copy those three lines four times. It’s better to make a list and let Ruby go through it.
+
+\listing{lst-accept}{Trying all four settings.}{../labs/03_accept.rb}{13}{29}
+
+\noindent Lines 15 to 20 make the list. Each row has the two inputs and then the output that we expect. Line 21 says “take each row in turn, call its three numbers \code{valid}, \code{ready} and \code{expected}, and do what follows, down to the matching \code{end}”.
+
+Line 26 shows the result. Text between double quotes is shown as it stands, except that where Ruby finds \code{\#\{...\}} it puts in the value of whatever is inside.
+
+Line 27 is the actual test. \code{==} asks whether two things are equal, and \code{raise} stops the program with a message. So this line says “stop and complain, unless \code{take} is what we expected”.
+
+\begin{table}[H]
+\caption{What the program prints, and what it means.}\label{tab-and}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Printed & In words \\
+\midrule
+  \code{0 0 -{}> 0} & Nothing offered, not ready \\
+  \code{0 1 -{}> 0} & We’re ready, but nothing is offered \\
+  \code{1 0 -{}> 0} & A byte is offered, but we aren’t ready \\
+  \code{1 1 -{}> 1} & Offered and ready, so take it \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A program that sets a circuit’s inputs and checks its outputs is called a \index{testbench}\emph{testbench}.
+
+\begin{note}{Ruby: running a file, or borrowing from it}
+The testbench sits between \code{if \$PROGRAM\_NAME == \_\_FILE\_\_} and the last \code{end}. This means “do the following only if this is the file that was run”. In later chapters, other files will borrow the \code{Accept} component from this one, and we won’t want the test to run each time.
+\end{note}
+
+\section{Breaking it on purpose}
+
+How do you know that a test would notice a mistake? You make one and see. Change the \code{\&} in line 9 of \code{03\_accept.rb} to \code{|}, which is a different kind of gate, and run it again. (Always change one thing at a time, and change it back afterwards.) The program now prints something like this:
+
+\begin{terminal}
+0 0 -> 0
+0 1 -> 1
+03_accept.rb:27: take should be 0 (RuntimeError)
+\end{terminal}
+
+\noindent The message gives the file and the line, 27, where the program stopped. The last thing it printed tells us which case went wrong: \code{ready} is 1, \code{valid} is 0, and the circuit says “take it” when nothing is being offered. In the finished machine that mistake would add rubbish to the total every time the memory was slow. Finding it there would be hard work. Here it has taken a minute.
+
+That’s why we’ll test each part before we use it to build something bigger.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The table shows the two cards over five moments. At which moments is a byte taken? Who is waiting at each of the others?
+
+\begin{center}
+\begin{booktable}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+  Moment & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+  \code{valid} & 1 & 1 & 1 & 0 & 1 \\
+  \code{ready} & 1 & 0 & 1 & 1 & 1 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{center}
+\end{exercise}
+
+\begin{exercise}
+An AND gate with \emph{three} inputs gives 1 when all three are 1. How many settings do its inputs have? For how many of them is the output 1? Draw how to make one from two ordinary AND gates.
+\end{exercise}
+
+\begin{exercise}
+In Listing~\ref{lst-accept}, suppose the last row of the list were left out. Describe a wrong circuit that would pass the test.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-first-try}, remove line 16, so that nobody ever sets \code{ready} to 1. What does the program print now? What does that tell you about an input that nobody has set?
+\end{exercise}
+
+\begin{exercise}\label{ex-typo}
+Change \code{:ready} to \code{:raedy} in line 16 of \code{03\_first.rb}. What does the program print? Does it tell you about the spelling? We’ll do something about this in the next chapter.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+Write a component called \code{Accept3} with a third input, \code{powered}, so that a byte is taken only when all three inputs are 1. Write a testbench with a row for every setting.
+\end{exercise}

@@ -1,0 +1,183 @@
+\chapter{Going Away and Coming Back}\label{ch12}
+
+Suppose a program has to work out a remainder in three different places. You could write out the same instructions three times. It would work, but the program would be longer, and if you found a mistake you’d have to mend it three times.
+
+It would be better to write the instructions once, and jump to them from wherever they’re needed. Going there is easy. The hard part is coming back. When the piece of program is finished, it has to jump to the instruction after the one that jumped to it, and that’s in a different place each time.
+
+A piece of program like this is called a \emph{subroutine}, and in Chapter 18 of Volume 1 we saw how to come back from one. Before you go, put the return address on a stack. When you’ve finished, take the top number off the stack and jump there. If one subroutine uses another, there are two addresses on the stack, and they come off in the right order, last in, first out.
+
+There we built a stack from registers. A processor usually keeps its stack in the ordinary memory, where there’s more room, and only the pointer to the top of it is a register.
+
+\section{Two instructions}
+
+\begin{table}[H]
+\caption{Going and coming back.}\label{tab-calls}
+\begin{booktable}
+\begin{tabular}{@{}llP{0.67\linewidth}@{}}
+\toprule
+  Name & Bytes & What it does \\
+\midrule
+  \code{CALL} \emph{place} & \code{C0} \emph{b} & Put the address of the next instruction on the stack, and jump to box \emph{b} \\
+  \code{RET} & \code{D0} & Take an address off the stack and jump there \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Going to a subroutine is known as \index{calling}\emph{calling} it, and coming back from it as \index{returning}\emph{returning}.
+
+There’s a new register, the \index{stack pointer}\emph{stack pointer} or \code{sp}. After a reset it holds \code{FF}. The stack begins at box \code{00FF} and grows \emph{downwards}: each call writes in the box that \code{sp} points at and then takes 1 from \code{sp}. A return adds 1 to \code{sp} and reads the box it points at then.
+
+Why downwards? Programs and their numbers usually start at the bottom of a memory, and the stack starts at the top. Each can grow towards the other, and neither needs to know in advance how much room the other will want.
+
+\section{In circt}
+
+Two new states, \code{push} (8) and \code{pop} (9). In push, the memory gets \code{sp} as the address and the PC as the byte to write. In pop it gets \code{sp + 1}.
+
+Which address do we have to save? The one after the call. Our PC has moved past both bytes of the call by the time we get to push, so it’s exactly right.
+
+\listing{lst-link}{Writing the return address, or A.}{../labs/12_cpu.rb}{124}{124}
+
+\listing{lst-sp}{The stack pointer goes down in push and up in pop.}{../labs/12_cpu.rb}{148}{148}
+
+\listing{lst-target12}{After a return, the place to jump to is in the data register.}{../labs/12_cpu.rb}{107}{107}
+
+\noindent After that a call and a return are both jumps. They go to execute, and \code{load\_pc} does the rest.
+
+\section{Two calls}
+
+Here’s a program whose main part calls \code{outer}, which calls \code{inner}.
+
+\begin{terminal}
+0000  C0 03     CALL outer
+0002  F0        HLT
+0003  C0 06     outer:  CALL inner
+0005  D0        RET
+0006  A0 77     inner:  LDI 0x77
+0008  D0        RET
+\end{terminal}
+
+\noindent And here are the interesting rows from the log.
+
+\begin{terminal}
+  4 push      W 00FF 02  A=00 Z=0
+  9 push      W 00FE 05  A=00 Z=0
+ 13 operand1  R 0007 77  A=00 Z=0
+ 17 pop       R 00FE 05  A=77 Z=0
+ 21 pop       R 00FF 02  A=77 Z=0
+ 23 fetch     R 0002 F0  A=77 Z=0
+\end{terminal}
+
+\noindent The first call saves 2, which is where the \code{HLT} is. The second saves 5, the address of the \code{RET} in \code{outer}. They’re taken off in the opposite order: first 5, back in \code{outer}, and then 2, back at the beginning.
+
+After the program has finished, boxes \code{FE} and \code{FF} still hold 5 and 2. Popping a number doesn’t rub it out. It only moves the pointer. The next call will write over it.
+
+Notice that \code{inner} left \code{77} in A, and the main program has it when both subroutines have returned. That’s the simplest way for a subroutine to give back an answer.
+
+\section{When the stack goes wrong}
+
+What if there’s a \code{RET} when nothing is on the stack? Then \code{sp} is \code{FF}, and adding 1 would make it 0, and the processor would jump to whatever number is in box 0. It would be a disaster that’s very hard to track down. And what if calls go on and on, and never return? Then \code{sp} goes down through the whole page, over all the numbers and the program.
+
+We’ll stop the machine in both cases.
+
+\listing{lst-refuse}{Refusing a call or return that can’t be right.}{../labs/12_cpu.rb}{86}{87}
+
+\noindent If \code{sp} is 0, a call isn’t obeyed and the processor halts. The same happens to a return when \code{sp} is \code{FF}. The lab \code{12\_stack.rb} tries both.
+
+\begin{terminal}
+RET alone stops after 3 cycles
+255 calls went on the stack, the last in box 1
+\end{terminal}
+
+\noindent It doesn’t solve the whole problem. The stack would have run over the boxes from \code{02} to \code{0F}, and the program at \code{20}, long before \code{sp} got to 0. The machine can’t know which boxes you’re using. You still have to know how deep your calls go.
+
+\section{Only one byte}
+
+There’s something odd about these instructions. An address has sixteen bits, but a \code{CALL} has only one byte of address, and it saves only one byte of the PC. The table in the last section showed \code{02} and \code{05} where you might have expected \code{0002} and \code{0005}.
+
+If everything is in the first page it makes no difference. But look what happens when a program in page 1 calls a subroutine. \code{far} is at \code{0110}, and calls \code{back}, which is at \code{0040}.
+
+\begin{terminal}
+0000 0110 0040 0012
+\end{terminal}
+
+\noindent Those are the addresses of the instructions that were fetched. The call at \code{0110} should return to \code{0112}. It returns to \code{0012}, because the \code{01} was never saved.
+
+We could mend it by saving two bytes. But CPU8 does it like this, and we’ve promised to do the same. It’s the sort of thing you find in real processors: a decision that saved some hardware, made sense at the time, and caught people out for years afterwards. What you can do is write it down, so that programmers know: \textbf{calls and subroutines must be in page 0.} The large program in Part V has its instructions in page 4, so it can’t use subroutines at all, and you’ll see what we do about it.
+
+\section{The finished processor}
+
+That was the last instruction. Table~\ref{tab-all} has them all.
+
+\begin{table}[H]
+\caption{The complete instruction set.}\label{tab-all}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Name & Bytes & Cycles & Changes \code{z}? \\
+\midrule
+  \code{NOP} & \code{00} & 3 & no \\
+  \code{LDA} \emph{box} & \code{1}\emph{n} & 4 & yes \\
+  \code{LDA} \emph{box} & \code{11} \emph{b} & 5 & yes \\
+  \code{LDA (}\emph{p}\code{, }\emph{s}\code{)} & \code{10} \emph{p} \emph{s} & 8 & yes \\
+  \code{STA} \emph{box} & \code{2}\emph{n} & 3 & no \\
+  \code{STA} \emph{box} & \code{21} \emph{b} & 4 & no \\
+  \code{STA (}\emph{p}\code{, }\emph{s}\code{)} & \code{20} \emph{p} \emph{s} & 7 & no \\
+  \code{ADD}, \code{SUB}, \code{AND}, \code{OR}, \code{XOR} \emph{box} & \code{3}\emph{n} to \code{7}\emph{n} & 4 & yes \\
+  \code{DIV} \emph{box} & \code{E}\emph{n} & 4 & yes \\
+  \code{MUL} \emph{box} & \code{F1} \emph{b} & 5 & yes \\
+  \code{CMP} \emph{box} & \code{F3} \emph{b} & 5 & yes \\
+  \code{NOT} & \code{F2} & 3 & yes \\
+  \code{LDI} \emph{number} & \code{A0} \emph{b} & 4 & yes \\
+  short jumps & \code{8}\emph{n}, \code{9}\emph{n}, \code{B}\emph{n} & 3 & no \\
+  \code{JZ}, \code{JMP}, \code{JNZ} \emph{place} & \code{F8}, \code{F9}, \code{FA} \emph{h} \emph{l} & 5 & no \\
+  \code{CALL} \emph{place} & \code{C0} \emph{b} & 5 & no \\
+  \code{RET} & \code{D0} & 4 & no \\
+  \code{HLT} & \code{F0} & 2 & no \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The file \code{12\_cpu.rb} is about 150 lines long. Eighty lines of it were there in Chapter 5, and nothing has been thrown away since. Print it out and read it from beginning to end. There should be no line that you can’t explain.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Follow the program in this chapter and write down \code{sp} after each push and pop.
+\end{exercise}
+
+\begin{exercise}
+\code{inner} returns with \code{77} in A. What would the main program find in A if \code{outer} had an \code{LDI 1} just before its \code{RET}?
+\end{exercise}
+
+\begin{exercise}
+A subroutine starts at \code{0050} and calls another at \code{0060}, which calls a third at \code{0070}. How many boxes of stack do they need at the most?
+\end{exercise}
+
+\begin{exercise}
+How long does it take to call a subroutine that does nothing but return?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-remsub}
+Turn your program from Exercise~\ref{ex-remainder} into a subroutine, and use it to find the remainders of 200, 100 and 50 divided by 7.
+\end{exercise}
+
+\begin{exercise}
+A subroutine that uses box 5 can upset a program that’s using box 5 for something else. Show it happening. What could programmers agree on, to prevent it?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-twobyte}
+Make calls and returns work anywhere, with two bytes on the stack. How many more states do you need? How will the call say where to go?
+\end{exercise}
+
+\begin{exercise}\label{ex-pushpop}
+Give programs a way of using the stack for their own numbers: \code{PSH}, which puts A on the stack, and \code{PUL}, which takes it off again. Use the opcodes \code{F6} and \code{F7}.
+\end{exercise}

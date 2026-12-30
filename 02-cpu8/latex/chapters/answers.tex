@@ -1,0 +1,259 @@
+\chapter{Answers to Selected Exercises}\label{answers}
+
+As before, try the exercise first. Every program and circuit here has been run, and the files are in \code{02-cpu8/exercises}.
+
+Many of the exercises ask you to change a processor. The answers do that with a small tool called \code{change.rb}, in the same folder. It takes one of the lab files, swaps a few pieces of text for others, and gives you the new processor. So the listings below often show pairs of lines: the old text, and the new text to put in its place.
+
+\section{Chapter 1}
+
+\textbf{1.} 10, after 19 instructions. \textbf{2.} With 0 in box 10, line 1 sends you straight to the end, after three instructions, and box 11 still holds 0. With 0 in box 12 you go round as often as box 10 says, adding 0 each time. \textbf{3.} 8\emph{n} + 3. That’s 27 for 3 and 803 for 100. \textbf{4.} It works, and does one more instruction in every round. But it’s safer, since line 0 always puts the right number in your total before the question is asked. \textbf{5.} 400 $-$ 256 = 144. \textbf{6.} \code{1A 89 1B 3C 2B 1A 4D 2A B1 F0}.
+
+\textbf{Exercise~\ref{ex-same}} Subtract one from the other, and jump if it’s zero. Box 13 holds a 1 and box 14 a 0, for want of a better way to get them.
+
+\piece{../exercises/06_same.rb}{3}{4}
+
+\noindent In words: load 10, subtract 11, go to 5 if zero, load the 0, go to 6, load the 1, store in 12, stop.
+
+\textbf{Exercise~\ref{ex-divide}} Take away 7, add 1 to box 12, and go back until nothing is left.
+
+\piece{../exercises/06_same.rb}{11}{12}
+
+\noindent \textbf{9.} 20 goes 13, 6, and then below zero to 255, without ever having been 0. It does stop, by chance: it comes to 0 after 76 subtractions, and says that 20 ÷ 7 is 76. If box 11 held 8, it would never stop.
+
+\section{Chapter 2}
+
+\textbf{1.} \code{sum} is \code{00}, \code{result} is \code{00}, and afterwards \code{acc} is \code{00} and \code{z} is 1. \textbf{2.} Only the last. In every other row that writes, \code{sum} and \code{result} are both zero or both not zero. That’s why the row is there. \textbf{3.} Load 0, or subtract the number that \code{acc} holds already. \textbf{4.} The last, for the reason in Exercise 2. \textbf{5.} The third, which expects \code{11} and gets \code{2A}.
+
+\textbf{Exercise~\ref{ex-second}} You need a second register, a write signal for each, and a multiplexer in front of the ALU’s \code{a} to choose which one to use. One \code{z} is enough if it always describes the last result. If you want a jump to be able to ask about either, you need two, and the jump has to say which.
+
+\section{Chapter 3}
+
+\textbf{1.} \code{12} sets \code{loads} and \code{reads}, with box 2. \code{2F} sets \code{stores}, with box 15. \code{F1} sets nothing yet. \code{35} sets \code{reads}, with box 5. \textbf{2.} 191. \textbf{3.} \code{loads | (\textasciitilde{}c3 \& \textasciitilde{}c2 \& c1 \& c0) | (\textasciitilde{}c3 \& c2 \& \textasciitilde{}c1 \& \textasciitilde{}c0)}, calling the bits of \code{code} \code{c3} to \code{c0}. \textbf{4.} \code{1A} looks right, but the count of loads is 128. The four bits of \code{code} have been connected to one wire, which takes the lowest of them. So every odd opcode is a load. \textbf{5.} It prints a 0 for \code{job} in the line for \code{4C}, but there’s no complaint. The lab never checks \code{job}. It ought to.
+
+\textbf{Exercise~\ref{ex-onehot}} Not quite. The decoder has five outputs and the opcode has only four bits. But one gate is enough. Give each of \code{reads}, \code{stores} and \code{job} a bit of its own, and use the fourth for \code{loads}. When \code{reads} is 0 it doesn’t matter what \code{loads} is, so a byte with that bit set and \code{reads} clear can mean stop: \code{stops} is \code{loads \& \textasciitilde{}reads}.
+
+\textbf{Exercise~\ref{ex-illegal}} \emph{For:} a program that has gone astray stops near the place where it went wrong. \emph{Against:} if you later give those bytes a meaning, old processors will stop at them. Some designers want exactly that, and others don’t.
+
+\section{Chapter 4}
+
+\textbf{1.} 10, 22 and 12. \textbf{2.} It’s read in fetch and read, and written in write. In start, decode, execute and halt it’s left alone. \textbf{3.} An instruction that does nothing takes two cycles, and so does a store. A stop takes one. \textbf{4.} No. The decoder never sets \code{reads} and \code{stores} together, so the order of the questions makes no difference. \textbf{5.} The machine never gets out of start, since that’s one of the states that relied on the default.
+
+\textbf{Exercise~\ref{ex-single}} Add a state called \emph{pause}, and go to it wherever you’d have gone to fetch, if \code{step\_mode} is 1. Leave pause for fetch when \code{press} is 1 and \emph{was 0 in the cycle before}. For that you need a flip-flop that holds the last value of \code{press}.
+
+\section{Chapter 5}
+
+\textbf{1.} 1 + 4 + 4 + 3 + 2 = 14 cycles. \textbf{2.} \code{pc} is 2, \code{ir} is \code{3B} and \code{data} is \code{19}. \textbf{3.} In execute the address is the PC, which is 2, so a real memory would show the next instruction, \code{3C}, and the ALU would add that. Our testbench \emph{doesn’t} notice, because it leaves the last byte on the wires until the next read. A testbench should put rubbish there when nobody is reading. \textbf{4.} It doesn’t notice, and shouldn’t. The addresses are the same in every cycle that reads or writes. \textbf{5.} The stop does nothing and the processor runs on, until the testbench gives up at 500 cycles.
+
+\textbf{Exercise~\ref{ex-swap2}} You need a third box to hold one of them. With box 12 it’s \code{1A 2C 1B 2A 1C 2B F0}.
+
+\textbf{Exercise~\ref{ex-three}} The three pieces and the wires between them:
+
+\piece{../exercises/05_three.rb}{28}{49}
+
+\noindent \textbf{Exercise~\ref{ex-counter}} Decode, because every instruction goes through it exactly once. Fetch would do too. Execute wouldn’t, since a store and a stop never get there.
+
+\section{Chapter 6}
+
+\textbf{1.} 0, 1 and 9. It stops without multiplying anything, unless box 10 holds 0. \textbf{2.} In the second cycle after the fetch, which is execute. Until then it held the address of the next line. \textbf{3.} \code{1B 3C 2B 1A 4D 2A 90 F0}. A round takes 25 cycles, and 3 × 7 takes 78. With 0 in box 10, it takes 1 away before asking and gets 255, so it goes round 256 times. The answer is still 0, but only because 256 times anything leaves 0 in a byte. \textbf{4.} 10 + 7 × 28 = 206. The program could put the smaller number in box 10, if it had a way of finding out which that is. \textbf{6.} Nothing fails. The PC is now loaded in decode as well as in execute, with the same address. In fetch, moving on by 1 takes priority over loading. It’s harmless, but it’s luck, and with longer instructions it won’t be.
+
+\textbf{Exercise~\ref{ex-sumto}} The total goes in box 11 and box 13 holds a 1. It’s the multiplying program with box 10 added in place of box 12: \code{1A 89 3B 2B 1A 4D 2A B1 00 F0}.
+
+\textbf{Exercise~\ref{ex-early}} The jump is taken in decode, and goes straight to fetch.
+
+\piece{../exercises/06_early.rb}{4}{8}
+
+\noindent 3 × 7 now takes 90 cycles, and with longer loops you save one cycle a round. Test it by comparing the \emph{memories} at the end with those of the old processor.
+
+\section{Chapter 7}
+
+\textbf{1.} \code{A0 F0}, \code{21 11}, \code{11 21}, \code{2B}, \code{F0}. They take 1 + 4 + 4 + 5 + 3 + 2 = 19 cycles. \textbf{2.} It obeys \code{05}, which does nothing, and carries on with the next byte. By luck, all it loses is the load. \textbf{3.} Subtract a box that holds the same number, or load from a box that holds 0. Each is one byte long, but all three ways take four cycles, and only the immediate load works without knowing what’s in a box. \textbf{4.} 1 both times. A store doesn’t change it. \textbf{6.} \code{07\_five.rb}, as soon as it has done an immediate load.
+
+\textbf{Exercise~\ref{ex-addimm}} Three lines. The trick is to let the data register take the second byte as well. Then the ALU has it.
+
+\piece{../exercises/07_addimm.rb}{4}{8}
+
+\noindent Taking 1 from the count could then be “add \code{FF}”, which needs no box.
+
+\textbf{Exercise~\ref{ex-code}} Look at programs that people have written, and count. Count the instructions that are \emph{carried out}, not the ones that are written down, since those in loops matter most. Then give the short forms to the commonest.
+
+\section{Chapter 8}
+
+\textbf{1.} \code{FA 0A 00}. \textbf{2.} 0. The jump is taken, to the \code{F0} at address 9, so the store never happens. \textbf{3.} \code{F9 00 26}. \textbf{4.} From address 0, since the PC wraps round. \textbf{5.} It loads \code{F9}, the opcode of the jump that got it there. \textbf{6.} With \code{2323} you wouldn’t have.
+
+\textbf{Exercise~\ref{ex-relative}} Count from the address after the jump, because that’s what the PC holds in execute.
+
+\piece{../exercises/08_relative.rb}{4}{9}
+
+\noindent \code{F5 F8} goes back 8 from the end of the jump.
+
+\textbf{Exercise~\ref{ex-saver}} In decode, if it’s a long jump that won’t be taken, add 2 to the PC and go to fetch. Each one takes 2 cycles in place of 5. The multiplying program with long jumps goes from 139 cycles to 130: three jumps out of the loop that aren’t taken, 3 cycles each.
+
+\section{Chapter 9}
+
+\textbf{1.} \code{A0 09}, \code{4D}, \code{FA 00 22}, \code{F0}. If box 13 holds 1, nine times. \textbf{2.} \code{11 01}, \code{12}, \code{21 40} and \code{A0 41}. \textbf{3.} Whether a load is one byte or two depends on the number of the box. So the length has to be known in the first pass. A jump is three bytes whatever the label is. \textbf{4.} A label spelt wrongly stops the assembler with a complaint from Ruby about a number it can’t read. If the same label is there twice, the last one wins, without a word.
+
+\textbf{Exercise~\ref{ex-assembled}} Here’s the division. The others are in the same file.
+
+\piece{../exercises/09_three.rb}{26}{38}
+
+\noindent \textbf{Exercise~\ref{ex-twice}} In the first pass, look whether the name is there already.
+
+\piece{../exercises/09_twice.rb}{7}{9}
+
+\noindent \textbf{Exercise~\ref{ex-disasm}} Work out the length of the instruction from its first byte, as the processor’s decoder does, and then find its name.
+
+\piece{../exercises/09_disasm.rb}{11}{16}
+
+\noindent It has no way of telling numbers from instructions. It’ll turn a table into nonsense, and if the table ends in the middle of what looks like a long instruction, it’ll go on getting the instructions after it wrong as well.
+
+\section{Chapter 10}
+
+\textbf{1.} \code{34}, \code{BE} and \code{8A}. \textbf{2.} \code{FB}, which is $-$5. \textbf{3.} With \code{F0} in box 14: \code{AND 14}, \code{JZ small}. Or with 16 in it: \code{DIV 14}, \code{JZ small}. \textbf{4.} No, you only know whether they were the same. You’d need the carry of the subtraction. \textbf{7.} The first CMP line. A should still be 37, and it’s 0.
+
+\textbf{Exercise~\ref{ex-remainder}} 200 over 7 leaves 4. It takes 30 cycles for any pair of numbers.
+
+\piece{../exercises/10_remainder.rb}{7}{14}
+
+\noindent \textbf{Exercise~\ref{ex-parity}} \code{odd} is turned over by an XOR each time there’s a 1.
+
+\piece{../exercises/10_parity.rb}{16}{25}
+
+\noindent \textbf{Exercise~\ref{ex-carry}} It should change only for ADD and SUB. For SUB, the library’s ALU gives a carry of 1 when it had to borrow.
+
+\piece{../exercises/10_carry.rb}{11}{13}
+
+\noindent For the test, think of pairs of numbers on both sides of the edge, such as 255 + 1 and 7 $-$ 7, and let Ruby say what the carry should be. And run all the old tests, to make sure that nothing else has changed.
+
+\section{Chapter 11}
+
+\textbf{1.} \code{12FF}, and \code{FF12}. \textbf{3.} \code{left} can’t hold 300. It would hold 44, and the program would add up the first 44 bytes, in 31 + 63 × 44 = 2,803 cycles and perhaps a page turn. \textbf{4.} No. A store doesn’t change \code{z}. \textbf{7.} It notices, because the byte at \code{2803} is 0. With \code{2828} it wouldn’t.
+
+\textbf{Exercise~\ref{ex-largest}} After loading the byte, jump over the counting if it isn’t 0.
+
+\piece{../exercises/11_zeros.rb}{15}{21}
+
+\noindent \textbf{Exercise~\ref{ex-copy}} Each byte takes 72 cycles.
+
+\piece{../exercises/11_copy.rb}{14}{20}
+
+\noindent \textbf{Exercise~\ref{ex-pointreg}} The load from the pointer would take four cycles (fetch, decode, read, execute), and so would the instruction that adds 1 to it (or three). With the total and the count still in boxes, a round of the loop comes to about 45 cycles where it was 63.
+
+\section{Chapter 12}
+
+\textbf{1.} \code{FE} and \code{FD} after the calls, \code{FE} and \code{FF} after the returns. \textbf{2.} 1. \textbf{3.} Three, one for each call that hasn’t returned yet. \textbf{4.} 5 + 4 = 9 cycles. \textbf{6.} They could agree on which boxes a subroutine may change. Or each subroutine could write down in a remark which ones it uses, as you’d want to know anyway.
+
+\textbf{Exercise~\ref{ex-remsub}} The number goes in through A and the remainder comes back in A.
+
+\piece{../exercises/12_remainders.rb}{9}{28}
+
+\noindent \textbf{Exercise~\ref{ex-twobyte}} Two more states, one to push the high half and one to pop it. The call becomes three bytes long, like the long jumps. The stack is now full when \code{sp} gets to 1, since there must be room for two. The file is \code{12\_twobyte.rb}.
+
+\textbf{Exercise~\ref{ex-pushpop}} \code{PSH} uses the push state, and writes A where a call would write the PC. \code{PUL} uses the pop state, and then loads A from the data register. Neither changes the PC. Make sure they’re refused, like calls and returns, when the stack is full or empty.
+
+\piece{../exercises/12_pushpop.rb}{4}{12}
+
+\section{Chapter 13}
+
+\textbf{1.} \code{25} stores A in box 5, and 0 does nothing. \textbf{2.} Fill the memory with numbers that depend on the address, for example the low byte of the address plus \emph{b}. \textbf{3.} 17: \code{F0}, and the sixteen that begin with D, because a return with an empty stack is refused. That’s about 1 in 15, so an average program obeys about fifteen instructions, or some sixty cycles. \textbf{4.} Only if somebody has written a program that relies on it. That happens more often than you’d think. \textbf{7.} If a test finds something, you have to be able to run exactly the same test again, to look into it and to see whether you’ve mended it.
+
+\textbf{Exercise~\ref{ex-mutant}} Refuse a call when \code{sp} is 1, one call too early. All three tests miss it. None of them runs for long enough to get there.
+
+\textbf{Exercise~\ref{ex-deep}} Each call takes five cycles, and 255 calls are allowed. The two processors part company in cycle 1,279, when ours goes on to push a 256th.
+
+\textbf{Exercise~\ref{ex-biased}} Choose calls and returns more often than chance would. Choose jumps to addresses that are inside the program. Make stops rare, or most programs will be too short. And make loads and stores use a small number of boxes, so that a number that has been stored is likely to be loaded again.
+
+\section{Chapter 14}
+
+\textbf{1.} \code{0F30}, and \code{0BBF}. \textbf{3.} \code{OR} (or \code{ADD}, or \code{XOR}) with a box that holds \code{20}. \textbf{4.} Every write would go to both, as well as many writes that were meant for the memory. A store to box \code{0010} would put a letter on the screen. \textbf{6.} The last one becomes \code{0F80 1 1920}, which is a place that isn’t on the screen.
+
+\textbf{Exercise~\ref{ex-hello2}} 287 cycles where it was 505. The loop has only the letter to move and two numbers to count up.
+
+\piece{../exercises/14_hello2.rb}{21}{31}
+
+\noindent \textbf{Exercise~\ref{ex-number}} The same thing happens three times, with 100, 10 and 1, so it’s a subroutine.
+
+\piece{../exercises/14_number.rb}{37}{48}
+
+\noindent \textbf{Exercise~\ref{ex-keyboard}} Reading the letter should put the first address back to 0, so that the program doesn’t take the same key twice. If a second key comes too early, the keyboard can throw it away, or write over the first, or keep a queue (Volume 1, Chapter 18). Any of the three will do if it’s written down. The queue is the most pleasant for the person typing.
+
+\section{Chapter 15}
+
+\textbf{1.} One! With a list of a single number the scanner’s program takes 72 cycles and the other takes 94. Only with an empty list is it better not to ask. \textbf{2.} 13 cycles, 8 for the load and 5 for the jump. The memory is free in 5 of them: decode, the read of \code{0F83} itself and execute in the load, and decode and execute in the jump. \textbf{3.} The scanner refuses to start, \code{busy} stays at 0, and the program picks up whatever total was there before. \textbf{4.} 136, if the rest of page 3 holds zeros. The scanner takes the numbers from 1 to 16, goes back to \code{0300}, and adds up 84 zeros.
+
+\textbf{Exercise~\ref{ex-idle}} Faster: 288 cycles, not 332. A \code{NOP} uses the memory in only one of its three cycles, so the scanner has more room.
+
+\textbf{Exercise~\ref{ex-two}} Make the asking into a subroutine that takes the page in A.
+
+\piece{../exercises/15_two.rb}{9}{30}
+
+\noindent \textbf{Exercise~\ref{ex-hog}} The processor must be able to stand still in any state in which it uses the memory. It’s a bad idea if the processor has something urgent to do, or if the scanner has a very long list.
+
+\textbf{Exercise~\ref{ex-copier}} Two pages, two starting places, a count, and an address to start it. It needs a register for the byte that it’s carrying, and it uses the memory twice for each byte.
+
+\section{Chapter 16}
+
+\textbf{1.} 14. There are eight cycles, and six of them read. \textbf{2.} 40, because a round reads the memory twelve times. \textbf{3.} It would miss one. The PC would go up by 2 in the first fetch, so the second instruction would be \code{3C}. \textbf{6.} It doesn’t notice, because the program has no calls in it. In a return, \code{sp} goes up twice. The byte that arrives is still the right one, but \code{sp} ends at 0 and not \code{FF}. The next call finds a full stack and is refused. The program in \code{16\_return.rb} calls the same subroutine twice.
+
+\textbf{Exercise~\ref{ex-always}} Set \code{mem\_ready} to 1 at the beginning and leave it there. No difference in a hundred programs.
+
+\textbf{Exercise~\ref{ex-moody}} The answers are the same and the number of cycles is different every time, so there’s nothing to compare cycle by cycle. Give the processor rubbish whenever the memory isn’t ready. If it takes a byte too early, you’ll see.
+
+\piece{../exercises/16_moody.rb}{49}{52}
+
+\section{Chapter 17}
+
+\textbf{1.} \code{0B}, \code{FE} and \code{E0}. \textbf{2.} 10 × 6 = 60, and 60 ÷ 4 = 15, which is 3.75. That’s exact. \textbf{4.} 15. \textbf{6.} 24 of the 143.
+
+\textbf{Exercise~\ref{ex-sixteenths}} Everything that was 4 becomes 16, and the test becomes “more than 1,024”, since the squares are now in units of 1/256. The fifth hop reaches 50 sixteenths, or 3.125. The true value is 3.1533.
+
+\textbf{Exercise~\ref{ex-half}} Add 2 before dividing by 4. For a negative number, do it after changing the sign. Make sure that the 2 doesn’t make the number too large for a byte.
+
+\section{Chapter 18}
+
+\textbf{1.} $-$8 and 4. Six columns have a \emph{cx} of 0. \textbf{2.} If you change the sign of \emph{cy}, every \emph{y} changes its sign and every \emph{x} stays the same. So the distance is the same. You could work out the upper half and copy it to the lower. \textbf{3.} 256 + 80 + 24 = 360. \textbf{4.} With a limit of 3 there are far more dots, 1,532, because many points haven’t had time to get away. With 100 the picture is the same as with 12: in quarters, every point that’s going to leave has left by then.
+
+\textbf{Exercise~\ref{ex-shades}}
+
+\piece{../exercises/18_shades.rb}{3}{4}
+
+\noindent \textbf{Exercise~\ref{ex-once}} Keep a table of 143 letters, one for each pair, and look there first. Put 0 in it for “not worked out yet”. It would save about nine tenths of the work.
+
+\section{Chapter 19}
+
+\textbf{1.} \code{LDA x\_table} (\code{11 41}), \code{STA page} (\code{2E}), \code{LDA column} (\code{11 44}), \code{STA slot} (\code{2F}), \code{LDA (page, slot)} (\code{10 0E 0F}), \code{STA cx} (\code{21 47}). \textbf{2.} It would work, and it would save instructions, because XOR treats each bit by itself. The published program does it the long way, and we wanted the same bytes. \textbf{3.} 28 cycles, and 11 if all three were close. \textbf{4.} It’s there to set \code{z}. But the \code{LDA class} just before has done that already. You could leave it out.
+
+\textbf{Exercise~\ref{ex-tighten}} In Listing~\ref{lst-newx}, \code{STA minus} is followed by \code{LDA minus}. Taking out the load saves 5 cycles a hop, 60,740 in all.
+
+\textbf{Exercise~\ref{ex-page0}} The things that are used most: \code{look\_up}, \code{size\_of} and \code{combine}. Each use of a subroutine costs 9 cycles for the call and return, and more to hand over the numbers. The program would be much shorter and somewhat slower. And the calls have to be in page 0 too, so in effect the whole main loop would have to move there.
+
+\section{Chapter 20}
+
+\textbf{1.} Two squares at 5 + 5 + 4 = 14 each, \code{combine} at 28, \code{look\_up} at 28 and the test at 14 make 98. Two copies at 9, counting at 13 and a jump at 5 make 36. \textbf{2.} 796, for a letter that leaves after one hop. The dearest kind stays for all twelve, and costs up to 6,678. \textbf{3.} About 7 seconds, and about 0.14 seconds. \textbf{4.} Very little. There are three multiplications in a hop of about 500 cycles, and they take 15. The loads and stores take 70 per cent of the time. \textbf{5.} 12,040, by the rule. (The machine makes more. See the next chapter.)
+
+\textbf{Exercise~\ref{ex-profile}} Fetch and decode, with 28,656 cycles each out of 119,740. Every instruction goes through both.
+
+\textbf{Exercise~\ref{ex-faster}} An \code{ADD} and \code{SUB} that can reach any box. \code{combine} would come down from 28 cycles to 14, and it’s used four times in each hop, so you’d save about a tenth of the whole.
+
+\section{Chapter 21}
+
+\textbf{1.} 6 and 15, whose squares add up to 261. There are thirteen such pairs. \textbf{2.} From the hop that shouldn’t have been made: 130 + 121 + 36. After it, 14 to ask about twelve and 77 to find that \emph{x} is too large. That’s 378. \textbf{3.} Yes. With sizes of 15 and 6, \emph{xx} $-$ \emph{yy} is 189, and the program takes that for a negative number. With 11 and 13, twice the product is 286. \textbf{6.} The picture is right, because even 9 × 9 + 9 × 9 is only 162. The timetable is wrong for \code{largest: 8} and right for \code{largest: 9}.
+
+\textbf{Exercise~\ref{ex-otherlimit}} Limits of 4 and 5. With twelve hops there’s no such point anywhere between $-$4 and 3.75.
+
+\textbf{Exercise~\ref{ex-total}} Follow each letter with sums that wrap, add up the cost of what the machine really does, and subtract what we predicted. The first is 378 cycles late, and all 108 together come to 46,146.
+
+\textbf{Exercise~\ref{ex-carryfix}} Put a jump-if-carry to \code{outside} after the sum has been stored. It ends at 6,972,656. That’s 61,654 cycles more than our first prediction, and 161,006 more than the program with the mended table. The instruction is there for every hop, whether it’s needed or not.
+
+\section{Chapter 22}
+
+\textbf{1.} If both leftmost bits are 1, there’s always a carry. If both are 0, there never is. If just one of them is 1, there’s a carry exactly when the sum’s leftmost bit is 0, since a carry must have come in from the right and turned 1 into 0. That’s \code{(a AND b) OR ((a OR b) AND NOT sum)}. \textbf{2.} 21, if you count the indirect forms with \code{LDA} and \code{STA}.
+
+\textbf{Exercise~\ref{ex-widesub}} There’s a borrow when the first number’s leftmost bit is 0 and the second’s is 1, or when they’re the same and the difference has a 1 there.
+
+\piece{../exercises/22_widesub.rb}{28}{38}
+
+\noindent \textbf{Exercise~\ref{ex-share}} 144 of the 220 instructions in the program are loads and stores (not counting \code{LDI}). While the first row is being drawn, 20,036 of the 28,656 that are carried out. It’s 65 and 70 per cent.
+
+\textbf{Exercise~\ref{ex-index}} 39 cycles for each byte, down from 63. X can be cleared, counted and used without going through A.
+
+\piece{../exercises/22_index.rb}{25}{32}

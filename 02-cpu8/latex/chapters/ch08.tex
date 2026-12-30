@@ -1,0 +1,140 @@
+\chapter{Anywhere in the Memory}\label{ch08}
+
+Our jumps can go to lines 0 to 15 and nowhere else. The program in the last chapter already came close to that limit. The PC has sixteen bits and there are 65,536 boxes, so it’s a pity to be stuck in the first sixteen.
+
+A sixteen-bit address takes two bytes. With the opcode, that’s three.
+
+\begin{table}[H]
+\caption{The three-byte jumps. \emph{h} and \emph{l} are the high and low bytes of an address.}\label{tab-long3}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Bytes & Instruction \\
+\midrule
+  \code{F8} \emph{h} \emph{l} & If the total was 0, jump to the address \emph{h l} \\
+  \code{F9} \emph{h} \emph{l} & Jump to the address \emph{h l} \\
+  \code{FA} \emph{h} \emph{l} & If the total was not 0, jump to the address \emph{h l} \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \code{F9 02 01} jumps to \code{0201}. The high byte comes first, as you’d write it. (Not every processor does it this way round. The one in Volume 3 puts the low byte first.)
+
+\section{The third byte}
+
+You can probably write this one yourself. We need another state, \code{operand2}, whose number is 4, and another register, \code{op2}. The length can now be 3.
+
+\listing{lst-len8}{Lengths, as a table.}{../labs/08_cpu.rb}{50}{52}
+
+\listing{lst-jumps8}{Six jumps in one table, and a table inside it.}{../labs/08_cpu.rb}{59}{61}
+
+\noindent The table for \code{jumps} now has a table as its \code{default}. First look at the whole byte. If it isn’t one of the three long jumps, look at the opcode by itself.
+
+\listing{lst-next8}{One more place to stop.}{../labs/08_cpu.rb}{65}{72}
+
+\listing{lst-target}{Where to jump to.}{../labs/08_cpu.rb}{75}{75}
+
+\noindent \code{cat(op1, op2)} puts the two bytes side by side to make sixteen bits. (That was in Chapter 5 of Volume 1.) A short jump still uses \code{box}.
+
+In \code{operand1}, the length decides. If it’s 3, there’s another byte to fetch. If it’s 2, we have everything and can get on with the \code{work}.
+
+\section{Running somewhere else}
+
+The processor always starts at address 0 when it’s reset. So put a jump there, and the program itself can be anywhere.
+
+\listing{lst-far}{A jump to \code{0201}, and a short program there.}{../labs/08_far.rb}{3}{5}
+
+\begin{terminal}
+  1 fetch     R 0000 F9  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 02  A=00 Z=0
+  4 operand2  R 0002 01  A=00 Z=0
+  5 execute   -          A=00 Z=0
+  6 fetch     R 0201 A0  A=00 Z=0
+  7 decode    -          A=00 Z=0
+  8 operand1  R 0202 7B  A=00 Z=0
+  9 execute   -          A=00 Z=0
+\end{terminal}
+
+\noindent In cycle 6 the next instruction comes from \code{0201}. A long jump takes five cycles.
+
+Think about what’s in \code{cat(op1, op2)} during cycle 4. The first byte has arrived and the second hasn’t, so it’s \code{0200}, a wrong address. It does no harm, because nobody loads it. In cycle 8, while the \emph{next} instruction is being read, \code{op1} is about to become \code{7B} and \code{op2} still holds the old \code{01}. That’s rubbish too, and it doesn’t matter either. In a machine like this, wires carry rubbish most of the time. What you have to get right is the moment when somebody listens.
+
+The rest of the lab tries the three long jumps both ways, and they all match.
+
+\begin{terminal}
+F8 with A=0: 0 2 2345  (12 cycles)
+F8 with A=7: 0 2 5  (12 cycles)
+F9 with A=0: 0 2 2345  (12 cycles)
+F9 with A=7: 0 2 2345  (12 cycles)
+FA with A=0: 0 2 5  (12 cycles)
+FA with A=7: 0 2 2345  (12 cycles)
+\end{terminal}
+
+\noindent All of them take the same time. When a jump isn’t taken, the processor reads two bytes of address and throws them away. It could look at \code{z} in decode and skip them, but it would still have to move the PC past them.
+
+\section{A plan for the memory}
+
+Now that programs and numbers can be further apart, it’s worth deciding where things go. A drawing or a table that says what each part of the memory is for is called a \index{memory map}\emph{memory map}.
+
+\begin{table}[H]
+\caption{A memory map for our programs.}\label{tab-map8}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Addresses & What’s there \\
+\midrule
+  \code{0000}–\code{0002} & A long jump to the program \\
+  \code{0002}–\code{000F} & Numbers that are used all the time \\
+  \code{0010}–\code{001F} & Other numbers \\
+  \code{0020} onwards & The program \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent (Box 2 is in the first two rows. The jump is needed only once, at the very beginning. After that its boxes are free, and a program that’s short of room can use them again. The big program in Part V does so. But then, if you press reset, there’s no jump at address 0 any more.)
+
+Nothing in the processor knows about this map. If a program writes to box \code{0025}, it will write over one of its own instructions, and the processor will obediently carry out whatever it finds there. The map is a promise that you make to yourself.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What are the bytes for “jump to \code{0A00} if the total was not 0”?
+\end{exercise}
+
+\begin{exercise}
+The bytes at address 0 are \code{A0 00 F8 00 09 A0 01 21 40 F0}. Follow them and say what’s in box \code{40} at the end.
+\end{exercise}
+
+\begin{exercise}
+A program is at \code{0020}. The seventh byte of it is the opcode of the instruction that you want to jump to. What are the three bytes of the jump?
+\end{exercise}
+
+\begin{exercise}
+The PC holds \code{FFFF} and an \code{A0} is there. Where does the second byte come from?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Write the test in Exercise 4 and run it with \code{match}. (Put \code{F9 FF FF} at address 0. What will the immediate load find?)
+\end{exercise}
+
+\begin{exercise}
+Swap \code{op1} and \code{op2} in Listing~\ref{lst-target}. Would you have noticed if the lab had used the address \code{2323}?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-relative}
+A \emph{relative} jump says how far to go, not where. Give the processor one, with the opcode \code{F5} and a signed second byte that’s added to the PC. (There was an exercise about going back 8 in Chapter 16 of Volume 1.) From where should the distance be counted, given that our PC has moved on by the time we execute?
+\end{exercise}
+
+\begin{exercise}\label{ex-saver}
+When a long jump isn’t taken, our processor reads the two address bytes for nothing. Change it so that they’re skipped. How many cycles does it save, and is it worth it for the program in Listing~\ref{lst-times}?
+\end{exercise}

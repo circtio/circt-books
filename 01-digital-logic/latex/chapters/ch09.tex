@@ -1,0 +1,149 @@
+\chapter{Numbers Below Zero}\label{ch09}
+
+A thermometer reads 8 degrees below zero. How do we store that in a byte? We have eight bits, and we’ve already used all 256 of their settings for the numbers 0 to 255. There isn’t a bit left over for a minus sign.
+
+The answer is to give some of the settings a second meaning. The byte \code{F8} that we’ve been calling 248 will turn out to be a perfectly good way of writing $-$8. In this chapter we’ll see why it works, how to make such numbers wider, and how to compare them.
+
+\section{Counting backwards}
+
+Start with the byte 00000010, which is 2, and count down: 00000001, 00000000. What comes next? Think of the counter in the car. Wind it back from zero and every digit rolls over to its highest value. For us, that’s 11111111.
+
+So let \code{FF} stand for $-$1. One more step back gives 11111110, or \code{FE}, and that will be $-$2. \code{FD} is $-$3, and if you keep going you’ll reach \code{F8} for $-$8.
+
+The reason this is worth doing is that our adder already understands it. Try $-$1 + 1:
+
+\begin{terminal}
+          1 1 1 1 1 1 1 1       −1
+        + 0 0 0 0 0 0 0 1        1
+        -----------------
+        1 0 0 0 0 0 0 0 0
+\end{terminal}
+
+\noindent Keep eight bits and the answer is 0, as it should be. Nobody has told the adder anything about negative numbers.
+
+We do have to decide where the negative numbers stop. Half of the settings go to each side. The bytes from \code{00} to \code{7F} stand for 0 to 127, as they always did, and the bytes from \code{80} to \code{FF} stand for $-$128 to $-$1. This way of writing numbers is called \index{two's complement@two’s complement}\emph{two’s complement}.
+
+\begin{table}[H]
+\caption{The same byte, read in two ways.}\label{tab-signed}
+\begin{booktable}
+\begin{tabular}{@{}llll@{}}
+\toprule
+  Byte & In bits & Read the old way & Read the new way \\
+\midrule
+  \code{00} & 00000000 & 0 & 0 \\
+  \code{01} & 00000001 & 1 & 1 \\
+  \code{7F} & 01111111 & 127 & 127 \\
+  \code{80} & 10000000 & 128 & $-$128 \\
+  \code{F8} & 11111000 & 248 & $-$8 \\
+  \code{FF} & 11111111 & 255 & $-$1 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A number read the old way, from 0 up, is called \index{unsigned}\emph{unsigned}. Read the new way, it’s called \index{signed}\emph{signed}. Look at the leftmost bit in the table. It’s 1 for exactly the negative numbers, so it’s known as the \index{sign bit}\emph{sign bit}.
+
+To read a signed byte whose sign bit is 1, read it the old way and subtract 256. For \code{F8}, 248 $-$ 256 = $-$8.
+
+There’s nothing on the wires to say which way a byte should be read. The voltages are the same. It depends entirely on what you, the designer, have decided that bus is for. A bus called \code{temperature} is probably signed and a bus called \code{address} probably isn’t.
+
+\section{Changing the sign}
+
+How do you turn 8 into $-$8? There’s a neat method: \emph{invert every bit, then add 1}.
+
+\begin{terminal}
+ 8        0 0 0 0 1 0 0 0
+invert    1 1 1 1 0 1 1 1
+add 1     1 1 1 1 1 0 0 0       F8, which is −8
+\end{terminal}
+
+\noindent Why does it work? Add any byte to its own inverse. In every column there’s one 1 and one 0, so the sum is 11111111, which is $-$1. So the inverse of \emph{x} must be $-$1 $-$ \emph{x}. That’s one less than $-$\emph{x}. Add 1 and you have it.
+
+Do it again, starting from \code{F8}, and you’ll get back to 8.
+
+There’s one odd case. We have $-$128 but no +128, because the positive numbers stop at 127. If you try to change the sign of $-$128 you get $-$128 back again. Try it.
+
+\section{Making a number wider}
+
+Suppose we want to add our $-$8 to a number that’s sixteen bits wide. We need a sixteen-bit $-$8. How should we fill in the eight new places on the left?
+
+For an unsigned number the answer is easy. Fill them with zeros. 25 is 25, however many zeros you put in front. But \code{F8} with zeros in front is \code{00F8}, and that’s 248, not $-$8. The sign bit isn’t at the left-hand end any more.
+
+Count down from zero in sixteen bits. $-$1 is sixteen ones, or \code{FFFF}, and eight steps down is \code{FFF8}. So for a negative number the new places are filled with \emph{ones}. And for a signed number that’s 0 or more, they’re filled with zeros. Both cases come to the same rule: fill the new places with copies of the sign bit. This is called \index{sign extension}\emph{sign extension}. Filling with zeros is called \index{zero extension}\emph{zero extension}.
+
+\librarylisting{lst-signext}{The library’s sign extender.}{sign_extend.rb}{14}{5}
+
+\noindent You’ve seen both of the tools used here. \code{replicate} makes copies of a wire, and \code{cat} puts buses side by side. So line 17 puts copies of the sign bit in front of \code{a}. The question at the start of the line, \code{extra.positive?}, asks whether there are any new places to fill. If there are none, \code{a} goes through as it is.
+
+\section{Which is larger?}
+
+\code{F8} or \code{01}: which is the larger number? If they’re unsigned, it’s 248 against 1, and \code{F8} is larger. If they’re signed, it’s $-$8 against 1, and \code{01} is. A circuit that compares numbers must be told how to read them.
+
+Such a circuit is called a \index{comparator}\emph{comparator}. The library has one, with an input called \code{signed\_cmp} that you set to 1 for signed numbers. In Chapter 6 we used \code{a == b} to ask whether two buses are the same. You can also write \code{a > b} and \code{a < b}. They treat the numbers as unsigned.
+
+\librarylisting{lst-cmp}{How the library compares numbers.}{comparator.rb}{19}{19}
+
+\noindent (The \code{\#} marks a \emph{comment}, a note for people that the computer ignores.)
+
+The top part compares in the unsigned way. The last two lines deal with signed numbers. If the sign bits differ, there’s no need to look any further: the negative one is smaller. If the sign bits are the same, the unsigned answer is correct. You can see why from Table~\ref{tab-signed}. Within the negative bytes, going from \code{80} up to \code{FF}, the signed values go up as well, from $-$128 to $-$1.
+
+Follow line 36 through with the rule for \code{mux} from Chapter 6. If \code{signs\_differ} is 1, the answer is \code{a\_sign}, which is 1 if \code{a} is the negative one. Otherwise it’s \code{unsigned\_lt}.
+
+\section{Testing}
+
+We’ll need Ruby to read a number as signed, so we give it a new word.
+
+\listing{lst-signed}{Reading a number the signed way.}{../labs/09_signed.rb}{3}{5}
+
+\noindent \code{x[width - 1]} is the leftmost bit of \code{x}. If it’s 1, we subtract 2\textsuperscript{width}. That’s the rule from earlier in the chapter, for any width.
+
+\listing{lst-signed-tb}{Every byte extended, and every pair of four-bit numbers compared.}{../labs/09_signed.rb}{7}{30}
+
+\noindent In line 14 the expected answer is \code{signed(x, 8) \% 65536}. There are 65,536 settings of sixteen bits, and in Ruby the remainder of a negative number is counted up from below: \code{-8 \% 65536} is 65,528, which is \code{FFF8}. So this line says “the number $-$8, as it would appear on sixteen wires”.
+
+We compare four-bit numbers and not bytes because there are only 256 pairs, and we can try them all, both ways. Four bits is enough for all the awkward cases to turn up.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Read \code{9C}, \code{64}, \code{80} and \code{C0} as signed bytes.
+\end{exercise}
+
+\begin{exercise}
+Write $-$2, $-$50 and $-$100 as bytes, in hex.
+\end{exercise}
+
+\begin{exercise}
+Add $-$8 and 25 in binary, keeping eight bits. Then add $-$8 and $-$25. Check your answers by reading them as signed numbers.
+\end{exercise}
+
+\begin{exercise}
+Which numbers can a signed \emph{four}-bit bus carry? Write them all out with their bits.
+\end{exercise}
+
+\begin{exercise}
+Extend \code{9C} to sixteen bits as an unsigned number, and then as a signed one.
+\end{exercise}
+
+\begin{exercise}
+Going the other way, a sixteen-bit signed number can be cut down to a byte if nothing is lost. Which of \code{007F}, \code{0080}, \code{FF80} and \code{FF7F} can be?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-signed-tb}, change line 9 to use \code{H::ZeroExtend}. What’s the first value of \code{x} for which the test fails?
+\end{exercise}
+
+\begin{exercise}
+For four-bit numbers, how many of the 256 pairs give a different “greater” answer when read as signed? Predict it, then change the program to count them.
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-abs}
+Make a component that takes a signed byte and gives its size without its sign, so that both 8 and $-$8 give 8. What does it give for $-$128? Add an output that warns about that case.
+\end{exercise}

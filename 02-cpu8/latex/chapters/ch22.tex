@@ -1,0 +1,93 @@
+\chapter{What It Can’t Do}\label{ch22}
+
+You’ve built a processor. It obeys every instruction that CPU8 does, it’s been compared with it over thousands of programs, and it has drawn a picture. In this last chapter we’ll look at it critically. Where does it hurt? The places where programs were awkward to write are the places where the next processor should be better.
+
+\section{One register to work with}
+
+Everything has to go through A. To add two numbers and keep the answer, you load one, add the other and store the result, and most of the cycles go into moving things about. In the picture program, seven out of every ten instructions that are carried out are loads and stores.
+
+If there were a second register, the count in a loop could stay in it, and A would be free for the work. That’s why nearly every processor since has had more than one.
+
+\section{No carry}
+
+Our sums stop at 255. If you want larger numbers, you have to use two bytes for each and pass the carry from the low half to the high half, as you do when you add on paper. In Volume 1 the adder had a carry output. Our processor throws it away.
+
+The lab \code{22\_wide.rb} adds two sixteen-bit numbers. After adding the low bytes, it has to find out whether there was a carry. It can be worked out from the leftmost bits of the two numbers and of the sum:
+
+\listing{lst-carry}{Finding a carry that has been lost.}{../labs/22_wide.rb}{30}{41}
+
+\noindent Twelve instructions and 46 cycles, to get back a bit that was sitting on a wire at the time and wasn’t kept. The whole addition takes about 100 cycles. With a one-bit register for the carry, and an instruction that adds two numbers \emph{and} the carry, it would take six instructions.
+
+The same flag would let you ask “is this less than that?”, which we could only do with tables. And, as we saw in the last chapter, it would have made a mistake easy to avoid.
+
+\section{Pointers are hard work}
+
+To go through a list, we had to keep a pointer in two boxes, add one to the low half, test it, and perhaps add one to the high half. Then the processor read both boxes again to use them.
+
+What we’d like is a register that can be \emph{added} to an address: “take the number at \code{0300} plus whatever is in this register”. Then to go through a list you’d just count the register up. A register that’s used like that is called an \index{index register}\emph{index register}.
+
+\section{Subroutines in one page}
+
+Calls reach only page 0, and save only one byte. So the larger the program, the less you can use them, and that’s the wrong way round. A return address ought to have as many bits as the PC.
+
+\section{Deaf while it’s working}
+
+In Chapter 15 the processor asked the scanner over and over whether it had finished. If something happens in the outside world, such as a key being pressed, our processor won’t know until the program thinks to ask.
+
+It would be better if the device could tap the processor on the shoulder. The processor would finish the instruction it was on, put its place on the stack, run a special subroutine, and then go back to what it was doing as if nothing had happened. That’s called an \index{interrupt}\emph{interrupt}. It needs a stack that programs and the processor can both rely on, and some way of saving A and \code{z}.
+
+\section{What comes next}
+
+\begin{table}[H]
+\caption{Five complaints, and what would put them right.}\label{tab-next}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  What was awkward & What we’d like \\
+\midrule
+  Everything goes through A & More registers \\
+  Large numbers, comparisons & A carry flag, and an add that uses it \\
+  Going through a list & Index registers \\
+  Subroutines outside page 0 & Two-byte return addresses \\
+  Waiting for a device & Interrupts \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent In 1975 a small company sold a processor that had all five, for twenty-five dollars. It was called the 6502, and it went into the Apple II, and close relatives of it into several other home computers and game machines. It wasn’t much bigger than what you’ve just built. It has the same accumulator, program counter, stack pointer and flags, and the same fetch, decode and execute.
+
+In Volume 3 we’ll build one. You know how to build a processor now. What will be new is having to build one that already exists, and that has to run programs written by people who never thought of us.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Show that the test in Listing~\ref{lst-carry} is right, by trying all eight combinations of the leftmost bits of the two numbers and the sum. Why can only some of them occur?
+\end{exercise}
+
+\begin{exercise}
+How many different instructions, counting a short form and a long form as one, does our processor have?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-widesub}
+Write a sixteen-bit subtraction in the same style as \code{22\_wide.rb}.
+\end{exercise}
+
+\begin{exercise}\label{ex-share}
+Count the loads and stores in the picture program. What share of the instructions are they? And what share of the instructions that are \emph{carried out}, while the first row is being drawn?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-index}
+Add an index register X to the processor, with three instructions: load X immediate, add 1 to X, and load A from an address plus X. Use opcodes that aren’t taken. Then rewrite the list program from Chapter 11, for lists of up to 256 bytes. How many cycles does each byte take?
+\end{exercise}
+
+\begin{exercise}\label{ex-own}
+Design an instruction set of your own. Decide how many registers it has and how long the instructions are. Write the multiplying loop in it before you draw a single gate.
+\end{exercise}

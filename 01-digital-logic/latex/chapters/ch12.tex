@@ -1,0 +1,195 @@
+\chapter{Remembering a Bit}\label{ch12}
+
+Put \code{F8} and \code{19} into an adder and \code{11} comes out. Take the \code{F8} away and the \code{11} is gone. The adder has no idea that it was ever there.
+
+All the circuits we’ve built are like this. Their outputs depend on their inputs at this moment and on nothing else. They’re called \index{combinational logic}\emph{combinational logic}. To keep a running total we need the other kind, circuits that can remember. They’re called \index{sequential logic}\emph{sequential logic}.
+
+\section{A multiplexer that listens to itself}
+
+Take a multiplexer for single wires, and connect its output back to its own \code{a} input. The other input, \code{b}, we’ll call \code{d}, for “data”, and the output we’ll call \code{q}, which is the traditional name.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-latch}
+\caption{A multiplexer whose output is one of its own inputs.}\label{fig-latch}
+\end{figure}
+
+\noindent When \code{open} is 1, the mux passes \code{d}, so \code{q} follows \code{d} wherever it goes.
+
+Now let \code{open} go to 0. The mux starts passing its other input, which is \code{q}. So \code{q} is whatever \code{q} is. If it was 1, a 1 goes round the loop and keeps it 1. If it was 0, it stays 0. Change \code{d} as much as you like and nothing happens, because the mux isn’t listening to \code{d} any more. The circuit has remembered the last value \code{d} had before \code{open} went to 0.
+
+That’s all there is to remembering: a signal that goes round in a loop and keeps itself alive. This circuit is called a \index{latch}\emph{latch}.
+
+\section{One moment, not a stretch of time}
+
+A latch isn’t quite what we need. Imagine using eight of them to hold the running total. While they’re open, the total goes to the adder, the adder adds the byte, the new total comes back into the latches, straight through them, and into the adder again. It would go round and round, adding the byte over and over, until we managed to shut the latches.
+
+We need something that takes in a new value at one instant and then ignores its input until the next.
+
+You can make it from two latches, one after the other, arranged so that when one is open the other is shut. Think of a canal lock with two gates. Water, or a boat, can get through in two steps, but there’s never a clear way from one side to the other.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-ff}
+\caption{A flip-flop made from two latches. They’re never open at the same time.}\label{fig-ff}
+\end{figure}
+
+\noindent While \code{clk} is 0, the first latch is open and follows \code{d}. The second is shut, and holds \code{q} steady. When \code{clk} goes to 1, the first shuts, holding whatever \code{d} was at that moment. The second opens and lets it through to \code{q}. Now \code{d} can do as it likes, because the first latch is shut. When \code{clk} goes back to 0, the second latch shuts before anything new can get through.
+
+So \code{q} takes the value of \code{d} at the instant when \code{clk} goes from 0 to 1, and holds it until the next time. This circuit is called a \index{flip-flop}\emph{flip-flop}, or in full a \emph{D flip-flop}.
+
+\section{The clock}
+
+The signal \code{clk} is a \index{clock}\emph{clock}. It goes 0, 1, 0, 1, over and over, as regularly as a pendulum. The moment when it goes from 0 to 1 is called a \index{rising edge}\emph{rising edge}, and the time from one rising edge to the next is a \index{clock cycle}\emph{clock cycle}, or just a cycle.
+
+In nearly every machine there is one clock, and it goes to every flip-flop. At each rising edge they all take in their new values together. Then there’s a pause while the gates work out what the \emph{next} values should be. Then comes another edge. It’s like a dance in which everybody moves on the beat and nobody moves in between.
+
+A picture of signals changing with time is called a \index{waveform}\emph{waveform}. Time goes from left to right. A line at the top means 1 and at the bottom means 0.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-dff}
+\caption{A flip-flop at work. The dashed lines are the rising edges, the only times when \code{q} can change.}\label{fig-dff}
+\end{figure}
+
+\noindent Go along it from the left. At the second rising edge, \code{d} is 1 and so \code{q} becomes 1. Then, in the middle of the picture, \code{d} goes to 0 for a moment while the clock is high. No rising edge happens while it’s there, so \code{q} never finds out. At the last edge, \code{d} is 0, and \code{q} follows.
+
+\roomfor{3}{18}
+\section{A flip-flop in circt}
+
+\listing{lst-bit}{A circuit that remembers one bit.}{../labs/12_bit.rb}{3}{14}
+
+\noindent Lines 3 to 5 are the form of words that circt needs for a circuit with a clock. From now on you’ll see them at the top of most components.
+
+The new part is \code{sequential clock: :clk do}. What’s inside it happens \emph{at the rising edge of \code{clk}}, and at no other time. So line 12 says “at each rising edge, \code{q} becomes \code{d}”. In a \code{behavior} block, the same line would mean that \code{q} follows \code{d} all the time. That one word is the difference between a wire and a memory.
+
+The test goes through some steps by hand.
+
+\listing{lst-bit-tb}{Moving the clock ourselves.}{../labs/12_bit.rb}{16}{32}
+
+\begin{terminal}
+clk 0  d 1  q 0
+clk 1  d 1  q 1
+clk 1  d 0  q 1
+clk 0  d 0  q 1
+clk 0  d 1  q 1
+clk 0  d 0  q 1
+clk 1  d 0  q 0
+\end{terminal}
+
+\noindent There are two lines on which \code{clk} has just gone from 0 to 1, the second and the last. Those are the only ones where \code{q} changes, though \code{d} has been jumping about in between.
+
+\section{Enable and reset}
+
+Two more inputs make a flip-flop much more useful.
+
+The first is an enable, \code{en}. When it’s 0, the flip-flop ignores the clock and keeps what it has. You know how to build that. Put a multiplexer in front, which chooses \code{d} when \code{en} is 1 and \code{q} when it’s 0:
+
+\begin{terminal}
+q <= mux(en, d, q)
+\end{terminal}
+
+\noindent In a \code{sequential} block, a name on the right of the arrow means its value just \emph{before} the edge, and the name on the left gets its value just \emph{after}. So this isn’t a riddle about a thing being equal to itself. When \code{en} is 0 it says “the new \code{q} is the old \code{q}”.
+
+The second is a \index{reset}\emph{reset}, \code{rst}. When a chip is switched on, each flip-flop comes up holding 0 or 1 more or less by chance. A reset forces them all to a known value, usually 0. We’ll always begin a test by resetting the circuit.
+
+The library’s flip-flop has both. When a \code{sequential} block mentions a \code{reset}, it also has to say, in \code{reset\_values}, what each output should become.
+
+\librarylisting{lst-dff}{The library’s flip-flop.}{d_flip_flop.rb}{14}{17}
+
+\noindent Its second output, \code{qn}, is always the opposite of \code{q}. That’s worked out with a gate, not remembered, so it’s in a \code{behavior} block.
+
+\section{A tool for giving edges}
+
+A clock edge is always given in the same way. Take the clock to 0, set the other inputs, let things settle, and take the clock to 1. We’ll do this in every test from now on, so it deserves a word of its own.
+
+\listing{lst-edge}{Giving one rising edge.}{../labs/12_clock.rb}{3}{7}
+
+\noindent Now \code{edge(unit, d: 1)} sets \code{d} and gives a rising edge.
+
+Line 5 lets us look at the circuit \emph{just before} the edge, when the inputs have been set and everything has settled. We write the checks in curly brackets after the call:
+
+\begin{terminal}
+edge(unit, d: 1) { check(unit, q: 0) }
+check(unit, q: 1)
+\end{terminal}
+
+\noindent The check in brackets is done before the edge and the one on the next line is done after it. The difference between those two moments is going to matter a great deal.
+
+\begin{note}{Ruby: blocks}
+Instructions between \code{\{} and \code{\}}, or between \code{do} and \code{end}, are called a \emph{block}. You’ve been using them since Chapter 3, with \code{each} and \code{times}. A block is handed to the method in front of it, and the method decides when to carry it out. In our own method, \code{yield} means “do the block now”, and \code{if block\_given?} means “if there was one”.
+\end{note}
+
+\section{Does the reset wait?}
+
+There’s a question about reset that catches many people out. Suppose \code{rst} goes to 1 while the clock is standing at 0. Does \code{q} go to 0 at once? Or does it wait for the next rising edge, like everything else?
+
+Both kinds exist. One that waits for the edge is called a \index{synchronous reset}\emph{synchronous reset}, which means “in time with the clock”. One that acts at once is an \index{asynchronous reset}\emph{asynchronous reset}. Either is fine, so long as you know which you have. So let’s find out about the library’s.
+
+We need one of the other kind to compare. This is how to ask circt for a synchronous reset.
+
+\listing{lst-syncbit}{A bit whose reset waits for the clock.}{../labs/12_clock.rb}{9}{23}
+
+\noindent The experiment is to store a 1, take the clock to 0, raise \code{rst}, and look.
+
+\listing{lst-clock-tb}{Three circuits that remember a bit, and one question.}{../labs/12_clock.rb}{25}{47}
+
+\begin{terminal}
+DFlipFlop before the edge: 0
+DFlipFlop after the edge: 0
+Register before the edge: 0
+Register after the edge: 0
+SynchronousBit before the edge: 1
+SynchronousBit after the edge: 0
+\end{terminal}
+
+\noindent The library’s parts have gone to 0 \emph{before} the edge. They don’t wait. Ours does. If we’d looked only after the edge, we’d have seen three zeros and learned nothing, so it pays to think about where to look.
+
+As it happens, the notes at the top of the library’s \code{Register} say that its reset is synchronous, and our experiment shows that they’re wrong. Notes are written by people, who make mistakes and forget to correct them. When the notes and the circuit disagree, believe the circuit.
+
+\section{How fast can the clock go?}
+
+At a rising edge, the flip-flops send out new values. These travel through gates, and the results arrive at the inputs of other flip-flops. They must arrive \emph{before} the next rising edge. So the time between edges must be at least the delay of the slowest route from one flip-flop to another. That’s the critical path of Chapter 8.
+
+There’s a little more to it. A flip-flop needs its input to be steady for a short time before the edge, called the \index{setup time}\emph{setup time}, and for a shorter time after it, called the \index{hold time}\emph{hold time}. If its input changes just as the clock rises, it may get stuck for a while halfway between 0 and 1.
+
+These times are usually given in nanoseconds. A \index{nanosecond}\emph{nanosecond} is a billionth of a second. The number of cycles in a second is called the clock’s \index{frequency}\emph{frequency}, and it’s measured in hertz. If a cycle takes 10 nanoseconds, there are 100 million of them in a second, or 100 megahertz.
+
+If a circuit is too slow for its clock, you have two choices: slow the clock down, or do less between one edge and the next. We’ll have reason to do the second in later books.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Copy \code{clk} and \code{d} from Figure~\ref{fig-dff}. Draw \code{q} for a \emph{latch} that’s open when \code{clk} is 1. (Assume it starts at 0.) Where does it differ from the flip-flop?
+\end{exercise}
+
+\begin{exercise}
+A flip-flop’s \code{d} is connected to its own \code{qn}. It starts at 0. Draw \code{q} for six rising edges. How often does \code{q} change, compared with the clock?
+\end{exercise}
+
+\begin{exercise}
+The gates between two flip-flops take 7 nanoseconds. The first flip-flop takes 2 nanoseconds after the edge to show its new value, and the second needs its input to be steady for 1 nanosecond before the edge. What’s the shortest cycle that’s safe? What frequency is that?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Add some more steps to the list in Listing~\ref{lst-bit-tb}, and predict \code{q} for each before running it. Try to make a prediction that’s wrong.
+\end{exercise}
+
+\begin{exercise}
+In Listing~\ref{lst-syncbit}, change \code{mux(en, d, q)} to \code{mux(en, q, d)}. Which check fails first?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+Make a component with a clock, a reset and an input \code{t}. At an edge, if \code{t} is 1 the output changes to its opposite. If \code{t} is 0 it stays the same. This is called a \index{toggle flip-flop}\emph{toggle flip-flop}.
+\end{exercise}
+
+\begin{exercise}\label{ex-edge}
+A push button gives a 1 for as long as someone’s finger is on it, which may be millions of clock cycles. Make a circuit whose output is 1 for only \emph{one} cycle each time the button goes down. You’ll need to remember what the button was doing at the last edge.
+\end{exercise}

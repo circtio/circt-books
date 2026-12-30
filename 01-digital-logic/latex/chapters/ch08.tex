@@ -1,0 +1,168 @@
+\chapter{Adding Two Bytes}\label{ch08}
+
+We have a circuit that adds one column. A byte has eight columns, so eight of those in a row should add two bytes. In this chapter we’ll build that, and see what it does with the sum that wraps.
+
+\section{Eight columns in a row}
+
+Number the columns from 0, on the right. The carry out of column 0 goes into column 1, the carry out of column 1 goes into column 2, and so on along the row.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-ripple}
+\caption{An adder for two bytes. As on paper, the rightmost column is done first.}\label{fig-ripple}
+\end{figure}
+
+\noindent On paper, column 0 has no carry coming in. Here we’ve given it one anyway, as an input called \code{cin}. Usually we’ll set it to 0. It will come in useful in Chapter 10.
+
+The carry out of column 7 is the ninth bit of the answer, the one that’s worth 256. It leaves the adder as \code{cout}.
+
+\section{Letting Ruby do the typing}
+
+Eight full adders, each with five connections, is a lot to type, and it would be easy to make a slip in the sixth. The columns are all alike, so we’ll let a loop write them.
+
+\listing{lst-ripple}{Eight full adders, placed by a loop.}{../labs/08_ripple.rb}{3}{23}
+
+\noindent The loop counts \code{i} from 0 to 7. \code{:\textquotedbl{}a\#\{i\}\textquotedbl{}} puts the number into a name, giving \code{a0}, \code{a1} and so on, in the same way that \code{\#\{...\}} put numbers into text when we were printing. So each time round, line 13 places a full adder with a new name, \code{f0} to \code{f7}.
+
+A \index{wire}\emph{wire} is a signal inside the component, which can’t be seen from outside. Each column needs four of its own: its two input bits, its sum and its carry. Lines 14 to 17 announce them.
+
+Line 20 deals with the one column that’s different. Column 0 takes its carry from \code{cin}, and each of the others takes it from its neighbour.
+
+\begin{note}{Ruby: a question in a line}
+\code{question ? this : that} means “if the answer to the question is yes, then \code{this}, otherwise \code{that}”. So \code{(i.zero? ? :cin : :\textquotedbl{}c\#\{i\}\textquotedbl{})} is \code{:cin} when \code{i} is 0, and otherwise \code{:c1}, \code{:c2} and so on. The first question mark is part of the name \code{zero?}, which asks whether a number is 0.
+\end{note}
+
+\noindent It’s worth stopping to think about what this loop does. It looks like the loops in our tests, which do one thing after another. But this one runs while the circuit is being \emph{built}. By the time it has finished there are eight full adders, all there at once and all working at once. The circuit doesn’t go round a loop. It’s a row of parts, and the loop was only a quick way of drawing it.
+
+That leaves the job of splitting the two input buses into single wires, and gathering the sums and the carries.
+
+\listing{lst-ripple2}{Splitting the inputs and collecting the outputs.}{../labs/08_ripple.rb}{24}{33}
+
+\noindent For \code{i} = 3, line 26 says the same as \code{a3 <= a[3]}. (\code{public\_send} is needed because the name has been made up by the program.) Line 30 brings out all eight carries on a bus called \code{carries}. The finished machine won’t need them, but we’ll be glad of them in a moment.
+
+\section{Watching the carries go by}
+
+The end of the file does three additions and prints the carries.
+
+\begin{terminal}
+F8+19 = 11  c8..c1 11111000
+11+19 = 2A  c8..c1 00010001
+FF+01 = 00  c8..c1 11111111
+\end{terminal}
+
+\noindent These are our sums from Chapter 1. \code{F8} + \code{19} gives \code{11} with a carry out at the top, and \code{11} + \code{19} gives \code{2A} without.
+
+Let’s follow the first one through the circuit. In any column, one of three things happens to a carry.
+
+\begin{itemize}
+  \item If both bits are 1, the column \emph{makes} a carry, whatever comes in. (1 + 1 is already 10.)
+  \item If one of them is 1, the column \emph{passes on} whatever carry comes in.
+  \item If both are 0, the column \emph{stops} the carry.
+\end{itemize}
+
+\begin{terminal}
+column     7 6 5 4 3 2 1 0
+F8         1 1 1 1 1 0 0 0
+19         0 0 0 1 1 0 0 1
+           pass    make  stop  pass
+           7,6,5   4,3   2,1   0
+\end{terminal}
+
+\noindent Column 0 would pass on a carry, but none comes in. Column 3 makes one. Column 4 makes another. Columns 5, 6 and 7 pass it on, and it comes out at the top.
+
+In \code{FF} + \code{01}, column 0 makes a carry and \emph{all} the others pass it on. The carry runs through the whole length of the adder, like a ripple across a pond. An adder built this way is called a \index{ripple carry adder}\emph{ripple carry adder}.
+
+\section{Gates take time}
+
+Up to now we’ve said that a gate’s output changes “almost at once”. It’s time to be more careful. In a real chip each gate takes a tiny amount of time to respond, perhaps a hundredth of a billionth of a second. That’s the gate’s \index{delay}\emph{delay}.
+
+The delays add up. Column 7 can’t be sure of its answer until the carry has come through all the columns before it. While you wait, the output of the adder is unsettled, and may show several wrong answers on the way to the right one. How long you have to wait depends on the numbers. For \code{FF} + \code{01} it’s as long as it can ever be.
+
+The slowest route through a circuit is called its \index{critical path}\emph{critical path}. Whoever uses the circuit has to allow time for it, because they can’t know in advance whether today’s numbers will need it. Our simulator doesn’t show any of this. It gives us the answer after everything has settled. But in Chapter 12, when we start to use a clock, we’ll have to ask how long to leave between one tick and the next, and this is what decides it.
+
+\section{Testing}
+
+There are 256 × 256 × 2 = 131,072 different things you could ask this adder to do. That’s rather a lot for our simulator. So we choose nine values that are likely to be troublesome, and try every pair of them, with \code{cin} at 0 and at 1.
+
+\listing{lst-ripple-tb}{Checking the sum, and each of the eight carries.}{../labs/08_ripple.rb}{38}{59}
+
+\noindent \code{total} is the true sum, worked out by Ruby. The byte that should come out is \code{total \% 256}, and the carry is \code{total / 256}, which will be 0 or 1.
+
+Lines 49 to 54 predict the carries. How can we tell whether column 3 should produce a carry? Take the parts of the two numbers in columns 0 to 3 and forget about the rest. Add them. If the answer doesn’t fit in four bits, there’s a carry. \code{a \% 16} gives just the part in the lowest four columns, and in general \code{a \% 2**(i + 1)} gives the part up to column \code{i}.
+
+\begin{note}{Ruby: adding to a variable, and `if` at the end}
+\code{expected += 2**i} means “add 2\textsuperscript{i} to \code{expected}”. Writing \code{if} at the end of a line means “do this only if”. The two together set bit \code{i} of \code{expected} when there should be a carry.
+
+\code{printf} prints numbers in a chosen layout. \code{\%02X} means a hex number with two digits, and \code{\%08b} a binary number with eight.
+\end{note}
+
+\noindent If the sum is wrong you know that the adder is broken. If you can also see which carry is the first to go wrong, you know which column to look at.
+
+\section{The plus sign}
+
+We’ve built an adder from nothing. You won’t be surprised to hear that circt has a sign for it. You can write \code{a + b} in a \code{behavior} block, and an adder will be put there for you. Now that you know what’s in it, we can use it.
+
+There’s one thing you have to look after yourself, which is the width. Two eight-bit numbers can have a nine-bit sum.
+
+\listing{lst-inc}{Adding one to a byte.}{../labs/08_increment.rb}{3}{13}
+
+\noindent Line 9 has several things to notice. \code{lit(1, width: 8)} is the constant 1 on eight wires. \code{local}, which we met in Chapter 4, gives the sum a name and a width of 9, so there’s room for the carry. Then line 10 takes the eight bits on the right, giving a result that wraps, and line 11 gives all nine.
+
+\begin{terminal}
+255 + 1: full 256, wrapped 0
+\end{terminal}
+
+\noindent Both of these answers are right. \code{full} answers the question “what’s the sum?” and \code{wrapped} answers “what’s the sum in a byte?” It’s up to you to know which question you’re asking. If you forget to decide, the narrowest bus along the way will decide for you.
+
+The library also has a ready-made adder with a \code{cin}, a \code{cout} and any width you like. It’s called \code{RippleCarryAdder}, and our test above checked it alongside our own. Here’s how it adds:
+
+\librarylisting{lst-libadd}{The library’s adder.}{ripple_carry_adder.rb}{16}{6}
+
+\noindent It uses the plus sign. We’ll use this one from now on, since it’s shorter to say. Ours has done its job, which was to show that there’s nothing mysterious inside.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Add \code{5B} and \code{A7} in binary. For each column, say whether it makes a carry, passes one on or stops it. Which of the carries are 1?
+\end{exercise}
+
+\begin{exercise}
+Find two bytes for which every column passes a carry on. What’s their sum when \code{cin} is 0? When it’s 1?
+\end{exercise}
+
+\begin{exercise}
+Suppose each full adder takes 2 units of time to produce its carry. How long might you have to wait for the carry out of an 8-bit adder? Out of a 64-bit adder?
+\end{exercise}
+
+\begin{exercise}
+You want to add up four bytes and not lose anything. How many bits does the total need?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Make a mistake on purpose. In line 20 of Listing~\ref{lst-ripple}, connect column 5 to \code{:c4} in place of \code{:c5}. You could write \code{(i == 5 ? :c4 : ...)}. Which of the three printed sums still come out right? Does the test catch it?
+\end{exercise}
+
+\begin{exercise}
+In Listing~\ref{lst-inc}, change the width on line 9 from 9 to 8. What does \code{full} give for 255 now?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-add3}
+Make a component that adds \emph{three} bytes and gives an answer wide enough for any of them. Test it with the nine values from Listing~\ref{lst-ripple-tb}.
+\end{exercise}
+
+\begin{exercise}\label{ex-cla}
+An adder that doesn’t ripple. For four columns, let \code{m0} to \code{m3} be 1 when a column makes a carry, and \code{p0} to \code{p3} when it passes one on. The carry out of column 1 is 1 if column 1 makes one, or column 0 makes one and column 1 passes it on, or \code{cin} is 1 and both pass it on:
+
+\begin{terminal}
+c2 = m1 | (p1 & m0) | (p1 & p0 & cin)
+\end{terminal}
+
+\noindent Write the expressions for \code{c1}, \code{c3} and \code{c4} in the same way. Build a four-bit adder that uses them, and test all 512 cases. How many gates does a signal have to go through now to reach \code{c4}, if you allow gates with several inputs? This is called \index{carry lookahead}\emph{carry lookahead}.
+\end{exercise}

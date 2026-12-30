@@ -1,0 +1,119 @@
+\chapter{Sharing the Memory}\label{ch20}
+
+The scanner asks for bytes, and it’s time to give it a real memory to ask. That sounds like a matter of a few wires. But somebody has to put the list into the memory first, and the memory has only one address. So the caller and the scanner have to take turns, and the machine must see to it that they do.
+
+\section{Whose turn is it?}
+
+The rule is simple. When the scanner is busy, the memory belongs to the scanner. When it isn’t, the memory belongs to the caller.
+
+We talked about this in Chapter 6, and we know what to do about the address. A multiplexer chooses between the caller’s and the scanner’s, and \code{busy} works the lever.
+
+That isn’t enough, though. The caller has a signal called \code{put}, which means “write this byte”. Suppose the caller says \code{put} while the scanner is busy. The address on the memory is the \emph{scanner’s}, so the caller’s byte would be written over the byte that the scanner is reading. The multiplexer has protected the address, but we also have to protect the write enable.
+
+\begin{table}[H]
+\caption{Who may do what.}\label{tab-own}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Before the edge & The address comes from & May the caller write? \\
+\midrule
+  being reset & the caller & no \\
+  idle, and \code{go} is 1 & the caller & no \\
+  idle, and \code{go} is 0 & the caller & yes, by setting \code{put} \\
+  busy & the scanner & no \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The second row may surprise you. If the machine is idle, why not let the caller write and say “go” at the same edge? It could be made to work. But the caller would have to think hard about whether that byte was in time to be counted. It’s kinder to say no, and then there’s nothing to think about.
+
+The last row says “busy”, whether or not a byte is being taken. During a pause, the scanner isn’t getting anything from the memory, so you might think of lending it to the caller for a moment. It can be done (Exercise~\ref{ex-grant} asks you to do it), but then both sides have to be sure when the pause will end. A simple rule that everyone can remember is worth a few wasted cycles.
+
+\section{The machine}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-page}
+\caption{The complete machine. The address goes round to the memory, and the byte comes back.}\label{fig-page}
+\end{figure}
+
+\noindent The box around the caller is dotted because it isn’t part of our machine. \code{slot} is the caller’s address.
+
+\listing{lst-page}{The multiplexer and the guard.}{../labs/20_page.rb}{44}{51}
+
+\noindent Line 45 is the multiplexer. Line 46 is the last column of Table~\ref{tab-own}. You may write if you ask to, and the scanner isn’t running, and it isn’t about to be started, and there’s no reset. The other lines bring signals out so that we can see them.
+
+There’s a loop in this picture: the scanner’s address goes to the memory, and the memory’s byte comes back to the scanner. Is it one of the bad loops, which chase their own tails? No. The address comes from a register, and doesn’t change until the next edge. The byte affects what the \emph{next} total will be, and nothing sooner than that.
+
+\section{Trying it}
+
+Two small tools get the machine ready.
+
+\listing{lst-fill}{Resetting the machine, and putting a list into its memory.}{../labs/20_page.rb}{54}{66}
+
+\noindent \code{fill} checks, before every edge, that the write is going to be allowed. Suppose you forgot to set \code{go} back to 0. This check would tell you at once, and you wouldn’t be left wondering much later why a sum was wrong.
+
+Now for the test. The three bytes go in boxes \code{FE}, \code{FF} and \code{00}. We start the job, and then behave as badly as we can. The whole time, the caller tries to write \code{FF} into box \code{00}, where the last of our bytes is waiting.
+
+\listing{lst-page-tb}{A caller who won’t wait their turn.}{../labs/20_page.rb}{71}{82}
+
+\begin{terminal}
+FE F8 1 F8 0
+FF 19 0 F8 0
+FF 19 1 11 0
+00 19 1 2A 1
+\end{terminal}
+
+\noindent Each line has the address, the byte and \code{take} from before the edge, then the total and \code{done} from after it. In the last line, the byte in box \code{00} is still \code{19}. If a single one of those writes had got through, it would be \code{FF}, and the total would be \code{10}.
+
+We chose to attack the \emph{last} byte because it’s in danger for the longest.
+
+Look back at Chapter 1. There’s a list in a memory. A finger moves along it. Each byte is added to a running total that fits in a byte. A count says when to stop. The answer is 42. It has taken us twenty chapters, but the machine now does the job by itself, from start to finish, and you know what every part of it is for.
+
+\section{A puzzle}
+
+Line 82 checks that, right after the last edge, \code{write} is 1. Isn’t that exactly what we’ve been trying to prevent?
+
+No. After the last edge the scanner has finished, so it’s the caller’s turn again, and the caller is still asking to write. \code{write} comes from gates, and it tells you what’s \emph{about to} happen at the next edge. Nothing has been written yet, and the same line checks that the byte is still \code{19}. The test sets \code{put} to 0 before that next edge comes.
+
+If you saw this on a waveform and didn’t stop to ask which sort of signal you were looking at, you’d think the machine was broken.
+
+The rest of the lab asks for 257 bytes, which must be refused, and for 0 bytes, which must be accepted.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Draw waveforms of the clock, \code{busy}, \code{address}, \code{word}, \code{take} and \code{total} for the job in Listing~\ref{lst-page-tb}.
+\end{exercise}
+
+\begin{exercise}
+How many edges does it take to put \emph{n} bytes in the memory and add them up, if there are no pauses?
+\end{exercise}
+
+\begin{exercise}
+While the machine is busy, the caller sets \code{slot} to 5 and looks at \code{word}. What do they see? How can they tell that it isn’t what’s in box 5?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Take \code{\& \textasciitilde{}running} out of line 46. What total does the machine get? Which check complains first?
+\end{exercise}
+
+\begin{exercise}
+In line 45, use \code{ready} in place of \code{running}, so that the caller gets the memory during a pause. The sum still comes out right. What goes wrong instead? (Think about what happens when the machine is idle and \code{ready} is 1.)
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-grant}
+Lend the memory to the caller during pauses, but do it safely. Give the caller an output called \code{grant} that says “it’s yours until the next edge”. What else must you change?
+\end{exercise}
+
+\begin{exercise}\label{ex-store}
+When the last byte has been added, write the checksum into the box after the end of the list. The machine needs one more state. For what length of list is this a bad idea?
+\end{exercise}

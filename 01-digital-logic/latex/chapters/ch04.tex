@@ -1,0 +1,198 @@
+\chapter{More Gates}\label{ch04}
+
+The AND gate tells us that a byte is being taken. In this chapter we meet the rest of the gates, and a method that turns any table of decisions into a circuit. We’ll also write some tools to make testing less tiresome.
+
+\section{OR and NOT}
+
+An \index{OR gate}\emph{OR} gate has two inputs, and its output is 1 when at least one of them is 1. We write it with an upright bar: \code{a | b}. This is a little different from the everyday “or”. If a café offers you tea or coffee, you’d be unpopular for taking both. An OR gate is happy with both.
+
+A \index{NOT gate}\emph{NOT} gate has one input, and its output is the opposite. We write it with a wavy line: \code{\textasciitilde{}a}. Turning a 0 into a 1 and a 1 into a 0 is called \index{inversion}\emph{inverting} it.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-ornot}
+\caption{The symbols for OR and NOT. The small circle is what tells you that a signal is being inverted.}\label{fig-ornot}
+\end{figure}
+
+\noindent A table that lists the output of a circuit for every setting of its inputs is called a \index{truth table}\emph{truth table}. You made one at the end of the last chapter. Here are the tables for the gates we have.
+
+\begin{table}[H]
+\caption{Truth tables for AND, OR and NOT.}\label{tab-basic}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  \code{a} & \code{b} & \code{a \& b} & \code{a | b} & \code{\textasciitilde{}a} \\
+\midrule
+  0 & 0 & 0 & 0 & 1 \\
+  0 & 1 & 0 & 1 & 1 \\
+  1 & 0 & 0 & 1 & 0 \\
+  1 & 1 & 1 & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\section{From a table to a circuit}
+
+In the last chapter, either side could be left waiting for the other. It would be useful to have a signal that says someone is waiting. That happens when \code{valid} and \code{ready} are different: one of them is 1 and the other is 0. None of our gates does this. Can we make a circuit that does?
+
+Start with the truth table, using \code{a} and \code{b} for the two inputs.
+
+\begin{table}[H]
+\caption{Someone is waiting when the inputs differ.}\label{tab-xor}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  \code{a} & \code{b} & Waiting \\
+\midrule
+  0 & 0 & 0 \\
+  0 & 1 & 1 \\
+  1 & 0 & 1 \\
+  1 & 1 & 0 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Two rows have a 1 in them. We’ll make a circuit that recognises each of those rows, and combine the two.
+
+Take the row where \code{a} is 1 and \code{b} is 0. An AND gate gives 1 when both its inputs are 1, so we need two signals that are both 1 in this row and in no other. \code{a} is one of them. For the other we use \code{\textasciitilde{}b}, which is 1 when \code{b} is 0. So \code{a \& \textasciitilde{}b} is 1 for this row only.
+
+The other row has \code{a} = 0 and \code{b} = 1, and the same argument gives \code{\textasciitilde{}a \& b}.
+
+Someone is waiting if the first is 1 \emph{or} the second is. So the circuit is
+
+\begin{terminal}
+(a & ~b) | (~a & b)
+\end{terminal}
+
+\noindent This works for any truth table with any number of inputs. For each row that should give 1, write an AND of all the inputs, inverting those that are 0 in that row. Then OR the results together. It may not be the smallest circuit that does the job, but it will be a correct one.
+
+\section{XOR and XNOR}
+
+The circuit we just made turns up so often that it has a name and a symbol of its own. It’s called \index{XOR gate}\emph{XOR}, short for “exclusive or”, and it’s written \code{a \textasciicircum{} b}. Its output is 1 when the inputs are different. This one \emph{is} the café’s “or”.
+
+If you invert it, you get a gate whose output is 1 when the inputs are the \emph{same}. That’s called \index{XNOR gate}\emph{XNOR}.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-xor}
+\caption{XOR and XNOR.}\label{fig-xor}
+\end{figure}
+
+\section{Some tools for testing}
+
+If you did Exercise~\ref{ex-typo} you’ll have found that misspelling the name of an input gives a wrong answer and no warning. The simulator ignores a name it doesn’t know. We’ll be setting inputs hundreds of times in this book, so it’s worth making some tools that are fussier.
+
+In Ruby you can teach the computer a new word with \code{def}. Here’s the first of ours.
+
+\listing{lst-drive}{A tool for setting inputs, called \code{drive}.}{../labs/04_pins.rb}{1}{12}
+
+\noindent Once this has been defined, we can write
+
+\begin{terminal}
+drive(gate, valid: 1, ready: 0)
+\end{terminal}
+
+\noindent to set two inputs and let the change propagate, all in one line. Here’s what happens inside. \code{part} is the component we handed over, and \code{values} is the collection of names and numbers that came after it. Line 6 goes through them one pair at a time. Line 7 looks up the input with that name. The word \code{fetch} means “get this, and complain if it doesn’t exist”, which deals with misspellings. Line 8 complains if the number is too big for the input: for a single wire, only 0 and 1 are allowed. Line 9 sets the input, and line 11 lets everything propagate.
+
+It matters that \code{drive} leaves alone any input that you don’t mention. That will be handy when only one input is changing, but it also means that a test must set every input at least once, near the beginning.
+
+\begin{note}{Ruby: the small print of `drive`}
+You can use \code{drive} without understanding every mark in it, but here they are. The two stars in \code{**values} mean “gather up all the \code{name: number} pairs”. \code{(0...n).cover?(value)} asks whether the value is at least 0 and less than \code{n}. And \code{1 <{}< width} is a way of writing 2\textsuperscript{width}: write 1 in binary and put that many zeros after it.
+\end{note}
+
+\noindent The other two tools read outputs.
+
+\listing{lst-check}{Tools for reading outputs and checking them.}{../labs/04_pins.rb}{14}{23}
+
+\noindent \code{read(gate, :take)} gives a list of the outputs you name. \code{check(gate, take: 1)} compares outputs with what you expected. If they agree, it does nothing. If they don’t, it stops the program and tells you what it expected and what it got. (In \code{read}, \code{pins.map \{ ... \}} goes through a list and makes a new one from it, here a list of names into a list of values.)
+
+From now on, a line like \code{check(gate, take: 0)} will do the work of three or four lines of the last chapter.
+
+Line 3 of the file, \code{H = CIRCT::HDL}, sets up an abbreviation. Circt comes with a library of ready-made components, and \code{H} is our short name for it. \code{H::XnorGate}, for example, is the library’s XNOR gate.
+
+\section{Building everything from one gate}
+
+There’s one more gate to meet. A \index{NAND gate}\emph{NAND} is an AND followed by a NOT: its output is 0 when both inputs are 1, and 1 otherwise. (There’s also a \index{NOR gate}\emph{NOR}, an OR followed by a NOT.) NAND has a remarkable property. You can make every other gate out of it.
+
+\begin{itemize}
+  \item \textbf{NOT.} Connect the same signal to both inputs. \code{\textasciitilde{}(a \& a)} is just \code{\textasciitilde{}a}.
+  \item \textbf{AND.} Follow a NAND with a NOT, made as above. The two inversions cancel out.
+  \item \textbf{OR.} Invert both inputs before they go into a NAND: \code{\textasciitilde{}(\textasciitilde{}a \& \textasciitilde{}b)}. When is that 0? Only when \code{\textasciitilde{}a} and \code{\textasciitilde{}b} are both 1, which is when \code{a} and \code{b} are both 0. Otherwise it’s 1. That’s OR.
+\end{itemize}
+
+\noindent The last of these is an example of \index{De Morgan's laws@De Morgan’s laws}\emph{De Morgan’s laws}, which say that you can swap an AND for an OR if you invert everything going in and everything coming out.
+
+Since any truth table can be made from AND, OR and NOT, it can be made from NAND alone. This isn’t only a curiosity. In many kinds of chip a NAND is the easiest gate to make.
+
+XOR takes four NANDs, arranged rather cleverly.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-nandxor}
+\caption{XOR made from four NAND gates.}\label{fig-nandxor}
+\end{figure}
+
+\noindent You could work out why it does by thinking hard. It’s quicker to try all four settings, writing the value on every wire as you go. For \code{a} = 1 and \code{b} = 0: the first gate gives \code{n} = 1. The upper gate has 1 and 1, so it gives 0. The lower gate has 1 and 0, so it gives 1. The last gate has 0 and 1, and gives 1. The inputs differ and the output is 1, as it should be. Do the other three yourself.
+
+Here’s the circuit in circt, along with OR and AND made the same way.
+
+\listing{lst-nand}{XOR, OR and AND, made with nothing but AND-then-NOT.}{../labs/04_gates.rb}{3}{18}
+
+\noindent Line 11 has something new. The signal \code{n} is used in two places, so we give it a name. \code{local} makes a named signal inside the component, and \code{width: 1} says that it’s one bit. \code{left} and \code{right} in the next two lines are names too, for the outputs of the upper and lower gates.
+
+The test goes through the four settings. Its table was typed in from Table~\ref{tab-basic} and Table~\ref{tab-xor}, so it’s an independent opinion about what the circuit should do.
+
+\listing{lst-gates-tb}{Checking the circuits against a table.}{../labs/04_gates.rb}{20}{37}
+
+\noindent The first line of the file, \code{require\_relative \textquotesingle{}04\_pins\textquotesingle{}}, borrows the tools from the file we wrote above.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write the truth table of \code{\textasciitilde{}(a | b)}, and of \code{\textasciitilde{}a \& \textasciitilde{}b}. What do you notice?
+\end{exercise}
+
+\begin{exercise}
+A circuit has three inputs, and its output should be 1 when exactly two of them are 1. Write its truth table and then a circuit for it, using the method in this chapter.
+\end{exercise}
+
+\begin{exercise}
+A light on a staircase has a switch at the top and another at the bottom. Flipping either one must change the light. Which gate is that? How would you add a third switch halfway up?
+\end{exercise}
+
+\begin{exercise}
+Finish checking Figure~\ref{fig-nandxor} for the other three settings of \code{a} and \code{b}.
+\end{exercise}
+
+\begin{exercise}
+How many different truth tables are there for a gate with two inputs? We’ve named six. Describe two of the others.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+In Listing~\ref{lst-nand}, remove the first \code{\textasciitilde{}} on line 14. Which rows of the test fail? Predict it first.
+\end{exercise}
+
+\begin{exercise}
+Do Exercise~\ref{ex-typo} again, using \code{drive} in place of \code{set\_input}. What happens now?
+\end{exercise}
+
+\begin{exercise}
+Ruby also has a sign \code{\&\&}, which means “and” when Ruby itself is making a decision. In \code{03\_accept.rb}, write \code{take <= valid \&\& ready}. Which row fails? (Ruby looks at \code{valid}, sees that there is such a thing, and hands back \code{ready}. No gate is made. In a circuit, always use the single \code{\&}.)
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}\label{ex-wait}
+Make a component \code{Waiting} with inputs \code{valid} and \code{ready} and three outputs. \code{starved} is 1 when we’re ready and there’s no byte. \code{blocked} is 1 when there’s a byte and we aren’t ready. \code{waiting} is 1 in either case. Test it with \code{drive} and \code{check}.
+\end{exercise}
+
+\begin{exercise}\label{ex-priority}
+Two helpers share one adding machine. If both offer a byte, the first is served and the second waits. The inputs are \code{valid1}, \code{valid2} and \code{ready}, and the outputs are \code{take1} and \code{take2}. Write the truth table with all eight rows before you write the circuit.
+\end{exercise}
