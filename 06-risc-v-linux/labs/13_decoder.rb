@@ -1,0 +1,64 @@
+require 'circt'
+
+# What does the instruction want? Every output is one bit of the answer.
+class Decoder < CIRCT::Component
+  include CIRCT::DSL::Behavior
+  input :inst, width: 32
+  output :writes               # a result for a register
+  output :from_pc              # the ALU's left number is the PC
+  output :from_zero            # ... or 0
+  output :use_imm              # the right number comes from the instruction
+  output :imm, width: 32
+  output :which, width: 3      # what the ALU does
+  output :other
+  output :load
+  output :store
+  output :branch
+  output :jal
+  output :jalr
+  output :reads_a              # does it want the first register?
+  output :reads_b
+  output :late                 # the result isn't there until after M
+
+  behavior do
+    op = inst[6..2]
+    f3 = inst[14..12]
+    is = ->(code) { op == code }
+    sums = is.(0b01100)
+    small_sums = is.(0b00100)
+    lui = is.(0b01101)
+    auipc = is.(0b00101)
+    loads = is.(0b00000)
+    stores = is.(0b01000)
+    branches = is.(0b11000)
+    calls = is.(0b11011)
+    far_calls = is.(0b11001)
+
+    # The number in the instruction, with its sign
+    sign = inst[31]
+    i = cat(sign.replicate(21), inst[30..20])
+    u = cat(inst[31..12], lit(0, width: 12))
+    s = cat(sign.replicate(21), inst[30..25], inst[11..7])
+    b = cat(sign.replicate(20), inst[7], inst[30..25], inst[11..8], lit(0, width: 1))
+    j = cat(sign.replicate(12), inst[19..12], inst[20], inst[30..21], lit(0, width: 1))
+    imm <= case_select(op, {
+      0b01101 => u, 0b00101 => u, 0b01000 => s, 0b11000 => b, 0b11011 => j
+    }, default: i)
+
+    writes <= ~stores & ~branches
+    from_pc <= auipc
+    from_zero <= lui
+    use_imm <= ~sums & ~branches
+    # Everything that isn't a sum adds: a register and a distance.
+    which <= mux(sums | small_sums, f3, lit(0, width: 3))
+    other <= inst[30] & (sums | (small_sums & (f3 == 5)))
+    load <= loads
+    store <= stores
+    branch <= branches
+    jal <= calls
+    jalr <= far_calls
+    reads_a <= ~(lui | auipc | calls)
+    reads_b <= sums | stores | branches
+    late <= loads
+  end
+end

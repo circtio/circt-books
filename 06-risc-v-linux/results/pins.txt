@@ -1,3 +1,0 @@
-12 input ports, 17 output ports
-202 bits in, 453 bits out
-irq inputs irq_software irq_timer irq_external
