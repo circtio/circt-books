@@ -637,7 +637,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "There’s one wire for the picture, and it’s either 1 or 0. How can that make colors?"
+   "summary": "There’s one wire for the picture, and it’s either 1 or 0. How can that make colors? It can’t, really."
   },
   {
    "slug": "large-colored-blocks",
@@ -767,7 +767,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Nobody can build into a computer everything that people will want."
+   "summary": "Nobody can build into a computer everything that people will want. When the Apple II was made there were hardly any disk drives for small computers, and nobody knew yet that they’d want a mouse."
   },
   {
    "slug": "a-head-over-a-turning-disk",
@@ -1270,7 +1270,7 @@
    "title": "Lab Files",
    "part": 0,
    "sections": [],
-   "summary": ""
+   "summary": "Every program of this volume, with links to the files."
   }
  ]
 }

@@ -131,7 +131,7 @@ end</code></pre></figure>
 <p>The message gives the file and the line, 27, where the program stopped. The last thing it printed tells us which case went wrong: <code>ready</code> is 1, <code>valid</code> is 0, and the circuit says “take it” when nothing is being offered. In the finished machine that mistake would add rubbish to the total every time the memory was slow. Finding it there would be hard work. Here it has taken a minute.</p>
 <p>That’s why we’ll test each part before we use it to build something bigger.</p>
 <h2 id="exercises"><span class="number">3.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-3-1"><p><a href="#ex-3-1" class="exercise-number">3.1</a> The table shows the two cards over five moments. At which moments is a byte taken? Who is waiting at each of the others?</p>
-<table>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Moment</th>
@@ -160,7 +160,7 @@ end</code></pre></figure>
 <td>1</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 </div><div class="exercise" id="ex-3-2"><p><a href="#ex-3-2" class="exercise-number">3.2</a> An AND gate with <em>three</em> inputs gives 1 when all three are 1. How many settings do its inputs have? For how many of them is the output 1? Draw how to make one from two ordinary AND gates.</p>
 </div><div class="exercise" id="ex-3-3"><p><a href="#ex-3-3" class="exercise-number">3.3</a> In <a href="#lst-accept">Listing 3.3</a>, suppose the last row of the list were left out. Describe a wrong circuit that would pass the test.</p>
 </div><h3>With the computer</h3><div class="exercise" id="ex-3-4"><p><a href="#ex-3-4" class="exercise-number">3.4</a> In <a href="#lst-first-try">Listing 3.2</a>, remove line 16, so that nobody ever sets <code>ready</code> to 1. What does the program print now? What does that tell you about an input that nobody has set?</p>

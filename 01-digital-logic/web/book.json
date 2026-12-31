@@ -262,7 +262,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "One wire was enough for a yes or a no. The byte itself needs eight."
+   "summary": "One wire was enough for a yes or a no. The byte itself needs eight. In this chapter we’ll see how circt deals with a group of wires that belong together, and how to take such a group apart and put it back."
   },
   {
    "slug": "choosing",
@@ -917,7 +917,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The machine has added up three bytes and got the right answer. Does that mean it works?"
+   "summary": "The machine has added up three bytes and got the right answer. Does that mean it works? Suppose somebody had made the counter eight bits wide by mistake."
   },
   {
    "slug": "towards-a-real-chip",
@@ -1032,7 +1032,7 @@
      "title": "What you should see"
     }
    ],
-   "summary": "You need this appendix before you run the first program in Chapter 3."
+   "summary": "You need this appendix before you run the first program in Chapter 3. If you’ve never typed a command into a computer before, find someone who has and ask them to sit with you for the first half hour."
   },
   {
    "slug": "answers-to-selected-exercises",
@@ -1175,7 +1175,7 @@
    "title": "Lab Files",
    "part": 0,
    "sections": [],
-   "summary": ""
+   "summary": "Every program of this volume, with links to the files."
   }
  ]
 }

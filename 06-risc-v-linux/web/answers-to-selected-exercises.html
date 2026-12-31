@@ -1,10 +1,10 @@
 <p>Try the exercise first. Every program and circuit here has been run, and the files are in <code>06-risc-v-linux/exercises</code>. They have more in them than we can print. Those that change one of our circuits do it with <code>change</code> from <a href="../against-the-model/">Chapter 9</a>.</p>
 <h2 id="chapter-1"><span class="number">B.1</span> Chapter 1</h2>
-<p><strong>1.</strong> 2 to the power of 32, and 262,144 banks. <strong>2.</strong> A turn is 500,000 instructions. The other nine have their turns in between, so it waits for nine hundredths of a second. <strong>3.</strong> Each runs four times. Without the fetching, <code>LD A,(DE)</code>, <code>ADC A,(HL)</code> and <code>LD (HL+),A</code> visit the memory once each, and the other three not at all.</p>
-<p><strong>4.</strong> In the memory, or nowhere. If it always begins at the same place and has finished its work when it gives the processor away, there’s nothing to keep.</p>
+<p><strong><a href="../what-is-missing/#ex-1-1" class="exercise-ref">1.1</a></strong> 2 to the power of 32, and 262,144 banks. <strong><a href="../what-is-missing/#ex-1-2" class="exercise-ref">1.2</a></strong> A turn is 500,000 instructions. The other nine have their turns in between, so it waits for nine hundredths of a second. <strong><a href="../what-is-missing/#ex-1-3" class="exercise-ref">1.3</a></strong> Each runs four times. Without the fetching, <code>LD A,(DE)</code>, <code>ADC A,(HL)</code> and <code>LD (HL+),A</code> visit the memory once each, and the other three not at all.</p>
+<p><strong><a href="../what-is-missing/#ex-1-4" class="exercise-ref">1.4</a></strong> In the memory, or nowhere. If it always begins at the same place and has finished its work when it gives the processor away, there’s nothing to keep.</p>
 <h2 id="chapter-2"><span class="number">B.2</span> Chapter 2</h2>
-<p><strong>1.</strong> <code>addi a0, zero, 0</code>, <code>addi a0, zero, -1</code>, <code>xori a0, a0, -1</code> and <code>sltiu a0, a1, 1</code>.</p>
-<p><strong><a href="../a-small-set-of-instructions/#ex-2-2">Exercise 2.2</a></strong> After <code>add a2, a0, a1</code> you do <code>sltu t0, a2, a1</code>. If there was a carry, the sum is smaller than what was added.</p>
+<p><strong><a href="../a-small-set-of-instructions/#ex-2-1" class="exercise-ref">2.1</a></strong> <code>addi a0, zero, 0</code>, <code>addi a0, zero, -1</code>, <code>xori a0, a0, -1</code> and <code>sltiu a0, a1, 1</code>.</p>
+<p><strong><a href="../a-small-set-of-instructions/#ex-2-2" class="exercise-ref">2.2</a></strong> After <code>add a2, a0, a1</code> you do <code>sltu t0, a2, a1</code>. If there was a carry, the sum is smaller than what was added.</p>
 
 
 <figure class="listing" id="ans-carry2"><figcaption><span><b>Listing B.1</b> A sum of 64 bits in four instructions.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/02_carry.rb#L5-L8">02_carry.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>          add  a0, a0, a2
@@ -13,12 +13,12 @@
           add  a1, a1, t0</code></pre></figure>
 
 
-<p><strong>3.</strong> <code>lui a0, 0x12345</code> and <code>addi a0, a0, 0x678</code>. With <code>fff</code> at the end, <code>addi</code> would add −1. So the upper part has to be one larger: <code>lui a0, 0x12346</code> and <code>addi a0, a0, -1</code>.</p>
-<p><strong>4.</strong> A store writes the lowest bits and throws the others away. There’s nothing to fill up, so the sign doesn’t matter. <strong>5.</strong> A load, an addition and a store, and maybe a <code>lui</code> for the address. It’s a loss if you count once. In a loop the number stays in a register, and each round needs only one instruction.</p>
+<p><strong><a href="../a-small-set-of-instructions/#ex-2-3" class="exercise-ref">2.3</a></strong> <code>lui a0, 0x12345</code> and <code>addi a0, a0, 0x678</code>. With <code>fff</code> at the end, <code>addi</code> would add −1. So the upper part has to be one larger: <code>lui a0, 0x12346</code> and <code>addi a0, a0, -1</code>.</p>
+<p><strong><a href="../a-small-set-of-instructions/#ex-2-4" class="exercise-ref">2.4</a></strong> A store writes the lowest bits and throws the others away. There’s nothing to fill up, so the sign doesn’t matter. <strong><a href="../a-small-set-of-instructions/#ex-2-5" class="exercise-ref">2.5</a></strong> A load, an addition and a store, and maybe a <code>lui</code> for the address. It’s a loss if you count once. In a loop the number stays in a register, and each round needs only one instruction.</p>
 <h2 id="chapter-3"><span class="number">B.3</span> Chapter 3</h2>
-<p><strong>1.</strong> <code>407302b3</code> and <code>ff010113</code>. <strong>2.</strong> <code>lw a0, 0(a0)</code>.</p>
-<p><strong><a href="../instructions-as-numbers/#ex-3-3">Exercise 3.3</a></strong> Neither is an instruction. A memory in which nothing has been written is often full of zeros or full of ones. If a program gets lost and ends up there, it stops at once.</p>
-<p><strong><a href="../instructions-as-numbers/#ex-3-4">Exercise 3.4</a></strong> The model’s <code>explain</code> does most of the work. Of 20,000 random instructions, all come back as the same word.</p>
+<p><strong><a href="../instructions-as-numbers/#ex-3-1" class="exercise-ref">3.1</a></strong> <code>407302b3</code> and <code>ff010113</code>. <strong><a href="../instructions-as-numbers/#ex-3-2" class="exercise-ref">3.2</a></strong> <code>lw a0, 0(a0)</code>.</p>
+<p><strong><a href="../instructions-as-numbers/#ex-3-3" class="exercise-ref">3.3</a></strong> Neither is an instruction. A memory in which nothing has been written is often full of zeros or full of ones. If a program gets lost and ends up there, it stops at once.</p>
+<p><strong><a href="../instructions-as-numbers/#ex-3-4" class="exercise-ref">3.4</a></strong> The model’s <code>explain</code> does most of the work. Of 20,000 random instructions, all come back as the same word.</p>
 
 
 <figure class="listing" id="ans-dis3"><figcaption><span><b>Listing B.2</b> What’s written behind the name depends on the shape.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/03_text.rb#L7-L16">03_text.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>  things = case CHART[name][0]
@@ -33,10 +33,10 @@
   "#{name} #{things.join(', ')}"</code></pre></figure>
 
 
-<p><strong>5.</strong> A <code>lui</code> puts the upper part of the address into a register, and a <code>jalr</code> jumps to it with the lower twelve bits as the distance. With <code>auipc</code> instead of <code>lui</code> it’s relative to the PC.</p>
+<p><strong><a href="../instructions-as-numbers/#ex-3-5" class="exercise-ref">3.5</a></strong> A <code>lui</code> puts the upper part of the address into a register, and a <code>jalr</code> jumps to it with the lower twelve bits as the distance. With <code>auipc</code> instead of <code>lui</code> it’s relative to the PC.</p>
 <h2 id="chapter-4"><span class="number">B.4</span> Chapter 4</h2>
-<p><strong>1.</strong> −1 and 2047. <strong>2.</strong> <code>d</code> is 12, <code>a</code> is 10, <code>b</code> is 11 and <code>n</code> is 0. Afterwards there’s a 12 in <code>a2</code>.</p>
-<p><strong><a href="../a-model/#ex-4-3">Exercise 4.3</a></strong> The last of them is 4181.</p>
+<p><strong><a href="../a-model/#ex-4-1" class="exercise-ref">4.1</a></strong> −1 and 2047. <strong><a href="../a-model/#ex-4-2" class="exercise-ref">4.2</a></strong> <code>d</code> is 12, <code>a</code> is 10, <code>b</code> is 11 and <code>n</code> is 0. Afterwards there’s a 12 in <code>a2</code>.</p>
+<p><strong><a href="../a-model/#ex-4-3" class="exercise-ref">4.3</a></strong> The last of them is 4181.</p>
 
 
 <figure class="listing" id="ans-fib4"><figcaption><span><b>Listing B.3</b> Two registers hold the last two numbers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/04_fibonacci.rb#L8-L14">04_fibonacci.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>  NEXT:   sw   t0, 0(t2)
@@ -48,10 +48,10 @@
           bnez t3, NEXT</code></pre></figure>
 
 
-<p><strong>5.</strong> No. Both would make the same mistake. The chart has to be checked against the document, and the programs from the compiler in <a href="../programs-from-a-compiler/">Chapter 10</a> are a test, because the compiler has its own chart.</p>
+<p><strong><a href="../a-model/#ex-4-5" class="exercise-ref">4.5</a></strong> No. Both would make the same mistake. The chart has to be checked against the document, and the programs from the compiler in <a href="../programs-from-a-compiler/">Chapter 10</a> are a test, because the compiler has its own chart.</p>
 <h2 id="chapter-5"><span class="number">B.5</span> Chapter 5</h2>
-<p><strong>1.</strong> <code>borrow</code> is 0, since <code>a</code> is larger if you ignore the sign. The signs differ, so <code>smaller</code> is 1. <code>less</code> is 1 and <code>below</code> is 0. <strong>2.</strong> <code>free</code> is <code>0fffffff</code>, <code>right</code> begins as <code>0f000000</code>, <code>ones &amp; ~free</code> is <code>f0000000</code>, and together they’re <code>ff000000</code>.</p>
-<p><strong><a href="../registers-and-an-alu/#ex-5-3">Exercise 5.3</a></strong> Each round either moves or doesn’t.</p>
+<p><strong><a href="../registers-and-an-alu/#ex-5-1" class="exercise-ref">5.1</a></strong> <code>borrow</code> is 0, since <code>a</code> is larger if you ignore the sign. The signs differ, so <code>smaller</code> is 1. <code>less</code> is 1 and <code>below</code> is 0. <strong><a href="../registers-and-an-alu/#ex-5-2" class="exercise-ref">5.2</a></strong> <code>free</code> is <code>0fffffff</code>, <code>right</code> begins as <code>0f000000</code>, <code>ones &amp; ~free</code> is <code>f0000000</code>, and together they’re <code>ff000000</code>.</p>
+<p><strong><a href="../registers-and-an-alu/#ex-5-3" class="exercise-ref">5.3</a></strong> Each round either moves or doesn’t.</p>
 
 
 <figure class="listing" id="ans-shifter5"><figcaption><span><b>Listing B.4</b> Moving by a fixed distance is only a matter of wires.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/05_shifter.rb#L14-L18">05_shifter.rb</a></figcaption><pre data-lang="ruby" data-start="14"><code>    [4, 3, 2, 1, 0].each do |i|
@@ -61,14 +61,14 @@
     end</code></pre></figure>
 
 
-<p><strong>5.</strong> Yes. A subtraction is an addition with all bits of <code>b</code> turned over and a carry of 1 at the beginning. It takes an exclusive or for each bit of <code>b</code>, and saves an adder.</p>
+<p><strong><a href="../registers-and-an-alu/#ex-5-5" class="exercise-ref">5.5</a></strong> Yes. A subtraction is an addition with all bits of <code>b</code> turned over and a carry of 1 at the beginning. It takes an exclusive or for each bit of <code>b</code>, and saves an adder.</p>
 <h2 id="chapter-6"><span class="number">B.6</span> Chapter 6</h2>
-<p><strong>1.</strong> For <code>sub</code>: <code>writes</code> and <code>other</code> are 1, <code>which</code> is 0, and the rest is 0. For <code>lui</code>: <code>writes</code>, <code>from_zero</code> and <code>use_imm</code> are 1, and <code>imm</code> is <code>000f4000</code>. <strong>2.</strong> <code>lui</code> can only make multiples of 4096, and 999,424 is 244 of them. The <code>addi</code> behind it adds the 576 that are missing.</p>
-<p><strong><a href="../one-tick-for-each/#ex-6-4">Exercise 6.4</a></strong> <code>80000000</code> gives <code>80000000</code>. It’s −2,147,483,648, and the largest positive number with 32 bits is one less than what we’d need.</p>
-<p><strong>5.</strong> From the PC through the instruction memory, the decoder, the registers and the ALU to the registers again. The clock can’t be faster than that, not even for instructions that need only half of it.</p>
+<p><strong><a href="../one-tick-for-each/#ex-6-1" class="exercise-ref">6.1</a></strong> For <code>sub</code>: <code>writes</code> and <code>other</code> are 1, <code>which</code> is 0, and the rest is 0. For <code>lui</code>: <code>writes</code>, <code>from_zero</code> and <code>use_imm</code> are 1, and <code>imm</code> is <code>000f4000</code>. <strong><a href="../one-tick-for-each/#ex-6-2" class="exercise-ref">6.2</a></strong> <code>lui</code> can only make multiples of 4096, and 999,424 is 244 of them. The <code>addi</code> behind it adds the 576 that are missing.</p>
+<p><strong><a href="../one-tick-for-each/#ex-6-4" class="exercise-ref">6.4</a></strong> <code>80000000</code> gives <code>80000000</code>. It’s −2,147,483,648, and the largest positive number with 32 bits is one less than what we’d need.</p>
+<p><strong><a href="../one-tick-for-each/#ex-6-5" class="exercise-ref">6.5</a></strong> From the PC through the instruction memory, the decoder, the registers and the ALU to the registers again. The clock can’t be faster than that, not even for instructions that need only half of it.</p>
 <h2 id="chapter-7"><span class="number">B.7</span> Chapter 7</h2>
-<p><strong>1.</strong> The lane is 2. For <code>sb</code>, the mask is 0100 and <code>d_out</code> is <code>c3c3c3c3</code>. For <code>sh</code> it’s 1100 and <code>00c300c3</code>. <strong>2.</strong> <code>ffffff80</code>, <code>00000080</code>, <code>ffffff80</code>, <code>0000ff80</code> and <code>7f01ff80</code>.</p>
-<p><strong><a href="../bytes-in-words/#ex-7-3">Exercise 7.3</a></strong> 1800 ticks byte by byte, 525 word by word. If the addresses aren’t aligned, it’s 1803.</p>
+<p><strong><a href="../bytes-in-words/#ex-7-1" class="exercise-ref">7.1</a></strong> The lane is 2. For <code>sb</code>, the mask is 0100 and <code>d_out</code> is <code>c3c3c3c3</code>. For <code>sh</code> it’s 1100 and <code>00c300c3</code>. <strong><a href="../bytes-in-words/#ex-7-2" class="exercise-ref">7.2</a></strong> <code>ffffff80</code>, <code>00000080</code>, <code>ffffff80</code>, <code>0000ff80</code> and <code>7f01ff80</code>.</p>
+<p><strong><a href="../bytes-in-words/#ex-7-3" class="exercise-ref">7.3</a></strong> 1800 ticks byte by byte, 525 word by word. If the addresses aren’t aligned, it’s 1803.</p>
 
 
 <figure class="listing" id="ans-copy7"><figcaption><span><b>Listing B.5</b> Words, as long as both addresses are aligned and four bytes are left.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/07_copy.rb#L7-L12">07_copy.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>  COPY:   or   t0, a0, a1
@@ -79,14 +79,14 @@
           lw   t1, 0(a1)</code></pre></figure>
 
 
-<p><strong>4.</strong> Such a word lies in two rows, so it takes two visits and some multiplexers. Those who read data that somebody else has arranged are glad about it. Everybody pays, because the path from the memory gets longer for every load. <strong>5.</strong> For a load: <code>andi</code> for the row, <code>lw</code>, <code>slli</code> for the distance, <code>srl</code>, <code>andi</code> with 255. A store has to read the word, clear the old byte, move the new one to its place, put them together and write.</p>
+<p><strong><a href="../bytes-in-words/#ex-7-4" class="exercise-ref">7.4</a></strong> Such a word lies in two rows, so it takes two visits and some multiplexers. Those who read data that somebody else has arranged are glad about it. Everybody pays, because the path from the memory gets longer for every load. <strong><a href="../bytes-in-words/#ex-7-5" class="exercise-ref">7.5</a></strong> For a load: <code>andi</code> for the row, <code>lw</code>, <code>slli</code> for the distance, <code>srl</code>, <code>andi</code> with 255. A store has to read the word, clear the old byte, move the new one to its place, put them together and write.</p>
 <h2 id="chapter-8"><span class="number">B.8</span> Chapter 8</h2>
-<p><strong>1.</strong> <code>below</code> is 1, because −1 is the largest number if you ignore the sign. So <code>truth</code> is 1, and <code>f3[0]</code> is 1 as well. It doesn’t jump. <strong>2.</strong> 4 at the beginning, 1 for the first number, 5 for each of six rounds, 2 more for each of the two times that a larger one is found, 3 for the last round and 2 at the end.</p>
-<p><strong><a href="../branches-and-calls/#ex-8-3">Exercise 8.3</a></strong> 800 bytes, 8 for each call. It takes 1106 ticks for 5050.</p>
-<p><strong><a href="../branches-and-calls/#ex-8-4">Exercise 8.4</a></strong> 177 ticks for seven numbers. Two next to each other are swapped if they’re in the wrong order, again and again.</p>
-<p><strong>5.</strong> A subroutine that’s called by another one can come back through <code>t0</code>, and <code>ra</code> doesn’t have to be saved. Compilers use it for small pieces at the beginning and the end of functions.</p>
+<p><strong><a href="../branches-and-calls/#ex-8-1" class="exercise-ref">8.1</a></strong> <code>below</code> is 1, because −1 is the largest number if you ignore the sign. So <code>truth</code> is 1, and <code>f3[0]</code> is 1 as well. It doesn’t jump. <strong><a href="../branches-and-calls/#ex-8-2" class="exercise-ref">8.2</a></strong> 4 at the beginning, 1 for the first number, 5 for each of six rounds, 2 more for each of the two times that a larger one is found, 3 for the last round and 2 at the end.</p>
+<p><strong><a href="../branches-and-calls/#ex-8-3" class="exercise-ref">8.3</a></strong> 800 bytes, 8 for each call. It takes 1106 ticks for 5050.</p>
+<p><strong><a href="../branches-and-calls/#ex-8-4" class="exercise-ref">8.4</a></strong> 177 ticks for seven numbers. Two next to each other are swapped if they’re in the wrong order, again and again.</p>
+<p><strong><a href="../branches-and-calls/#ex-8-5" class="exercise-ref">8.5</a></strong> A subroutine that’s called by another one can come back through <code>t0</code>, and <code>ra</code> doesn’t have to be saved. Compilers use it for small pieces at the beginning and the end of functions.</p>
 <h2 id="chapter-9"><span class="number">B.9</span> Chapter 9</h2>
-<p><strong><a href="../against-the-model/#ex-9-1">Exercise 9.1</a></strong> The mistake is in bit 11 of the distance, so it only shows if you jump over more than 2K.</p>
+<p><strong><a href="../against-the-model/#ex-9-1" class="exercise-ref">9.1</a></strong> The mistake is in bit 11 of the distance, so it only shows if you jump over more than 2K.</p>
 
 
 <figure class="listing" id="ans-far9"><figcaption><span><b>Listing B.6</b> Forward, back and forward again.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/09_far.rb#L9-L16">09_far.rb</a></figcaption><pre data-lang="ruby" data-start="9"><code>          li   a0, #{random.rand(100)}
@@ -99,23 +99,23 @@
   LAST:   addi a0, a0, 4</code></pre></figure>
 
 
-<p><strong><a href="../against-the-model/#ex-9-2">Exercise 9.2</a></strong> Our three were found in the first or the third program. This one wasn’t found at all: an address that loses its uppermost bit. All the boxes of our programs are near <code>00010000</code>, so nobody noticed. The C programs from <a href="../programs-from-a-compiler/">Chapter 10</a> on live at <code>80000000</code>.</p>
-<p><strong>4.</strong> Look it up in the document. If we’ve misunderstood that, both are wrong in the same way. <code>mulhsu</code> in <a href="../multiply-and-divide/">Chapter 16</a> is a good candidate. <strong>5.</strong> <code>jalr</code> jumps to a distance from a register, and that register has to hold the beginning of the program.</p>
+<p><strong><a href="../against-the-model/#ex-9-2" class="exercise-ref">9.2</a></strong> Our three were found in the first or the third program. This one wasn’t found at all: an address that loses its uppermost bit. All the boxes of our programs are near <code>00010000</code>, so nobody noticed. The C programs from <a href="../programs-from-a-compiler/">Chapter 10</a> on live at <code>80000000</code>.</p>
+<p><strong><a href="../against-the-model/#ex-9-4" class="exercise-ref">9.4</a></strong> Look it up in the document. If we’ve misunderstood that, both are wrong in the same way. <code>mulhsu</code> in <a href="../multiply-and-divide/">Chapter 16</a> is a good candidate. <strong><a href="../against-the-model/#ex-9-5" class="exercise-ref">9.5</a></strong> <code>jalr</code> jumps to a distance from a register, and that register has to hold the beginning of the program.</p>
 <h2 id="chapter-10"><span class="number">B.10</span> Chapter 10</h2>
-<p><strong>1.</strong> 6. <strong>2.</strong> <code>int length(const char *text) { int n = 0; while (text[n] != 0) n++; return n; }</code> <strong>3.</strong> The lower four bits of <code>30</code> are 0, and a digit has only four bits. So there’s never a carry, and an or does the same as an addition.</p>
-<p><strong><a href="../programs-from-a-compiler/#ex-10-4">Exercise 10.4</a></strong> 6171 takes 261 steps. Our processor needs 4.9 million ticks to find that out.</p>
-<p><strong>6.</strong> Something else is there, perhaps the return address of the function. You’ll see it when the function returns, and that may be long after, or never.</p>
+<p><strong><a href="../programs-from-a-compiler/#ex-10-1" class="exercise-ref">10.1</a></strong> 6. <strong><a href="../programs-from-a-compiler/#ex-10-2" class="exercise-ref">10.2</a></strong> <code>int length(const char *text) { int n = 0; while (text[n] != 0) n++; return n; }</code> <strong><a href="../programs-from-a-compiler/#ex-10-3" class="exercise-ref">10.3</a></strong> The lower four bits of <code>30</code> are 0, and a digit has only four bits. So there’s never a carry, and an or does the same as an addition.</p>
+<p><strong><a href="../programs-from-a-compiler/#ex-10-4" class="exercise-ref">10.4</a></strong> 6171 takes 261 steps. Our processor needs 4.9 million ticks to find that out.</p>
+<p><strong><a href="../programs-from-a-compiler/#ex-10-6" class="exercise-ref">10.6</a></strong> Something else is there, perhaps the return address of the function. You’ll see it when the function returns, and that may be long after, or never.</p>
 <h2 id="chapter-11"><span class="number">B.11</span> Chapter 11</h2>
-<p><strong>1.</strong> <code>makes</code> and <code>passes</code> are 00000001 and 01111110, then 00000011 and 01111100, then 00001111 and 01110000, then 01111111 and 00000000. The sum is 10000000, or 128. <strong>2.</strong> There are two memories on the way, one for the instructions and one for the numbers, and each was counted as 32 gates. The other 54 gates take 5.4 ns, and with 6 ns for the memories that’s 11.4. The memories are the largest part.</p>
-<p><strong><a href="../the-longest-path/#ex-11-3">Exercise 11.3</a></strong> 169 gates instead of 118. More than half of the difference to a fast adder is the carry of a single subtraction.</p>
-<p><strong>5.</strong> The one that walks. It’s a third of the size, and the clock is slow enough. <strong>6.</strong> The clock would have to know which instruction it is before the tick begins. It’s simpler to let long instructions take two ticks.</p>
+<p><strong><a href="../the-longest-path/#ex-11-1" class="exercise-ref">11.1</a></strong> <code>makes</code> and <code>passes</code> are 00000001 and 01111110, then 00000011 and 01111100, then 00001111 and 01110000, then 01111111 and 00000000. The sum is 10000000, or 128. <strong><a href="../the-longest-path/#ex-11-2" class="exercise-ref">11.2</a></strong> There are two memories on the way, one for the instructions and one for the numbers, and each was counted as 32 gates. The other 54 gates take 5.4 ns, and with 6 ns for the memories that’s 11.4. The memories are the largest part.</p>
+<p><strong><a href="../the-longest-path/#ex-11-3" class="exercise-ref">11.3</a></strong> 169 gates instead of 118. More than half of the difference to a fast adder is the carry of a single subtraction.</p>
+<p><strong><a href="../the-longest-path/#ex-11-5" class="exercise-ref">11.5</a></strong> The one that walks. It’s a third of the size, and the clock is slow enough. <strong><a href="../the-longest-path/#ex-11-6" class="exercise-ref">11.6</a></strong> The clock would have to know which instruction it is before the tick begins. It’s simpler to let long instructions take two ticks.</p>
 <h2 id="chapter-12"><span class="number">B.12</span> Chapter 12</h2>
-<p><strong>1.</strong> 104 and 1,000,004. For each it’s 1.04 and 1.000004. <strong>2.</strong> Three. In the second program only <code>a0</code> is waited for, so it’s three in total, and eight instructions instead of five.</p>
-<p><strong><a href="../five-stages/#ex-12-3">Exercise 12.3</a></strong> 1.42 ticks for each instruction that isn’t a <code>nop</code>, although the programs are random. A real program uses its last result more often.</p>
-<p><strong>4.</strong> 65, 171, 132 and 71 bits, so 439. <strong>5.</strong> <code>auipc</code>, branches and <code>jal</code> need it to calculate, and <code>jal</code> for the way back. Later it’s needed to say <em>where</em> something went wrong.</p>
+<p><strong><a href="../five-stages/#ex-12-1" class="exercise-ref">12.1</a></strong> 104 and 1,000,004. For each it’s 1.04 and 1.000004. <strong><a href="../five-stages/#ex-12-2" class="exercise-ref">12.2</a></strong> Three. In the second program only <code>a0</code> is waited for, so it’s three in total, and eight instructions instead of five.</p>
+<p><strong><a href="../five-stages/#ex-12-3" class="exercise-ref">12.3</a></strong> 1.42 ticks for each instruction that isn’t a <code>nop</code>, although the programs are random. A real program uses its last result more often.</p>
+<p><strong><a href="../five-stages/#ex-12-4" class="exercise-ref">12.4</a></strong> 65, 171, 132 and 71 bits, so 439. <strong><a href="../five-stages/#ex-12-5" class="exercise-ref">12.5</a></strong> <code>auipc</code>, branches and <code>jal</code> need it to calculate, and <code>jal</code> for the way back. Later it’s needed to say <em>where</em> something went wrong.</p>
 <h2 id="chapter-13"><span class="number">B.13</span> Chapter 13</h2>
-<p><strong>1.</strong> <code>addi a1</code>: <code>a0</code> from M. <code>add a2</code>: <code>a1</code> from M, <code>a0</code> from W. <code>sw</code>: <code>a2</code> from M. <code>addi a4</code>: <code>a3</code> from W, after a bubble. <code>add a5</code>: <code>a4</code> from M, and <code>a3</code> was read in D. <strong>2.</strong> Do the second <code>lw</code> before the <code>addi</code>. Then nobody has to wait, and it saves two ticks.</p>
-<p><strong><a href="../handing-on-results/#ex-13-3">Exercise 13.3</a></strong> <code>primes</code> takes 67,600 ticks instead of 48,200, and <code>sort</code> 114,700 instead of 86,400.</p>
+<p><strong><a href="../handing-on-results/#ex-13-1" class="exercise-ref">13.1</a></strong> <code>addi a1</code>: <code>a0</code> from M. <code>add a2</code>: <code>a1</code> from M, <code>a0</code> from W. <code>sw</code>: <code>a2</code> from M. <code>addi a4</code>: <code>a3</code> from W, after a bubble. <code>add a5</code>: <code>a4</code> from M, and <code>a3</code> was read in D. <strong><a href="../handing-on-results/#ex-13-2" class="exercise-ref">13.2</a></strong> Do the second <code>lw</code> before the <code>addi</code>. Then nobody has to wait, and it saves two ticks.</p>
+<p><strong><a href="../handing-on-results/#ex-13-3" class="exercise-ref">13.3</a></strong> <code>primes</code> takes 67,600 ticks instead of 48,200, and <code>sort</code> 114,700 instead of 86,400.</p>
 
 
 <figure class="listing" id="ans-wait13"><figcaption><span><b>Listing B.7</b> D looks for its registers in X and in M.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/13_wait.rb#L9-L12">13_wait.rb</a></figcaption><pre data-lang="ruby" data-start="9"><code>    wants = -&gt;(rd) { (d_reads_a &amp; (d_rs1 == rd)) | (d_reads_b &amp; (d_rs2 == rd)) }
@@ -124,10 +124,10 @@
     from_m = m_valid &amp; m_writes &amp; (m_rd != 0) &amp; wants.(m_rd)',</code></pre></figure>
 
 
-<p><strong>5.</strong> Yes, with one more way for a value, from W to M. And D would have to know that it’s the number that’s missing and not the address.</p>
+<p><strong><a href="../handing-on-results/#ex-13-5" class="exercise-ref">13.5</a></strong> Yes, with one more way for a value, from W to M. And D would have to know that it’s the number that’s missing and not the address.</p>
 <h2 id="chapter-14"><span class="number">B.14</span> Chapter 14</h2>
-<p><strong>1.</strong> 1000 instructions, two ticks for each of 99 jumps, and 4 at the beginning: 1202. <strong>2.</strong> No. A branch that jumps has thrown everything away behind it when it was in X.</p>
-<p><strong><a href="../on-the-wrong-path/#ex-14-3">Exercise 14.3</a></strong> Not much. <code>primes</code> goes from 48,200 to 48,000 ticks and <code>sort</code> from 86,400 to 84,100. Most jumps are branches, and those have to wait for X.</p>
+<p><strong><a href="../on-the-wrong-path/#ex-14-1" class="exercise-ref">14.1</a></strong> 1000 instructions, two ticks for each of 99 jumps, and 4 at the beginning: 1202. <strong><a href="../on-the-wrong-path/#ex-14-2" class="exercise-ref">14.2</a></strong> No. A branch that jumps has thrown everything away behind it when it was in X.</p>
+<p><strong><a href="../on-the-wrong-path/#ex-14-3" class="exercise-ref">14.3</a></strong> Not much. <code>primes</code> goes from 48,200 to 48,000 ticks and <code>sort</code> from 86,400 to 84,100. Most jumps are branches, and those have to wait for X.</p>
 
 
 <figure class="listing" id="ans-early14"><figcaption><span><b>Listing B.8</b> D may turn, unless X turns in the same tick. X belongs to an older instruction.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/14_early.rb#L10-L14">14_early.rb</a></figcaption><pre data-lang="ruby" data-start="10"><code>    d_turn &lt;= d_valid &amp; is_jal &amp; ~turn
@@ -137,16 +137,16 @@
   'd_valid &lt;= ~turn &amp; mux' =&gt; 'd_valid &lt;= ~turn &amp; ~d_turn &amp; mux'</code></pre></figure>
 
 
-<p><strong>5.</strong> One of the two lost ticks can be used. But then the program knows how long the pipeline is. With seven stages more is lost, and the old programs still expect exactly one instruction behind each branch.</p>
+<p><strong><a href="../on-the-wrong-path/#ex-14-5" class="exercise-ref">14.5</a></strong> One of the two lost ticks can be used. But then the program knows how long the pipeline is. With seven stages more is lost, and the old programs still expect exactly one instruction behind each branch.</p>
 <h2 id="chapter-15"><span class="number">B.15</span> Chapter 15</h2>
-<p><strong>1.</strong> The counter is wrong once in each round, and once more at the very beginning: 6. A single bit is wrong twice in each round, 10 in total. <strong>2.</strong> They have the same place in the table. Each of them throws the other one out if it jumps, and neither is ever known.</p>
-<p><strong><a href="../a-better-guess/#ex-15-3">Exercise 15.3</a></strong> <code>primes</code> takes 1.115 ticks for each instruction instead of 1.089, and <code>sort</code> 1.115 instead of 1.101.</p>
-<p><strong><a href="../a-better-guess/#ex-15-4">Exercise 15.4</a></strong> With 16 places it’s 1.092 and 1.135, with 4 places 1.114 and 1.163, and with one 1.138 and 1.187. Even a single place is better than none, because most of the time is spent in one small loop.</p>
-<p><strong>5.</strong> It could look at the instruction, which has just come from the memory. <code>jal</code> and <code>jalr</code> that write <code>ra</code> are calls, and a <code>jalr</code> that jumps to <code>ra</code> is a return. Or the table remembers what kind it was.</p>
+<p><strong><a href="../a-better-guess/#ex-15-1" class="exercise-ref">15.1</a></strong> The counter is wrong once in each round, and once more at the very beginning: 6. A single bit is wrong twice in each round, 10 in total. <strong><a href="../a-better-guess/#ex-15-2" class="exercise-ref">15.2</a></strong> They have the same place in the table. Each of them throws the other one out if it jumps, and neither is ever known.</p>
+<p><strong><a href="../a-better-guess/#ex-15-3" class="exercise-ref">15.3</a></strong> <code>primes</code> takes 1.115 ticks for each instruction instead of 1.089, and <code>sort</code> 1.115 instead of 1.101.</p>
+<p><strong><a href="../a-better-guess/#ex-15-4" class="exercise-ref">15.4</a></strong> With 16 places it’s 1.092 and 1.135, with 4 places 1.114 and 1.163, and with one 1.138 and 1.187. Even a single place is better than none, because most of the time is spent in one small loop.</p>
+<p><strong><a href="../a-better-guess/#ex-15-5" class="exercise-ref">15.5</a></strong> It could look at the instruction, which has just come from the memory. <code>jal</code> and <code>jalr</code> that write <code>ra</code> are calls, and a <code>jalr</code> that jumps to <code>ra</code> is a return. Or the table remembers what kind it was.</p>
 <h2 id="chapter-16"><span class="number">B.16</span> Chapter 16</h2>
-<p><strong>1.</strong> <code>high</code> and <code>low</code> after each tick: 0011 0101, 0100 1010, 0010 0101, 0100 0010. That’s 66. <strong>2.</strong> −3 and −1. In Ruby it’s −4 and 1.</p>
-<p><strong><a href="../multiply-and-divide/#ex-16-3">Exercise 16.3</a></strong> <code>matrix</code> takes 42,100 ticks instead of 152,400. Its numbers are small.</p>
-<p><strong><a href="../multiply-and-divide/#ex-16-4">Exercise 16.4</a></strong> Eight rows, and three rounds of adders. For 32 bits it would be 32 rows and five rounds.</p>
+<p><strong><a href="../multiply-and-divide/#ex-16-1" class="exercise-ref">16.1</a></strong> <code>high</code> and <code>low</code> after each tick: 0011 0101, 0100 1010, 0010 0101, 0100 0010. That’s 66. <strong><a href="../multiply-and-divide/#ex-16-2" class="exercise-ref">16.2</a></strong> −3 and −1. In Ruby it’s −4 and 1.</p>
+<p><strong><a href="../multiply-and-divide/#ex-16-3" class="exercise-ref">16.3</a></strong> <code>matrix</code> takes 42,100 ticks instead of 152,400. Its numbers are small.</p>
+<p><strong><a href="../multiply-and-divide/#ex-16-4" class="exercise-ref">16.4</a></strong> Eight rows, and three rounds of adders. For 32 bits it would be 32 rows and five rounds.</p>
 
 
 <figure class="listing" id="ans-tree16"><figcaption><span><b>Listing B.9</b> Two by two, until only one is left.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/16_tree.rb#L19-L24">16_tree.rb</a></figcaption><pre data-lang="ruby" data-start="19"><code>    while rows.length &gt; 1
@@ -158,25 +158,25 @@
 
 
 <h2 id="chapter-17"><span class="number">B.17</span> Chapter 17</h2>
-<p><strong>1.</strong> 5.5 ns are 182 million ticks in a second. In <code>primes</code>, an instruction leaves X in 91 of 100 ticks, so it’s about 166 million instructions. <strong>2.</strong> An addition would take two ticks, so every instruction that needs the result of the one before would have to wait. The clock gets a fifth faster. But in most programs every second or third instruction would wait, and that costs more than it gains.</p>
-<p><strong><a href="../what-does-it-buy/#ex-17-3">Exercise 17.3</a></strong> Without the table, <code>primes</code> spends 29.0 percent of its time on wrong paths instead of 2.3, and <code>sort</code> 20.8 instead of 8.8. <code>matrix</code> hardly notices, because it multiplies most of the time.</p>
-<p><strong>5.</strong> Two of which the second needs the result of the first, two loads or stores, and two branches. You need the decoder and the ALU twice, and registers with four outputs and two inputs.</p>
+<p><strong><a href="../what-does-it-buy/#ex-17-1" class="exercise-ref">17.1</a></strong> 5.5 ns are 182 million ticks in a second. In <code>primes</code>, an instruction leaves X in 91 of 100 ticks, so it’s about 166 million instructions. <strong><a href="../what-does-it-buy/#ex-17-2" class="exercise-ref">17.2</a></strong> An addition would take two ticks, so every instruction that needs the result of the one before would have to wait. The clock gets a fifth faster. But in most programs every second or third instruction would wait, and that costs more than it gains.</p>
+<p><strong><a href="../what-does-it-buy/#ex-17-3" class="exercise-ref">17.3</a></strong> Without the table, <code>primes</code> spends 29.0 percent of its time on wrong paths instead of 2.3, and <code>sort</code> 20.8 instead of 8.8. <code>matrix</code> hardly notices, because it multiplies most of the time.</p>
+<p><strong><a href="../what-does-it-buy/#ex-17-5" class="exercise-ref">17.5</a></strong> Two of which the second needs the result of the first, two loads or stores, and two branches. You need the decoder and the ALU twice, and registers with four outputs and two inputs.</p>
 <h2 id="chapter-18"><span class="number">B.18</span> Chapter 18</h2>
-<p><strong>1.</strong> 112, and 22. <strong>2.</strong> 240 ticks, and as many instructions or more.</p>
-<p><strong><a href="../a-large-memory/#ex-18-3">Exercise 18.3</a></strong> With 1, <code>primes</code> takes 4.36 ticks for each instruction, with 20 it’s 31.82.</p>
-<p><strong><a href="../a-large-memory/#ex-18-4">Exercise 18.4</a></strong> It stands still after 12 instructions. F always wants something. So when M asks, F is always first, and M never gets its turn. But F can’t go on either until M is done.</p>
-<p><strong>5.</strong> M can’t ask forever, because it needs new instructions, and they come from F. As soon as M has nothing left to do, F gets its turn.</p>
+<p><strong><a href="../a-large-memory/#ex-18-1" class="exercise-ref">18.1</a></strong> 112, and 22. <strong><a href="../a-large-memory/#ex-18-2" class="exercise-ref">18.2</a></strong> 240 ticks, and as many instructions or more.</p>
+<p><strong><a href="../a-large-memory/#ex-18-3" class="exercise-ref">18.3</a></strong> With 1, <code>primes</code> takes 4.36 ticks for each instruction, with 20 it’s 31.82.</p>
+<p><strong><a href="../a-large-memory/#ex-18-4" class="exercise-ref">18.4</a></strong> It stands still after 12 instructions. F always wants something. So when M asks, F is always first, and M never gets its turn. But F can’t go on either until M is done.</p>
+<p><strong><a href="../a-large-memory/#ex-18-5" class="exercise-ref">18.5</a></strong> M can’t ask forever, because it needs new instructions, and they come from F. As soon as M has nothing left to do, F gets its turn.</p>
 <h2 id="chapter-19"><span class="number">B.19</span> Chapter 19</h2>
-<p><strong>1.</strong> <code>80000000</code>: tag <code>80000</code>, line 0, word 0. <code>80000ffc</code>: tag <code>80000</code>, line 63, word 15. <code>80001000</code>: tag <code>80001</code>, line 0, word 0. So it’s the first and the third. <strong>2.</strong> The loop goes up to <code>800000d0</code>, which makes four lines and four misses, however often it runs. <strong>3.</strong> 64 times 512 + 20 + 1 bits are 34,112. 1344 of them aren’t data.</p>
-<p><strong><a href="../the-ones-nearby/#ex-19-4">Exercise 19.4</a></strong> 62,100 ticks if they’re 4096 bytes apart, and 8200 if they’re 4160 apart. In the first case each call throws the other function out.</p>
-<p><strong>5.</strong> Yes, and it’s done. It’s a guess, so it can be wrong. Then the memory was busy for nothing, and something useful may have been thrown out.</p>
+<p><strong><a href="../the-ones-nearby/#ex-19-1" class="exercise-ref">19.1</a></strong> <code>80000000</code>: tag <code>80000</code>, line 0, word 0. <code>80000ffc</code>: tag <code>80000</code>, line 63, word 15. <code>80001000</code>: tag <code>80001</code>, line 0, word 0. So it’s the first and the third. <strong><a href="../the-ones-nearby/#ex-19-2" class="exercise-ref">19.2</a></strong> The loop goes up to <code>800000d0</code>, which makes four lines and four misses, however often it runs. <strong><a href="../the-ones-nearby/#ex-19-3" class="exercise-ref">19.3</a></strong> 64 times 512 + 20 + 1 bits are 34,112. 1344 of them aren’t data.</p>
+<p><strong><a href="../the-ones-nearby/#ex-19-4" class="exercise-ref">19.4</a></strong> 62,100 ticks if they’re 4096 bytes apart, and 8200 if they’re 4160 apart. In the first case each call throws the other function out.</p>
+<p><strong><a href="../the-ones-nearby/#ex-19-5" class="exercise-ref">19.5</a></strong> Yes, and it’s done. It’s a guess, so it can be wrong. Then the memory was busy for nothing, and something useful may have been thrown out.</p>
 <h2 id="chapter-20"><span class="number">B.20</span> Chapter 20</h2>
-<p><strong>1.</strong> About 22 if it wasn’t changed, and 44 if it was, and one or two to notice. <strong>2.</strong> With one way, nothing’s ever there. With two, it’s no better: the third list always throws out what’s needed next. With four, everything’s there after the first round.</p>
-<p><strong><a href="../numbers-in-a-cache/#ex-20-3">Exercise 20.3</a></strong> 3857 stores, and not a single line was written back. The list of <code>sort</code> fits into the cache and stays there. Without write back, 3857 words would have gone to the large memory, each with seven ticks.</p>
-<p><strong>5.</strong> The device may read a word that has been changed in the cache only. Or it writes, and the cache still has the old one. A program could write everything back before, and forget it afterwards. In <a href="../a-disk/">Chapter 34</a> our disk goes through the cache. <strong>6.</strong> One bit for two ways. With four there are 24 orders, so five bits.</p>
+<p><strong><a href="../numbers-in-a-cache/#ex-20-1" class="exercise-ref">20.1</a></strong> About 22 if it wasn’t changed, and 44 if it was, and one or two to notice. <strong><a href="../numbers-in-a-cache/#ex-20-2" class="exercise-ref">20.2</a></strong> With one way, nothing’s ever there. With two, it’s no better: the third list always throws out what’s needed next. With four, everything’s there after the first round.</p>
+<p><strong><a href="../numbers-in-a-cache/#ex-20-3" class="exercise-ref">20.3</a></strong> 3857 stores, and not a single line was written back. The list of <code>sort</code> fits into the cache and stays there. Without write back, 3857 words would have gone to the large memory, each with seven ticks.</p>
+<p><strong><a href="../numbers-in-a-cache/#ex-20-5" class="exercise-ref">20.5</a></strong> The device may read a word that has been changed in the cache only. Or it writes, and the cache still has the old one. A program could write everything back before, and forget it afterwards. In <a href="../a-disk/">Chapter 34</a> our disk goes through the cache. <strong><a href="../numbers-in-a-cache/#ex-20-6" class="exercise-ref">20.6</a></strong> One bit for two ways. With four there are 24 orders, so five bits.</p>
 <h2 id="chapter-21"><span class="number">B.21</span> Chapter 21</h2>
-<p><strong>1.</strong> 32M words, so 25. <strong>2.</strong> Nothing useful in both cases. At <code>10000100</code> there’s no device, and the wires are 0. The other one looks like memory to the processor, but no chip is there.</p>
-<p><strong><a href="../the-board/#ex-21-3">Exercise 21.3</a></strong> The hardware is one register and one comparison.</p>
+<p><strong><a href="../the-board/#ex-21-1" class="exercise-ref">21.1</a></strong> 32M words, so 25. <strong><a href="../the-board/#ex-21-2" class="exercise-ref">21.2</a></strong> Nothing useful in both cases. At <code>10000100</code> there’s no device, and the wires are 0. The other one looks like memory to the processor, but no chip is there.</p>
+<p><strong><a href="../the-board/#ex-21-3" class="exercise-ref">21.3</a></strong> The hardware is one register and one comparison.</p>
 
 
 <figure class="listing" id="ans-leds21"><figcaption><span><b>Listing B.10</b> The new device.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/21_leds.rb#L8-L12">21_leds.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>  'dev_in &lt;= lit(0, width: 32)' =&gt; '
@@ -191,11 +191,11 @@
   1320  .....O..
   1940  ....O...
   2540  ...O....</code></pre>
-<p><strong>4.</strong> In X it isn’t certain yet that the instruction will really be done. A store can’t be taken back.</p>
+<p><strong><a href="../the-board/#ex-21-4" class="exercise-ref">21.4</a></strong> In X it isn’t certain yet that the instruction will really be done. A store can’t be taken back.</p>
 <h2 id="chapter-22"><span class="number">B.22</span> Chapter 22</h2>
-<p><strong>1.</strong> 0, then 1 0 1 1 0 1 1 0, then 1. <strong>2.</strong> The middle of the stop bit is nine and a half bits after the beginning, so it’s 0.285 bits too late. It goes wrong if it’s half a bit, at 5.3 percent.</p>
-<p><strong><a href="../a-wire-to-the-outside/#ex-22-3">Exercise 22.3</a></strong> 19 of 108 letters: <code>abcdefghijklmnopqoz</code>. The first 16 fit into the queue. After that, only now and then a letter finds a free place, whenever another one has gone out.</p>
-<p><strong><a href="../a-wire-to-the-outside/#ex-22-4">Exercise 22.4</a></strong> It’s a function that reads digits until something else comes, and the something else says what to do.</p>
+<p><strong><a href="../a-wire-to-the-outside/#ex-22-1" class="exercise-ref">22.1</a></strong> 0, then 1 0 1 1 0 1 1 0, then 1. <strong><a href="../a-wire-to-the-outside/#ex-22-2" class="exercise-ref">22.2</a></strong> The middle of the stop bit is nine and a half bits after the beginning, so it’s 0.285 bits too late. It goes wrong if it’s half a bit, at 5.3 percent.</p>
+<p><strong><a href="../a-wire-to-the-outside/#ex-22-3" class="exercise-ref">22.3</a></strong> 19 of 108 letters: <code>abcdefghijklmnopqoz</code>. The first 16 fit into the queue. After that, only now and then a letter finds a free place, whenever another one has gone out.</p>
+<p><strong><a href="../a-wire-to-the-outside/#ex-22-4" class="exercise-ref">22.4</a></strong> It’s a function that reads digits until something else comes, and the something else says what to do.</p>
 
 
 <figure class="listing" id="ans-calc22"><figcaption><span><b>Listing B.11</b> Each digit makes the number ten times as large.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/22_calculator.c#L4-L16">22_calculator.c</a></figcaption><pre data-lang="c" data-start="4"><code>static int number(char *next) {
@@ -213,14 +213,14 @@
 </code></pre></figure>
 
 
-<p><strong>5.</strong> When the queue is empty, there’s room for 16 letters. So <code>put</code> could ask once and then store 16 without asking.</p>
+<p><strong><a href="../a-wire-to-the-outside/#ex-22-5" class="exercise-ref">22.5</a></strong> When the queue is empty, there’s room for 16 letters. So <code>put</code> could ask once and then store 16 without asking.</p>
 <h2 id="chapter-23"><span class="number">B.23</span> Chapter 23</h2>
-<p><strong>1.</strong> With 32 bytes it’s 3029 misses with 14 ticks, together 42,000. With 30 ticks for the first word: 176,000 for 64 bytes, 112,000 for 32, 88,000 for 16 and 160,000 for 4. <strong>2.</strong> 2.45 ticks, and 1.58. Three more hits out of a hundred, and it’s a third faster.</p>
-<p><strong><a href="../how-large-should-it-be/#ex-23-3">Exercise 23.3</a></strong> With 4096 bytes and two ways it’s 6.10 percent instead of 5.65. With four ways it’s 5.72 instead of 5.09. For that we save the bits that remember the order.</p>
-<p><strong>5.</strong> The list has 79 lines, and the cache has room for 64. With one way, 15 places are used by two lines each. These 30 miss each time, and the other 49 are hits. With four ways there are 16 rows, and in 15 of them five lines fight for four places. If you always throw out the one that hasn’t been used for longest, it’s the one that comes next, so 75 miss. It would be better to throw out any one of them.</p>
+<p><strong><a href="../how-large-should-it-be/#ex-23-1" class="exercise-ref">23.1</a></strong> With 32 bytes it’s 3029 misses with 14 ticks, together 42,000. With 30 ticks for the first word: 176,000 for 64 bytes, 112,000 for 32, 88,000 for 16 and 160,000 for 4. <strong><a href="../how-large-should-it-be/#ex-23-2" class="exercise-ref">23.2</a></strong> 2.45 ticks, and 1.58. Three more hits out of a hundred, and it’s a third faster.</p>
+<p><strong><a href="../how-large-should-it-be/#ex-23-3" class="exercise-ref">23.3</a></strong> With 4096 bytes and two ways it’s 6.10 percent instead of 5.65. With four ways it’s 5.72 instead of 5.09. For that we save the bits that remember the order.</p>
+<p><strong><a href="../how-large-should-it-be/#ex-23-5" class="exercise-ref">23.5</a></strong> The list has 79 lines, and the cache has room for 64. With one way, 15 places are used by two lines each. These 30 miss each time, and the other 49 are hits. With four ways there are 16 rows, and in 15 of them five lines fight for four places. If you always throw out the one that hasn’t been used for longest, it’s the one that comes next, so 75 miss. It would be better to throw out any one of them.</p>
 <h2 id="chapter-24"><span class="number">B.24</span> Chapter 24</h2>
-<p><strong>1.</strong> It goes back to the <code>ecall</code>, and is there again at once, forever. <strong>2.</strong> The program doesn’t use <code>t1</code>, and we’ve written both. In general the handler mustn’t change anything. <code>mscratch</code> can hold the address of a place where the first register can go.</p>
-<p><strong><a href="../when-something-goes-wrong/#ex-24-3">Exercise 24.3</a></strong> The handler puts all registers into a box, so that it can write the result to the place of any of them. Bits 7 to 11 of the instruction say which.</p>
+<p><strong><a href="../when-something-goes-wrong/#ex-24-1" class="exercise-ref">24.1</a></strong> It goes back to the <code>ecall</code>, and is there again at once, forever. <strong><a href="../when-something-goes-wrong/#ex-24-2" class="exercise-ref">24.2</a></strong> The program doesn’t use <code>t1</code>, and we’ve written both. In general the handler mustn’t change anything. <code>mscratch</code> can hold the address of a place where the first register can go.</p>
+<p><strong><a href="../when-something-goes-wrong/#ex-24-3" class="exercise-ref">24.3</a></strong> The handler puts all registers into a box, so that it can write the result to the place of any of them. Bits 7 to 11 of the instruction say which.</p>
 
 
 <figure class="listing" id="ans-lazy24"><figcaption><span><b>Listing B.12</b> Byte by byte, beginning with the highest. Then the result goes into the box.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/24_lazy.rb#L33-L42">24_lazy.rb</a></figcaption><pre data-lang="ruby" data-start="33"><code>  BYTE:   addi s4, s4, -1
@@ -235,19 +235,19 @@
           sw   s3, 0(s1)</code></pre></figure>
 
 
-<p><strong>5.</strong> It has to put <code>mepc</code> and <code>mcause</code> away before it does anything that could go wrong. <strong>6.</strong> The one in M is older. If X had taken its trap, the one in M would have been thrown away or would have had to be waited for.</p>
+<p><strong><a href="../when-something-goes-wrong/#ex-24-5" class="exercise-ref">24.5</a></strong> It has to put <code>mepc</code> and <code>mcause</code> away before it does anything that could go wrong. <strong><a href="../when-something-goes-wrong/#ex-24-6" class="exercise-ref">24.6</a></strong> The one in M is older. If X had taken its trap, the one in M would have been thrown away or would have had to be waited for.</p>
 <h2 id="chapter-25"><span class="number">B.25</span> Chapter 25</h2>
-<p><strong>1.</strong> Seven minutes. For 64 bits, 58,000 years. <strong>2.</strong> Read the upper half, then the lower, then the upper again. If the upper one has changed, do it once more.</p>
-<p><strong><a href="../the-timer/#ex-25-3">Exercise 25.3</a></strong> Between 7 and 40 ticks, 23.6 on average. The longest are those in which the program is dividing. A division takes 33 ticks, and nobody interrupts it.</p>
-<p><strong>5.</strong> A pulse that comes while interrupts are switched off would be lost, unless somebody remembers it. <strong>6.</strong> The first, since it doesn’t matter how late the handler comes. But if it’s ever late by more than one <code>PAUSE</code>, the alarm is in the past, and it rings again and again until it has caught up.</p>
+<p><strong><a href="../the-timer/#ex-25-1" class="exercise-ref">25.1</a></strong> Seven minutes. For 64 bits, 58,000 years. <strong><a href="../the-timer/#ex-25-2" class="exercise-ref">25.2</a></strong> Read the upper half, then the lower, then the upper again. If the upper one has changed, do it once more.</p>
+<p><strong><a href="../the-timer/#ex-25-3" class="exercise-ref">25.3</a></strong> Between 7 and 40 ticks, 23.6 on average. The longest are those in which the program is dividing. A division takes 33 ticks, and nobody interrupts it.</p>
+<p><strong><a href="../the-timer/#ex-25-5" class="exercise-ref">25.5</a></strong> A pulse that comes while interrupts are switched off would be lost, unless somebody remembers it. <strong><a href="../the-timer/#ex-25-6" class="exercise-ref">25.6</a></strong> The first, since it doesn’t matter how late the handler comes. But if it’s ever late by more than one <code>PAUSE</code>, the alarm is in the past, and it rings again and again until it has caught up.</p>
 <h2 id="chapter-26"><span class="number">B.26</span> Chapter 26</h2>
-<p><strong>1.</strong> <code>a0</code> holds the address of the box. As soon as it’s overwritten, nothing more can be loaded. <strong>2.</strong> Each would write over the return addresses of the other.</p>
-<p><strong><a href="../two-programs/#ex-26-3">Exercise 26.3</a></strong> The turns are in a list, and program 0 is in it twice.</p>
+<p><strong><a href="../two-programs/#ex-26-1" class="exercise-ref">26.1</a></strong> <code>a0</code> holds the address of the box. As soon as it’s overwritten, nothing more can be loaded. <strong><a href="../two-programs/#ex-26-2" class="exercise-ref">26.2</a></strong> Each would write over the return addresses of the other.</p>
+<p><strong><a href="../two-programs/#ex-26-3" class="exercise-ref">26.3</a></strong> The turns are in a list, and program 0 is in it twice.</p>
 <pre data-lang="out"><code>aaaaaaaaaaaa0123456789aaaaaaaaaaa************aaaaaaaaaaaa...</code></pre>
-<p><strong>5.</strong> The queue has 16 places, and each of the two stores only one letter after it has found the queue empty. So there’s always room, and it doesn’t happen here. With 17 programs it could. <strong>6.</strong> It’ll never run again.</p>
+<p><strong><a href="../two-programs/#ex-26-5" class="exercise-ref">26.5</a></strong> The queue has 16 places, and each of the two stores only one letter after it has found the queue empty. So there’s always room, and it doesn’t happen here. With 17 programs it could. <strong><a href="../two-programs/#ex-26-6" class="exercise-ref">26.6</a></strong> It’ll never run again.</p>
 <h2 id="chapter-27"><span class="number">B.27</span> Chapter 27</h2>
-<p><strong>1.</strong> <code>342</code> only in M, <code>180</code> in S and M. <code>c01</code> can be read by all three if those above allow it. <strong>2.</strong> <code>mepc</code>, <code>mcause</code>, <code>mtval</code> and <code>mstatus</code>. It goes on in M.</p>
-<p><strong><a href="../three-modes/#ex-27-3">Exercise 27.3</a></strong> Each program has a number that says when it wants to wake up. If all are asleep, the kernel does a <code>wfi</code> and waits for the timer by itself. In our run, all 24 ticks of the kernel’s clock went by like that.</p>
+<p><strong><a href="../three-modes/#ex-27-1" class="exercise-ref">27.1</a></strong> <code>342</code> only in M, <code>180</code> in S and M. <code>c01</code> can be read by all three if those above allow it. <strong><a href="../three-modes/#ex-27-2" class="exercise-ref">27.2</a></strong> <code>mepc</code>, <code>mcause</code>, <code>mtval</code> and <code>mstatus</code>. It goes on in M.</p>
+<p><strong><a href="../three-modes/#ex-27-3" class="exercise-ref">27.3</a></strong> Each program has a number that says when it wants to wake up. If all are asleep, the kernel does a <code>wfi</code> and waits for the timer by itself. In our run, all 24 ticks of the kernel’s clock went by like that.</p>
 
 
 <figure class="listing" id="ans-sleep27"><figcaption><span><b>Listing B.13</b> There’s work left, but not now.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/27_sleep.c#L34-L38">27_sleep.c</a></figcaption><pre data-lang="c" data-start="34"><code>    if (!left) break;
@@ -257,22 +257,22 @@
     idle++;</code></pre></figure>
 
 
-<p><strong>4.</strong> The first instruction there uses <code>sscratch</code>, and in U that’s a trap with cause 2. The program could read the kernel’s instructions, but not do them. <strong>5.</strong> Every address of every load and store. That can only be done by the hardware, and it’s what the next chapter is about.</p>
+<p><strong><a href="../three-modes/#ex-27-4" class="exercise-ref">27.4</a></strong> The first instruction there uses <code>sscratch</code>, and in U that’s a trap with cause 2. The program could read the kernel’s instructions, but not do them. <strong><a href="../three-modes/#ex-27-5" class="exercise-ref">27.5</a></strong> Every address of every load and store. That can only be done by the hardware, and it’s what the next chapter is about.</p>
 <h2 id="chapter-28"><span class="number">B.28</span> Chapter 28</h2>
-<p><strong>1.</strong> 511 in the first table, 1022 in the second, and byte <code>ffc</code>. <strong>2.</strong> Three: the first table, and two second ones. <strong>3.</strong> Bits 6 and 7, A and D. The page was written.</p>
-<p><strong><a href="../pages/#ex-28-4">Exercise 28.4</a></strong></p>
+<p><strong><a href="../pages/#ex-28-1" class="exercise-ref">28.1</a></strong> 511 in the first table, 1022 in the second, and byte <code>ffc</code>. <strong><a href="../pages/#ex-28-2" class="exercise-ref">28.2</a></strong> Three: the first table, and two second ones. <strong><a href="../pages/#ex-28-3" class="exercise-ref">28.3</a></strong> Bits 6 and 7, A and D. The page was written.</p>
+<p><strong><a href="../pages/#ex-28-4" class="exercise-ref">28.4</a></strong></p>
 <pre data-lang="out"><code>00400000..00402fff -&gt; 80020000  VR-XU
 00403000..00403fff -&gt; 80030000  VRW-U
 00409000..00409fff -&gt; 80025000  VRW-U
 80000000..803fffff -&gt; 80000000  VRWX-</code></pre>
-<p><strong>5.</strong> The instructions, with R, X and U. The numbers that never change too, with R and U. <strong>6.</strong> The same frame in both tables, with W. They can work on something together without asking the kernel for each byte.</p>
+<p><strong><a href="../pages/#ex-28-5" class="exercise-ref">28.5</a></strong> The instructions, with R, X and U. The numbers that never change too, with R and U. <strong><a href="../pages/#ex-28-6" class="exercise-ref">28.6</a></strong> The same frame in both tables, with W. They can work on something together without asking the kernel for each byte.</p>
 <h2 id="chapter-29"><span class="number">B.29</span> Chapter 29</h2>
-<p><strong>1.</strong> Three lines have to be fetched: one from each table, and the one with the word itself. <strong>2.</strong> 64 pages are 256K. If it takes one word from every page, it’s only 64 words.</p>
-<p><strong><a href="../looking-up-quickly/#ex-29-3">Exercise 29.3</a></strong> You hardly notice. <code>same</code> takes 139,600 ticks with 64 places, 141,200 with 8 and 143,100 with one. Our programs only use a handful of pages, and the tables are in the cache.</p>
-<p><strong>5.</strong> A number for each program. The TLB compares it together with the page. RISC-V has a place for it in <code>satp</code>. <strong>6.</strong> The cache can only answer one question in each tick. But when the walker’s at work, M is waiting for it anyway.</p>
+<p><strong><a href="../looking-up-quickly/#ex-29-1" class="exercise-ref">29.1</a></strong> Three lines have to be fetched: one from each table, and the one with the word itself. <strong><a href="../looking-up-quickly/#ex-29-2" class="exercise-ref">29.2</a></strong> 64 pages are 256K. If it takes one word from every page, it’s only 64 words.</p>
+<p><strong><a href="../looking-up-quickly/#ex-29-3" class="exercise-ref">29.3</a></strong> You hardly notice. <code>same</code> takes 139,600 ticks with 64 places, 141,200 with 8 and 143,100 with one. Our programs only use a handful of pages, and the tables are in the cache.</p>
+<p><strong><a href="../looking-up-quickly/#ex-29-5" class="exercise-ref">29.5</a></strong> A number for each program. The TLB compares it together with the page. RISC-V has a place for it in <code>satp</code>. <strong><a href="../looking-up-quickly/#ex-29-6" class="exercise-ref">29.6</a></strong> The cache can only answer one question in each tick. But when the walker’s at work, M is waiting for it anyway.</p>
 <h2 id="chapter-30"><span class="number">B.30</span> Chapter 30</h2>
-<p><strong>1.</strong> 101 calls with 272 bytes are 27,472, so 7 pages, and 32 for the big list. The tables take 11 pages: the first one, one for the program, eight for the 32 MB and one for the stack. <code>map</code> takes them without counting. <strong>2.</strong> There’s only one. The walker finds no second table and reports the page fault, and <code>map</code> makes both.</p>
-<p><strong><a href="../only-when-its-needed/#ex-30-3">Exercise 30.3</a></strong> Our kernel goes through the frames in a circle and takes the first that hasn’t been used since it came by the last time. The A in the table tells. 72 pages were given out, 52 taken away and 33 brought back.</p>
+<p><strong><a href="../only-when-its-needed/#ex-30-1" class="exercise-ref">30.1</a></strong> 101 calls with 272 bytes are 27,472, so 7 pages, and 32 for the big list. The tables take 11 pages: the first one, one for the program, eight for the 32 MB and one for the stack. <code>map</code> takes them without counting. <strong><a href="../only-when-its-needed/#ex-30-2" class="exercise-ref">30.2</a></strong> There’s only one. The walker finds no second table and reports the page fault, and <code>map</code> makes both.</p>
+<p><strong><a href="../only-when-its-needed/#ex-30-3" class="exercise-ref">30.3</a></strong> Our kernel goes through the frames in a circle and takes the first that hasn’t been used since it came by the last time. The A in the table tells. 72 pages were given out, 52 taken away and 33 brought back.</p>
 
 
 <figure class="listing" id="ans-swap30"><figcaption><span><b>Listing B.14</b> Who hasn’t been used? Its page goes to the “disk”, and its entry is cleared.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/30_swap.c#L78-L88">30_swap.c</a></figcaption><pre data-lang="c" data-start="78"><code>    while (*entry(who[hand]) &amp; A) {
@@ -288,10 +288,10 @@
   who[which] = address;</code></pre></figure>
 
 
-<p><strong>5.</strong> It can take pages away, as in the last exercise. If the disk is full too, it can only stop a program. Linux does that.</p>
+<p><strong><a href="../only-when-its-needed/#ex-30-5" class="exercise-ref">30.5</a></strong> It can take pages away, as in the last exercise. If the disk is full too, it can only stop a program. Linux does that.</p>
 <h2 id="chapter-31"><span class="number">B.31</span> Chapter 31</h2>
-<p><strong>1.</strong> The disk, because it’s the lower number. Then the serial port. <strong>2.</strong> That device never rings again.</p>
-<p><strong><a href="../who-rang/#ex-31-3">Exercise 31.3</a></strong> The answer depends on the wire.</p>
+<p><strong><a href="../who-rang/#ex-31-1" class="exercise-ref">31.1</a></strong> The disk, because it’s the lower number. Then the serial port. <strong><a href="../who-rang/#ex-31-2" class="exercise-ref">31.2</a></strong> That device never rings again.</p>
+<p><strong><a href="../who-rang/#ex-31-3" class="exercise-ref">31.3</a></strong> The answer depends on the wire.</p>
 
 
 <figure class="listing" id="ans-out31"><figcaption><span><b>Listing B.15</b> If the queue is empty, there’s room for sixteen letters.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/31_out.c#L36-L39">31_out.c</a></figcaption><pre data-lang="c" data-start="36"><code>void feed(void) {
@@ -308,16 +308,16 @@
   with a list   702500 ticks, the other one counted to 104951</code></pre>
 <p>On our board a letter is out after 160 ticks, and that’s quicker than an interrupt. So it gets worse. If the wire is ten times as slow, which is still faster than a real one, the letters are out in two thirds of the time, and the other program has got further as well.</p>
 <h2 id="chapter-32"><span class="number">B.32</span> Chapter 32</h2>
-<p><strong>1.</strong> 2. One of the two adds last, and it has already added once before, so it can’t find a 0 any more. <strong>2.</strong> <code>lr.w t0, (a0)</code>, <code>addi t0, t0, 1</code>, <code>sc.w t1, t0, (a0)</code>, and back to the beginning if <code>t1</code> isn’t 0.</p>
-<p><strong><a href="../all-at-once/#ex-32-3">Exercise 32.3</a></strong> 505,700 ticks instead of 740,100. Without it, a program that finds the lock taken goes on asking for the whole of its turn, and nobody could give the lock back meanwhile.</p>
-<p><strong>5.</strong> Both wait forever. It can’t happen if everybody takes the locks in the same order. <strong>6.</strong> It’s enough if there’s only one processor and it doesn’t take long. A second processor doesn’t care about the interrupts of the first.</p>
+<p><strong><a href="../all-at-once/#ex-32-1" class="exercise-ref">32.1</a></strong> 2. One of the two adds last, and it has already added once before, so it can’t find a 0 any more. <strong><a href="../all-at-once/#ex-32-2" class="exercise-ref">32.2</a></strong> <code>lr.w t0, (a0)</code>, <code>addi t0, t0, 1</code>, <code>sc.w t1, t0, (a0)</code>, and back to the beginning if <code>t1</code> isn’t 0.</p>
+<p><strong><a href="../all-at-once/#ex-32-3" class="exercise-ref">32.3</a></strong> 505,700 ticks instead of 740,100. Without it, a program that finds the lock taken goes on asking for the whole of its turn, and nobody could give the lock back meanwhile.</p>
+<p><strong><a href="../all-at-once/#ex-32-5" class="exercise-ref">32.5</a></strong> Both wait forever. It can’t happen if everybody takes the locks in the same order. <strong><a href="../all-at-once/#ex-32-6" class="exercise-ref">32.6</a></strong> It’s enough if there’s only one processor and it doesn’t take long. A second processor doesn’t care about the interrupts of the first.</p>
 <h2 id="chapter-33"><span class="number">B.33</span> Chapter 33</h2>
-<p><strong>1.</strong> <code>li a0, 0</code>. <strong>2.</strong> Two words and two lines, because <code>80000040</code> is where the next line begins.</p>
-<p><strong><a href="../short-instructions/#ex-33-3">Exercise 33.3</a></strong> 62.7 percent of 685,344 instructions are short. The kernel’s instructions take 1838 KB, and without the short ones it would be 2677. The most common are <code>lw</code>, <code>sw</code>, <code>add</code>, <code>mv</code> and <code>li</code>.</p>
-<p><strong>5.</strong> F has become a good deal more complicated, and a page fault can now happen in the middle of an instruction. Everybody profits whose cache for instructions is too small.</p>
+<p><strong><a href="../short-instructions/#ex-33-1" class="exercise-ref">33.1</a></strong> <code>li a0, 0</code>. <strong><a href="../short-instructions/#ex-33-2" class="exercise-ref">33.2</a></strong> Two words and two lines, because <code>80000040</code> is where the next line begins.</p>
+<p><strong><a href="../short-instructions/#ex-33-3" class="exercise-ref">33.3</a></strong> 62.7 percent of 685,344 instructions are short. The kernel’s instructions take 1838 KB, and without the short ones it would be 2677. The most common are <code>lw</code>, <code>sw</code>, <code>add</code>, <code>mv</code> and <code>li</code>.</p>
+<p><strong><a href="../short-instructions/#ex-33-5" class="exercise-ref">33.5</a></strong> F has become a good deal more complicated, and a page fault can now happen in the middle of an instruction. Everybody profits whose cache for instructions is too small.</p>
 <h2 id="chapter-34"><span class="number">B.34</span> Chapter 34</h2>
-<p><strong>1.</strong> It reads ten words to find out what it’s supposed to do. Then it writes 128 with the data, one byte for the answer and three words into the table of what’s done. <strong>2.</strong> 0, 7 and 0.</p>
-<p><strong><a href="../a-disk/#ex-34-3">Exercise 34.3</a></strong> It does both, in the order in which they are in the table of orders. It goes on until its own count is the same as the program’s.</p>
+<p><strong><a href="../a-disk/#ex-34-1" class="exercise-ref">34.1</a></strong> It reads ten words to find out what it’s supposed to do. Then it writes 128 with the data, one byte for the answer and three words into the table of what’s done. <strong><a href="../a-disk/#ex-34-2" class="exercise-ref">34.2</a></strong> 0, 7 and 0.</p>
+<p><strong><a href="../a-disk/#ex-34-3" class="exercise-ref">34.3</a></strong> It does both, in the order in which they are in the table of orders. It goes on until its own count is the same as the program’s.</p>
 
 
 <figure class="listing" id="ans-two34"><figcaption><span><b>Listing B.16</b> Two orders, and one ring.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/34_two.c#L52-L56">34_two.c</a></figcaption><pre data-lang="c" data-start="52"><code>  order(1, 2, two);
@@ -327,25 +327,25 @@
   while (tables.done != 2) {}</code></pre></figure>
 
 
-<p><strong>5.</strong> It has to look up the physical address, as the walker does. If the data goes over the end of a page, the next page may be somewhere else entirely. Then it takes two pieces, each with its own address.</p>
+<p><strong><a href="../a-disk/#ex-34-5" class="exercise-ref">34.5</a></strong> It has to look up the physical address, as the walker does. If the data goes over the end of a page, the next page may be somewhere else entirely. Then it takes two pieces, each with its own address.</p>
 <h2 id="chapter-35"><span class="number">B.35</span> Chapter 35</h2>
-<p><strong>1.</strong> About 130 times as long, so 480 million ticks, or ten seconds. <strong>2.</strong> 0.77. That’s 1.3 ticks for each instruction, so nearly everything that was needed was in the caches.</p>
-<p><strong><a href="../somebody-elses-kernel/#ex-35-3">Exercise 35.3</a></strong> The processor says in which mode it is, and the list of functions says where the handlers begin.</p>
+<p><strong><a href="../somebody-elses-kernel/#ex-35-1" class="exercise-ref">35.1</a></strong> About 130 times as long, so 480 million ticks, or ten seconds. <strong><a href="../somebody-elses-kernel/#ex-35-2" class="exercise-ref">35.2</a></strong> 0.77. That’s 1.3 ticks for each instruction, so nearly everything that was needed was in the caches.</p>
+<p><strong><a href="../somebody-elses-kernel/#ex-35-3" class="exercise-ref">35.3</a></strong> The processor says in which mode it is, and the list of functions says where the handlers begin.</p>
 <pre data-lang="out"><code>S from tick 327, U from tick 5628675, $ at 24174000
 traps from the kernel: 33, from programs: 31</code></pre>
 <p>M is needed for 327 ticks only. The first program has to wait for the 3.6 million ticks in which the memory is filled, and for the devices. The traps from the programs are system calls. The 33 from the kernel fit with what we’ll see later: 29 blocks have come from the disk by then, and the timer rings every five million ticks, so four times.</p>
-<p><strong>5.</strong> Zero often looks like a good number: an empty list, a count that hasn’t begun. A program with such a mistake may work for years. With ones it goes wrong at once.</p>
+<p><strong><a href="../somebody-elses-kernel/#ex-35-5" class="exercise-ref">35.5</a></strong> Zero often looks like a good number: an empty list, a count that hasn’t begun. A program with such a mistake may work for years. With ones it goes wrong at once.</p>
 <h2 id="chapter-36"><span class="number">B.36</span> Chapter 36</h2>
-<p><strong>1.</strong> Six. It’s the first table, and one second table each for <code>02000000</code>, <code>0c000000</code>, <code>10000000</code> and <code>80000000</code>, and one for the stacks and the last page together. <strong>2.</strong> Nine: six pages, the first table and two second ones. It shares only the trampoline.</p>
-<p><strong><a href="../how-xv6-divides-the-memory/#ex-36-3">Exercise 36.3</a></strong> The lab reads the list once. After that it counts who calls <code>kalloc</code>, which takes a page, and <code>kfree</code>, which gives one back, because while something is going on, a part of the list is only in the cache.</p>
+<p><strong><a href="../how-xv6-divides-the-memory/#ex-36-1" class="exercise-ref">36.1</a></strong> Six. It’s the first table, and one second table each for <code>02000000</code>, <code>0c000000</code>, <code>10000000</code> and <code>80000000</code>, and one for the stacks and the last page together. <strong><a href="../how-xv6-divides-the-memory/#ex-36-2" class="exercise-ref">36.2</a></strong> Nine: six pages, the first table and two second ones. It shares only the trampoline.</p>
+<p><strong><a href="../how-xv6-divides-the-memory/#ex-36-3" class="exercise-ref">36.3</a></strong> The lab reads the list once. After that it counts who calls <code>kalloc</code>, which takes a page, and <code>kfree</code>, which gives one back, because while something is going on, a part of the list is only in the cache.</p>
 <pre data-lang="out"><code>the shell waits: 132 pages are free
 cat has started: 23 taken, 15 given back, 124 are free
 cat is finished: 0 taken, 6 given back, 130 are free</code></pre>
 <p>Two pages are missing in the end. We hadn’t expected that and went to look. The function that gives back the tables goes through 512 entries in each of them, and ours have 1024. xv6 was first written for processors with 64 bits, where a table has 512, and in the version for 32 bits this place was overlooked. The second table with the trampoline belongs to entry 1023, so it’s never found. One is lost when <code>exec</code> throws away the old memory, and one when <code>cat</code> ends. With only 1 MB, there would be no room left for a new program after some fifty commands.</p>
-<p><strong>4.</strong> No. When <code>satp</code> changes, the PC stays the same. The next instruction has to be at the same address in the new table. <strong>5.</strong> The parent does it, in <code>wait</code>. A process can’t give back the stack that it’s standing on.</p>
+<p><strong><a href="../how-xv6-divides-the-memory/#ex-36-4" class="exercise-ref">36.4</a></strong> No. When <code>satp</code> changes, the PC stays the same. The next instruction has to be at the same address in the new table. <strong><a href="../how-xv6-divides-the-memory/#ex-36-5" class="exercise-ref">36.5</a></strong> The parent does it, in <code>wait</code>. A process can’t give back the stack that it’s standing on.</p>
 <h2 id="chapter-37"><span class="number">B.37</span> Chapter 37</h2>
-<p><strong>2.</strong> They’d both do the same, and nobody would call <code>exec</code>.</p>
-<p><strong><a href="../asking-the-kernel/#ex-37-3">Exercise 37.3</a></strong> <code>write</code> is the most frequent, once for each letter. But it’s not the slowest.</p>
+<p><strong><a href="../asking-the-kernel/#ex-37-2" class="exercise-ref">37.2</a></strong> They’d both do the same, and nobody would call <code>exec</code>.</p>
+<p><strong><a href="../asking-the-kernel/#ex-37-3" class="exercise-ref">37.3</a></strong> <code>write</code> is the most frequent, once for each letter. But it’s not the slowest.</p>
 <pre data-lang="out"><code>    1  wait    22272 thousand ticks
    20  open    11369 thousand ticks
    67  read     4890 thousand ticks
@@ -353,11 +353,11 @@ cat is finished: 0 taken, 6 given back, 130 are free</code></pre>
    20  fstat     763 thousand ticks
    20  close     763 thousand ticks</code></pre>
 <p><code>wait</code> is the shell, which waits for all the others. Half of the time goes into opening files. <a href="../where-the-time-goes/">Chapter 40</a> explains why.</p>
-<p><strong>5.</strong> Give both the same frames without the right to write, and copy a page only when somebody writes. <strong>6.</strong> <code>wfi</code>. The processor stops until something happens.</p>
+<p><strong><a href="../asking-the-kernel/#ex-37-5" class="exercise-ref">37.5</a></strong> Give both the same frames without the right to write, and copy a page only when somebody writes. <strong><a href="../asking-the-kernel/#ex-37-6" class="exercise-ref">37.6</a></strong> <code>wfi</code>. The processor stops until something happens.</p>
 <h2 id="chapter-38"><span class="number">B.38</span> Chapter 38</h2>
-<p><strong>1.</strong> 268 blocks, or 274,432 bytes. <strong>2.</strong> The new blocks are there, but the list is empty, so xv6 ignores them, and the disk is as it was before. If the power fails in step 4, the list is either cleared or not. If it isn’t, everything is copied once more.</p>
-<p><strong><a href="../files/#ex-38-3">Exercise 38.3</a></strong> We stopped after a certain number of blocks had been written, and asked for <code>cat new</code> on the new computer.</p>
-<table>
+<p><strong><a href="../files/#ex-38-1" class="exercise-ref">38.1</a></strong> 268 blocks, or 274,432 bytes. <strong><a href="../files/#ex-38-2" class="exercise-ref">38.2</a></strong> The new blocks are there, but the list is empty, so xv6 ignores them, and the disk is as it was before. If the power fails in step 4, the list is either cleared or not. If it isn’t, everything is copied once more.</p>
+<p><strong><a href="../files/#ex-38-3" class="exercise-ref">38.3</a></strong> We stopped after a certain number of blocks had been written, and asked for <code>cat new</code> on the new computer.</p>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Blocks written</th>
@@ -378,7 +378,7 @@ cat is finished: 0 taken, 6 given back, 130 are free</code></pre>
 <td><code>hello</code>, but without the new line</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The fourth block is the list of the first transaction, and with it the file exists, although nothing has been written to its place yet. The twelfth is the list of the second one, with the word. The new line would have been the third. There’s never half a file, or a file that points at blocks of another.</p>
 
 
@@ -391,7 +391,7 @@ cat is finished: 0 taken, 6 given back, 130 are free</code></pre>
 end</code></pre></figure>
 
 
-<p><strong><a href="../files/#ex-38-4">Exercise 38.4</a></strong> Each entry has 64 bytes: four short numbers, the length and 13 block numbers.</p>
+<p><strong><a href="../files/#ex-38-4" class="exercise-ref">38.4</a></strong> Each entry has 64 bytes: four short numbers, the length and 13 block numbers.</p>
 
 
 <figure class="listing" id="ans-image38"><figcaption><span><b>Listing B.18</b> A file’s contents, from the numbers of its blocks.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/38_image.rb#L12-L16">38_image.rb</a></figcaption><pre data-lang="ruby" data-start="12"><code>def contents(file)
@@ -401,10 +401,10 @@ end</code></pre></figure>
 end</code></pre></figure>
 
 
-<p><strong>5.</strong> That everything before must be on the disk before anything after it is written. Real disks have such an order, and operating systems use it.</p>
+<p><strong><a href="../files/#ex-38-5" class="exercise-ref">38.5</a></strong> That everything before must be on the disk before anything after it is written. Real disks have such an order, and operating systems use it.</p>
 <h2 id="chapter-39"><span class="number">B.39</span> Chapter 39</h2>
-<p><strong>1.</strong> For example like this. The numbers are rounded, and they come from the listings in this chapter and from the one in <a href="../asking-the-kernel/">Chapter 37</a>.</p>
-<table>
+<p><strong><a href="../from-the-key-to-the-answer/#ex-39-1" class="exercise-ref">39.1</a></strong> For example like this. The numbers are rounded, and they come from the listings in this chapter and from the one in <a href="../asking-the-kernel/">Chapter 37</a>.</p>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th></th>
@@ -437,17 +437,17 @@ end</code></pre></figure>
 <td>200</td>
 </tr>
 </tbody>
-</table>
-<p><strong>2.</strong> In the shift register of the serial port, in its queue, in a register of the processor, and in the kernel’s buffer for the terminal. From there it goes to the shell’s memory, and with <code>fork</code> into the memory of the copy. <code>exec</code> puts it on the stack of <code>echo</code>. <code>write</code> brings it back into the kernel, and then it’s in the queue for sending and in the other shift register. On the way it’s also been in the cache many times.</p>
-<p><strong><a href="../from-the-key-to-the-answer/#ex-39-3">Exercise 39.3</a></strong></p>
+</table></div>
+<p><strong><a href="../from-the-key-to-the-answer/#ex-39-2" class="exercise-ref">39.2</a></strong> In the shift register of the serial port, in its queue, in a register of the processor, and in the kernel’s buffer for the terminal. From there it goes to the shell’s memory, and with <code>fork</code> into the memory of the copy. <code>exec</code> puts it on the stack of <code>echo</code>. <code>write</code> brings it back into the kernel, and then it’s in the queue for sending and in the other shift register. On the way it’s also been in the cache many times.</p>
+<p><strong><a href="../from-the-key-to-the-answer/#ex-39-3" class="exercise-ref">39.3</a></strong></p>
 <pre data-lang="out"><code>2721 thousand ticks, 4 blocks from the disk
 1941 thousand ticks, 0 blocks from the disk
 2014 thousand ticks, 0 blocks from the disk</code></pre>
 <p>The four blocks of <code>echo</code> are still among the thirty that the kernel keeps, so the disk isn’t needed any more. And the kernel’s own instructions and numbers are in the caches from the first time.</p>
-<p><strong>5.</strong> The copy of the shell’s memory is thrown away in <code>exec</code> right after it’s been made. If the kernel had a call that starts a new program directly, most of <code>fork</code> could go. The pages needn’t be filled with ones when they’re given back, either.</p>
+<p><strong><a href="../from-the-key-to-the-answer/#ex-39-5" class="exercise-ref">39.5</a></strong> The copy of the shell’s memory is thrown away in <code>exec</code> right after it’s been made. If the kernel had a call that starts a new program directly, most of <code>fork</code> could go. The pages needn’t be filled with ones when they’re given back, either.</p>
 <h2 id="chapter-40"><span class="number">B.40</span> Chapter 40</h2>
-<p><strong>1.</strong> 15.5 of 100 parts are saved, so it’s 1.18 times as fast. <strong>2.</strong> 1.33 times. And with a thousand times, not quite 2. <strong>3.</strong> 3900 ticks for each letter, and 8 percent of the whole.</p>
-<p><strong><a href="../where-the-time-goes/#ex-40-4">Exercise 40.4</a></strong> The locks come first here too, and <code>memset</code>, which fills the free pages one after another.</p>
+<p><strong><a href="../where-the-time-goes/#ex-40-1" class="exercise-ref">40.1</a></strong> 15.5 of 100 parts are saved, so it’s 1.18 times as fast. <strong><a href="../where-the-time-goes/#ex-40-2" class="exercise-ref">40.2</a></strong> 1.33 times. And with a thousand times, not quite 2. <strong><a href="../where-the-time-goes/#ex-40-3" class="exercise-ref">40.3</a></strong> 3900 ticks for each letter, and 8 percent of the whole.</p>
+<p><strong><a href="../where-the-time-goes/#ex-40-4" class="exercise-ref">40.4</a></strong> The locks come first here too, and <code>memset</code>, which fills the free pages one after another.</p>
 <pre data-lang="out"><code>24240 thousand ticks
   24.5%  mycpu
   22.0%  memset
@@ -457,14 +457,14 @@ end</code></pre></figure>
    5.7%  acquire
    3.7%  release
    2.0%  wakeup</code></pre>
-<p><strong><a href="../where-the-time-goes/#ex-40-5">Exercise 40.5</a></strong> We looked at 400,000 ticks in the middle of <code>ls</code>.</p>
+<p><strong><a href="../where-the-time-goes/#ex-40-5" class="exercise-ref">40.5</a></strong> We looked at 400,000 ticks in the middle of <code>ls</code>.</p>
 <pre data-lang="out"><code>300284 instructions in 400000 ticks, 14950 rets, 13566 guessed wrong</code></pre>
 <p>One instruction in twenty is a <code>ret</code>, and nine guesses out of ten are wrong. The small functions for the locks are called from a different place each time, so the last place is nearly always the wrong one. A wrong guess costs two ticks, so with a perfect one we’d save 27,000 ticks, or 7 percent.</p>
-<p><strong>6.</strong> Many answers are possible. <code>mycpu</code> takes the most time, and all it does is to work out an address from the number of the processor. If one of the registers held this address all the time, <code>mycpu</code> wouldn’t be needed. That doesn’t even take a new instruction, only an agreement.</p>
+<p><strong><a href="../where-the-time-goes/#ex-40-6" class="exercise-ref">40.6</a></strong> Many answers are possible. <code>mycpu</code> takes the most time, and all it does is to work out an address from the number of the processor. If one of the registers held this address all the time, <code>mycpu</code> wouldn’t be needed. That doesn’t even take a new instruction, only an agreement.</p>
 <h2 id="chapter-41"><span class="number">B.41</span> Chapter 41</h2>
-<p><strong>1.</strong> Look at the numbers in pairs. Number 1 is the processor’s own collector of interrupts, and there the timer rings with 7. The 3 is a second interrupt that a program can cause by itself. Linux expects it in the list, although we don’t have it. <strong>2.</strong> While it’s being changed in two steps, there would be a moment with the new lower half and the old upper one, and it might ring.</p>
-<p><strong><a href="../introducing-ourselves/#ex-41-3">Exercise 41.3</a></strong> In front of the text there are the numbers 3, for a property, 9, for its length with the zero at the end, and <code>1b</code>, the place where the name <code>compatible</code> stands in the list of names.</p>
-<p><strong><a href="../introducing-ourselves/#ex-41-4">Exercise 41.4</a></strong> 200 multiplications take 12,700 ticks with the circuit, 22,700 with a subroutine and 53,900 with a firmware that pretends. Being called away and coming back costs more than the multiplication.</p>
+<p><strong><a href="../introducing-ourselves/#ex-41-1" class="exercise-ref">41.1</a></strong> Look at the numbers in pairs. Number 1 is the processor’s own collector of interrupts, and there the timer rings with 7. The 3 is a second interrupt that a program can cause by itself. Linux expects it in the list, although we don’t have it. <strong><a href="../introducing-ourselves/#ex-41-2" class="exercise-ref">41.2</a></strong> While it’s being changed in two steps, there would be a moment with the new lower half and the old upper one, and it might ring.</p>
+<p><strong><a href="../introducing-ourselves/#ex-41-3" class="exercise-ref">41.3</a></strong> In front of the text there are the numbers 3, for a property, 9, for its length with the zero at the end, and <code>1b</code>, the place where the name <code>compatible</code> stands in the list of names.</p>
+<p><strong><a href="../introducing-ourselves/#ex-41-4" class="exercise-ref">41.4</a></strong> 200 multiplications take 12,700 ticks with the circuit, 22,700 with a subroutine and 53,900 with a firmware that pretends. Being called away and coming back costs more than the multiplication.</p>
 
 
 <figure class="listing" id="ans-nomul41"><figcaption><span><b>Listing B.19</b> The numbers come from the box, and the result goes back there.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/exercises/41_multiply.c#L28-L32">41_multiply.c</a></figcaption><pre data-lang="c" data-start="28"><code>  if (((word &gt;&gt; 15) &amp; 31) == 0) a = 0;       // the place of x0 has the pc
@@ -475,8 +475,8 @@ end</code></pre></figure>
 
 
 <h2 id="chapter-42"><span class="number">B.42</span> Chapter 42</h2>
-<p><strong>1.</strong> 1.8 seconds.</p>
-<p><strong><a href="../linux/#ex-42-2">Exercise 42.2</a></strong> Two of the files say something about our board.</p>
+<p><strong><a href="../linux/#ex-42-1" class="exercise-ref">42.1</a></strong> 1.8 seconds.</p>
+<p><strong><a href="../linux/#ex-42-2" class="exercise-ref">42.2</a></strong> Two of the files say something about our board.</p>
 <pre data-lang="out"><code>/ # cat /proc/cpuinfo
 processor       : 0
 hart            : 0
@@ -492,7 +492,7 @@ hart isa        : rv32
   1:         48 SiFive PLIC  10 Edge      ttyS0
   5:        477 RISC-V INTC   5 Edge      riscv-timer</code></pre>
 <p><code>sv32</code> is the name of the tables with two levels. The three zeros are the maker, the kind and the version of the processor. Linux asks the firmware for them, and ours knows nothing about it. In the second file you see the serial port with its number 10 at the PLIC, and the timer. Its interrupt is number 5, the one for S, since the firmware passes it on. The counts depend on what you’ve typed before.</p>
-<p><strong><a href="../linux/#ex-42-3">Exercise 42.3</a></strong> It goes into many small things.</p>
+<p><strong><a href="../linux/#ex-42-3" class="exercise-ref">42.3</a></strong> It goes into many small things.</p>
 <pre data-lang="out"><code>   4.3%  blake2s_compress_generic
    3.9%  kernfs_name_hash
    3.8%  _parse_integer_limit

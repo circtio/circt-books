@@ -110,6 +110,9 @@ class Web(Book):
                 d.set('class', 'exercise')
         for p in sec.iter('p'):
             if p.get('class') == 'exlevel': p.tag = 'h3'; p.attrib.clear()
+        for t in list(sec.iter('table')):
+            if t.getparent().get('class') != 'table-wrap':
+                w = E.DIV(); w.set('class', 'table-wrap'); swap(t, w); w.append(t)
         if page['slug'] == 'lab-files':
             for td in sec.iter('td'):
                 c = td.find('code')
@@ -182,15 +185,28 @@ class Web(Book):
                     for j, a in enumerate(new, 1):
                         tail = a.tail; p.insert(k + j, a); a.tail = tail
 
+    def answers(s, sec):
+        """Each number in the answers leads back to its exercise."""
+        chapter = None
+        for e in list(sec.iter('h2', 'strong')):
+            if e.tag == 'h2': chapter = (re.search(r'Chapter (\d+)', plain(e)) or [None, None])[1]; continue
+            n = re.fullmatch(r'(?:Exercise \d+\.)?(\d+)\.?', plain(e))
+            if not n or not chapter: continue
+            place = s.where.get(f'ex-{chapter}-{n[1]}')
+            if place is None: problems.append(f'{s.name}: no exercise {chapter}.{n[1]} for its answer'); continue
+            e.clear(keep_tail=True); a = E.A(f'{chapter}.{n[1]}', href=f'../{place[0]}/#{place[1]}'); a.set('class', 'exercise-ref'); e.append(a)
+
     def write(s, out, books):
         os.makedirs(out)
         for page in s.list:
             s.link(page['sec'], page['slug'], books)
-            first = next((plain(p) for p in page['sec'].iter('p') if len(plain(p)) > 40), ''); short = ''
+            if page['slug'].startswith('answers'): s.answers(page['sec'])
+            # The opening of the chapter, as many whole sentences as fit in two lines.
+            first = ' '.join(plain(p) for p in page['sec'].findall('p')[:3]) or next((plain(p) for p in page['sec'].iter('p')), ''); short = ''
             for x in re.split(r'(?<=[.?!:]) ', first):
-                if short and len(short) + len(x) > 158: break
+                if short and len(short) + len(x) > (240 if len(short) < 70 else 158): break
                 short = (short + ' ' + x).strip()
-            page['summary'] = re.sub(r':$', '.', short)
+            page['summary'] = re.sub(r':$', '.', short) or 'Every program of this volume, with links to the files.'
             open(os.path.join(out, page['slug'] + '.html'), 'w').write(inner(page.pop('sec')) + '\n')
         for p in s.parts:
             sec = p.pop('sec'); s.link(sec, '', books); p['text'] = inner(sec).replace('href="../', 'href="')

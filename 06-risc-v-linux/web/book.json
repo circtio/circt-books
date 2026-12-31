@@ -337,7 +337,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "With branches, the processor is complete. The question for this chapter is a short one: where’s the next instruction?"
+   "summary": "With branches, the processor is complete. The question for this chapter is a short one: where’s the next instruction? There are three answers."
   },
   {
    "slug": "against-the-model",
@@ -407,7 +407,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "So far we’ve written every program in assembly language."
+   "summary": "So far we’ve written every program in assembly language. For the programs in the rest of this book that would be a long job, and the operating system that we want to run in the end isn’t written like that either."
   },
   {
    "slug": "the-longest-path",
@@ -632,7 +632,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our pipeline has forwarding, a table for branches and a multiplier."
+   "summary": "Our pipeline has forwarding, a table for branches and a multiplier. Before we go on, let’s see if the tests are still good enough, and then find out where the time goes."
   },
   {
    "slug": "a-large-memory",
@@ -977,7 +977,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "One question was left over from the last chapter."
+   "summary": "One question was left over from the last chapter. If a program can do everything, it can also clear MIE or write its own address into mtvec, and then it has the machine to itself."
   },
   {
    "slug": "pages",
@@ -1162,7 +1162,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Two programs count in the same box. Each adds 1 to it 20,000 times. What’s in the box at the end?"
+   "summary": "Two programs count in the same box. Each adds 1 to it 20,000 times. What’s in the box at the end? Not 40,000."
   },
   {
    "slug": "short-instructions",
@@ -1237,7 +1237,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A computer without a disk forgets everything when it’s switched off."
+   "summary": "A computer without a disk forgets everything when it’s switched off. In this chapter ours gets one, and with it a way of talking to a device that’s different from all the others so far."
   },
   {
    "slug": "somebody-elses-kernel",
@@ -1272,7 +1272,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We’ve written four small kernels by now. Each could do one thing."
+   "summary": "We’ve written four small kernels by now. Each could do one thing. A real operating system has to do all of them at once and quite a few more, and it has to do them for programs that nobody knew when it was written."
   },
   {
    "slug": "how-xv6-divides-the-memory",
@@ -1825,7 +1825,7 @@
    "title": "Lab Files",
    "part": 0,
    "sections": [],
-   "summary": ""
+   "summary": "Every program of this volume, with links to the files."
   }
  ]
 }

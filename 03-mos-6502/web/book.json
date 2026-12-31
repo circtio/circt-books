@@ -57,7 +57,7 @@
      "title": "What you need to know"
     }
    ],
-   "summary": "The processor in the second volume was our own."
+   "summary": "The processor in the second volume was our own. We chose its instructions, partly by copying CPU8 and partly by adding whatever we happened to need, and if something was awkward we could change it."
   },
   {
    "slug": "twenty-five-dollars",
@@ -312,7 +312,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "How do you multiply on the 6502? There’s no instruction for it."
+   "summary": "How do you multiply on the 6502? There’s no instruction for it. Our own processor had one that worked on small numbers, and before that we multiplied by adding again and again, which took thousands of cycles."
   },
   {
    "slug": "counting-in-tens",
@@ -392,7 +392,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Everything that the 6502 does with numbers is on the table now."
+   "summary": "Everything that the 6502 does with numbers is on the table now. There’s adding and subtracting with a carry, comparing, tens, three kinds of logic, four shifts, adding and taking away one, BIT, and passing a number through unchanged."
   },
   {
    "slug": "the-map-of-the-opcodes",
@@ -837,7 +837,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The I flag shuts out interrupts. Usually that’s what you want."
+   "summary": "The I flag shuts out interrupts. Usually that’s what you want. But some things can’t wait, and mustn’t be shut out even by a program that has gone wrong and has set I by mistake."
   },
   {
    "slug": "looking-for-trouble",
@@ -1132,7 +1132,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Let’s go back to the list from the end of Volume 2, and see what became of the five complaints."
+   "summary": "Let’s go back to the list from the end of Volume 2, and see what became of the five complaints. And we got something that we hadn’t asked for."
   },
   {
    "slug": "setting-up",
@@ -1330,7 +1330,7 @@
    "title": "Lab Files",
    "part": 0,
    "sections": [],
-   "summary": ""
+   "summary": "Every program of this volume, with links to the files."
   }
  ]
 }

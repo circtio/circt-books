@@ -57,7 +57,7 @@
      "title": "What you need to know"
     }
    ],
-   "summary": "The Apple II could draw a picture, but it couldn’t do much with it."
+   "summary": "The Apple II could draw a picture, but it couldn’t do much with it. When we wrote a game for it in the last volume, the ball was small and the bat was a line, and there were good reasons for that."
   },
   {
    "slug": "a-machine-for-moving-pictures",
@@ -92,7 +92,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "At the end of Volume 4 we asked what the Apple II can’t do."
+   "summary": "At the end of Volume 4 we asked what the Apple II can’t do. It can’t move small figures without redrawing them, it can’t push the whole picture to the side cheaply, and the picture can’t tell the program when it’s finished."
   },
   {
    "slug": "a-panel-made-of-glass",
@@ -157,7 +157,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Before we can put a picture together from tiles, we have to agree on how a tile is written down."
+   "summary": "Before we can put a picture together from tiles, we have to agree on how a tile is written down. A tile has eight rows of eight dots."
   },
   {
    "slug": "a-map-of-tiles",
@@ -582,7 +582,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A processor that can only go straight on isn’t much good. Now we add the jumps, and with them the stack."
+   "summary": "A processor that can only go straight on isn’t much good. Now we add the jumps, and with them the stack. JP nn goes to an address."
   },
   {
    "slug": "the-second-page",
@@ -882,7 +882,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A bat flies across the landscape."
+   "summary": "A bat flies across the landscape. With what we have, the program would have to change the tiles of the background for every step, put a bat into them, and repair the landscape behind it."
   },
   {
    "slug": "stopping-the-queue",
@@ -1605,7 +1605,7 @@
    "title": "Lab Files",
    "part": 0,
    "sections": [],
-   "summary": ""
+   "summary": "Every program of this volume, with links to the files."
   }
  ]
 }

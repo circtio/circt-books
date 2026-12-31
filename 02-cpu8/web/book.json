@@ -207,7 +207,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have a datapath, and a decoder to work its controls. Why not connect one to the other and be done?"
+   "summary": "We have a datapath, and a decoder to work its controls. Why not connect one to the other and be done? Because the memory can show only one box at a time."
   },
   {
    "slug": "the-first-processor",
@@ -297,7 +297,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Three instructions to add."
+   "summary": "Three instructions to add: 8n, which jumps to line n if the total was 0; Bn, which always jumps; and one more that CPU8 has, 9n, which jumps if the total was not 0."
   },
   {
    "slug": "longer-instructions",
@@ -332,7 +332,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The multiplying program has an awkward corner."
+   "summary": "The multiplying program has an awkward corner. Box 13 has to hold a 1, only because the program needs to subtract 1 and an instruction can name a box but not a number."
   },
   {
    "slug": "anywhere-in-the-memory",
@@ -407,7 +407,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "If you did Exercise 7.5, you worked out a program in bytes by hand."
+   "summary": "If you did Exercise 7.5, you worked out a program in bytes by hand. You wrote down each opcode, counted bytes to find out where the jumps should go, and probably had to do it again when you put in an instruction that you’d forgotten."
   },
   {
    "slug": "doing-more-with-the-alu",
@@ -877,7 +877,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The picture is right and the time is wrong. Where do the 46,146 cycles go?"
+   "summary": "The picture is right and the time is wrong. Where do the 46,146 cycles go? Looking at the end won’t help."
   },
   {
    "slug": "what-it-cant-do",
@@ -1085,7 +1085,7 @@
    "title": "Lab Files",
    "part": 0,
    "sections": [],
-   "summary": ""
+   "summary": "Every program of this volume, with links to the files."
   }
  ]
 }
