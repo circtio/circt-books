@@ -32,7 +32,7 @@ So what do you need, if you want a computer that runs many programs, written by 
 
 You need larger registers and more addresses. That’s the easy part. Then you need a processor that knows two kinds of programs: ordinary ones, and one that’s in charge. The one in charge must be able to interrupt the others and take the machine back. And each program must see its own memory, as if it were alone. If it reaches for a box that isn’t its own, a circuit has to notice and call the one in charge.
 
-The program in charge is called an \index{operating system}\emph{operating system}. We’ll build a processor for one. It has 32 registers with 32 bits, and its instructions were designed at a university and may be used by anybody. It’s called RISC-V. In the last volume it will start Linux, the same Linux that runs on most of the servers in the world.
+The program in charge is called an \index{operating system}\emph{operating system}. We’ll build a processor for one. It has 32 registers with 32 bits, and its instructions were designed at a university and may be used by anybody. It’s called RISC-V. The first operating system that it runs will be a small one, which was written for teaching and can be read from beginning to end. After that, the same computer will start Linux, which runs on most of the servers in the world.
 
 That sounds like a long way from here. But look at what you’ve got already: a pipeline, from Chapter 5. Interrupts and a timer. Circuits that move data without the processor, and somebody who decides who may use the bus. A boot program that hands over to a larger one. And a way of testing a processor that you can trust. Nearly everything that we need for Volume 6 is there. It only has to get larger.
 

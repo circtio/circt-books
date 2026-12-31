@@ -33,7 +33,7 @@ At least that’s how it should be. Our program isn’t quite so free, because f
 
 \noindent \code{AND \#3} and \code{ASL A} turn the number of the step into 0, 2, 4 or 6, and those are the places of the coils’ switches. \code{WAIT} is a routine in the ROM that does nothing for a certain time; with \code{30} it’s 6 ms.
 
-When I first wrote this ROM it had 293 bytes. It got down to 247 by making the table with a program, and by putting the loop that waits for a byte into a subroutine, wherever there was time for a \code{JSR}.
+When we first wrote this ROM it had 293 bytes. It got down to 247 by making the table with a program, and by putting the loop that waits for a byte into a subroutine, wherever there was time for a \code{JSR}.
 
 \roomfor{31}{44}
 \section{Finding the disk}

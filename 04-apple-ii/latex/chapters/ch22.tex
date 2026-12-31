@@ -85,7 +85,7 @@ A byte is ready every 32 cycles, and the processor polls box \code{C0EC} to get 
 
 So the card clears it by itself, after a while. How long should a byte stay? The loop is \code{LDA \$C0EC} and \code{BPL}, which takes 7 cycles. If the byte is there for less than that, the program can miss it by looking just before and just after. If it’s there for too long, a fast program may take the same byte twice.
 
-I got this wrong at first. In the original, a byte stays until the next one begins to come in, so how long it’s there depends on the bits. My first card did it in a similar way, and it showed some bytes for only 84 ticks. That’s 6 cycles. Most bytes were read correctly, and now and then one was missing, with no pattern to it that I could see. It happened whenever the loop came round at just the wrong moment.
+We got this wrong at first. In the original, a byte stays until the next one begins to come in, so how long it’s there depends on the bits. Our first card did it in a similar way, and it showed some bytes for only 84 ticks. That’s 6 cycles. Most bytes were read correctly, and now and then one was missing, with no pattern to it that we could see. It happened whenever the loop came round at just the wrong moment.
 
 \listing{lst-hold22}{Now it’s eight cycles for every byte, one more than the loop takes.}{../labs/22_card.rb}{56}{58}
 

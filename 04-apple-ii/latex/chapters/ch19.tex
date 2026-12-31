@@ -41,7 +41,7 @@ knobs at FF and 00, buttons 0 0:  FF 00
 
 \section{The bits that aren’t there}
 
-\code{C061}, \code{C062} and \code{C064} have only one bit that means something, bit 7. What are the other seven? In our machine they’re 0. In a real Apple II no chip drives those wires, and the processor finds what was last on them. That’s usually the byte that the screen has just fetched. Now and then a program made use of it, to find out where the spot is. It’s the clever trick that I mentioned in Chapter 14. Our machine has separate wires, so it can’t be done here.
+\code{C061}, \code{C062} and \code{C064} have only one bit that means something, bit 7. What are the other seven? In our machine they’re 0. In a real Apple II no chip drives those wires, and the processor finds what was last on them. That’s usually the byte that the screen has just fetched. Now and then a program made use of it, to find out where the spot is. It’s the clever trick that we mentioned in Chapter 14. Our machine has separate wires, so it can’t be done here.
 
 \section{Where the time goes}
 

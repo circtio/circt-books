@@ -84,7 +84,7 @@ It isn’t quite free. The signal has to get through the multiplier in a single 
 
 With these instructions you can do several things that have no instruction of their own.
 
-\emph{Pick out some of the bits.} \code{AND} with \code{0F} keeps the lower four bits and clears the rest. \code{AND} with \code{80} leaves only the leftmost bit, so \code{z} tells you whether a signed number is negative. A number used in this way is called a \index{mask}\emph{mask}.
+\emph{Pick out some of the bits.} \code{AND} with \code{0F} keeps the lower four bits and clears the rest. \code{AND} with \code{80} leaves only the leftmost bit, so \code{z} tells you whether a signed number is negative. That’s a \index{mask}\emph{mask}, as in Chapter 5 of Volume 1.
 
 \emph{Change the sign.} In two’s complement you turn over the bits and add 1. So \code{NOT} followed by \code{ADD one} gives $-$A.
 

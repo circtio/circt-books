@@ -52,7 +52,7 @@ Two states, \code{VECTOR\_LO} and \code{VECTOR\_HI}, and the reset puts us in th
 
 The real 6502 takes seven cycles to do this. It turns a reset into an interrupt, which we’ll come to next, and goes through all the motions of pushing three bytes on the stack, except that it reads where it should write. That’s why S is \code{FD} after a reset and not \code{00}: it has been counted down three times, from 0. We’ve put \code{FD} in the reset values to get the same result, and left out the five cycles.
 
-It’s the only place in this book where our processor doesn’t follow the real one in every cycle. What happens before the first instruction is of no use to any program that I know of.
+It’s the only place in this book where our processor doesn’t follow the real one in every cycle. What happens before the first instruction is of no use to any program that we know of.
 
 A, X, Y and the flags N, V, Z and C aren’t set by a reset on the real chip. They come up with anything in them. Only I is sure to be 1. Our registers start at 0, because circt wants a reset value, and it makes life easier for us. But a program that relies on it is wrong. That’s what \code{CLD} is for at the beginning of every serious program, and \code{LDX \#\$FF} and \code{TXS}.
 
