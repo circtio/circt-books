@@ -98,9 +98,6 @@ class Web(Book):
                 cap, tb = d.find('div'), d.find('table')
                 if cap is not None:
                     d.remove(cap); cap.tag = 'caption'; cap.attrib.clear(); tb.insert(0, cap); cap.tail = None
-                for r in tb.iter('th'):
-                    r.set('scope', 'col')
-                    if not plain(r): r.tag = 'td'; r.attrib.clear()
                 d.set('class', 'table-wrap')
             elif c == 'h': d.tag = 'p'; d.set('class', 'title')
             elif c == 'ex':
@@ -113,6 +110,9 @@ class Web(Book):
         for t in list(sec.iter('table')):
             if t.getparent().get('class') != 'table-wrap':
                 w = E.DIV(); w.set('class', 'table-wrap'); swap(t, w); w.append(t)
+            for r in t.iter('th'):
+                r.set('scope', 'col')
+                if not plain(r): r.tag = 'td'; r.attrib.clear()
         if page['slug'] == 'lab-files':
             for td in sec.iter('td'):
                 c = td.find('code')
