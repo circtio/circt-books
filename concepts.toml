@@ -21,6 +21,8 @@
 "interrupt" = ""
 "cache" = ""
 "virtual memory" = ""
+"RISC" = '\bRISC\b(?!-V)'
+"bubble" = '\bbubble\b(?! sort)'
 "kernel" = ""
 "operating system" = ""
 "assembly language" = '\bassembl(?:er|y language)\b'

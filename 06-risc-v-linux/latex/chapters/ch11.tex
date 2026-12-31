@@ -1,0 +1,84 @@
+\chapter{The Longest Path}\label{ch11}
+
+One tick for each instruction sounds unbeatable. But how long is a tick? In Volume 1 we saw that the clock mustn’t rise before every signal has arrived. So the longest way through all the gates sets the pace for everything. In this chapter we find it.
+
+\section{Where the time goes}
+
+Think of \code{lw a0, 8(a1)}. The PC goes to the memory with the instructions, and a word comes back. From there the number of \code{a1} goes to the registers. They answer, and the number goes through a multiplexer into the ALU. The sum goes to the memory with the numbers. A word comes back, goes through the multiplexers that pick out a byte, through one more, and then to the input of the registers. All this happens between two rises of the clock.
+
+How many gates is it? We’ve written a small tool that finds out. It takes the design in the form that the simulator gets it in, where every signal is an expression. For each operation it knows how many gates a signal has to pass, one after another.
+
+\listing{lst-cost11}{How many gates one after another. \code{w} is the number of bits, and \code{bits(32)} is 5.}{../labs/11_path.rb}{7}{13}
+
+\noindent These are estimates. Real gates aren’t equally quick, wires take time as well, and a memory isn’t made of gates. But the tool is good enough to say which of two ways is the longer one.
+
+\begin{terminal}
+118 gates, one after another, on the way to cpu__registers__cells__cells data
+    0  cpu__pc
+   32  lane3__dout
+   46  cpu__decoder__imm
+   48  cpu__alu__b
+   72  cpu__alu__result
+  104  lane3__dout2
+  118  cpu__registers__value
+\end{terminal}
+
+\noindent It’s the way of the load. The memory takes 32 gates, the decoder 14, the ALU 24, the memory again 32. And an \code{add}, which needs the second memory not at all, has to wait just as long, because the clock can’t know what’s coming.
+
+\section{An adder that doesn’t wait for the carry}
+
+In the list there’s something that should make you wonder. The ALU takes 24 gates, with multiplexers and everything. In Volume 1 the carry walked through the adder from place to place, and with 32 places and two gates each that would be 64. The tool charges only 12 for an addition. Can it be done?
+
+It can, if we ask the right question. For each place we look at the two bits and ask two things. Does this place make a carry by itself? That’s so if both bits are 1. Does it pass on a carry that comes from the right? That’s so if one of them is 1. You may remember this from an exercise in Volume 1.
+
+Now the trick. Take two neighbors and ask the same two questions about both of them together. The pair makes a carry if the left one makes one, or if the left one passes on what the right one makes. The pair passes one on if both do. That’s two gates, and now we know it for pairs. With two more gates we know it for groups of four, then eight, sixteen, and thirty-two. Five rounds, and every place knows whether a carry will reach it.
+
+\listing{lst-tree11}{The tree. In each round, a place looks twice as far to the right as before.}{../labs/11_adder.rb}{20}{29}
+
+\begin{terminal}
+20000 sums right
+a carry that walks: 64 gates, the tree: 12
+\end{terminal}
+
+\noindent One gate at the start, two for each of the five rounds, and one at the end for the sum. It takes more gates in total, since every place has some in every round, but they work at the same time. When you write \code{a + b}, the tools for real chips build something of this kind. That’s what the 12 in our list stands for.
+
+\begin{note}{Trees everywhere}
+The same trick works whenever many things have to be brought together. Whether 32 bits are all 0 takes five gates in a tree and 31 in a row. A multiplexer with 32 inputs takes five small ones, one behind the other. That’s why \code{bits(w)} is in every line of Listing~\ref{lst-cost11}.
+\end{note}
+
+\section{What now?}
+
+118 gates. If a gate takes a tenth of a nanosecond, that’s 12 nanoseconds, and the clock can tick 85 million times in a second. Nearly all of the circuit is idle nearly all of the time. While the ALU adds, the first memory is just holding its answer, and while the second memory looks something up, the ALU stands still. A laundry that worked like this would wash, dry and iron one shirt, and only then put the next one into the machine.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Build the tree for eight places on paper, for 01011011 + 00100101. Write down \code{makes} and \code{passes} after each round.
+\end{exercise}
+
+\begin{exercise}
+A gate takes 0.1 ns and a memory 3 ns whatever its size. How long is a tick now, along the way in the output above? What’s the largest part?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-slow11}
+Change \code{COST[\textquotesingle{}+\textquotesingle{}]} so that the carry walks, and find the longest way again. What’s in it now?
+\end{exercise}
+
+\begin{exercise}
+How many gates does the tree have in total, and how many does the adder that walks have? Count each \code{\&}, \code{|} and \code{\textasciicircum{}} once for every bit.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A processor for a toothbrush does 100,000 instructions in a second. Which adder would you take?
+\end{exercise}
+
+\begin{exercise}
+Would it help to give an \code{add} a shorter tick than a load? What would the clock have to know?
+\end{exercise}

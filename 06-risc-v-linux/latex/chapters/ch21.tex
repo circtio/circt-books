@@ -1,0 +1,85 @@
+\chapter{The Board}\label{ch21}
+
+Processor, caches, arbiter and memory have been growing on a table. In this chapter we put them on a board, and decide who answers to which address.
+
+\section{The map}
+
+With 32 address wires there’s room for everything. Whoever builds a board can put the devices where they like, but there’s a custom, and we follow it. It’s the map of a machine that many people use to try out operating systems for RISC-V, called \code{virt}. It exists only as a program. If ours looks the same, an operating system won’t notice the difference.
+
+\begin{table}[H]
+\caption{The map of our board. The last three columns are for later chapters.}\label{tab-map21}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Address &  & Chapter \\
+\midrule
+  \code{00100000} & storing something here stops the machine &  \\
+  \code{02000000} & timer & 25 \\
+  \code{0c000000} & the box that collects interrupts & 31 \\
+  \code{10000000} & serial port & 22 \\
+  \code{10001000} & disk & 34 \\
+  \code{80000000} to \code{87ffffff} & the large memory, 128 MB &  \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Everything that begins with a 1 in bit 31 is memory. Everything else is a device. That makes the decision a short one.
+
+\listing{lst-device21}{One bit decides where a load or a store goes.}{../labs/21_processor.rb}{73}{79}
+
+\noindent A device must never be in a cache. Think of a box that says if a key has been pressed. If the cache kept the answer, the program would read “no” forever. So everything from the devices goes past the caches, one word at a time, and is there in the same tick.
+
+From here on the processor with its caches is one component, and it has two connections. One goes to the large memory and carries 16 words at a time. The other goes to the devices.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-board21}
+\caption{The board. The processor has one door for the memory and one for the devices.}\label{fig-board21}
+\end{figure}
+
+\section{The large memory in the simulator}
+
+128 MB in our simulator would be a long list. It brings one of its own, though, which was made for circt’s processors. We only have to use the same names for the pins, and then we get a memory, and in addition a very quick way to let the clock run without coming back to Ruby after each tick. From now on a new \code{Computer} runs about 300,000 ticks in a second.
+
+\listing{lst-run21}{A computer is a board with something in its memory.}{../labs/21_run.rb}{6}{10}
+
+\noindent The programs are the ones from Chapter 10, translated for \code{rv32im}.
+
+\begin{terminal}
+Hello from C              600 ticks,  2.69 for each instruction
+303 primes below 2000   32500 ticks,  1.16 for each instruction
+0 63773 0 mistakes      71500 ticks,  1.14 for each instruction
+136960                 154000 ticks, 10.41 for each instruction
+\end{terminal}
+
+\noindent \code{hello} is the slowest of them, in a way. It’s so short that nearly every line that it needs is a miss. The others have the time to warm up.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many address wires does the large memory need, if it’s asked by the word?
+\end{exercise}
+
+\begin{exercise}
+What does a load from \code{90000000} do on this board? And from \code{10000100}?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-leds21}
+Add a device at \code{10002000}: a register with 8 bits that can be written and read, with its outputs on pins of the board. Imagine a small lamp at each of them. Write a C program that lets a light run back and forth.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Why is it practical if a store to a device doesn’t take effect before the instruction is in M? What would happen in X?
+\end{exercise}
+
+\begin{exercise}
+What does the program see if it loads a word from a device and the device only has bytes? Look at how the serial port will be connected in the next chapter: its byte is put on all four lanes.
+\end{exercise}

@@ -1,0 +1,25 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (392,146);
+\path[draw,line width=1bp] (88,94) -- (154,94);
+\path[fill=ink] (154,94) -- (148.5,91.6) -- (148.5,96.4) -- cycle;
+\path[draw,line width=1bp] (238,94) -- (304,94);
+\path[fill=ink] (304,94) -- (298.5,91.6) -- (298.5,96.4) -- cycle;
+\path[draw,line width=1bp] (346,114) -- (346,130) -- (46,130) -- (46,114);
+\path[fill=ink] (46,114) -- (43.6,119.5) -- (48.4,119.5) -- cycle;
+\path[draw,line width=1bp] (46,74) -- (46,44);
+\path[fill=ink] (46,44) -- (43.6,49.5) -- (48.4,49.5) -- cycle;
+\path[draw,line width=1bp] (88,24) -- (196,24) -- (196,74);
+\path[fill=ink] (196,74) -- (198.4,68.5) -- (193.6,68.5) -- cycle;
+\path[draw,line width=1bp,fill=white] (4,44) rectangle (88,4);
+\node[lab] at (46,20.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily search}};
+\path[draw,line width=1bp,fill=white] (4,114) rectangle (88,74);
+\node[lab] at (46,90.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily idle}};
+\path[draw,line width=1bp,fill=white] (154,114) rectangle (238,74);
+\node[lab] at (196,90.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily write back}};
+\path[draw,line width=1bp,fill=white] (304,114) rectangle (388,74);
+\node[lab] at (346,90.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily fetch}};
+\node[lab,text=black!87] at (121,98) {{\fontsize{8.5}{10.2}\selectfont\sffamily changed}};
+\node[lab,text=black!87] at (196,134) {{\fontsize{8.5}{10.2}\selectfont\sffamily the line is there}};
+\node[lab l,text=black!87] at (50,56) {{\fontsize{8.5}{10.2}\selectfont\sffamily fence.i}};
+\node[lab,text=black!87] at (142,28) {{\fontsize{8.5}{10.2}\selectfont\sffamily found one}};
+\end{tikzpicture}%

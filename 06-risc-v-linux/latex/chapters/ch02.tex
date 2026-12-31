@@ -1,0 +1,130 @@
+\chapter{A Small Set of Instructions}\label{ch02}
+
+In this chapter we get to know the instructions of the processor that we’ll build. There are 37 of them. The 6502 had 151, and the SM83 had 501, if we count every way of finding the operand. You’d expect that a processor with fewer instructions can do less, and for a single instruction that’s true. It’s the point of the whole design.
+
+\section{RISC-V}
+
+Around 1980, several groups of people looked at what programs really do all day. Most of the time they used a small part of the instructions that their processors offered. The rest was hardly ever needed, but it made the circuit large and the clock slow. So they built processors that had only the simple ones, and did them quickly. This way of building is called \index{RISC}\emph{RISC}, for \emph{reduced instruction set computer}.
+
+RISC-V, where the V is a five, was designed at the University of California in Berkeley from 2010 on. It’s a document and not a chip: it says what each instruction does and which bits it’s made of, and anybody may build a processor for it. That’s useful for us, because there are compilers, tools and operating systems for it that we don’t have to write.
+
+The document has a base and a number of extensions. We begin with the base for 32 bits. It’s called \code{rv32i}, with an i for \emph{integer}, which means whole number.
+
+\section{The registers}
+
+There are 32 registers with 32 bits, \code{x0} to \code{x31}. They’re all alike, with one exception. \code{x0} is always 0. You can read it as often as you like, and whatever you write into it is gone.
+
+There are no flags. In the 6502 a comparison left its result in Z and C, and a branch looked there. Here a branch compares two registers by itself. For a design in which several instructions are in the works at once, that’s a relief, since the flags were something that nearly every instruction wrote and nobody could keep track of.
+
+There’s no register for the stack either, and none for the address to go back to. Any register will do. So that programs of different people can work together, there’s an agreement about who uses which, and the assembler has names for them.
+
+\begin{table}[H]
+\caption{What the registers are used for, by agreement.}\label{tab-names2}
+\begin{booktable}
+\begin{tabular}{@{}llP{0.53\linewidth}@{}}
+\toprule
+  Register & Name & Used for \\
+\midrule
+  \code{x0} & \code{zero} & always 0 \\
+  \code{x1} & \code{ra} & the address to return to \\
+  \code{x2} & \code{sp} & the stack \\
+  \code{x3}, \code{x4} & \code{gp}, \code{tp} & we don’t need these for now \\
+  \code{x10} to \code{x17} & \code{a0} to \code{a7} & what’s handed to a subroutine, and its answer in \code{a0} \\
+  \code{x5} to \code{x7}, \code{x28} to \code{x31} & \code{t0} to \code{t6} & anything; a subroutine may destroy them \\
+  \code{x8}, \code{x9}, \code{x18} to \code{x27} & \code{s0} to \code{s11} & anything; a subroutine must leave them as they were \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\section{Sums}
+
+Most instructions have three registers. \code{add a2, a0, a1} adds \code{a0} and \code{a1} and writes the sum into \code{a2}. The place for the result comes first, as in Ruby.
+
+\begin{table}[H]
+\caption{The ten sums.}\label{tab-sums2}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+   &  \\
+\midrule
+  \code{add}, \code{sub} & plus, minus \\
+  \code{and}, \code{or}, \code{xor} & bit by bit \\
+  \code{sll}, \code{srl} & shift to the left, or to the right with zeros coming in \\
+  \code{sra} & shift to the right and keep the sign \\
+  \code{slt} & 1 if the first number is smaller than the second, and otherwise 0 \\
+  \code{sltu} & the same for numbers without a sign \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent A shift can go over any distance from 0 to 31 places at once. In the 6502 it was one place at a time.
+
+Except for \code{sub}, each of them has a sister with a small number instead of the third register: \code{addi a0, a0, 1} adds 1. The number has 12 bits and a sign, so it goes from $-$2048 to 2047. A \code{subi} isn’t needed, because you can add $-$1.
+
+For large numbers there’s \code{lui}, \emph{load upper immediate}. It puts 20 bits into the upper part of a register and zeros into the rest. Together with an \code{addi} for the lower 12 bits you get any number in two instructions. \code{auipc} does nearly the same, but adds the address of the instruction itself, the PC. With it, a program can find things that are at a certain distance from it, wherever the program happens to be.
+
+\section{Memory}
+
+And here’s the largest difference from everything we’ve built so far. \emph{No sum ever touches the memory.} There are instructions that fetch a number into a register, there are instructions that put a register away, and all the others work on registers only.
+
+\code{lw t0, 8(s0)} takes the number in \code{s0}, adds 8, and loads the word at that address into \code{t0}. A \emph{word}\index{word, of 32 bits} is 32 bits from here on, so it takes four bytes. \code{sw t0, 8(s0)} stores it. This is the only way of giving an address. The 6502 had ten.
+
+There are smaller ones as well, \code{lh} and \code{sh} for two bytes, a \index{half word}\emph{half word}, and \code{lb} and \code{sb} for one. If you load a byte into a register of 32 bits, what should be in the other 24? \code{lb} fills them with copies of the sign, so that $-$1 stays $-$1. \code{lbu} fills them with zeros.
+
+\section{Going somewhere else}
+
+A branch compares two registers and goes to a label if the answer is yes: \code{beq} if they’re equal, \code{bne} if they aren’t, \code{blt} if the first is less, \code{bge} if it’s greater or equal, and \code{bltu} and \code{bgeu} for numbers without a sign.
+
+\code{jal ra, LABEL} jumps there and writes the address behind itself into \code{ra}. That’s a call. \code{jalr zero, ra, 0} jumps to where \code{ra} points and writes the address behind itself into \code{zero}, which means nowhere. That’s the way back. Nothing is put on a stack, unless the program does it.
+
+\section{Is that enough?}
+
+That’s all of them.
+
+\begin{terminal}
+r     add sub sll slt sltu xor srl sra or and
+i     addi slti sltiu xori ori andi lb lh lw lbu lhu jalr
+shift slli srli srai
+u     lui auipc
+s     sb sh sw
+b     beq bne blt bge bltu bgeu
+j     jal
+37 instructions
+\end{terminal}
+
+\noindent What the letters in front mean, we’ll see in the next chapter. But where’s the instruction that copies one register into another? Where’s the one that does nothing? They aren’t there, because they’re special cases of others: \code{addi a0, a1, 0} copies, and \code{addi zero, zero, 0} does nothing. An assembler can offer convenient words for such cases, and ours will.
+
+\begin{example}{The size of a number}\label{exm-abs2}
+How do you get rid of a sign, so that $-$7 becomes 7? With a branch it’s \code{bge a0, zero, DONE} and then \code{sub a0, zero, a0}.
+
+It works without a branch too. \code{srai t0, a0, 31} shifts the sign through the whole register, so \code{t0} is 0 for a positive number and $-$1 for a negative one. Now \code{xor a0, a0, t0} leaves a positive number alone and turns over all the bits of a negative one, and \code{sub a0, a0, t0} subtracts 0 or $-$1. For $-$7 that’s $-$7, then 6, then 7.
+\end{example}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write one instruction each that sets \code{a0} to 0, sets \code{a0} to $-$1, turns over all the bits of \code{a0}, and sets \code{a0} to 1 if \code{a1} is 0 and otherwise to 0.
+\end{exercise}
+
+\begin{exercise}\label{ex-carry2}
+There’s no carry flag. How do you find out if \code{add a2, a0, a1} had a carry, using one more instruction? How do you add two numbers of 64 bits, with each in two registers?
+\end{exercise}
+
+\begin{exercise}
+Which two instructions put 305,419,896, which is \code{12345678} in hexadecimal, into \code{a0}? And what goes wrong with \code{12345fff}, if you do it the same way?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Why is there a \code{lbu}, but no \code{sbu}?
+\end{exercise}
+
+\begin{exercise}
+The 6502 could do \code{INC \$20}, which is a single instruction with two bytes. What does it take here? In which cases is that a loss, and in which is it a gain?
+\end{exercise}

@@ -1,0 +1,123 @@
+\chapter{Five Stages}\label{ch12}
+
+Let’s go back to the laundry. If you have a lot of shirts, you put the second load into the washing machine as soon as the first one has gone into the dryer. Each shirt takes as long as before. But at the end of the line, a finished one comes out much more often.
+
+In Volume 5 we built such a pipeline for the dots of a picture. In this chapter we do it with instructions.
+
+\section{Where to cut}
+
+We cut the long way from the last chapter into five pieces, and give each a letter.
+
+\begin{table}[H]
+\caption{The five stages.}\label{tab-stages12}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+   & Name & What happens \\
+\midrule
+  F & fetch & the instruction comes from the memory \\
+  D & decode & the decoder looks at it, and the registers are read \\
+  X & execute & the ALU does its work \\
+  M & memory & a load or a store goes to the memory \\
+  W & write & the result goes into the registers \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent Between two stages there’s a row of flip-flops. They hold everything that the instruction still needs further on. While one instruction is in X, the next is in D and the one after that in F.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-stages12}
+\caption{The registers between the stages carry an instruction along, together with all that belongs to it.}\label{fig-stages12}
+\end{figure}
+
+\section{Names}
+
+Now the same thing exists several times. There’s the number of the destination register for the instruction in X, and another for the one in M. To keep them apart, every name begins with the letter of the stage in which the value is used. \code{x\_pc} is the address of the instruction in X, and \code{m\_pc} that of the one in M.
+
+\listing{lst-names12}{The registers in front of X. \code{WANTS} is the list of what the decoder says, and all of it travels along.}{../labs/12_core.rb}{50}{55}
+
+\noindent \code{**} puts the pairs of one hash into another. So \code{x\_writes}, \code{x\_load}, \code{x\_imm} and the others are all there, each with its width, and we don’t have to write them out.
+
+Each of these groups has a wire with \code{valid} in its name. It says if there’s an instruction in the stage at all. After the reset, there’s nothing in four of them.
+
+At the end of a tick, everything moves one stage further.
+
+\listing{lst-move12}{From D to X.}{../labs/12_core.rb}{127}{134}
+
+\noindent What the stages do in between is what it was before. The decoder, the registers and the ALU haven’t changed at all.
+
+\section{Look at it}
+
+\code{12\_watch} prints who’s in which stage, tick by tick. For a moment we take a program in which nobody needs a result before it has reached the registers.
+
+\listing{lst-prog12}{Nobody’s in a hurry here.}{../labs/12_run.rb}{7}{17}
+
+\begin{terminal}
+tick  F           D           X           M           W
+   0  00 addi a0  -           -           -           -
+   1  04 addi a1  00 addi a0  -           -           -
+   2  08 addi a2  04 addi a1  00 addi a0  -           -
+   3  0c addi a3  08 addi a2  04 addi a1  00 addi a0  -
+   4  10 addi a4  0c addi a3  08 addi a2  04 addi a1  00 addi a0
+   5  14 add a5   10 addi a4  0c addi a3  08 addi a2  04 addi a1
+   6  18 add a6   14 add a5   10 addi a4  0c addi a3  08 addi a2
+   7  1c sub a7   18 add a6   14 add a5   10 addi a4  0c addi a3
+   8  20 addi s2  1c sub a7   18 add a6   14 add a5   10 addi a4
+   9  24 sw       20 addi s2  1c sub a7   18 add a6   14 add a5
+  10  28 lw s3    24 sw       20 addi s2  1c sub a7   18 add a6
+  11  -           28 lw s3    24 sw       20 addi s2  1c sub a7
+  12  -           -           28 lw s3    24 sw       20 addi s2
+  13  -           -           -           28 lw s3    24 sw
+  14  -           -           -           -           28 lw s3
+a5 = 12  a6 = 16  a7 = -6  s3 = 12
+\end{terminal}
+
+\noindent Read it along the diagonals. The \code{lw} at \code{28} is fetched in tick 10 and is done in tick 14. It takes five ticks. But in every tick from the fourth on, an instruction comes out on the right.
+
+\section{And a program that is in a hurry}
+
+\begin{terminal}
+        li   a0, 5
+        addi a1, a0, 1
+        addi a2, a0, 2
+        addi a3, a0, 3
+        addi a4, a0, 4
+
+a0 = 5  a1 = 1  a2 = 2  a3 = 3  a4 = 9
+\end{terminal}
+
+\noindent \code{a1} should be 6. Look at the ticks above to see what went wrong. When \code{addi a1} is in D and reads \code{a0}, the \code{li} is in X. Its result will be in the registers three ticks later. So the \code{addi} reads the old value, which is 0, and nobody tells it. The same happens to the next two. Only the last one comes late enough.
+
+This isn’t a rare case. Hardly any instruction in a real program doesn’t need something that one of the three before it has made. A processor like this one is useless, although it’s fast.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many ticks do 100 instructions take in a pipeline with five stages? And 1,000,000? How many ticks is it for each?
+\end{exercise}
+
+\begin{exercise}
+A compiler could put instructions that do nothing between two that depend on each other. How many are needed here at most? How long would the second program be?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-nops12}
+Write a program that puts enough \code{nop}s into every program that \code{Nonsense} makes, and let it run on this processor. (Leave out the branches.) How many ticks does each instruction take that isn’t a \code{nop}?
+\end{exercise}
+
+\begin{exercise}
+How many flip-flops are there between the stages? Add up the widths in \code{D}, \code{X}, \code{M} and \code{W}.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Why does the instruction carry its own PC with it through all the stages? Which instructions need it, and what else might need it later?
+\end{exercise}

@@ -29,5 +29,5 @@ bytes, = assemble(<<~END)
           addi a4, a0, 4
 END
 bench = Bench.new(Core, bytes)
-10.times { bench.step if bench.ticks < 8 }
+10.times { bench.step if bench.ticks < 9 }
 registers(bench, 'a0', 'a1', 'a2', 'a3', 'a4')

@@ -1,0 +1,104 @@
+\chapter{A Wire to the Outside}\label{ch22}
+
+Our board prints on paper, and nobody can answer. In this chapter it gets a serial port, with a terminal at the other end of the wire.
+
+We’ve had serial links before. In Volume 1 both ends shared a clock. The keyboard in Volume 4 sent its clock along. This time there’s no clock at all. There are only two wires, one for each direction, and the two ends have agreed on how long a bit takes.
+
+\section{One letter on the wire}
+
+When nothing is being sent, the wire is 1. A letter begins with a 0, the start bit. Then come eight bits, the lowest first, and then a 1, the stop bit.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-serial22}
+\caption{The letter A, 41 in hexadecimal, on the wire. Each step is 16 ticks long.}\label{fig-serial22}
+\end{figure}
+
+\noindent The receiver waits for the wire to go to 0. Then it waits one and a half bits and looks. That’s the middle of the first bit. After that it looks once in every bit. The clocks of the two ends never agree exactly, but they only have to be good enough for ten bits, because with each start bit they begin anew.
+
+\listing{lst-in22}{Receiving. \code{line} holds the wire’s last two values. We’ve met it in Volume 4: a signal from outside goes through two flip-flops first.}{../labs/22_serial.rb}{98}{106}
+
+\noindent For us a bit takes 16 ticks, so a letter takes 160. On a real wire of this kind it would be several thousand. We’d rather not simulate those.
+
+\section{Queues}
+
+A program can write letters much faster than the wire can carry them. So there’s a queue for 16 letters in each direction. It’s the queue from Volume 5: a small memory, a place where the next one goes in, a place where the next one comes out, and a count.
+
+What if the queue is full and the program goes on writing? Then letters get lost. The program has to ask first, and there’s a register for it.
+
+\section{The registers}
+
+There was a chip for all this in the 1980s, the 16550. It became so common that every operating system knows it, and even now, when nobody makes the chip any more, its eight registers are still built into other chips. We do the same, because that way xv6 and Linux will be able to print something without anybody telling them how.
+
+\begin{table}[H]
+\caption{The registers of the serial port, one byte each, from \code{10000000}.}\label{tab-serial22}
+\begin{booktable}
+\begin{tabular}{@{}lP{0.62\linewidth}l@{}}
+\toprule
+   & Reading & Writing \\
+\midrule
+  0 & the next letter that has come & a letter to send \\
+  1 & when to call for an interrupt & the same \\
+  2 & why it has called & the queues \\
+  3, 4 & format, modem & the same \\
+  5 & bit 0: something has come. bit 5: the queue for sending is empty &  \\
+  6, 7 & not of interest &  \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The interrupts have to wait until Chapter 31. Until then we ask register 5.
+
+\listing{lst-put22}{Two functions, one for each direction. \code{while (…) \{\}} does nothing until the condition fails.}{../labs/programs/serial.c}{7}{15}
+
+\begin{note}{A letter that's gone}
+Look at \code{get}. Reading register 0 takes a letter out of the queue. If anything reads it twice, a letter is lost. That’s a load that changes something, and it’s the reason why the processor must never do a load from a device just to see what’s there, on a wrong path for example. Ours only goes to the memory in M, and what gets that far is certain.
+\end{note}
+
+\section{The terminal}
+
+At the other end of the wire there’s a component that writes down everything that comes, and sends what we type. It isn’t a part of the board. It’s there so that we have somebody to talk to.
+
+\listing{lst-run22}{Typing something, and printing what comes back.}{../labs/22_run.rb}{6}{14}
+
+\noindent \code{echo} reads a line and writes it back to front.
+
+\listing{lst-echo22}{\code{for (;;)} goes on forever, and \code{break} leaves it. \code{line[length++]} uses \code{length} first and then adds 1, and \code{-{}-length} does it the other way around.}{../labs/programs/echo.c}{5}{15}
+
+\begin{terminal}
+Type something: A man, a plan
+nalp a ,nam A
+19000 ticks, 15370 instructions
+\end{terminal}
+
+\noindent Most of the instructions went into waiting. The processor asked thousands of times if a key had been pressed. That’s how our Apple did it as well. A computer that has something better to do needs another way, and that’s the subject of the next part.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Draw the wire for the letter \code{m}, which is 6D.
+\end{exercise}
+
+\begin{exercise}
+The receiver’s clock is 3 percent too slow. How far from the middle does it look at the stop bit? At how many percent does it go wrong?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-lost22}
+Take the test for a full queue out of \code{put} and print a long text. What comes out? How many letters get through?
+\end{exercise}
+
+\begin{exercise}\label{ex-calc22}
+Write a small calculator in C: it reads a line such as \code{12*7} and prints the result. Use it on the board.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The queue has 16 places, and \code{put} waits until it’s completely empty. Why is that wasteful, and how would you do better with what register 5 tells you?
+\end{exercise}

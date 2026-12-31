@@ -1,0 +1,76 @@
+\chapter{Registers and an ALU}\label{ch05}
+
+Now for the circuit. In this chapter we build the two parts that do the work, and test each by itself.
+
+\section{A memory in a box of its own}
+
+32 registers with 32 bits are 1024 flip-flops, and we’d need multiplexers with 32 inputs to read them. It’s better to take a small memory. Memories will be everywhere in this book, some fast and small, some large and slow, so we write a function that makes a component with nothing but a memory in it.
+
+\listing{lst-ram5}{A function that builds a component. \code{Class.new} makes one without a name, and \code{const\_set} gives it the name that we want.}{../labs/05_ram.rb}{6}{29}
+
+\noindent There’s nothing new for circt in here. \code{sync\_write} writes when the clock rises, \code{async\_read} answers in the same tick, and \code{sync\_read} takes the address when the clock rises and answers in the next tick, as in Volume 1. With \code{readers: 2} there are two addresses and two answers.
+
+And because our designs will have many parts, we give ourselves a shorter way of connecting them.
+
+\listing{lst-connect5}{\code{connect} looks up whether a pin is an input or an output, and writes the right \code{port} line for it.}{../labs/05_connect.rb}{5}{17}
+
+\noindent \code{\_ports} is the list of pins that every component has. In earlier volumes we wrote a \code{port} line for every wire. This does the same, and it also complains if we’ve mistyped the name of a pin.
+
+\roomfor{19}{30}
+\section{The registers}
+
+\listing{lst-regs5}{Two can be read and one written in the same tick.}{../labs/05_registers.rb}{19}{26}
+
+\noindent What about \code{x0}? We never write into it. A memory in the simulator begins with zeros, so it stays 0. In a real chip you’d rather make the outputs 0 when the number is 0, and one of the exercises is about that.
+
+\section{The ALU}
+
+The ALU gets two numbers and three wires that say what to do. We take \code{f3} from the instruction as it is, so nobody has to translate it. \code{other} is for the two cases where \code{f3} isn’t enough, \code{sub} and \code{sra}.
+
+\listing{lst-alu5}{One subtraction serves for \code{sub} and for all the comparisons.}{../labs/05_alu.rb}{17}{25}
+
+\noindent Is \code{a} less than \code{b}? For numbers without a sign, we subtract and look if we had to borrow. With one bit more on both sides, the borrow is simply the uppermost bit of the difference. If the numbers have signs and the signs are equal, the answer is the same. If they differ, the negative one is smaller, and that’s \code{a} if \code{a[31]} is 1.
+
+For the shift to the right that keeps the sign, we shift with zeros coming in and then fill the free places. \code{free} is a mask with ones where the number still is.
+
+\listing{lst-result5}{The results, and one of them is chosen.}{../labs/05_alu.rb}{28}{36}
+
+\noindent \code{(a + b)[31..0]} drops the carry, which makes the sum go around at the end as it always has.
+
+\section{The test}
+
+The lab tries 2000 pairs of numbers with all ten sums. Half of the numbers are ordinary, and the other half come from a short list: 0, 1, 31, 32, the largest and the smallest number with a sign, $-$1 and $-$2. We learned in Volume 3 that mistakes like to hide there. The answers come from the model.
+
+\begin{terminal}
+ALU: 20000 sums right
+registers: 5000 ticks right
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+\code{a} is \code{80000000} and \code{b} is 1. What are \code{borrow}, \code{smaller}, \code{less} and \code{below}?
+\end{exercise}
+
+\begin{exercise}
+Work out \code{sra} for \code{a} = \code{f0000000} and 4 places: \code{free}, \code{right} and \code{ones \& \textasciitilde{}free}.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-shifter5}
+A shift over up to 31 places can be made of five multiplexers, one after another: the first shifts by 16 or not at all, the next by 8 or not at all, and so on. Build it, and compare it with \code{>{}>}.
+\end{exercise}
+
+\begin{exercise}
+Change \code{Registers} so that both outputs are 0 for register 0, whatever is in the memory. Do you still need \code{really}?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+One subtraction is used by five instructions. Could the addition use the same adder too? Think of what a subtraction was in Volume 1.
+\end{exercise}

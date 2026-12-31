@@ -1,0 +1,92 @@
+\chapter{One Tick for Each}\label{ch06}
+
+With the registers and the ALU at hand, we can put together a processor that does sums. It’ll need one tick for each instruction, whatever it is.
+
+The 6502 took between two and eight cycles for an instruction, because it had one memory and had to go there several times. Here every instruction goes there once to be fetched. Loads and stores go a second time, and for them we’ll simply have a second memory, or rather a second door into the same one. Then nothing has to wait for anything else, and there’s no controller and no list of states.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-one6}
+\caption{Everything happens between two rises of the clock.}\label{fig-one6}
+\end{figure}
+
+\section{The decoder}
+
+The decoder looks at an instruction and says what it wants. All of its outputs are single wires, except for the number.
+
+\listing{lst-dec6}{The lowest two bits are always \code{11}, so we leave them out.}{../labs/06_decoder.rb}{16}{29}
+
+\noindent \code{is} is a lambda that compares. Then the number is put together. For the i shape, \code{sign.replicate(21)} and the bits below it make 32. For the u shape, 12 zeros go to the end.
+
+\listing{lst-dec6b}{What the ALU gets, and what it should do.}{../labs/06_decoder.rb}{30}{37}
+
+\noindent \code{lui} can use the ALU too. It adds its number to 0. \code{auipc} adds it to the PC. So the only thing that’s special about them is what goes into the left side.
+
+For \code{other} we have to be careful. In the r shape, bit 30 tells \code{sub} from \code{add}. In \code{addi} the same bit belongs to the number, and \code{addi a0, a0, -1} mustn’t become a subtraction. Only in the shifts does it have a meaning again.
+
+\roomfor{39}{52}
+\section{The processor}
+
+\listing{lst-cpu6}{From the PC to the instruction, from there to the registers, to the ALU and back to the registers.}{../labs/06_cpu.rb}{39}{48}
+
+\noindent And the clock moves on to the next instruction.
+
+\listing{lst-pc6}{The only registers besides \code{x1} to \code{x31}.}{../labs/06_cpu.rb}{54}{59}
+
+\noindent \code{done} is there for us. It says that in this tick an instruction is being done, and together with \code{done\_pc}, \code{done\_rd} and \code{done\_value} we can watch from outside. A wire that’s only for looking doesn’t cost much, and it’ll make our tests simple for the whole book.
+
+\section{On the table}
+
+To try it, we put the processor on a table with a memory beside it. The memory has 4096 words, in four rows of bytes. Next chapter’s stores will need them. \code{Bench} plays the person at the table. It lets the clock run until an instruction is done and writes down which register has changed.
+
+\listing{lst-step6}{One instruction further.}{../labs/06_table.rb}{87}{94}
+
+\noindent Here’s a program of eight lines. Each \code{li} becomes two instructions.
+
+\listing{lst-prog6}{A first program.}{../labs/06_run.rb}{6}{13}
+
+\begin{terminal}
+where     instruction  register     new value
+00000000  000f4537     a0    000f4000  999424
+00000004  24050513     a0    000f4240  1000000
+00000008  000395b7     a1    00039000  233472
+0000000c  44758593     a1    00039447  234567
+00000010  00b50633     a2    0012d687  1234567
+00000014  40a586b3     a3    fff45207  -765433
+00000018  4046d713     a4    ffff4520  -47840
+0000001c  fff74793     a5    0000badf  47839
+00000020  00b53833     a6    00000000  0
+00000024  00001897     a7    00001024  4132
+10 ticks
+\end{terminal}
+
+\noindent Ten instructions in ten ticks. The addition that took 56 cycles in Chapter 1 is the line at \code{00000010}.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What are the outputs of the decoder for \code{sub a3, a1, a0}? And for \code{lui a0, 0xf4}?
+\end{exercise}
+
+\begin{exercise}
+Why does the first instruction give 999,424 and not a million?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}
+Leave out the \code{\& (sums | …)} in the line for \code{other}. Which instruction in Listing~\ref{lst-prog6} goes wrong, and what’s the result?
+\end{exercise}
+
+\begin{exercise}\label{ex-abs6}
+Run the two versions of Example~\ref{exm-abs2} that need no branch on this processor, with $-$7, 7, 0 and \code{80000000}. One of the answers is odd. Why can’t it be right?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Which way through Figure~\ref{fig-one6} is the longest for a signal? What does that mean for the clock?
+\end{exercise}

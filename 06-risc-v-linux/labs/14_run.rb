@@ -11,5 +11,5 @@ bytes, = assemble(<<~END)
           li   a3, 3
 END
 bench = Bench.new(Core, bytes)
-watch(bench, bytes, 13)
+watch(bench, bytes, 14)
 registers(bench, 'a0', 'a1', 'a2', 'a3')

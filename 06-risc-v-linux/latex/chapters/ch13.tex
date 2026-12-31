@@ -1,0 +1,101 @@
+\chapter{Handing On Results}\label{ch13}
+
+The \code{addi} in D reads an old value of \code{a0}, while the new one has long been worked out. It’s on its way through the pipeline. In this chapter we fetch it from there.
+
+\section{Look ahead}
+
+When an instruction arrives in X, its two numbers may be out of date. The one before it is in M now, and the one before that is in W. If one of them writes the register that we want, its value is the right one and what we’ve read isn’t.
+
+So we compare. We take the number of the register and look in M first and then in W.
+
+\listing{lst-newest13}{\code{newest} is asked once for each of the two operands.}{../labs/13_core.rb}{93}{101}
+
+\noindent This is called \index{forwarding}\emph{forwarding}: a result is handed on before it’s in its place. The order matters. If the instructions in M and W both write \code{a0}, the one in M came later in the program, so it’s the one that counts.
+
+And \code{x0} has to be left out. An instruction may well have \code{x0} as its destination, and then its result is something, but the value of \code{x0} is still 0.
+
+What about an instruction that’s three behind? It’s in D while the one that it waits for is in W. In that tick the register is being written and read at once, and our small memory gives back the old number. We put a way around it into the registers.
+
+\listing{lst-bypass13}{Who reads the register that’s being written gets the new value.}{../labs/13_registers.rb}{23}{26}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-forward13}
+\caption{X can choose between what was read in D, what’s in M, and what’s in W.}\label{fig-forward13}
+\end{figure}
+
+\section{The case in which it can’t be done}
+
+There’s one kind of result that isn’t there yet when the next instruction needs it. A load has only an address when it leaves X. The number comes from the memory in M. The next instruction would need it at the beginning of the same tick in which the memory is still looking for it.
+
+Here nothing helps but waiting. The instruction in D has to stay there for one tick longer. And if D waits, F must wait too. Meanwhile an empty place moves on to X.
+
+\listing{lst-waits13}{Does D have to wait? \code{x\_late} says that the instruction in X is one whose result comes late.}{../labs/13_core.rb}{87}{90}
+
+\listing{lst-hold13}{If \code{waits} is 1, these registers keep what they have.}{../labs/13_core.rb}{139}{144}
+
+\noindent And in front of X there’s one line that turns the instruction into an empty place: \code{x\_valid <= d\_valid \& \textasciitilde{}waits}. Its other registers may hold what they like. If \code{valid} is 0, nobody looks.
+
+An empty place that moves through a pipeline is called a \index{bubble}\emph{bubble}.
+
+\section{Look at it}
+
+\begin{terminal}
+        li   a0, 5
+        addi a1, a0, 1
+        add  a2, a0, a1
+        sw   a2, 0x100(zero)
+        lw   a3, 0x100(zero)
+        addi a4, a3, 1
+        add  a5, a4, a3
+
+tick  F           D           X           M           W
+   0  00 addi a0  -           -           -           -
+   1  04 addi a1  00 addi a0  -           -           -
+   2  08 add a2   04 addi a1  00 addi a0  -           -
+   3  0c sw       08 add a2   04 addi a1  00 addi a0  -
+   4  10 lw a3    0c sw       08 add a2   04 addi a1  00 addi a0
+   5  14 addi a4  10 lw a3    0c sw       08 add a2   04 addi a1
+   6  18 add a5   14 addi a4  10 lw a3    0c sw       08 add a2
+   7  18 add a5   14 addi a4  -           10 lw a3    0c sw
+   8  -           18 add a5   14 addi a4  -           10 lw a3
+   9  -           -           18 add a5   14 addi a4  -
+  10  -           -           -           18 add a5   14 addi a4
+  11  -           -           -           -           18 add a5
+a0 = 5  a1 = 6  a2 = 11  a3 = 11  a4 = 12  a5 = 23
+\end{terminal}
+
+\noindent In tick 7, the \code{addi a4} is still in D, and there’s the bubble in X. In tick 8 the load is in W and \code{addi a4} gets its number from there. All results are right, and one tick was lost.
+
+\begin{example}{Where does each number come from?}\label{exm-forward13}
+Take \code{add a2, a0, a1} in tick 4. It’s in X. \code{li a0} is in W, and \code{addi a1} is in M. So \code{x\_now\_a} comes from W and \code{x\_now\_b} from M. What was read in D is of no use for either.
+\end{example}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+For each instruction in the program above, write down where its operands come from: from D, M or W.
+\end{exercise}
+
+\begin{exercise}
+A compiler can often avoid the lost tick by changing the order. Do it with \code{lw a0, 0(s0)}, \code{addi a0, a0, 1}, \code{lw a1, 4(s0)}, \code{add a2, a0, a1}. How many ticks do you save?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-wait13}
+Without forwarding, D could simply wait until all earlier results are in the registers. Build it that way, and count the ticks for the test programs.
+\end{exercise}
+
+\begin{exercise}
+Take the test for \code{rs != 0} out of \code{newest}. Which program shows that it’s missing? Write the shortest that you can.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A store needs its number only in M, and not in X. Could \code{lw a0, 0(s0)} followed by \code{sw a0, 4(s0)} run without a bubble? What would you have to add?
+\end{exercise}

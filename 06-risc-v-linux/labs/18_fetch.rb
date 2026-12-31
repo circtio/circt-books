@@ -18,13 +18,11 @@ class Fetch < CIRCT::SequentialComponent
   output :addr, width: 32
   input :word, width: 32
   input :ok
-  input :bad
   # For D
   output :ready
   output :pc, width: 32
   output :inst, width: 32
   output :guess, width: 32
-  output :spoiled
   # What a branch has really done
   input :learn
   input :learn_pc, width: 32
@@ -39,8 +37,7 @@ class Fetch < CIRCT::SequentialComponent
   behavior do
     addr <= pc
     inst <= word
-    ready <= started & (ok | bad)
-    spoiled <= bad
+    ready <= started & ok
 
     # Have we seen a branch here? Then where did it go?
     slot <= pc[7..2]

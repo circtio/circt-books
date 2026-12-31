@@ -1,0 +1,94 @@
+\chapter{The Ones Nearby}\label{ch19}
+
+Look at the addresses from which a program fetches its instructions. Most of the time, the next one is right behind the last one. And if it isn’t, it’s usually one that was used a moment ago, because programs spend their time in loops.
+
+So we put a small, fast memory next to the processor and keep in it what was used last. It’s called a \index{cache}\emph{cache}, from a French word for a hiding place. If the instruction is there, F gets it at once. If it isn’t, we fetch it from the large memory, and put it into the cache for the next time.
+
+\section{Lines}
+
+When we fetch from the large memory, the first word takes seven ticks and each one after it only one more. So we’d be foolish to fetch one word. We take 16 at a time, and call them a \index{cache line}\emph{line}. Since instructions follow each other, we’ll need the others soon.
+
+Our cache has 64 lines with 16 words each, which makes 4K. The large memory has two million of them. Where do we put a line, and how do we find it again?
+
+The simplest rule is to give each line one place where it may be. We cut the address into pieces.
+
+\begin{table}[H]
+\caption{How the cache reads an address.}\label{tab-pieces19}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Bits & Number of bits &  \\
+\midrule
+  31–12 & 20 & which 4K of the large memory is it from? \\
+  11–6 & 6 & which of the 64 lines in the cache? \\
+  5–2 & 4 & which word of the line? \\
+  1–0 & 2 & which byte of the word? \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent So the lines from \code{80000040}, \code{80001040} and \code{80002040} all have to go to the same place, number 1. To know which of them is there at the moment, we keep the upper 20 bits next to the line. It’s the same thing that we did with the table of branches in Chapter 15. In most books these bits are called the \index{tag}\emph{tag}.
+
+\listing{lst-found19}{Is it here? The line has to be valid, and the upper bits have to agree.}{../labs/19_cache.rb}{35}{38}
+
+\noindent When it’s there, that’s called a \emph{hit}\index{hit, in a cache}, and when it isn’t, a \emph{miss}\index{miss, in a cache}.
+
+\section{One tick too late}
+
+The words of the cache are in a memory of the kind that reads when the clock rises. It takes the address in one tick and answers in the next. We could use the other kind, but for 4K it would be large and slow, and we’ve just counted in Chapter 17 that F has no gates to spare.
+
+So the cache has to know a tick ahead what will be wanted. That’s not as strange as it sounds. F knows the next PC already, because it’s about to put it into the PC when the clock rises. So it tells the cache at the same time.
+
+\listing{lst-look19}{\code{look} is where F will be in the next tick. \code{looked} is where we’ve really looked.}{../labs/19_cache.rb}{38}{40}
+
+\section{A miss}
+
+When a line is missing, the cache asks the large memory for 16 words. While they arrive, it writes them into place, one with each \code{beat}.
+
+\listing{lst-fill19}{Filling a line. \code{missing} holds the address of the line that’s on its way.}{../labs/19_cache.rb}{53}{58}
+
+\noindent With the last word, the line gets its tag and becomes valid. F has kept asking all the time, and now it gets its answer.
+
+\begin{terminal}
+primes   75100 ticks,  2.69 for each instruction
+sort    155700 ticks,  2.48 for each instruction
+matrix  189200 ticks, 12.85 for each instruction
+\end{terminal}
+
+\noindent From 11.59 to 2.69. The whole of \code{primes} has 340 bytes, which is six lines. After six misses, no instruction ever comes from the large memory again.
+
+\begin{example}{Where does it go?}\label{exm-tag19}
+Take the address \code{80001b34}. In binary the lower 12 bits are \code{1011 0011 0100}. The lowest two, \code{00}, are the byte. The next four, \code{1101}, say word 13. The six above, \code{101100}, are line 44. The tag is \code{80001}.
+
+The cache looks at line 44. If it’s valid and its tag is \code{80001}, word 13 is what we want.
+\end{example}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+For the addresses \code{80000000}, \code{80000ffc} and \code{80001000}, find the tag, the line and the word. Which two can’t be in the cache at the same time?
+\end{exercise}
+
+\begin{exercise}
+A loop of 40 instructions begins at \code{80000034}. How many lines does it touch? How many misses are there if it runs a thousand times?
+\end{exercise}
+
+\begin{exercise}
+How many bits does the cache need in total, with the tags and \code{valid}? How much of that isn’t data?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-line19}
+Write a program with a loop that calls two functions, and place them so that they’re exactly 4K apart. Measure it. Then move one of them by 64 bytes.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+When a program runs straight on, it misses once in every 16 instructions. Could the cache fetch the next line before anybody asks? What if nobody ever does?
+\end{exercise}

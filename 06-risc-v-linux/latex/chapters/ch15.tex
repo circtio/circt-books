@@ -1,0 +1,98 @@
+\chapter{A Better Guess}\label{ch15}
+
+Our processor guesses that a branch doesn’t jump. In Volume 3 we made the same guess for the same reason, and said that there’d be a cleverer one. Here it is.
+
+Think of a loop. The branch at its end jumps back a hundred times and goes on once. If somebody remembered what it did last time, they’d be right nearly always.
+
+\section{A table of branches}
+
+The difficulty is that F has to know where to go next when it has nothing but an address. It hasn’t seen the instruction yet. So we need a table that answers this question: \emph{was there a jump at this address the last time, and where to?}
+
+The table has 64 places. Which place belongs to a branch is decided by its address, by bits 2 to 7. Many addresses share the same place, so the rest of the address is kept there as well. We only believe what’s in the table if it fits.
+
+\begin{table}[H]
+\caption{A place in the table has 58 bits.}\label{tab-entry15}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Bits &  \\
+\midrule
+  57–34 & the upper 24 bits of the branch’s address \\
+  33–2 & where it jumped to \\
+  1–0 & how sure we are \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\listing{lst-guess15}{F’s guess for the next address.}{../labs/15_fetch.rb}{39}{44}
+
+\noindent If it’s a wrong one, we do what we did before. X notices and turns.
+
+\section{How sure?}
+
+The last two bits are a small counter. It goes up when the branch jumps and down when it doesn’t, and it stops at 3 and at 0. We jump if it’s 2 or 3.
+
+Why not just one bit, for what it did the last time? Think of a loop inside another one. The inner branch jumps, jumps, jumps, and then doesn’t. When the inner loop starts again, one bit would say “it didn’t jump the last time” and be wrong twice for every round of the outer loop. The counter only goes from 3 to 2 at the end of the loop, and still says jump.
+
+\listing{lst-learn15}{X tells the table what really happened.}{../labs/15_fetch.rb}{46}{58}
+
+\noindent A branch that has never jumped doesn’t get a place. It doesn’t need one, because the guess for an address that isn’t in the table is to go straight on.
+
+\section{Has X been right?}
+
+X now has a different question. It used to turn when a branch jumped. Now it turns whenever F has gone somewhere else than X finds right. So the guess travels along with the instruction, and X compares.
+
+\listing{lst-check15}{\code{x\_guess} is where F went after this instruction.}{../labs/15_core.rb}{121}{125}
+
+\noindent This covers all cases at once. The branch jumped and we didn’t expect it. It didn’t jump and we expected it. Or it jumped, as expected, but somewhere else, which happens with \code{ret}, when a subroutine is called from two places.
+
+\begin{terminal}
+always straight on
+  primes   33101 instructions  1.45 ticks for each
+  sort     67634 instructions  1.28 ticks for each
+with the table
+  primes   33117 instructions  1.09 ticks for each
+  sort     67654 instructions  1.10 ticks for each
+\end{terminal}
+
+\noindent (The two counts differ a little because the program waits at the end and we stop it after a round number of ticks.)
+
+Nearly all the lost ticks are gone.
+
+\begin{note}{A mistake that nobody noticed}
+In our first version, the counter was one bit too wide where it went up, and one bit was cut off somewhere else. The guesses were bad, but every program ran correctly and every test passed, since X puts a wrong guess right. We only found it because the numbers above looked too high to us. A test that compares results doesn’t find mistakes that only cost time. You have to measure, and have an idea of what should come out.
+\end{note}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+A branch jumps four times and then doesn’t, and all of that again and again. How often is the counter wrong in five rounds? How often would a single bit be wrong?
+\end{exercise}
+
+\begin{exercise}
+Two branches at \code{80000040} and \code{80000140} are in the same loop. What happens in the table?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-one15}
+Change the counter to one bit and measure \code{sort} and \code{primes} again.
+\end{exercise}
+
+\begin{exercise}\label{ex-sizes15}
+Make the table smaller: 16, 4 and 1 places. From when on do the programs become slower?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+\code{ret} jumps to a different address each time. A small stack in the hardware could remember the addresses of the last calls. How would F know that it’s looking at a call or a return?
+\end{exercise}
+
+\begin{exercise}
+Why must a guess never change a register or the memory? What would happen if a load on the wrong path read from a device that hands out each letter only once?
+\end{exercise}

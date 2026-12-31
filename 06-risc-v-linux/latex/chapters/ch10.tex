@@ -1,0 +1,141 @@
+\chapter{Programs from a Compiler}\label{ch10}
+
+So far we’ve written every program in assembly language. For the programs in the rest of this book that would be a long job, and the operating system that we want to run in the end isn’t written like that either. It’s written in C. In this chapter we learn enough C to read and write small programs, and see what becomes of them.
+
+\section{C}
+
+\emph{C}\index{C, the language} is a language from the early 1970s, made for writing an operating system. A program that translates C into instructions is called a \index{compiler}\emph{compiler}. The one that we use is called \emph{clang}.
+
+Here’s the program from the last chapter once more, as you’d write it in C.
+
+\begin{terminal}
+int largest(int *list, int count) {
+  int best = list[0];
+  for (int i = 1; i < count; i++) {
+    if (list[i] > best) best = list[i];
+  }
+  return best;
+}
+\end{terminal}
+
+\noindent If you’ve read this far you know Ruby, and most of it will look familiar. These are the differences.
+
+\begin{itemize}
+  \item \emph{Every name has a type.} \code{int count} says that \code{count} is a whole number with a sign, 32 bits here. \code{unsigned} is one without a sign, and \code{char} is a byte. The type in front of a function is the type of its answer, and \code{void} means that there’s none.
+  \item \emph{Curly brackets} hold together what in Ruby ends with \code{end}, and each step ends with a semicolon.
+  \item \code{for (start; condition; step)} does the start once. Then it repeats what’s in the brackets as long as the condition holds, with the step after each round. \code{i++} means \code{i = i + 1}.
+  \item \code{//} starts a comment.
+\end{itemize}
+
+\section{Pointers}
+
+The star is what matters most. \code{int *list} says that \code{list} is the \emph{address} of an \code{int}, a pointer. \code{*list} is what’s in the box that it points to. \code{\&best} goes the other way and gives you the address of \code{best}. And \code{list[i]} is the box that’s \code{i} places further on. Since an \code{int} has four bytes, the compiler multiplies \code{i} by four for you.
+
+There’s no difference between a pointer to one number and a pointer to a whole list. The language doesn’t know how long the list is, and nobody checks if you go too far. That’s one of the reasons why we’ll need protection later.
+
+With a pointer, a program can write into any box that it likes. Our board has the paper at \code{10000000}, and this is how you reach it.
+
+\listing{lst-paper10}{\code{\#define} gives a name to a piece of text. Wherever \code{PAPER} appears, the text is put in its place.}{../labs/programs/paper.c}{1}{4}
+
+\noindent \code{(volatile unsigned *)0x10000000} takes the number and says “that’s the address of an unsigned number”. The star in front goes there. The word \code{volatile} tells the compiler that this box isn’t an ordinary one. Otherwise it might think: this program writes into the same box five times without ever reading it, so I’ll leave out the first four.
+
+Texts are lists of bytes with a 0 at the end.
+
+\listing{lst-print10}{Printing a text. \code{const} promises that we don’t change it.}{../labs/programs/tools.c}{3}{8}
+
+\begin{note}{A list that ends with 0}
+This is the oldest agreement in C, and the most dangerous one. If somebody forgets the 0, \code{print} goes on through the memory until it happens to find one.
+\end{note}
+
+\section{From the compiler to our memory}
+
+Several files are translated one by one, and then a second program, the \index{linker}\emph{linker}, puts the pieces one after the other in the memory and fills in the addresses. It has to be told where. That’s in \code{table.ld}.
+
+\listing{lst-link10}{The plan of the memory: first the instructions, then the fixed texts, then variables with a value at the start, and then the ones that begin with 0.}{../labs/programs/table.ld}{1}{9}
+
+\noindent Everything begins at \code{80000000}. It’s an old custom on RISC-V machines that the large memory is there, with the devices below. We could have chosen anything, but we’ll want to run programs of other people.
+
+A C program begins with the function \code{main}. Somebody has to call it, and before that somebody has to give it a stack.
+
+\listing{lst-start10}{The first instructions of every program. After \code{main} returns, a store to \code{100000} stops the machine.}{../labs/programs/start.S}{4}{8}
+
+\noindent One more thing is missing. Our processor can’t multiply or divide. When the compiler comes across a division, it calls a function with the name \code{\_\_udivsi3} and expects that there is one. Ours is in \code{divide.c}, and it’s long division, bit by bit, as in Volume 3.
+
+\roomfor{3}{12}
+\section{The first program}
+
+\listing{lst-hello10}{\code{\textquotesingle{}\textbackslash{}n\textquotesingle{}} is the letter that starts a new line.}{../labs/programs/hello.c}{3}{8}
+
+\begin{terminal}
+Hello from C
+42
+  458 bytes, about 1 thousand ticks
+303 primes below 2000
+  547 bytes, about 33 thousand ticks
+0 63773 0 mistakes
+  855 bytes, about 67 thousand ticks
+\end{terminal}
+
+\noindent The second one looks for prime numbers, and the third sorts a thousand numbers and checks if they’re in order. A processor that we’ve drawn ourselves is running programs from a compiler that knows nothing about it, except that it’s an \code{rv32i}. That’s what a common set of instructions is good for.
+
+\section{What the compiler has made of it}
+
+It’s worth looking at. Here’s \code{print\_number}, which prints a number in decimal, first in C and then in instructions.
+
+\listing{lst-number10}{It calls itself for all the digits but the last.}{../labs/programs/tools.c}{10}{13}
+
+\begin{terminal}
+80000094 <print_number>:
+80000094:      	addi	sp, sp, -0x10
+80000098:      	sw	ra, 0xc(sp)
+8000009c:      	sw	s0, 0x8(sp)
+800000a0:      	li	a1, 0xa
+800000a4:      	bltu	a0, a1, 0x800000bc <print_number+0x28>
+800000a8:      	li	a1, 0xa
+800000ac:      	mv	s0, a0
+800000b0:      	jal	0x80000104 <__udivsi3>
+800000b4:      	jal	0x80000094 <print_number>
+800000b8:      	mv	a0, s0
+800000bc:      	li	a1, 0xa
+800000c0:      	jal	0x80000150 <__umodsi3>
+800000c4:      	ori	a0, a0, 0x30
+800000c8:      	lw	ra, 0xc(sp)
+800000cc:      	lw	s0, 0x8(sp)
+800000d0:      	addi	sp, sp, 0x10
+800000d4:      	j	0x8000004c <put>
+\end{terminal}
+
+\noindent You can read all of this. It makes room on the stack and puts \code{ra} and \code{s0} away. \code{s0} has to be as it was when the function returns, and it uses it to remember \code{n} during the calls. And look at the end. \code{put} is called last, so the compiler doesn’t call it at all. It jumps there, and when \code{put} returns, it returns for both of them.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What does this print? \code{int a = 5; int *p = \&a; *p = *p + 1; print\_number(a);}
+\end{exercise}
+
+\begin{exercise}
+Write \code{length} in C, a function that says how many letters a text has.
+\end{exercise}
+
+\begin{exercise}
+In the listing, \code{ori a0, a0, 0x30} turns a digit into a letter. In C it says \code{\textquotesingle{}0\textquotesingle{} + n \% 10}. Why is that the same here?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-size10}
+Write a program in C that finds the number below 10,000 with the longest chain: halve it if it’s even, otherwise take three times the number plus one, until you get to 1. How many ticks does it take?
+\end{exercise}
+
+\begin{exercise}
+Look at \code{main} in \code{primes.c} with \code{listing}. Where’s the variable \code{count}? Where’s the multiplication that finds the box \code{crossed[m]}?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+What happens if you declare a list \code{int a[4]} and write into \code{a[10]}? What will you see, and when?
+\end{exercise}

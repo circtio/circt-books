@@ -1,0 +1,100 @@
+\chapter{Instructions as Numbers}\label{ch03}
+
+An instruction has to become a number before a circuit can do anything with it. In this chapter we see how, and write an assembler.
+
+In the processors of the earlier volumes an instruction had one, two or three bytes, and you had to read the first to know how many there were. In RISC-V each instruction is one word. The next one is always four bytes further on. For a processor that wants to fetch an instruction before it has understood the one in front of it, that makes all the difference.
+
+\section{Six shapes}
+
+A word has 32 bits. Three registers take five each, because there are 32 of them. That leaves 17 bits to say what to do, which is more than enough. If there’s a number in the instruction instead of a register, it gets the free places. There are six ways of dividing the word.
+
+\begin{table}[H]
+\caption{The six shapes. The numbers in the first line are the places of the bits.}\label{tab-shapes3}
+\begin{booktable}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+   & 31–25 & 24–20 & 19–15 & 14–12 & 11–7 & 6–0 \\
+\midrule
+  r & f7 & rs2 & rs1 & f3 & rd & op \\
+  i & number 11–5 & number 4–0 & rs1 & f3 & rd & op \\
+  s & number 11–5 & rs2 & rs1 & f3 & number 4–0 & op \\
+  b & number 12, 10–5 & rs2 & rs1 & f3 & number 4–1, 11 & op \\
+  u & number 31–25 & 24–20 & 19–15 & 14–12 & rd & op \\
+  j & number 20, 10–5 & 4–1, 11 & 19–15 & 14–12 & rd & op \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent \code{op}, the lowest seven bits, says what kind of instruction it is and so which shape it has. \code{rd} is the register for the result, with d for \emph{destination}. \code{rs1} and \code{rs2} are the ones that are read, with s for \emph{source}. Now look down the columns. Whatever the shape, \code{rs1} is always in the same place, and so are \code{rs2} and \code{rd}. A circuit can read the registers before it knows which instruction it has. If it turns out that one wasn’t needed, nothing is lost.
+
+\code{f3} and \code{f7} tell apart the instructions that have the same \code{op}. \code{add} and \code{sub} have the same \code{op} and the same \code{f3}, and differ in a single bit of \code{f7}.
+
+\section{Shuffled bits}
+
+The numbers look odd. In the b shape, bit 11 sits at the lower end, next to \code{op}, and in the j shape everything is mixed up. There’s a reason, and it only makes sense if you think of the circuit. The sign is always bit 31 of the word, for every shape. Bits 10 to 5 of the number are always at 30 to 25. For each bit of the result there are only two or three places in the instruction that it can come from, so it takes a small multiplexer. A program that assembles has to shuffle a little more. It does that once, and the circuit does it in every tick.
+
+A branch always goes to an even address, so bit 0 of its distance is always 0 and there’s no need to write it down. That’s why b and j begin with bit 1. With 12 bits a branch reaches 4K in either direction, and with 20 a \code{jal} reaches 1M.
+
+\begin{example}{One by hand}\label{exm-add3}
+\code{add a2, a0, a1} has the shape r. The chart says \code{op} is \code{0110011}, \code{f3} is 0 and \code{f7} is 0. \code{a2} is register 12, \code{a0} is 10 and \code{a1} is 11.
+
+\begin{quote}
+0000000 01011 01010 000 01100 0110011
+\end{quote}
+
+\noindent In groups of four that’s \code{0000 0000 1011 0101 0000 0110 0011 0011}, or \code{00b50633}.
+\end{example}
+
+\section{The assembler}
+
+Our chart in Ruby has a row for each instruction, with the shape, the \code{op}, \code{f3} and \code{f7}.
+
+\listing{lst-chart3}{A few rows of the chart.}{../labs/02_chart.rb}{4}{9}
+
+\noindent A helper puts pieces next to each other, and then each shape is one line. Compare them with the table.
+
+\listing{lst-pack3}{\code{pack} takes pairs: a value, and how many bits of it.}{../labs/03_asm.rb}{7}{12}
+
+\listing{lst-shapes3}{The six shapes as lambdas. \code{>{}>} brings the piece that we want to the right end.}{../labs/03_asm.rb}{16}{33}
+
+\noindent The rest of the assembler works like the one in Volume 3. It goes through the text twice, once to find out where the labels are, and once to translate. We’ll only look at what’s new.
+
+\code{\%hi(…)} and \code{\%lo(…)} cut a number into the 20 bits for \code{lui} and the 12 bits for \code{addi}. There’s a catch in it. \code{addi} takes its 12 bits as a number \emph{with a sign}. If the upper one of them is 1, it doesn’t add but subtract, and the \code{lui} has to be larger by one to make up for it.
+
+\listing{lst-hi3}{Adding \code{800} before cutting does just that.}{../labs/03_asm.rb}{67}{68}
+
+\noindent And there are shortcuts, for the special cases that we talked about in the last chapter.
+
+\listing{lst-short3}{Words that aren’t instructions. Each lambda gives back a list of real ones.}{../labs/03_asm.rb}{38}{57}
+
+\noindent \code{li} loads any number and becomes one or two instructions, depending on its size. \code{la} loads the address of a label and always becomes two. So \code{li a0, 1000000} turns into \code{lui a0, 0xf4} and \code{addi a0, a0, 0x240}.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Translate \code{sub t0, t1, t2} and \code{addi sp, sp, -16} by hand. \code{t0} is register 5, and \code{sp} is register 2.
+\end{exercise}
+
+\begin{exercise}
+What is \code{00052503}? Begin with the lowest seven bits.
+\end{exercise}
+
+\begin{exercise}\label{ex-zero3}
+What does the word \code{00000000} mean? And \code{ffffffff}? Why might it be a good idea that neither of them is an instruction?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-dis3}
+Write the opposite of the assembler: a function that turns a word into text. The model in the next chapter will need a part of it. Test it by translating the text back.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A jump that’s further away than 1M can’t be done with one \code{jal}. How would you do it with the instructions that we have?
+\end{exercise}

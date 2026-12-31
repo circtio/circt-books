@@ -1,0 +1,79 @@
+\chapter{Branches and Calls}\label{ch08}
+
+With branches, the processor is complete. The question for this chapter is a short one: where’s the next instruction?
+
+There are three answers. It’s at \code{pc + 4}, or it’s at \code{pc} plus the number in the instruction, or, for a \code{jalr}, it’s where the ALU says.
+
+\listing{lst-next8}{Choosing the next PC.}{../labs/08_cpu.rb}{80}{85}
+
+\noindent The ALU compares the two registers all the time and says \code{equal}, \code{less} and \code{below}. The upper two bits of \code{f3} choose which of them matters. The lowest bit turns the answer over, and that’s how \code{beq} becomes \code{bne} and \code{blt} becomes \code{bge}. The people who chose the codes thought of this.
+
+\code{jalr} clears the lowest bit of the address. The rules of RISC-V demand it, and it doesn’t matter much, since no instruction begins at an odd address anyway.
+
+\code{jal} and \code{jalr} also write into \code{rd}, and what they write is \code{after}, the address of the instruction behind them. So one more line has to choose between what was loaded, \code{after} and the result of the ALU.
+
+\listing{lst-value8}{What goes back into the registers.}{../labs/08_cpu.rb}{85}{85}
+
+\section{The longer numbers}
+
+The distances of branches and jumps have to be put together from their pieces. It’s the table from Chapter 3 read backwards.
+
+\listing{lst-imm8}{Bit 0 of the distance is always 0, so we add it here.}{../labs/08_decoder.rb}{39}{43}
+
+\roomfor{7}{30}
+\section{The largest of a list}
+
+\listing{lst-prog8}{A subroutine that keeps to the agreement from Chapter 2.}{../labs/08_run.rb}{7}{26}
+
+\noindent \code{a0} and \code{a1} carry what the subroutine needs, and the answer comes back in \code{a0}. It only uses \code{t0} and \code{t1}, which it’s allowed to destroy.
+
+\begin{terminal}
+a0 = 70000 after 44 ticks
+00-0c  14-28  18-30  18-30  18-28  18-28  18-28  18-20  34-38
+\end{terminal}
+
+\noindent The second line shows where the program went, piece by piece. Two pieces go up to \code{30}. That’s where a new largest number was found, and the program ran through to the \code{j}.
+
+\section{A stack}
+
+What if a subroutine calls another one? Then the second call writes over \code{ra}, and the first can’t find its way back. So it has to put \code{ra} away first, and for this we use a stack, as always. \code{sp} points at the last thing that was put there, and the stack grows downwards.
+
+\begin{terminal}
+FIRST:  addi sp, sp, -16      # make room
+        sw   ra, 12(sp)
+        jal  ra, SECOND
+        lw   ra, 12(sp)
+        addi sp, sp, 16
+        jalr zero, ra, 0
+\end{terminal}
+
+\noindent In the 6502 this was built into \code{JSR} and \code{RTS}. Here you have to write it out. But the many subroutines that don’t call anybody don’t need it, and for them a call doesn’t touch the memory at all. By agreement \code{sp} always moves by a multiple of 16.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What are \code{truth} and \code{f3[0]} for \code{bgeu a0, a1, …} with 5 in \code{a0} and $-$1 in \code{a1}? Does it jump?
+\end{exercise}
+
+\begin{exercise}
+Count the instructions of Listing~\ref{lst-prog8} along the trail that was printed, and check the 44 ticks.
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-hanoi8}
+Write a subroutine that calls itself: the sum of all numbers from 1 to n, as n plus the sum up to n $-$ 1. How deep does the stack get for n = 100?
+\end{exercise}
+
+\begin{exercise}\label{ex-sort8}
+Sort the list in Listing~\ref{lst-prog8}. How many ticks does it take?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+\code{jal zero} and \code{jal ra} are the same instruction with another number in \code{rd}. What could you do with \code{jal t0}? The agreement says that \code{t0} may be used as a second return address. When would you want one?
+\end{exercise}

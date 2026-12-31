@@ -1,0 +1,93 @@
+\chapter{On the Wrong Path}\label{ch14}
+
+When F has fetched an instruction, it already needs the address of the next one. But if the instruction was a branch, nobody knows it yet. The registers are read in D and compared in X. By then two more have been fetched.
+
+\section{Throw them away}
+
+We do the simplest thing that can work. F always goes straight on. If the branch in X finds that it has to jump, the two instructions behind it are on the wrong path, and we throw them away.
+
+Can we do that so easily? It works, thanks to the order of the stages. An instruction in F or D hasn’t changed anything yet, neither a register nor the memory. If we set its \code{valid} to 0, it’s as if it had never been there.
+
+\listing{lst-turn14}{X finds out whether we have to turn, and where to.}{../labs/14_core.rb}{106}{112}
+
+\listing{lst-flush14}{After a turn, the PC goes to the new address, and what F has just fetched isn’t valid. For D there’s the same in front of X.}{../labs/14_core.rb}{148}{152}
+
+\noindent The three lines about the target, the condition and the address behind are the ones from Chapter 8. They’ve only moved into X.
+
+\section{Look at it}
+
+\begin{terminal}
+        li   a0, 2
+AGAIN:  addi a0, a0, -1
+        bnez a0, AGAIN
+        li   a1, 1
+        li   a2, 2
+        li   a3, 3
+
+tick  F           D           X           M           W
+   0  00 addi a0  -           -           -           -
+   1  04 addi a0  00 addi a0  -           -           -
+   2  08 bne      04 addi a0  00 addi a0  -           -
+   3  0c addi a1  08 bne      04 addi a0  00 addi a0  -
+   4  10 addi a2  0c addi a1  08 bne      04 addi a0  00 addi a0
+   5  04 addi a0  -           -           08 bne      04 addi a0
+   6  08 bne      04 addi a0  -           -           08 bne
+   7  0c addi a1  08 bne      04 addi a0  -           -
+   8  10 addi a2  0c addi a1  08 bne      04 addi a0  -
+   9  14 addi a3  10 addi a2  0c addi a1  08 bne      04 addi a0
+  10  -           14 addi a3  10 addi a2  0c addi a1  08 bne
+  11  -           -           14 addi a3  10 addi a2  0c addi a1
+  12  -           -           -           14 addi a3  10 addi a2
+  13  -           -           -           -           14 addi a3
+a0 = 0  a1 = 1  a2 = 2  a3 = 3
+\end{terminal}
+
+\noindent In tick 4 the \code{bne} is in X and \code{a0} is 1. It has to jump. In tick 5 the two instructions behind it are gone, and F is at \code{04}. The second time, in tick 8, it doesn’t jump, and nothing is lost.
+
+So every jump costs two ticks, and every branch that isn’t taken costs nothing.
+
+\section{A clash of names}
+
+When we wrote this chapter, the processor behaved strangely after the first store. It took us a while to find out why. The decoder says that an instruction is a store, and with our rule for names we called this wire \code{d\_store}, for D. But \code{d\_store} was also the pin that tells the memory to store, with a d for \emph{data}. Both drove the same wire. Nobody complained, and the memory stored something each time a store was in D, too early and at a wrong address.
+
+That’s why the outputs of the decoder are now called \code{is\_store}, \code{is\_load} and so on. A rule for names is a good thing. It would be better still if something checked it.
+
+\section{Against the model}
+
+The test from Chapter 9 doesn’t need a single change. \code{Bench} waits until an instruction is done, however long it takes, and compares.
+
+\begin{terminal}
+34370 instructions, no difference
+1.26 ticks for each
+\end{terminal}
+
+\noindent That’s the same number of instructions as in Chapter 9, since they’re the same programs. They take 1.26 ticks each instead of 1, with a tick that’s less than half as long. How long exactly, we’ll measure in Chapter 17.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+A loop has ten instructions, and the last one is a branch back to the beginning. It goes around 100 times. How many ticks, without any loads?
+\end{exercise}
+
+\begin{exercise}
+What happens if there’s a load in X that the instruction in D is waiting for, and the instruction in M is a branch that jumps? Can that happen here?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-early14}
+\code{jal} doesn’t need the ALU. Its target is known in D. Let it turn there, and measure what you gain on \code{primes}.
+\end{exercise}
+
+\begin{exercise}
+Make a program with a store right behind a branch that jumps. Watch it, and check that the store never reaches the memory.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Some early RISC processors had another solution. They always did the instruction behind a branch, whether it jumped or not, and the compiler had to put something useful there. What speaks for it? And what if the next processor of the same family has seven stages?
+\end{exercise}

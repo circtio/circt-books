@@ -1,0 +1,100 @@
+\chapter{Bytes in Words}\label{ch07}
+
+Our processor needs to load and store. The memory gives and takes a whole word at a time, but programs also want single bytes. In this chapter we teach the two to get along.
+
+\section{Lanes}
+
+Think of the memory as four memories side by side, each with one byte. We call them \index{lane}\emph{lanes}. The byte at address 0 is in lane 0, the one at address 1 in lane 1, and address 4 is back in lane 0, one row further down.
+
+\begin{table}[H]
+\caption{Which byte is where. Lane 0 holds the lowest eight bits of a word.}\label{tab-lanes7}
+\begin{booktable}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+  Row & Lane 3 & Lane 2 & Lane 1 & Lane 0 \\
+\midrule
+  0 & byte 3 & byte 2 & byte 1 & byte 0 \\
+  1 & byte 7 & byte 6 & byte 5 & byte 4 \\
+  2 & byte 11 & byte 10 & byte 9 & byte 8 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent So the lower two bits of an address say which lane, and the others which row. If you load a word from address 4, all four lanes are read in row 1.
+
+What about a word from address 6? Two of its bytes would be in row 1 and two in row 2, and we’d have to go to the memory twice. We won’t do that. A word has to begin at a multiple of 4, and a half word at an even address. That’s called being \index{aligned}\emph{aligned}. Programs can live with it easily, because whoever lays out the memory can take care of it. What happens if a program does it all the same, we’ll decide in Chapter 24.
+
+\section{Loading}
+
+The memory gives us the whole row. We choose the piece that’s wanted, move it to the lower end and fill up what’s left, either with zeros or with the sign.
+
+\listing{lst-load7}{\code{f3} says how many bytes, and its upper bit says that there’s no sign.}{../labs/08_cpu.rb}{71}{78}
+
+\section{Storing}
+
+For a store we have to make sure that the other lanes keep what they have. So each lane gets a write wire of its own, and \code{d\_mask} has four bits, one for each. For a word all four are 1. For a half word it’s the upper or the lower two. For a byte it’s a 1, shifted to the right place.
+
+\listing{lst-store7}{The mask, and the number for the lanes.}{../labs/08_cpu.rb}{64}{70}
+
+\noindent The number has to arrive at the right lane too. The easiest way is to send it to all of them. If we store the byte \code{89}, the lanes get \code{89898989}, and only one of them is listening. This costs no shifter at all.
+
+\roomfor{6}{23}
+\section{On the table}
+
+\listing{lst-prog7}{Stores of all sizes, and loads of all kinds.}{../labs/07_run.rb}{6}{19}
+
+\begin{terminal}
+BOX is 00000040
+s0     00000000
+s0     00000040
+t0     12345000
+t0     12345678
+write  00000040  lanes 1111  12345678
+write  00000044  lanes 0011  56785678
+write  00000047  lanes 1000  78787878
+a0     00000012
+a1     00005678
+a2     78005678
+t1     00000089
+write  00000040  lanes 0001  89898989
+a3     ffffff89
+a4     00000089
+a5     00005689
+BOX: 12345689 78005678
+\end{terminal}
+
+\noindent The second word is worth a look. The lower half got \code{5678} and the uppermost byte got \code{78}, and between them there’s still a zero that nobody has touched.
+
+If you’ve stored \code{12345678} at address 40 and look at the bytes one after another, you find \code{78}, \code{56}, \code{34} and \code{12}. The lowest byte comes first, as with the 6502. It looks backwards when you write it down, but it has the advantage that \code{lb} from address 40 and \code{lw} from address 40 give you the same number, as long as it’s small.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+What are the lane, the mask and \code{d\_out} for \code{sb t0, 0x1a(zero)} with \code{000000c3} in \code{t0}? And for \code{sh}?
+\end{exercise}
+
+\begin{exercise}
+At address \code{100} there are the bytes \code{80}, \code{ff}, \code{01}, \code{7f}. What do \code{lb}, \code{lbu}, \code{lh}, \code{lhu} and \code{lw} give you from there?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-copy7}
+Write a subroutine that copies any number of bytes from one place to another. First do it byte by byte. Then do it by words as long as both addresses are aligned. How many ticks do you save with 256 bytes?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Some processors do allow a word at address 6. What does it take in the circuit? Who’d be glad about it, and who has to pay for it?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+Without \code{lb} and \code{lbu}, a program would have to load a word and take out the byte by itself. Early RISC processors did it this way. Which instructions are needed for one load of a byte, and for one store?
+\end{exercise}

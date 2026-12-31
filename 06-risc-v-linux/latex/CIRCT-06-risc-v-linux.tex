@@ -1,0 +1,54 @@
+% Volume 6 of the CIRCT books. Compile with latexmk (XeLaTeX) in this folder.
+% Written by build/latex.py from ../manuscript. Edits made here are lost when that is run again.
+\documentclass{circtbook}
+\makeindex[intoc]
+\begin{document}
+\frontmatter
+\bookfront{6}{From the Game Boy to Linux on RISC-V}{Pipelines, caches and pages: building a computer that runs an operating system}
+\begin{colophon}
+The labs in this book were run with Ruby 3.3.6 and firtool 1.143.0 on 64-bit Linux, against these source revisions.
+
+\code{circt-workspace} 2955f0cee99118559d8b091dca342403f3cd1bb8\\
+
+\code{circt-rb} 1c29acabbc1332e6102735008eb1dfbd899cdfc6\\
+
+\code{circt-rb-examples} 88449f9de409c981f65048ed559c11bd273030cb
+
+Program listings quoted from the CIRCT project are used under the MIT License. The full notice is in the file \code{LICENSES/circt-MIT.txt} that accompanies the book.
+
+The circuits here are simulated designs. Nothing in the text is a measurement of a physical chip unless it says so.
+\end{colophon}
+\tableofcontents
+\include{chapters/preface}
+
+\mainmatter
+\include{chapters/part1}
+\include{chapters/ch01}
+\include{chapters/ch02}
+\include{chapters/ch03}
+\include{chapters/ch04}
+\include{chapters/ch05}
+\include{chapters/ch06}
+\include{chapters/ch07}
+\include{chapters/ch08}
+\include{chapters/ch09}
+\include{chapters/ch10}
+\include{chapters/ch11}
+\include{chapters/part2}
+\include{chapters/ch12}
+\include{chapters/ch13}
+\include{chapters/ch14}
+\include{chapters/ch15}
+\include{chapters/ch16}
+\include{chapters/ch17}
+\include{chapters/part3}
+\include{chapters/ch18}
+\include{chapters/ch19}
+\include{chapters/ch20}
+\include{chapters/ch21}
+\include{chapters/ch22}
+\include{chapters/ch23}
+
+\backmatter
+\printindex
+\end{document}
