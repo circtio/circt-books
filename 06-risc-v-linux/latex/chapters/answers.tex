@@ -516,8 +516,8 @@ hart isa        : rv32
 
 / # cat /proc/interrupts
            CPU0       
-  1:          6 SiFive PLIC  10 Edge      ttyS0
-  5:        428 RISC-V INTC   5 Edge      riscv-timer
+  1:         48 SiFive PLIC  10 Edge      ttyS0
+  5:        477 RISC-V INTC   5 Edge      riscv-timer
 \end{terminal}
 
 \noindent \code{sv32} is the name of the tables with two levels. The three zeros are the maker, the kind and the version of the processor. Linux asks the firmware for them, and ours knows nothing about it. In the second file you see the serial port with its number 10 at the PLIC, and the timer. Its interrupt is number 5, the one for S, since the firmware passes it on. The counts depend on what you’ve typed before.

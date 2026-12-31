@@ -26,7 +26,7 @@ wait = lambda do
   said
 end
 wait.call
-['ls /', 'mount -t proc proc /proc', 'cat /proc/cpuinfo', 'cat /proc/interrupts', 'uname -a', 'ls /bin'].each do |command|
+['ls /', 'mount -t proc proc /proc', 'cat /proc/cpuinfo', 'cat /proc/interrupts', 'ls /bin'].each do |command|
   computer.type("#{command}\n")
   puts "/ # #{wait.call.delete("\r").delete_suffix('/ # ')}"
   $stdout.flush
