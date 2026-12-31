@@ -1,6 +1,6 @@
 # Setup
 
-If you've done Volume 5, nearly everything is installed already. Otherwise see the Setup appendix of Volume 1. From Chapter 10 on you also need the C compiler `clang` and the linker `lld`. On Debian or Ubuntu, this is enough:
+If you've done Volume 5, nearly everything is installed already. Otherwise follow "Setting Up", the first appendix of Volume 1. From Chapter 10 on you also need the C compiler `clang` and the linker `lld`. On Debian or Ubuntu, this is enough:
 
 ```sh
 sudo apt-get install clang lld
@@ -20,7 +20,7 @@ bundle exec ruby "$BOOK/12_run.rb"
 
 The labs of this volume use a few files from Volumes 3 and 5, so the folders `03-mos-6502` and `05-game-boy` have to be there too. The C programs are in `labs/programs`, and `10_c.rb` translates them when they're needed.
 
-The kernels aren't in our repository. They belong to circt, in the folder `examples/riscv/software/bin` of `circt-workspace`: the file with xv6, its disk, Linux and the files for it. The labs find them with `CIRCT_WORKSPACE`. xv6 is free software under the MIT licence, and Linux is under the GPL.
+The kernels aren't in our repository. They belong to circt, in the folder `examples/riscv/software/bin` of `circt-workspace`: the file with xv6, its disk, Linux and the files for it. The labs find them with `CIRCT_WORKSPACE`. xv6 is free software under the MIT license, and Linux is under the GPL.
 
 ## The machine in stages
 

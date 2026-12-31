@@ -1,4 +1,4 @@
-<p>In <a href="../boxes-that-hold-addresses/">Chapter 11</a> our processor took 63 cycles for each byte of a list that it added up, and the scanner from <a href="../../digital-logic/">Volume 1</a> needed only 2. So why not let the scanner do it? The processor can tell it where the list is, and get the answer when it’s ready.</p>
+<p>In <a href="../boxes-that-hold-addresses/">Chapter 11</a> our processor took 63 cycles for each byte of a list that it added up, and the scanner from <a href="../../digital-logic/">Volume 1</a> needed only 1. So why not let the scanner do it? The processor can tell it where the list is, and get the answer when it’s ready.</p>
 <p>A device that works for a processor, and is controlled by it, is called a <em>peripheral</em>.</p>
 <h2 id="a-mailbox"><span class="number">15.1</span> A mailbox</h2>
 <p>The processor has to tell the scanner three things: which page the list is in, where in that page it starts, and how long it is. Then it has to say “go”. Later it has to ask “are you finished?” and “what’s the answer?”</p>
@@ -43,7 +43,7 @@
 <p>Between the processor’s wires and the scanner’s pins we need a small circuit that keeps the three numbers and does the address decoding. We’ll call it a mailbox.</p>
 
 
-<figure class="listing" id="lst-mailbox"><figcaption><span><b>Listing 15.1</b> The mailbox: what it recognises and what it answers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/15_shared.rb#L21-L26">15_shared.rb</a></figcaption><pre data-lang="ruby" data-start="21"><code>  behavior do
+<figure class="listing" id="lst-mailbox"><figcaption><span><b>Listing 15.1</b> The mailbox: what it recognizes and what it answers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/15_shared.rb#L21-L26">15_shared.rb</a></figcaption><pre data-lang="ruby" data-start="21"><code>  behavior do
     mine &lt;= (address &gt;= lit(0x0f80, width: 16)) &amp;
             (address &lt; lit(0x0f88, width: 16))
     go &lt;= writing &amp; (address == lit(0x0f83, width: 16))

@@ -26,7 +26,7 @@ Eight full adders, each with five connections, is a lot to type, and it would be
 
 A \index{wire}\emph{wire} is a signal inside the component, which can’t be seen from outside. Each column needs four of its own: its two input bits, its sum and its carry. Lines 14 to 17 announce them.
 
-Line 20 deals with the one column that’s different. Column 0 takes its carry from \code{cin}, and each of the others takes it from its neighbour.
+Line 20 deals with the one column that’s different. Column 0 takes its carry from \code{cin}, and each of the others takes it from its neighbor.
 
 \begin{note}{Ruby: a question in a line}
 \code{question ? this : that} means “if the answer to the question is yes, then \code{this}, otherwise \code{that}”. So \code{(i.zero? ? :cin : :\textquotedbl{}c\#\{i\}\textquotedbl{})} is \code{:cin} when \code{i} is 0, and otherwise \code{:c1}, \code{:c2} and so on. The first question mark is part of the name \code{zero?}, which asks whether a number is 0.

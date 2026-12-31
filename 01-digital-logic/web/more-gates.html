@@ -81,7 +81,7 @@
 </tbody>
 </table>
 </div>
-<p>Two rows have a 1 in them. We’ll make a circuit that recognises each of those rows, and combine the two.</p>
+<p>Two rows have a 1 in them. We’ll make a circuit that recognizes each of those rows, and combine the two.</p>
 <p>Take the row where <code>a</code> is 1 and <code>b</code> is 0. An AND gate gives 1 when both its inputs are 1, so we need two signals that are both 1 in this row and in no other. <code>a</code> is one of them. For the other we use <code>~b</code>, which is 1 when <code>b</code> is 0. So <code>a &amp; ~b</code> is 1 for this row only.</p>
 <p>The other row has <code>a</code> = 0 and <code>b</code> = 1, and the same argument gives <code>~a &amp; b</code>.</p>
 <p>Someone is waiting if the first is 1 <em>or</em> the second is. So the circuit is</p>

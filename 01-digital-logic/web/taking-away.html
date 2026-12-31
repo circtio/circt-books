@@ -55,7 +55,7 @@ end</code></pre></figure>
         -----------------
           1 0 0 0 0 0 0 0       −128 when read as signed</code></pre>
 <p>The answer ought to be 128, and it has come out as −128. This is called <em>overflow</em>. It’s not the same as a carry. There was no carry out of the top column here. And −1 + 1 <em>did</em> have a carry, but its answer of 0 was quite right. So we need a second warning.</p>
-<p>When you add, overflow can happen only if both numbers have the same sign. (If one is negative and one is positive, the answer lies somewhere between them, and it’s bound to fit.) And you can recognise it because the answer comes out with the wrong sign. Two positive numbers can’t have a negative sum.</p>
+<p>When you add, overflow can happen only if both numbers have the same sign. (If one is negative and one is positive, the answer lies somewhere between them, and it’s bound to fit.) And you can recognize it because the answer comes out with the wrong sign. Two positive numbers can’t have a negative sum.</p>
 <p>There’s a quick way for the circuit to detect it. Look at the leftmost column, the one with the sign bits.</p>
 <ul>
 <li>If both sign bits are 0, the answer’s sign bit should be 0. It goes wrong if a carry comes <em>in</em>. No carry goes out.</li>

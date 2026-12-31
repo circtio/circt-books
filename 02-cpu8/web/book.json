@@ -102,7 +102,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "At the end of Volume 1 we left a question hanging. We had a processor that worked through a list of orders."
+   "summary": "A program with a loop and a conditional jump multiplies two numbers. We carry it out by hand, one instruction at a time."
   },
   {
    "slug": "a-road-for-the-numbers",
@@ -137,7 +137,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We’re going to build the processor in three pieces and test each one before going on. The first piece is where the numbers go."
+   "summary": "The datapath: an accumulator, an ALU, the wires between them and a flag that remembers whether the last result was zero."
   },
   {
    "slug": "reading-an-instruction",
@@ -172,7 +172,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The datapath of the last chapter had three controls, and the testbench set them."
+   "summary": "The instruction decoder, which turns an opcode into control signals, tested with every possible byte."
   },
   {
    "slug": "one-step-at-a-time",
@@ -207,7 +207,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have a datapath, and a decoder to work its controls. Why not connect one to the other and be done? Because the memory can show only one box at a time."
+   "summary": "The controller, a state machine that takes an instruction through fetch, decode, read and execute."
   },
   {
    "slug": "the-first-processor",
@@ -257,7 +257,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have three pieces, and we’ve tested each. Now we’ll join them, add the registers that are missing, and run a program."
+   "summary": "Datapath, decoder and controller become a processor. It runs its first program and is compared with CPU8."
   },
   {
    "slug": "going-somewhere-else",
@@ -297,7 +297,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Three instructions to add: 8n, which jumps to line n if the total was 0; Bn, which always jumps; and one more that CPU8 has, 9n, which jumps if the total was not 0."
+   "summary": "Conditional and unconditional jumps. With them the processor can run loops, and it does its first multiplication."
   },
   {
    "slug": "longer-instructions",
@@ -332,7 +332,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The multiplying program has an awkward corner. Box 13 has to hold a 1, only because the program needs to subtract 1 and an instruction can name a box but not a number."
+   "summary": "Instructions with a second byte, which holds a number of their own (an immediate) or the address of a box further away."
   },
   {
    "slug": "anywhere-in-the-memory",
@@ -362,7 +362,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our jumps can go to lines 0 to 15 and nowhere else. The program in the last chapter already came close to that limit."
+   "summary": "Jumps with a third byte reach all 65,536 boxes, and a memory map says what goes where."
   },
   {
    "slug": "getting-the-computer-to-help",
@@ -407,7 +407,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "If you did Exercise 7.5, you worked out a program in bytes by hand. You wrote down each opcode, counted bytes to find out where the jumps should go, and probably had to do it again when you put in an instruction that you’d forgotten."
+   "summary": "We write an assembler in Ruby, so that programs can use names and labels in place of bytes."
   },
   {
    "slug": "doing-more-with-the-alu",
@@ -442,7 +442,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The library’s ALU can do sixteen different jobs, and we’ve used two of them. It’s time to give the others instructions of their own."
+   "summary": "AND, OR, XOR, multiply and divide become instructions, with tricks for picking out bits and finding remainders."
   },
   {
    "slug": "boxes-that-hold-addresses",
@@ -482,7 +482,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Now let’s do what Volume 1’s scanner did, with a program: add up a list of bytes. The list can be of any length, and it can be anywhere in the memory."
+   "summary": "Pointers and indirect addressing, which let one program add up a list of any length, anywhere in the memory."
   },
   {
    "slug": "going-away-and-coming-back",
@@ -527,7 +527,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Suppose a program has to work out a remainder in three different places. You could write out the same instructions three times."
+   "summary": "Subroutines: the call and return instructions, and a stack in memory that keeps the return addresses."
   },
   {
    "slug": "two-processors-one-answer",
@@ -567,7 +567,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We’ve built a processor with more than twenty instructions. Every one of them has been tried once or twice, and each time it did the same as CPU8."
+   "summary": "Random programs run on our processor and on CPU8 side by side. Mistakes made on purpose show what the test can find."
   },
   {
    "slug": "writing-on-a-screen",
@@ -612,7 +612,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "How can a program show us something? The processor has only one way of reaching the outside."
+   "summary": "A screen that a program writes to like memory. ASCII codes, address decoding and a program that prints HELLO."
   },
   {
    "slug": "the-scanner-comes-back",
@@ -652,7 +652,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Chapter 11 our processor took 63 cycles for each byte of a list that it added up, and the scanner from Volume 1 needed only 2."
+   "summary": "The scanner from Volume 1 becomes a peripheral that shares the memory with the processor and adds up lists for it."
   },
   {
    "slug": "a-slower-memory",
@@ -687,7 +687,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our memory is a remarkable one. As soon as you give it an address, in the same clock cycle, the byte comes out. We’ve leaned on that since Volume 1."
+   "summary": "Large memories answer one clock cycle later. A signal called mem_ready makes the processor wait for them."
   },
   {
    "slug": "numbers-with-a-point",
@@ -727,7 +727,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The picture is drawn by a rule for making a point hop about on a sheet of paper. It’s a simple rule, but it uses numbers like 0.25 and −1.5."
+   "summary": "Fixed-point numbers, which let a processor without fractions work with numbers such as 0.25 and −1.5."
   },
   {
    "slug": "a-picture-made-of-sums",
@@ -757,7 +757,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Each pair of numbers cx, cy gives a point that stays or a point that flies off. So take a whole screen full of pairs."
+   "summary": "How the Mandelbrot set is drawn, look-up tables that save time, and a model in Ruby to compare the picture with."
   },
   {
    "slug": "turning-it-into-instructions",
@@ -807,7 +807,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Now we’ll write it for the processor. The finished program is about two hundred instructions long. You’ll see all of it, a piece at a time."
+   "summary": "The program that draws the Mandelbrot set, about two hundred instructions, written and explained in pieces."
   },
   {
    "slug": "how-long-will-it-take",
@@ -837,7 +837,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Before we run it, let’s work out how long it should take. We know what each instruction costs from Table 12.2."
+   "summary": "We predict how many clock cycles the program should take and run it. The two numbers don’t agree."
   },
   {
    "slug": "a-mistake-nobody-could-see",
@@ -877,7 +877,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The picture is right and the time is wrong. Where do the 46,146 cycles go? Looking at the end won’t help."
+   "summary": "We trace 46,146 missing cycles back to one sum that didn’t fit in a byte, and correct it."
   },
   {
    "slug": "what-it-cant-do",
@@ -922,7 +922,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "You’ve built a processor. It obeys every instruction that CPU8 does, it’s been compared with it over thousands of programs, and it has drawn a picture."
+   "summary": "What makes this processor awkward to program: one register, no carry flag, short return addresses and no interrupts."
   },
   {
    "slug": "setting-up",

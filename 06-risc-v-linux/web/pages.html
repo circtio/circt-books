@@ -99,7 +99,7 @@ memory.write(TABLE + 4 * 5, entry(0x8002_3000, V | R | W), 4)</code></pre></figu
 00402000 = 1 | 2 | 000   read   mode 0   cause 13
 00800000 = 2 | 0 | 000   read   mode 0   cause 13
 entry of the page that was written: 200094d7</code></pre>
-<p>In the first column the address, then its three parts. The third line is a program that wants to write into its own instructions. The fourth reaches for the kernel’s page, and the fifth is the kernel itself doing so. The last two have no entry, once in the second table and once in the first.</p>
+<p>The first column is the address, and its three parts come after it. The third line is a program that wants to write into its own instructions. The fourth reaches for the kernel’s page, and the fifth is the kernel itself doing so. The last two have no entry, once in the second table and once in the first.</p>
 <div class="example" id="exm-page28"><p class="title"><b>Example 28.1</b> One address by hand</p>
 <p>Take <code>00401abc</code>. In binary that’s <code>0000000001 0000000001 101010111100</code>. The first part is 1. The first table is at <code>80010000</code>, so we look at <code>80010004</code> and find <code>20004401</code>. The V bit is set, and X, W and R are 0, so it’s a table. The number of its frame is <code>20004401</code> without the lower ten bits, <code>80011</code>. We look at <code>80011000</code> plus 4 times 1, and find <code>20009417</code>. That’s V, R, W and U, and the frame is <code>80025</code>. With the lower 12 bits, that’s <code>80025abc</code>.</p>
 </div>

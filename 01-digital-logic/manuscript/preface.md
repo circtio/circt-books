@@ -8,9 +8,7 @@ Adding up a list isn't much of a job, but everything you need in order to build 
 
 ## How to read it
 
-Read the chapters in order. Each one uses what the earlier ones taught and nothing else. When a new word comes up it's printed in *italics* and explained on the spot, and the index will take you back to that page if you forget. You won't be asked to take a word on trust and wait for an explanation later.
-
-You'll describe your circuits by typing them. <!-- teach: circt -->
+Read the chapters in order. Each one uses what the earlier ones taught and nothing else. When a new word comes up it's printed in *italics* and explained on the spot. If you forget one, the index at the end of the PDF will take you back to that page. You won't be asked to take a word on trust and wait for an explanation later. You'll describe your circuits by typing them. <!-- teach: circt -->
 
 The tool that understands the descriptions is called circt, and it's used from a programming language called Ruby. You don't need to know either. We'll introduce each a little at a time, as the circuits call for it. Short boxes headed "Ruby" explain the parts of the language that aren't about circuits.
 

@@ -74,7 +74,7 @@ Let’s make two tables by hand and try.
 entry of the page that was written: 200094d7
 \end{terminal}
 
-\noindent In the first column the address, then its three parts. The third line is a program that wants to write into its own instructions. The fourth reaches for the kernel’s page, and the fifth is the kernel itself doing so. The last two have no entry, once in the second table and once in the first.
+\noindent The first column is the address, and its three parts come after it. The third line is a program that wants to write into its own instructions. The fourth reaches for the kernel’s page, and the fifth is the kernel itself doing so. The last two have no entry, once in the second table and once in the first.
 
 \begin{example}{One address by hand}\label{exm-page28}
 Take \code{00401abc}. In binary that’s \code{0000000001 0000000001 101010111100}. The first part is 1. The first table is at \code{80010000}, so we look at \code{80010004} and find \code{20004401}. The V bit is set, and X, W and R are 0, so it’s a table. The number of its frame is \code{20004401} without the lower ten bits, \code{80011}. We look at \code{80011000} plus 4 times 1, and find \code{20009417}. That’s V, R, W and U, and the frame is \code{80025}. With the lower 12 bits, that’s \code{80025abc}.

@@ -34,7 +34,7 @@ The RAM has only one set of address wires. In Chapter 20 of Volume 1, where two 
 
 \noindent So the processor gets all of its million bytes in a second, and the screen gets its million too, and neither ever waits. In the 1970s this was unusual. Most computers of the time stopped the processor while the picture was being drawn, or they drew a worse picture whenever the processor was busy.
 
-It only works because the memory is at least twice as fast as the processor needs it to be. That was true of the chips of 1977, and nearly nobody made use of it.
+It only works because the memory is at least twice as fast as the processor needs it to be. That was true of the chips of 1977, and hardly anybody made use of it.
 
 \begin{note}{A second job}
 There’s something else that the screen does for the Apple II. Its RAM chips keep every bit as a tiny charge that leaks away in about two milliseconds. Somebody has to read each of the chip’s 128 rows in that time to refresh them, and most computers had a circuit for that. The screen reads the whole picture memory over and over anyway. The addresses are wired to the chips in such a way that by doing so it passes through all 128 rows often enough. We use another kind of memory, which doesn’t leak. But it explains why the wires in the Apple II’s address circuit are crossed in such a strange fashion.

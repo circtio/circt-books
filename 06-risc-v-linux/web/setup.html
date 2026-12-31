@@ -1,4 +1,4 @@
-<p>If you’ve done <a href="../../game-boy/">Volume 5</a>, nearly everything is installed already. Otherwise see the Setup appendix of <a href="../../digital-logic/">Volume 1</a>. From <a href="../programs-from-a-compiler/">Chapter 10</a> on you also need the C compiler <code>clang</code> and the linker <code>lld</code>. On Debian or Ubuntu, this is enough:</p>
+<p>If you’ve done <a href="../../game-boy/">Volume 5</a>, nearly everything is installed already. Otherwise follow “Setting Up”, the first appendix of <a href="../../digital-logic/">Volume 1</a>. From <a href="../programs-from-a-compiler/">Chapter 10</a> on you also need the C compiler <code>clang</code> and the linker <code>lld</code>. On Debian or Ubuntu, this is enough:</p>
 <pre data-lang="sh"><code>sudo apt-get install clang lld</code></pre>
 <p>Any version that knows <code>--target=riscv32</code> will do. Another version may translate a little differently, and then the numbers of ticks aren’t quite the same as ours.</p>
 <h2 id="running-a-lab"><span class="number">A.1</span> Running a lab</h2>
@@ -8,7 +8,7 @@ export CIRCT_WORKSPACE="$PWD/../circt-workspace"
 cd ../circt-workspace
 bundle exec ruby "$BOOK/12_run.rb"</code></pre>
 <p>The labs of this volume use a few files from Volumes 3 and 5, so the folders <code>03-mos-6502</code> and <code>05-game-boy</code> have to be there too. The C programs are in <code>labs/programs</code>, and <code>10_c.rb</code> translates them when they’re needed.</p>
-<p>The kernels aren’t in our repository. They belong to circt, in the folder <code>examples/riscv/software/bin</code> of <code>circt-workspace</code>: the file with xv6, its disk, Linux and the files for it. The labs find them with <code>CIRCT_WORKSPACE</code>. xv6 is free software under the MIT licence, and Linux is under the GPL.</p>
+<p>The kernels aren’t in our repository. They belong to circt, in the folder <code>examples/riscv/software/bin</code> of <code>circt-workspace</code>: the file with xv6, its disk, Linux and the files for it. The labs find them with <code>CIRCT_WORKSPACE</code>. xv6 is free software under the MIT license, and Linux is under the GPL.</p>
 <h2 id="the-machine-in-stages"><span class="number">A.2</span> The machine in stages</h2>
 <p>There are many files called <code>core</code>, <code>decoder</code> or <code>board</code>. The number says after which chapter it looks like that. They all call the processor <code>Core</code> and the machine <code>Board</code>, so you can use only one of each in a program.</p>
 <div class="table-wrap" id="tab-boardsA"><table>

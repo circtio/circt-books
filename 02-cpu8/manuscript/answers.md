@@ -90,7 +90,7 @@ Taking 1 from the count could then be "add `FF`", which needs no box.
 
 ## Chapter 9
 
-**1.** `A0 09`, `4D`, `FA 00 22`, `F0`. If box 13 holds 1, nine times. **2.** `11 01`, `12`, `21 40` and `A0 41`. **3.** Whether a load is one byte or two depends on the number of the box. So the length has to be known in the first pass. A jump is three bytes whatever the label is. **4.** A label spelt wrongly stops the assembler with a complaint from Ruby about a number it can't read. If the same label is there twice, the last one wins, without a word.
+**1.** `A0 09`, `4D`, `FA 00 22`, `F0`. If box 13 holds 1, nine times. **2.** `11 01`, `12`, `21 40` and `A0 41`. **3.** Whether a load is one byte or two depends on the number of the box. So the length has to be known in the first pass. A jump is three bytes whatever the label is. **4.** A label spelled wrongly stops the assembler with a complaint from Ruby about a number it can't read. If the same label is there twice, the last one wins, without a word.
 
 **{@ex-assembled}** Here's the division. The others are in the same file.
 

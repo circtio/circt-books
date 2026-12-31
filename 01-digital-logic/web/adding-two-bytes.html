@@ -33,7 +33,7 @@
 
 <p>The loop counts <code>i</code> from 0 to 7. <code>:"a#{i}"</code> puts the number into a name, giving <code>a0</code>, <code>a1</code> and so on, in the same way that <code>#{...}</code> put numbers into text when we were printing. So each time round, line 13 places a full adder with a new name, <code>f0</code> to <code>f7</code>.</p>
 <p>A <em>wire</em> is a signal inside the component, which can’t be seen from outside. Each column needs four of its own: its two input bits, its sum and its carry. Lines 14 to 17 announce them.</p>
-<p>Line 20 deals with the one column that’s different. Column 0 takes its carry from <code>cin</code>, and each of the others takes it from its neighbour.</p>
+<p>Line 20 deals with the one column that’s different. Column 0 takes its carry from <code>cin</code>, and each of the others takes it from its neighbor.</p>
 <div class="note"><p class="title">Ruby: a question in a line</p>
 <p><code>question ? this : that</code> means “if the answer to the question is yes, then <code>this</code>, otherwise <code>that</code>”. So <code>(i.zero? ? :cin : :"c#{i}")</code> is <code>:cin</code> when <code>i</code> is 0, and otherwise <code>:c1</code>, <code>:c2</code> and so on. The first question mark is part of the name <code>zero?</code>, which asks whether a number is 0.</p>
 </div>

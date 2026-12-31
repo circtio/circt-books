@@ -44,7 +44,7 @@ end
 
 
 <p><code>old</code> are the registers of the model before the instruction, and they’re compared with what the circuit had at that time. <code>drop(before)</code> leaves out the part of the log that was already there. So the new lines of the two logs are compared: every address, every byte, every quiet cycle.</p>
-<p>If a program writes one of the codes into its own path that don’t have a plan yet, we stop and take the next seed.</p>
+<p>If a program writes a code that has no plan yet into its own path, we stop and take the next seed.</p>
 <pre data-lang="out"><code>70013 instructions, 496 different ones, no difference</code></pre>
 <p>All 500, except <code>HALT</code>, <code>STOP</code>, <code>DI</code> and <code>EI</code>. That took a couple of seconds. As in <a href="../../mos-6502/">Volume 3</a>, the seed of each run is a number that we know, so if something’s wrong, we can run exactly the same rubbish again.</p>
 <h2 id="can-it-find-anything"><span class="number">16.2</span> Can it find anything?</h2>

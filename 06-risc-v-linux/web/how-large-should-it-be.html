@@ -46,7 +46,7 @@
 <p>Is a miss the right thing to count, though? What we want to know is the time. A miss with 64 bytes takes six ticks until the first word and 16 for the words. With 16 bytes it’s six and four.</p>
 <div class="example" id="exm-cost23"><p class="title"><b>Example 23.1</b> Which line is best?</p>
 <p>69,147 visits. With 64 bytes, 5.65 % of them miss, which is 3905. Each costs about 22 ticks, together 86,000. With 16 bytes it’s 2674 misses with 10 ticks each, 27,000 in total. With 4 bytes, 5327 misses with 7 ticks make 37,000.</p>
-<p>So 16 bytes would be best here. But if the large memory took 100 ticks for the first word, it would be 453,000 against 278,000 against 538,000, and the difference would be much smaller. For instructions, which come one after another, long lines are always good.</p>
+<p>So 16 bytes would be best here. But if the large memory took 100 ticks for the first word, it would be 453,000 against 278,000 against 538,000, and 16 bytes would be 1.6 times as good as 64, not 3 times. For instructions, which come one after another, long lines are always good.</p>
 </div>
 <p>We stay with 64 bytes for both. It’s a compromise. It’s what most processors use, and Linux expects something like it.</p>
 <h2 id="what-its-worth"><span class="number">23.3</span> What it’s worth</h2>

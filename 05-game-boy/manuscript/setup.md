@@ -1,6 +1,6 @@
 # Setup
 
-If you've done Volume 4, everything is installed already. Otherwise see the Setup appendix of Volume 1.
+If you've done Volume 4, everything is installed already. Otherwise follow "Setting Up", the first appendix of Volume 1.
 
 ## Running a lab
 

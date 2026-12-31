@@ -137,7 +137,7 @@
 0 bytes from 0300: 00 in 31 cycles
 10 bytes from 0300: 46 in 661 cycles</code></pre>
 <p>The second list goes over the end of a page, and turning the page costs 11 more cycles. The third is empty. A list with nothing in it is always worth trying, because it’s so easy to forget.</p>
-<p>From the first and third you can work out that each byte costs 63 cycles. The scanner took 2. So our program is thirty times slower than the machine that was built for the job.</p>
+<p>From the first and third you can work out that each byte costs 63 cycles. The scanner took 1. So our program is about sixty times slower than the machine that was built for the job.</p>
 <p>On the other hand, the scanner can only add up lists. If you want the largest number in the list, or the number of zeros, you have to build another scanner. Here you change a few instructions. A circuit does its one job quickly, and a program can do any job, but slowly. When you design something you nearly always have to decide which parts of it should be which.</p>
 <h2 id="exercises"><span class="number">11.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-11-1"><p><a href="#ex-11-1" class="exercise-number">11.1</a> Box 14 holds <code>12</code> and box 15 holds <code>FF</code>. What address does <code>LDA (14, 15)</code> load from? What about <code>LDA (15, 14)</code>?</p>
 </div><div class="exercise" id="ex-11-2"><p><a href="#ex-11-2" class="exercise-number">11.2</a> Check the 63 cycles by adding up the costs in one round of the loop.</p>

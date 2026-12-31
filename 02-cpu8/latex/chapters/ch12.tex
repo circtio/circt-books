@@ -93,7 +93,7 @@ RET alone stops after 3 cycles
 
 \section{Only one byte}
 
-There’s something odd about these instructions. An address has sixteen bits, but a \code{CALL} has only one byte of address, and it saves only one byte of the PC. The table in the last section showed \code{02} and \code{05} where you might have expected \code{0002} and \code{0005}.
+There’s something odd about these instructions. An address has sixteen bits, but a \code{CALL} has only one byte of address, and it saves only one byte of the PC. In “Two calls” the stack showed \code{02} and \code{05} where you might have expected \code{0002} and \code{0005}.
 
 If everything is in the first page it makes no difference. But look what happens when a program in page 1 calls a subroutine. \code{far} is at \code{0110}, and calls \code{back}, which is at \code{0040}.
 

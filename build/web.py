@@ -197,17 +197,22 @@ class Web(Book):
             e.clear(keep_tail=True); a = E.A(f'{chapter}.{n[1]}', href=f'../{place[0]}/#{place[1]}'); a.set('class', 'exercise-ref'); e.append(a)
 
     def write(s, out, books):
-        os.makedirs(out)
+        os.makedirs(out); summaries = dict(s.cfg['summaries'])
         for page in s.list:
             s.link(page['sec'], page['slug'], books)
             if page['slug'].startswith('answers'): s.answers(page['sec'])
-            # The opening of the chapter, as many whole sentences as fit in two lines.
+            # What the contents page says about a chapter is in book.toml. The other pages give their opening,
+            # as many whole sentences as fit in two lines.
             first = ' '.join(plain(p) for p in page['sec'].findall('p')[:3]) or next((plain(p) for p in page['sec'].iter('p')), ''); short = ''
             for x in re.split(r'(?<=[.?!:]) ', first):
                 if short and len(short) + len(x) > (240 if len(short) < 70 else 158): break
                 short = (short + ' ' + x).strip()
-            page['summary'] = re.sub(r':$', '.', short) or 'Every program of this volume, with links to the files.'
+            if page['kind'] == 'chapter':
+                page['summary'] = summaries.pop(f"ch{page['number']:0>2}", '').replace("'", '’')
+                if not page['summary']: problems.append(f"{s.name}: book.toml has no summary for Chapter {page['number']}")
+            else: page['summary'] = re.sub(r':$', '.', short) or 'Every program of this volume, with links to the files.'
             open(os.path.join(out, page['slug'] + '.html'), 'w').write(inner(page.pop('sec')) + '\n')
+        for k in summaries: problems.append(f'{s.name}: book.toml has a summary for {k}, and there is no such chapter')
         for p in s.parts:
             sec = p.pop('sec'); s.link(sec, '', books); p['text'] = inner(sec).replace('href="../', 'href="')
         c = s.cfg; colophon = lxml.html.fromstring('<div>' + s.md.render(open(os.path.join(HERE, 'colophon.md')).read()) + '</div>')

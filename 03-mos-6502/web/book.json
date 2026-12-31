@@ -97,7 +97,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our own processor adds up F8, 19 and 19 with a program of five bytes. Here’s a program that does the same on a 6502."
+   "summary": "The 6502 and its registers, flags and cycle counts, seen through a short program that adds three numbers."
   },
   {
    "slug": "saying-where-the-number-is",
@@ -147,7 +147,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "An instruction such as ADC needs a number to add. In Volume 2, we found two ways of saying where a number is."
+   "summary": "The addressing modes of the 6502: immediate, absolute, page zero, indexed and indirect."
   },
   {
    "slug": "a-model-in-ruby",
@@ -192,7 +192,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Volume 2 we could always ask CPU8 what the right answer was. We need something like that here, and it has to be something that we trust."
+   "summary": "We write a model of the 6502 in Ruby, with an assembler, to have something to compare our circuit with."
   },
   {
    "slug": "keeping-the-carry",
@@ -232,7 +232,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A byte holds numbers up to 255, and that isn’t much. The score in a game goes higher, and so does the number of cents in your pocket."
+   "summary": "The carry flag, and how it lets an 8-bit processor add and subtract larger numbers."
   },
   {
    "slug": "which-is-bigger",
@@ -272,7 +272,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Volume 2 we could ask whether a result was zero, and that was all. To find out if one number was less than another, we needed a table."
+   "summary": "Comparing two numbers, with and without a sign, and the eight branch instructions that use the answer."
   },
   {
    "slug": "one-bit-at-a-time-again",
@@ -312,7 +312,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "How do you multiply on the 6502? There’s no instruction for it. Our own processor had one that worked on small numbers, and before that we multiplied by adding again and again, which took thousands of cycles."
+   "summary": "Shifts and rotates through the carry, multiplying by shifting and adding, and the logic instructions."
   },
   {
    "slug": "counting-in-tens",
@@ -352,7 +352,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A game has a score, and the score is on the screen. If the score is 2A, the screen should say 42. How do you get from one to the other?"
+   "summary": "Binary-coded decimal: one digit in each half of a byte, and the correction that makes the sums come out in tens."
   },
   {
    "slug": "the-whole-alu",
@@ -392,7 +392,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Everything that the 6502 does with numbers is on the table now. There’s adding and subtracting with a carry, comparing, tens, three kinds of logic, four shifts, adding and taking away one, BIT, and passing a number through unchanged."
+   "summary": "Every sum that the 6502 can do, in one ALU, tested with all possible inputs."
   },
   {
    "slug": "the-map-of-the-opcodes",
@@ -432,7 +432,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our first decoder looked at four bits. It worked because we’d laid out the opcodes so that the left half said what to do and the right half said which box."
+   "summary": "How the 151 opcodes are arranged, and a decoder that uses the pattern and needs no large table."
   },
   {
    "slug": "two-cycles",
@@ -472,7 +472,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "LDA #5 takes two cycles on a 6502. The first fetches the opcode and the second fetches the 5."
+   "summary": "Fetching the next instruction while this one finishes (pipelining), so that the shortest take only two cycles."
   },
   {
    "slug": "to-the-memory-and-back",
@@ -512,7 +512,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our processor can only work with numbers that are in the program. In this chapter it gets to use the memory, with the two simplest kinds of address."
+   "summary": "Loads and stores in page zero and at any address, with the pins right in every cycle."
   },
   {
    "slug": "guessing-the-page",
@@ -557,7 +557,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "To load from 0320 plus X, the processor has to do a 16-bit sum. It has an adder for eight bits."
+   "summary": "Indexed addressing, and how the 6502 saves a cycle by assuming that the address stays in the same page."
   },
   {
    "slug": "two-cycles-three-or-four",
@@ -592,7 +592,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "So far our processor goes through a program from the first line to the last. It needs branches and jumps."
+   "summary": "Jumps and branches, and why a branch takes two, three or four cycles."
   },
   {
    "slug": "written-twice",
@@ -627,7 +627,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "INC $40 adds 1 to box 40. A isn’t involved, and neither is X or Y. The number comes out of the memory, goes through the ALU, and goes back."
+   "summary": "Instructions that read a box, change the number and write it back, and why they write twice."
   },
   {
    "slug": "pointers-and-a-famous-mistake",
@@ -662,7 +662,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "There are two addressing modes left, and one jump. They all read an address out of the memory, and then use it."
+   "summary": "Indirect addressing through pointers in page zero, and the bug in JMP that every 6502 has."
   },
   {
    "slug": "page-one",
@@ -697,7 +697,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Volume 2 our stack grew downwards from box 00FF, and it held nothing but return addresses. The 6502 has its stack in page one, from box 01FF down to 0100."
+   "summary": "The stack in page one, and the instructions that push and pull."
   },
   {
    "slug": "one-less",
@@ -727,7 +727,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The five complaints at the end of Volume 2 included this one: subroutines had to be in page zero, since a call saved only one byte of the program counter."
+   "summary": "Subroutines: JSR and RTS, and why the address that goes on the stack is one too small."
   },
   {
    "slug": "where-to-begin",
@@ -757,7 +757,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "After a reset, our processor has always started at 0200. We chose that because it was convenient."
+   "summary": "The reset vector: how the processor finds its first instruction after a reset."
   },
   {
    "slug": "a-tap-on-the-shoulder",
@@ -802,7 +802,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Imagine that you’re waiting for a parcel. You can go to the door every minute and look."
+   "summary": "Interrupts: how a device calls the processor away from a program, and how the program goes on afterwards."
   },
   {
    "slug": "a-bell-that-cant-be-ignored",
@@ -837,7 +837,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The I flag shuts out interrupts. Usually that’s what you want. But some things can’t wait, and mustn’t be shut out even by a program that has gone wrong and has set I by mistake."
+   "summary": "The non-maskable interrupt, and the difference between a signal’s level and its edge."
   },
   {
    "slug": "looking-for-trouble",
@@ -872,7 +872,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "At every stage we ran random programs, and at every stage there was no difference. That sounds good."
+   "summary": "Random tests steered towards the cases that rarely happen, and eight planted mistakes to see what they find."
   },
   {
    "slug": "a-second-opinion",
@@ -907,7 +907,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Suppose we’d misread something about the 6502 when we wrote the model."
+   "summary": "Comparing our 6502 with two that other people wrote, and working out who’s right when they disagree."
   },
   {
    "slug": "holding-still",
@@ -942,7 +942,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Volume 2 we gave our processor an input called mem_ready, so that it could wait for a slow memory. The 6502 has something like it."
+   "summary": "Making the processor wait, stopping it at a breakpoint and watching a box in the memory."
   },
   {
    "slug": "a-computer-with-a-clock",
@@ -987,7 +987,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In every test so far, our Ruby program has played the part of the memory. It’s time to build a real one, and to put the processor on a board with it."
+   "summary": "A board with a processor, RAM, ROM and a timer that interrupts, running a program that shows the time."
   },
   {
    "slug": "sorting-and-knowing-how-long",
@@ -1022,7 +1022,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Somebody asks you: “How long will it take?” For most programs on most computers the honest answer is “try it and see”."
+   "summary": "Bubble sort, and how to work out its exact running time before it has ever run."
   },
   {
    "slug": "programs-made-of-addresses",
@@ -1057,7 +1057,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our assembler makes programs easier to write, but you still have to think in tiny steps."
+   "summary": "Threaded code: programs made of lists of addresses, and a stack for numbers in page zero."
   },
   {
    "slug": "a-strangers-program",
@@ -1102,7 +1102,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Every program that has run on our processor was written by us, for us."
+   "summary": "We run FORTH, written for the 6502 by somebody else, and find out why it stops at first."
   },
   {
    "slug": "what-a-computer-still-needs",
@@ -1132,7 +1132,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Let’s go back to the list from the end of Volume 2, and see what became of the five complaints. And we got something that we hadn’t asked for."
+   "summary": "Which problems the 6502 has solved, which are left, and what a processor still needs to be a computer."
   },
   {
    "slug": "setting-up",

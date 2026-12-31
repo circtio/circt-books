@@ -1,7 +1,7 @@
 <p><code>LDA #5</code> takes two cycles on a 6502. The first fetches the opcode and the second fetches the 5. That leaves no time for decoding, or for putting the 5 in A and working out N and Z.</p>
 <p>Our own processor took four cycles for the same thing: fetch, decode, operand, execute. How can it be done in two?</p>
 <h2 id="doing-two-things-at-once"><span class="number">10.1</span> Doing two things at once</h2>
-<p>It can’t, really. If you follow one instruction from beginning to end, it takes three cycles. But in the third cycle the <em>memory</em> isn’t needed any more, since the work that’s left is all inside the processor. And the next instruction needs only the memory at that moment, because all it does is to be fetched. So they can share the cycle.</p>
+<p>It can’t, really. If you follow one instruction from beginning to end, it takes three cycles. But in the third cycle the <em>memory</em> isn’t needed any more, since the work that’s left is all inside the processor. And the next instruction needs only the memory at that moment, because it only has to be fetched. So they can share the cycle.</p>
 <div class="table-wrap" id="tab-overlap"><table>
 <caption><b>Table 10.1</b> <code>LDA #5</code>, <code>TAX</code> and <code>INX</code>. Each one finishes while the next is being fetched.</caption><thead>
 <tr>

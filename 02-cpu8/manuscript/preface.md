@@ -8,7 +8,7 @@ After that the processor grows. Each chapter starts with a program that we'd lik
 
 ## What you need to know
 
-Everything in Volume 1, and nothing else. If you come across a word that you've forgotten, the index of that book will tell you where it was explained. When we lean on something in particular, we'll say which chapter it's in.
+Everything in Volume 1, and nothing else. If you come across a word that you've forgotten, the index in the PDF of that book will tell you where it was explained. When we lean on something in particular, we'll say which chapter it's in.
 
 As before, new words are printed in *italics* and explained when they first appear.
 

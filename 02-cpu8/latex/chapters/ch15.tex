@@ -1,6 +1,6 @@
 \chapter{The Scanner Comes Back}\label{ch15}
 
-In Chapter 11 our processor took 63 cycles for each byte of a list that it added up, and the scanner from Volume 1 needed only 2. So why not let the scanner do it? The processor can tell it where the list is, and get the answer when it’s ready.
+In Chapter 11 our processor took 63 cycles for each byte of a list that it added up, and the scanner from Volume 1 needed only 1. So why not let the scanner do it? The processor can tell it where the list is, and get the answer when it’s ready.
 
 A device that works for a processor, and is controlled by it, is called a \index{peripheral}\emph{peripheral}.
 
@@ -29,7 +29,7 @@ All of that can be done with loads and stores, just as with the screen. We’ll 
 
 \noindent Between the processor’s wires and the scanner’s pins we need a small circuit that keeps the three numbers and does the address decoding. We’ll call it a mailbox.
 
-\listing{lst-mailbox}{The mailbox: what it recognises and what it answers.}{../labs/15_shared.rb}{21}{26}
+\listing{lst-mailbox}{The mailbox: what it recognizes and what it answers.}{../labs/15_shared.rb}{21}{26}
 
 \listing{lst-mailbox-regs}{Three registers that a program can write to.}{../labs/15_shared.rb}{30}{32}
 

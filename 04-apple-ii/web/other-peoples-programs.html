@@ -24,7 +24,7 @@ END</code></pre></figure>
 <p>The first line says that it’s called <code>&amp;)'-FORTH</code>. It should say <code>fig-FORTH</code>. This is the first time that anybody has sent our screen small letters. We have no drawings for them, and since the font only looks at the lowest six bits, <code>f</code>, which is <code>66</code>, becomes <code>26</code>, and that’s <code>&amp;</code>. People who used the real machine saw exactly this, whenever a program came from another computer.</p>
 <p>Everything else is right. <code>2 3 + .</code> gives 5, and the new word <code>SQUARE</code> works.</p>
 <h2 id="two-apple-iis-next-to-each-other"><span class="number">28.2</span> Two Apple IIs next to each other</h2>
-<p>There’s another way to get a second opinion. circt comes with an Apple II among its examples. Somebody else has written it, with another 6502 and another screen, after the original’s circuit. We’ve used the example processor in <a href="../../mos-6502/">Volume 3</a> in the same way.</p>
+<p>There’s another way to get a second opinion. Circt comes with an Apple II among its examples. Somebody else has written it, with another 6502 and another screen, after the original’s circuit. We’ve used the example processor in <a href="../../mos-6502/">Volume 3</a> in the same way.</p>
 <p>We can’t expect that the two do the same thing in every tick. The insides are quite different. But a person who sits in front of them shouldn’t be able to tell which is which. So both get our ROM and the same keys, and then we compare what’s on the screen.</p>
 <pre data-lang="out"><code>*FC58
 
@@ -38,7 +38,7 @@ ticks from one line to the next: {912=&gt;285}
 lines seen: 286, pictures: 1</code></pre>
 <p>Ours is read from the television’s picture, theirs from the memory of its text page. All 24 lines agree. And the length of a line agrees too: 912 ticks, with one long column in it. (285 lines went by in the time that we measured.)</p>
 <p>That says more than one might think. The other machine has its lines at the Apple’s places, or our ROM’s text wouldn’t be in order. It has the keyboard at <code>C000</code> and <code>C010</code>. We’d both have to make the same mistake to agree by accident.</p>
-<h2 id="a-disk-from-1980"><span class="number">28.3</span> A disk from 1980</h2>
+<h2 id="a-disk-from-the-1980s"><span class="number">28.3</span> A disk from the 1980s</h2>
 <p>The hardest test is a program that knows nothing of us and uses everything. If you own an Apple II and have copied its ROMs and one of your disks into files, you can try them:</p>
 <pre data-lang="sh"><code>bundle exec ruby "$BOOK/28_stranger.rb" ROM CARD DISK 20</code></pre>
 <p>The first file has the 12K from <code>D000</code> to <code>FFFF</code>, the second has the 256 bytes from the disk card, and the third has the 35 tracks with 16 sectors each. The lab makes a disk out of that with <code>disk_of</code>, turns on our machine, and saves a picture for each second. Disks with a copy protection won’t work, since a file with sectors in it doesn’t have the tricks that they relied on.</p>

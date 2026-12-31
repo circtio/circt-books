@@ -15,7 +15,7 @@ In Volume 3 we found the best way to test a processor: let it run at random, nex
 
 \noindent \code{old} are the registers of the model before the instruction, and they’re compared with what the circuit had at that time. \code{drop(before)} leaves out the part of the log that was already there. So the new lines of the two logs are compared: every address, every byte, every quiet cycle.
 
-If a program writes one of the codes into its own path that don’t have a plan yet, we stop and take the next seed.
+If a program writes a code that has no plan yet into its own path, we stop and take the next seed.
 
 \begin{terminal}
 70013 instructions, 496 different ones, no difference

@@ -97,7 +97,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A computer is built from switches. Each switch is either on or off, and there’s no in-between."
+   "summary": "The job of our first machine is to add up a list of bytes in a memory. We do it with pencil and paper, and note what the machine will need."
   },
   {
    "slug": "numbers-made-of-bits",
@@ -137,7 +137,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A byte is eight bits, and it can stand for any number from 0 to 255. In this chapter we’ll see how."
+   "summary": "Binary and hexadecimal numbers, how to add them, and why a sum that goes past 255 starts again from 0."
   },
   {
    "slug": "the-first-circuit",
@@ -182,7 +182,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Chapter 1 we listed what our machine needs: a memory, an adder, somewhere to keep the total, and so on."
+   "summary": "Wires, signals and the AND gate. We describe a circuit in circt for the first time, simulate it and try every input."
   },
   {
    "slug": "more-gates",
@@ -222,7 +222,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The AND gate tells us that a byte is being taken. In this chapter we meet the rest of the gates, and a method that turns any table of decisions into a circuit."
+   "summary": "OR, NOT, XOR and the other gates, and a method that turns any truth table into a circuit."
   },
   {
    "slug": "carrying-numbers",
@@ -262,7 +262,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "One wire was enough for a yes or a no. The byte itself needs eight. In this chapter we’ll see how circt deals with a group of wires that belong together, and how to take such a group apart and put it back."
+   "summary": "Buses, which carry several bits together: how to take one apart, put it back and use a gate on every bit."
   },
   {
    "slug": "choosing",
@@ -307,7 +307,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our machine will add up the bytes in a memory. But somebody has to put the bytes there first."
+   "summary": "The multiplexer, which chooses between numbers, and the decoder, which switches on one wire out of several."
   },
   {
    "slug": "adding-one-column",
@@ -342,7 +342,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Chapter 2 we added two bytes on paper by working from the right, a column at a time. In this chapter we’ll build a circuit that does one column."
+   "summary": "The half adder and the full adder, which add one column of bits, and how to use one component inside another."
   },
   {
    "slug": "adding-two-bytes",
@@ -387,7 +387,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have a circuit that adds one column. A byte has eight columns, so eight of those in a row should add two bytes."
+   "summary": "Eight full adders in a row make a ripple carry adder. We follow the carry through it and see why it takes time."
   },
   {
    "slug": "numbers-below-zero",
@@ -427,7 +427,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A thermometer reads 8 degrees below zero. How do we store that in a byte?"
+   "summary": "Two’s complement, which stores negative numbers in a byte, and how to widen and compare signed numbers."
   },
   {
    "slug": "taking-away",
@@ -467,7 +467,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our machine has to count down the number of boxes left, so it must be able to subtract. We could build a new circuit for it."
+   "summary": "Subtraction with the same adder, and the four flags that say what kind of answer came out."
   },
   {
    "slug": "one-box-many-jobs",
@@ -502,7 +502,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We now have circuits that add, subtract and do the bitwise operations. Our adding-up machine needs only the first of these."
+   "summary": "The arithmetic and logic unit (ALU), one circuit for sums and logic, and the ways to shift and rotate a number."
   },
   {
    "slug": "remembering-a-bit",
@@ -557,7 +557,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Put F8 and 19 into an adder and 11 comes out. Take the F8 away and the 11 is gone. The adder has no idea that it was ever there."
+   "summary": "Latches, flip-flops, the clock and reset: how a circuit remembers a bit, and what limits the speed of the clock."
   },
   {
    "slug": "a-running-total",
@@ -612,7 +612,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Chapter 1 asked for “somewhere to write the running total, where it stays until you change it”. We can now build it."
+   "summary": "Registers, and an adder with a register that keeps a running total. We also learn to read waveforms."
   },
   {
    "slug": "one-bit-at-a-time",
@@ -657,7 +657,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our machine takes in a byte on eight wires. Inside a chip that’s fine. But suppose the bytes come from another machine across the room."
+   "summary": "Shift registers, counters and state machines, which together send a byte over a single wire and check it at the other end."
   },
   {
    "slug": "boxes-with-numbers-on-them",
@@ -697,7 +697,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Chapter 1, the list was in a memory, a row of numbered boxes. Up to now the testbench has been playing the part of the memory."
+   "summary": "Memories: RAM, which you can write to, ROM, which you can only read, and the addresses that choose a box."
   },
   {
    "slug": "boxes-full-of-instructions",
@@ -737,7 +737,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "So far we’ve thought of the bytes in a memory as numbers to be added. A byte is only eight bits, though, and it means whatever we decide it should mean."
+   "summary": "How a memory can hold a program: instructions, opcodes and the program counter that steps through them."
   },
   {
    "slug": "a-few-boxes-close-at-hand",
@@ -772,7 +772,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "When you work at a desk, you keep the things you’re using on the desk and the rest in a cupboard. Machines do the same."
+   "summary": "The register file, a small memory that shows two numbers at once, connected to an ALU."
   },
   {
    "slug": "a-pile-of-plates",
@@ -802,7 +802,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Here’s a problem that turns up in programs. Suppose there’s a piece of work that you need in several places, such as adding up a list."
+   "summary": "The stack, a memory that gives back the last number first, and why subroutines need one."
   },
   {
    "slug": "putting-someone-in-charge",
@@ -847,7 +847,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Until now the testbench has decided when there’s a byte to add and when the list is finished. We’re going to hand that over to the machine."
+   "summary": "The controller of the adding machine, a state machine that asks for each byte and knows when the list is finished."
   },
   {
    "slug": "sharing-the-memory",
@@ -882,7 +882,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The scanner asks for bytes, and it’s time to give it a real memory to ask. That sounds like a matter of a few wires."
+   "summary": "The adding machine gets a real memory, and a multiplexer lets it take turns with whoever fills that memory."
   },
   {
    "slug": "trying-to-break-it",
@@ -917,7 +917,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The machine has added up three bytes and got the right answer. Does that mean it works? Suppose somebody had made the counter eight bits wide by mistake."
+   "summary": "Random tests that compare the machine with a reference model at every clock edge, and mistakes that a right answer hides."
   },
   {
    "slug": "towards-a-real-chip",
@@ -957,7 +957,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "All our circuits have lived in a simulator. We describe a component, the simulator works out what it would do, and we check the answer."
+   "summary": "Translating a circuit into Verilog, checking that both do the same, and what happens on the way to an FPGA or a chip."
   },
   {
    "slug": "the-same-sum-by-following-orders",
@@ -997,7 +997,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our machine does one job. If you’d rather have the largest byte than the sum, you have to change the circuit."
+   "summary": "A small processor, CPU8, adds up the same three bytes from a program. We follow it through fetch, decode and execute."
   },
   {
    "slug": "setting-up",

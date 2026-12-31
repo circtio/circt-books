@@ -1,7 +1,7 @@
 <p>Our machine takes in a byte on eight wires. Inside a chip that’s fine. But suppose the bytes come from another machine across the room. A cable with eight wires is thick and costs money, and one with eighty is worse. It would be much nicer to use one wire and send the bits one after another.</p>
 <p>In this chapter we’ll build both ends of such a cable. We need two new parts: one that hands out the bits of a byte in turn, and one that counts them.</p>
 <h2 id="a-register-that-slides"><span class="number">14.1</span> A register that slides</h2>
-<p>A <em>shift register</em> is a row of flip-flops where each one takes its next value from its neighbour. At every edge, all the bits move along one place. It’s like a line of people passing buckets.</p>
+<p>A <em>shift register</em> is a row of flip-flops where each one takes its next value from its neighbor. At every edge, all the bits move along one place. It’s like a line of people passing buckets.</p>
 <p>The library’s can also be loaded with a whole byte at once.</p>
 
 

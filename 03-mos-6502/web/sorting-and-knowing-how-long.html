@@ -1,6 +1,6 @@
 <p>Somebody asks you: “How long will it take?” For most programs on most computers the honest answer is “try it and see”. On a 6502 you can work it out, to the cycle, before the program has ever run. In this chapter we’ll write a program that puts a list in order, and predict its time for every possible list of five numbers.</p>
 <h2 id="putting-things-in-order"><span class="number">25.1</span> Putting things in order</h2>
-<p>There are many ways to sort. This one is short. Go through the list and compare each number with its neighbour. If they’re the wrong way round, swap them. When you’ve gone through the whole list without a single swap, it’s in order. Otherwise go through it again.</p>
+<p>There are many ways to sort. This one is short. Go through the list and compare each number with its neighbor. If they’re the wrong way round, swap them. When you’ve gone through the whole list without a single swap, it’s in order. Otherwise go through it again.</p>
 <p>It’s called a <em>bubble sort</em>, because the small numbers rise to the top like bubbles in a glass.</p>
 
 
@@ -24,7 +24,7 @@
   STOP:   JMP STOP</code></pre></figure>
 
 
-<p>X counts from 4 down to 1, so the pairs are looked at from right to left. <code>LIST-1,X</code> is the box to the left of <code>LIST,X</code>. That’s one of the pleasures of indexed addressing: the neighbour costs nothing, since the assembler has done the subtraction. Y counts the swaps.</p>
+<p>X counts from 4 down to 1, so the pairs are looked at from right to left. <code>LIST-1,X</code> is the box to the left of <code>LIST,X</code>. That’s one of the pleasures of indexed addressing: the neighbor costs nothing, since the assembler has done the subtraction. Y counts the swaps.</p>
 <p>To swap two boxes you need somewhere to put one of them for a moment, and the stack will do.</p>
 <p>If the two are equal, <code>BEQ FINE</code> leaves them alone. That matters more than it seems to. If equal numbers were swapped, there’d be a swap in every round, and the program would never end.</p>
 <div class="table-wrap" id="tab-sorting"><table>

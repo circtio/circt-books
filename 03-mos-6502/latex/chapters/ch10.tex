@@ -6,7 +6,7 @@ Our own processor took four cycles for the same thing: fetch, decode, operand, e
 
 \section{Doing two things at once}
 
-It can’t, really. If you follow one instruction from beginning to end, it takes three cycles. But in the third cycle the \emph{memory} isn’t needed any more, since the work that’s left is all inside the processor. And the next instruction needs only the memory at that moment, because all it does is to be fetched. So they can share the cycle.
+It can’t, really. If you follow one instruction from beginning to end, it takes three cycles. But in the third cycle the \emph{memory} isn’t needed any more, since the work that’s left is all inside the processor. And the next instruction needs only the memory at that moment, because it only has to be fetched. So they can share the cycle.
 
 \begin{table}[H]
 \caption{\code{LDA \#5}, \code{TAX} and \code{INX}. Each one finishes while the next is being fetched.}\label{tab-overlap}

@@ -87,7 +87,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Think of what’s missing on the board from Chapter 24 of Volume 3. It had a processor, a memory, a timer and a “screen”, which was one address."
+   "summary": "How an Apple II shows a picture: a memory that holds the screen, a circuit that reads it and one clock for everything."
   },
   {
    "slug": "how-a-television-draws",
@@ -117,7 +117,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Inside an old television there’s a thin beam that hits the front glass from behind. Where it hits, the glass glows."
+   "summary": "How a television draws lines, and the counters that make its sync and blanking signals."
   },
   {
    "slug": "a-television-to-test-with",
@@ -152,7 +152,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "How do we find out whether a picture is right? We could look at the wire in every tick and write down what we see."
+   "summary": "A model of a television in circt and Ruby, which turns the video signal back into a picture that we can check."
   },
   {
    "slug": "letters-made-of-dots",
@@ -187,7 +187,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A letter on the screen is a pattern of dots, and somebody has to draw it."
+   "summary": "A font in a ROM, and the shift register that sends each row of a letter to the screen dot by dot."
   },
   {
    "slug": "forty-letters-twenty-four-lines",
@@ -232,7 +232,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A sign with one line is fine for a shop window. We want 24 lines, and they should come from the RAM, so that a program can change them."
+   "summary": "The text screen with 40 columns and 24 lines, and the unusual order of its addresses in memory."
   },
   {
    "slug": "fourteen-ticks-to-a-cycle",
@@ -262,7 +262,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our clock has 14 million edges in a second. The 6502 of 1977 could make one million steps, and the programs that people wrote for the Apple II count on that."
+   "summary": "Running a 1 MHz processor from a 14 MHz clock with an enable signal, and what the memory sees meanwhile."
   },
   {
    "slug": "taking-turns",
@@ -297,7 +297,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Each cycle of the processor has fourteen ticks. The RAM needs one tick to find a byte. The screen wants one byte in every cycle, and so does the processor."
+   "summary": "The processor and the screen share one RAM by taking turns in every cycle."
   },
   {
    "slug": "a-machine-that-knows-what-to-do",
@@ -327,7 +327,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "When you turn on the machine from the last chapter, it does nothing sensible. We had to put a program into its RAM first."
+   "summary": "The address map, the ROM and the reset vector, so that the computer starts a program when it’s switched on."
   },
   {
    "slug": "printing-at-the-bottom-of-the-page",
@@ -367,7 +367,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A program that wants to say something shouldn’t have to think about addresses on the screen."
+   "summary": "The cursor, printing and scrolling, written as ROM routines at the addresses that the Apple II uses."
   },
   {
    "slug": "a-wire-from-the-keyboard",
@@ -407,7 +407,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The original Apple II had its keyboard built in, with ten or so wires from the keyboard to the board. You can’t buy a keyboard like that any more."
+   "summary": "Receiving bytes from a keyboard that has a clock of its own, with a parity bit and a way to recover from lost bits."
   },
   {
    "slug": "which-key-was-that",
@@ -447,7 +447,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We get bytes from the keyboard now. Press the key with the A on it, and 1C arrives. That isn’t ASCII, or anything like it."
+   "summary": "Turning the keyboard’s scan codes into letters, with the shift key and keys that are released."
   },
   {
    "slug": "a-box-that-changes-when-you-look-at-it",
@@ -487,7 +487,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The letter from the keyboard has to get to a program. The 6502 has no special instructions for devices."
+   "summary": "How a program reads the keyboard at C000, and routines that wait for a key and edit a line."
   },
   {
    "slug": "looking-around-inside",
@@ -527,7 +527,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "With a screen, a keyboard and a routine that reads lines, we can write the program that every small computer of the 1970s had in its ROM."
+   "summary": "The monitor, a program in ROM that lets you look into memory, change it and start programs."
   },
   {
    "slug": "switches-that-are-addresses",
@@ -562,7 +562,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The Apple II has 1K of RAM for the letters on the screen, and right behind it, from 0800 to 0BFF, there’s a second page that’s laid out in the same way."
+   "summary": "Soft switches, which change the screen mode when a program touches their addresses, and drawing on a hidden page."
   },
   {
    "slug": "dots-of-our-own",
@@ -597,7 +597,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "With letters you can draw a square of stars. For a curve, or a face, or a landscape, we want to decide about every dot."
+   "summary": "Graphics with 280 by 192 dots: how to find the byte for a dot, and how to draw a curve."
   },
   {
    "slug": "colors-from-a-black-and-white-signal",
@@ -637,7 +637,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "There’s one wire for the picture, and it’s either 1 or 0. How can that make colors? It can’t, really."
+   "summary": "How dots at the right places in the signal turn into colors on a television."
   },
   {
    "slug": "large-colored-blocks",
@@ -667,7 +667,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Sixteen patterns are possible in the four ticks of a wave, and with dots we got only six of them: black, white, and four colors. The rest need single ticks."
+   "summary": "Graphics with large blocks in sixteen colors, and a whole screen in 1K of memory."
   },
   {
    "slug": "one-bit-of-sound",
@@ -702,7 +702,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A loudspeaker is a paper cone with a coil of wire. When a current goes through the coil, the cone moves out, and when the current stops, it goes back."
+   "summary": "The loudspeaker, a single flip-flop that a program turns over at the right moments to play notes."
   },
   {
    "slug": "two-knobs-and-a-timer",
@@ -737,7 +737,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "For a game you want something better than keys. The Apple II came with two small boxes, each with a knob and a button."
+   "summary": "The game paddles, and a timer that turns the position of a knob into a number."
   },
   {
    "slug": "the-slots",
@@ -767,7 +767,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Nobody can build into a computer everything that people will want. When the Apple II was made there were hardly any disk drives for small computers, and nobody knew yet that they’d want a mouse."
+   "summary": "The expansion slots: how each card gets its own addresses and its own program in ROM."
   },
   {
    "slug": "a-head-over-a-turning-disk",
@@ -802,7 +802,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A floppy disk is a round piece of plastic with a brown layer on it that can be magnetized, like the tape in a cassette."
+   "summary": "How a floppy disk stores bits, a model of the drive, and the motor that moves its head from track to track."
   },
   {
    "slug": "where-does-a-byte-begin",
@@ -842,7 +842,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The drive gives us pulses. The card in slot 6 has to make bytes out of them. That sounds like the shift register from the keyboard, but two things are missing."
+   "summary": "The disk card, which finds the bits in a stream of pulses and works out where each byte begins."
   },
   {
    "slug": "six-bits-in-eight",
@@ -877,7 +877,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The last chapter gave us two rules for what may be on a disk. Every byte must begin with a 1."
+   "summary": "Why only some bytes may be written to a disk, and how 256 bytes are stored in a sector as groups of six bits."
   },
   {
    "slug": "thirty-two-cycles-to-a-byte",
@@ -917,7 +917,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The disk doesn’t wait. A new byte comes every 8 × 56 ticks, and that’s 32 cycles. The card shows it for 8 of them."
+   "summary": "A program that reads a sector in time with the turning disk, with exactly 32 cycles for each byte."
   },
   {
    "slug": "pulling-itself-up",
@@ -952,7 +952,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We can read a sector now, but only with a program that’s already in the memory. And where does that come from? It’s on the disk, of course."
+   "summary": "Booting: a small ROM reads the first sector, and the program in that sector loads the rest."
   },
   {
    "slug": "a-game",
@@ -987,7 +987,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Every part of the computer has been tested on its own. A game needs all of them at the same time."
+   "summary": "A game with bricks, a ball and a bat, which uses the screen, the paddle and the loudspeaker together."
   },
   {
    "slug": "from-the-switch-to-the-game",
@@ -1012,7 +1012,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Let’s put the game on a disk, put the disk into the drive, and turn on the power. We don’t type anything and nothing is loaded into the RAM."
+   "summary": "What happens between switching the computer on and playing the game, step by step."
   },
   {
    "slug": "other-peoples-programs",
@@ -1032,9 +1032,9 @@
      "title": "Two Apple IIs next to each other"
     },
     {
-     "id": "a-disk-from-1980",
+     "id": "a-disk-from-the-1980s",
      "number": "28.3",
-     "title": "A disk from 1980"
+     "title": "A disk from the 1980s"
     },
     {
      "id": "exercises",
@@ -1042,7 +1042,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A machine that runs only the programs of the person who built it hasn’t been tested much."
+   "summary": "FORTH, a comparison with circt’s own Apple II, and a disk with a game from 1984."
   },
   {
    "slug": "what-it-cant-do",
@@ -1067,7 +1067,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The Apple II was sold for sixteen years with hardly any changes, and that says something about its design."
+   "summary": "What the Apple II does badly, such as moving figures and playing sound, and what that means for the next machine."
   },
   {
    "slug": "setup",
@@ -1097,7 +1097,7 @@
      "title": "What you should see"
     }
    ],
-   "summary": "If you’ve done Volume 3, everything is installed already. Otherwise see the Setup appendix of Volume 1."
+   "summary": "If you’ve done Volume 3, everything is installed already. Otherwise follow “Setting Up”, the first appendix of Volume 1."
   },
   {
    "slug": "answers-to-selected-exercises",

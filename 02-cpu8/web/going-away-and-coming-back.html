@@ -79,7 +79,7 @@
 255 calls went on the stack, the last in box 1</code></pre>
 <p>It doesn’t solve the whole problem. The stack would have run over the boxes from <code>02</code> to <code>0F</code>, and the program at <code>20</code>, long before <code>sp</code> got to 0. The machine can’t know which boxes you’re using. You still have to know how deep your calls go.</p>
 <h2 id="only-one-byte"><span class="number">12.5</span> Only one byte</h2>
-<p>There’s something odd about these instructions. An address has sixteen bits, but a <code>CALL</code> has only one byte of address, and it saves only one byte of the PC. The table in the last section showed <code>02</code> and <code>05</code> where you might have expected <code>0002</code> and <code>0005</code>.</p>
+<p>There’s something odd about these instructions. An address has sixteen bits, but a <code>CALL</code> has only one byte of address, and it saves only one byte of the PC. In “Two calls” the stack showed <code>02</code> and <code>05</code> where you might have expected <code>0002</code> and <code>0005</code>.</p>
 <p>If everything is in the first page it makes no difference. But look what happens when a program in page 1 calls a subroutine. <code>far</code> is at <code>0110</code>, and calls <code>back</code>, which is at <code>0040</code>.</p>
 <pre data-lang="out"><code>0000 0110 0040 0012</code></pre>
 <p>Those are the addresses of the instructions that were fetched. The call at <code>0110</code> should return to <code>0112</code>. It returns to <code>0012</code>, because the <code>01</code> was never saved.</p>

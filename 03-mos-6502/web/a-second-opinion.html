@@ -1,4 +1,4 @@
-<p>Suppose we’d misread something about the 6502 when we wrote the model. Then the processor would have the same mistake, since we built it from the same understanding, and the two would agree for ever. The cure is to ask somebody who learnt it from another place.</p>
+<p>Suppose we’d misread something about the 6502 when we wrote the model. Then the processor would have the same mistake, since we built it from the same understanding, and the two would agree for ever. The cure is to ask somebody who learned it from another place.</p>
 <p>Circt comes with two other 6502s. One is part of its Apple II, and it was made to work like the real chip in every cycle. The other is a teaching model, made to give the right answers and not to keep time. Neither was written by us.</p>
 <h2 id="cycle-by-cycle"><span class="number">22.1</span> Cycle by cycle</h2>
 <p><code>22_second.rb</code> compares our processor with the first. The other one’s pins have other names, so it needs its own little testbench, but the idea is the same as before: the same memory for both, and a row for every cycle.</p>

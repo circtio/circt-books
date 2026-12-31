@@ -112,7 +112,7 @@
 </tbody>
 </table>
 </div>
-<p>One thing you write to changes the picture at the next dot. It isn’t necessary to wait for anything.</p>
+<p>Whatever a program writes here changes the picture from the next dot on. It doesn’t have to wait for anything.</p>
 <h2 id="what-happens-first"><span class="number">17.4</span> What happens first?</h2>
 <p>When the power comes on, PC is 0. All the memories are full of rubbish. Something has to be there that clears up and starts the program on the cartridge. In the Apple II it was the Monitor. Here it’s a ROM of 256 bytes inside the processor chip, and it covers the first 256 boxes of the cartridge.</p>
 <p>When it’s finished, it has to disappear, because the cartridge wants to use these boxes for itself. So there’s a flip-flop, <code>booting</code>, that’s 1 after a reset. If a program writes a 1 to <code>FF50</code>, it goes to 0.</p>

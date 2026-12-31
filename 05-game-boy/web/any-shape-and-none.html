@@ -29,7 +29,7 @@
     bits &lt;= mux(begins, lit(0x7fff, width: 15), mux(moves, along, bits))</code></pre></figure>
 
 
-<p>This is called a <em>linear feedback shift register</em>, or LFSR. With 15 bits there are 32,768 patterns. This circuit goes through all of them except one, and it seems to jump about without any plan. After 32,767 steps it begins again. (The missing pattern is the one with all bits the same that gives itself. Here it’s all zeros. That’s why the register starts with ones.)</p>
+<p>This is called a <em>linear feedback shift register</em>, or LFSR. With 15 bits there are 32,768 patterns. This circuit goes through all of them except one, and it seems to jump about without any plan. After 32,767 steps it begins again. (The missing pattern is all zeros. Its last two bits are the same, so the bit that comes in is another 0, and nothing ever changes. That’s why the register starts with ones.)</p>
 <pre data-lang="out"><code>pace 00: ####..############.#.###########....##########.#
          the same again after 32767 steps
 pace 08: ##.#..##...#.#.##.....#.####...###.##.##..#..#.#

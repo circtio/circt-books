@@ -97,7 +97,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The last volume ended with four complaints. Let’s take them one at a time and see what each one asks for."
+   "summary": "What the Game Boy can’t do: large numbers, large memories, several programs, and protection of one from another."
   },
   {
    "slug": "a-small-set-of-instructions",
@@ -142,7 +142,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In this chapter we get to know the instructions of the processor that we’ll build. There are 37 of them."
+   "summary": "The RISC-V instruction set (RV32I): 32 registers and 37 instructions, and the agreement on how programs use them."
   },
   {
    "slug": "instructions-as-numbers",
@@ -172,7 +172,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "An instruction has to become a number before a circuit can do anything with it. In this chapter we see how, and write an assembler."
+   "summary": "How instructions are encoded in 32 bits, and an assembler for them in Ruby."
   },
   {
    "slug": "a-model",
@@ -207,7 +207,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Before we build the circuit, we write a program that does the same thing. In Volume 3 we called it a model, and it served us well."
+   "summary": "A model of the processor in Ruby, which shows what each instruction has to do."
   },
   {
    "slug": "registers-and-an-alu",
@@ -242,7 +242,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Now for the circuit. In this chapter we build the two parts that do the work, and test each by itself."
+   "summary": "A register file with 32 registers and a 32-bit ALU, each tested by itself."
   },
   {
    "slug": "one-tick-for-each",
@@ -272,7 +272,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "With the registers and the ALU at hand, we can put together a processor that does sums. It’ll need one tick for each instruction, whatever it is."
+   "summary": "A processor that does each instruction in a single clock cycle, from the fetch to the register."
   },
   {
    "slug": "bytes-in-words",
@@ -307,7 +307,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our processor needs to load and store. The memory gives and takes a whole word at a time, but programs also want single bytes."
+   "summary": "Loads and stores for bytes, half words and words, and why addresses have to be aligned."
   },
   {
    "slug": "branches-and-calls",
@@ -337,7 +337,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "With branches, the processor is complete. The question for this chapter is a short one: where’s the next instruction? There are three answers."
+   "summary": "Branches, jumps, subroutines and a stack. With them the instruction set is complete."
   },
   {
    "slug": "against-the-model",
@@ -367,7 +367,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have a processor and we have a model. Now we let them run the same programs and compare them after every instruction."
+   "summary": "Random programs compare the processor with the model after every instruction, and planted mistakes test the test."
   },
   {
    "slug": "programs-from-a-compiler",
@@ -407,7 +407,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "So far we’ve written every program in assembly language. For the programs in the rest of this book that would be a long job, and the operating system that we want to run in the end isn’t written like that either."
+   "summary": "Enough C to read and write small programs, a compiler and a linker, and what the compiler makes of them."
   },
   {
    "slug": "the-longest-path",
@@ -437,7 +437,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "One tick for each instruction sounds unbeatable. But how long is a tick? In Volume 1 we saw that the clock mustn’t rise before every signal has arrived."
+   "summary": "The critical path, which limits the clock, and an adder that works out its carries in a tree."
   },
   {
    "slug": "five-stages",
@@ -472,7 +472,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Let’s go back to the laundry. If you have a lot of shirts, you put the second load into the washing machine as soon as the first one has gone into the dryer."
+   "summary": "A pipeline with five stages, which works on five instructions at once, and the wrong results that it gives at first."
   },
   {
    "slug": "handing-on-results",
@@ -502,7 +502,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The addi in D reads an old value of a0, while the new one has long been worked out. It’s on its way through the pipeline."
+   "summary": "Forwarding, which hands a result to the next instruction early, and the one case in which it has to wait."
   },
   {
    "slug": "on-the-wrong-path",
@@ -537,7 +537,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "When F has fetched an instruction, it already needs the address of the next one. But if the instruction was a branch, nobody knows it yet."
+   "summary": "What happens to the pipeline when a branch jumps, and how it throws away the instructions on the wrong path."
   },
   {
    "slug": "a-better-guess",
@@ -567,7 +567,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our processor guesses that a branch doesn’t jump. In Volume 3 we made the same guess for the same reason, and said that there’d be a cleverer one. Here it is."
+   "summary": "Branch prediction: a table that remembers where each branch went the last time."
   },
   {
    "slug": "multiply-and-divide",
@@ -602,7 +602,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "For a multiplication our programs call a subroutine that goes around once for every bit. In this chapter the processor learns to do it in a single instruction."
+   "summary": "A circuit that multiplies and divides, one bit in each clock cycle, and how the pipeline waits for it."
   },
   {
    "slug": "what-does-it-buy",
@@ -632,7 +632,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our pipeline has forwarding, a table for branches and a multiplier. Before we go on, let’s see if the tests are still good enough, and then find out where the time goes."
+   "summary": "Measuring what the pipeline has gained, where the clock cycles go, and which mistakes the tests can find."
   },
   {
    "slug": "a-large-memory",
@@ -662,7 +662,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The memory on our table has 16K. In this chapter we replace it by one that’s large and slow, and find out what that does to our programs."
+   "summary": "A large, slow memory (DRAM), an arbiter that shares it, and how much slower our programs become."
   },
   {
    "slug": "the-ones-nearby",
@@ -692,7 +692,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Look at the addresses from which a program fetches its instructions. Most of the time, the next one is right behind the last one."
+   "summary": "A cache for instructions: lines, tags, hits and misses."
   },
   {
    "slug": "numbers-in-a-cache",
@@ -737,7 +737,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "For the instructions we’ve got a cache. The numbers still go to the large memory one by one."
+   "summary": "A cache for data, with write-back and two ways, and how a program can change its own instructions safely."
   },
   {
    "slug": "the-board",
@@ -762,7 +762,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Processor, caches, arbiter and memory have been growing on a table. In this chapter we put them on a board, and decide who answers to which address."
+   "summary": "The address map, and one board that joins the processor, the caches, the large memory and the devices."
   },
   {
    "slug": "a-wire-to-the-outside",
@@ -797,7 +797,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our board prints on paper, and nobody can answer. In this chapter it gets a serial port, with a terminal at the other end of the wire."
+   "summary": "A serial port like the 16550, with queues in both directions, and a terminal at the other end."
   },
   {
    "slug": "how-large-should-it-be",
@@ -827,7 +827,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our caches have two ways with 4K each, and lines of 64 bytes. Why these numbers? So far we’ve only claimed that they’re good. In this chapter we measure."
+   "summary": "Measuring caches of different sizes, line lengths and numbers of ways with the addresses of a real program."
   },
   {
    "slug": "when-something-goes-wrong",
@@ -867,7 +867,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "What does our processor do with an instruction that doesn’t exist? At the moment it does something, depending on what the decoder makes of it, and goes on."
+   "summary": "Traps and control registers: what the processor does with a bad instruction or a bad address."
   },
   {
    "slug": "the-timer",
@@ -902,7 +902,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Everything in the last chapter was the program’s own doing. An interrupt comes from outside and has nothing to do with the instruction that’s being done."
+   "summary": "A timer that interrupts, and how the pipeline stops between two instructions."
   },
   {
    "slug": "two-programs",
@@ -937,7 +937,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Now we can do the first thing that an operating system is for. Two programs run on one processor, and neither knows of the other."
+   "summary": "Switching between two programs: saving the registers of one, loading those of the other, and what it costs."
   },
   {
    "slug": "three-modes",
@@ -977,7 +977,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "One question was left over from the last chapter. If a program can do everything, it can also clear MIE or write its own address into mtvec, and then it has the machine to itself."
+   "summary": "Machine, supervisor and user mode, system calls, and a small kernel that stops a program that breaks the rules."
   },
   {
    "slug": "pages",
@@ -1012,7 +1012,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The programs of our kernel can’t touch the control registers any more. But they can still touch each other."
+   "summary": "Virtual memory: page tables, the rights of a page, and page faults, first in the model."
   },
   {
    "slug": "looking-up-quickly",
@@ -1062,7 +1062,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "On paper it works. But every load would now need two more loads before it, for the two tables, and so would every fetch."
+   "summary": "The TLB, which remembers translations, and a circuit that walks through the page tables when one is missing."
   },
   {
    "slug": "only-when-its-needed",
@@ -1092,7 +1092,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A page fault has looked like a punishment so far. A program reaches for something that it doesn’t have, and the kernel stops it."
+   "summary": "Page faults put to use: a kernel that gives a program memory only when it touches it."
   },
   {
    "slug": "who-rang",
@@ -1122,7 +1122,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The serial port has a wire on which it can call when a letter has come. The disk will have one too, and a real board has dozens."
+   "summary": "The interrupt controller (PLIC), which collects interrupts from the devices, and a program that waits without asking."
   },
   {
    "slug": "all-at-once",
@@ -1162,7 +1162,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Two programs count in the same box. Each adds 1 to it 20,000 times. What’s in the box at the end? Not 40,000."
+   "summary": "Race conditions, atomic instructions and locks, for programs that share a number in memory."
   },
   {
    "slug": "short-instructions",
@@ -1202,7 +1202,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Our processor can do everything now that an operating system needs, and xv6 would already run."
+   "summary": "The compressed instructions of 16 bits (RV32C), and a fetch stage that can take them."
   },
   {
    "slug": "a-disk",
@@ -1237,7 +1237,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A computer without a disk forgets everything when it’s switched off. In this chapter ours gets one, and with it a way of talking to a device that’s different from all the others so far."
+   "summary": "A disk that reads its orders from memory (virtio) and copies the data by itself."
   },
   {
    "slug": "somebody-elses-kernel",
@@ -1272,7 +1272,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We’ve written four small kernels by now. Each could do one thing. A real operating system has to do all of them at once and quite a few more, and it has to do them for programs that nobody knew when it was written."
+   "summary": "Starting xv6, a small Unix for teaching, on our board, and what its kernel does before the first prompt."
   },
   {
    "slug": "how-xv6-divides-the-memory",
@@ -1307,7 +1307,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Chapter 29 our kernel had a table of pages for each program, and itself in every one of them. xv6 does it differently, and we can go and look."
+   "summary": "The page tables that xv6 builds for its kernel and for each program, read from the memory of the running machine."
   },
   {
    "slug": "asking-the-kernel",
@@ -1352,7 +1352,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A program in U can only calculate. For everything else it does an ecall."
+   "summary": "System calls, processes and the scheduler of xv6, watched while the shell runs one command."
   },
   {
    "slug": "files",
@@ -1387,7 +1387,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The disk knows sectors with numbers. People and programs want files with names."
+   "summary": "Files, directories and the log that keeps the disk of xv6 in order if the power fails."
   },
   {
    "slug": "from-the-key-to-the-answer",
@@ -1427,7 +1427,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "You type echo hi, press the return key, and the machine writes hi. In this chapter we follow what happens in between, with everything in it that we’ve built."
+   "summary": "One command followed from the key press through the hardware and the kernel to the letters on the terminal."
   },
   {
    "slug": "where-the-time-goes",
@@ -1467,7 +1467,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "ls takes 22.7 million ticks to print nineteen lines. At 50 million ticks in a second that’s nearly half a second, and you’d notice it."
+   "summary": "Profiling xv6: which functions take the time, why it’s the locks, and what would help."
   },
   {
    "slug": "introducing-ourselves",
@@ -1497,7 +1497,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "xv6 knows our board, or rather, it knows the machine that ours looks like. The addresses are written in its source."
+   "summary": "A device tree that describes our board to Linux, and a small firmware that Linux can call."
   },
   {
    "slug": "linux",
@@ -1522,7 +1522,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Everything is in its place. The firmware is at 80000000 and Linux at 80400000. It’s 20 MB long."
+   "summary": "Linux starts on our board, runs a shell, and shows two mistakes that the smaller programs had missed."
   },
   {
    "slug": "the-whole-way",
@@ -1557,7 +1557,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Volume 1 began with a sheet of paper, a finger and a list of three numbers to add up. Let’s go once more from there to here, now that we know every step."
+   "summary": "A look back from Linux to the first gate, the ideas that came up again and again, and what to build next."
   },
   {
    "slug": "setup",
@@ -1587,7 +1587,7 @@
      "title": "What you should see"
     }
    ],
-   "summary": "If you’ve done Volume 5, nearly everything is installed already. Otherwise see the Setup appendix of Volume 1."
+   "summary": "If you’ve done Volume 5, nearly everything is installed already. Otherwise follow “Setting Up”, the first appendix of Volume 1."
   },
   {
    "slug": "answers-to-selected-exercises",

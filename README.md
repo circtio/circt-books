@@ -3,14 +3,14 @@
 Six books that teach digital logic design from nothing, with [circt](https://github.com/circtio/circt-workspace) as the language.
 They're meant to be read in order. Each uses only what the earlier ones have taught.
 
-| Volume | The reader builds | State |
-| --- | --- | --- |
-| [1 Building Digital Logic](01-digital-logic) | a machine that adds up a list | rewritten |
-| [2 From Digital Logic to an 8-bit CPU](02-cpu8) | a processor that draws a picture | rewritten |
-| [3 From an 8-bit CPU to the MOS 6502](03-mos-6502) | a 6502 | rewritten |
-| [4 From the 6502 to an Apple II System](04-apple-ii) | the computer around it | rewritten |
-| [5 From the Apple II to a Game Boy System](05-game-boy) | a console | rewritten |
-| [6 From the Game Boy to Linux on RISC-V](06-risc-v-linux) | a computer that runs xv6, and at the end Linux | rewritten |
+| Volume | The reader builds |
+| --- | --- |
+| [1 Building Digital Logic](01-digital-logic) | a machine that adds up a list |
+| [2 From Digital Logic to an 8-bit CPU](02-cpu8) | a processor that draws a picture |
+| [3 From an 8-bit CPU to the MOS 6502](03-mos-6502) | a 6502 |
+| [4 From the 6502 to an Apple II](04-apple-ii) | the computer around it |
+| [5 From the Apple II to a Game Boy](05-game-boy) | a console |
+| [6 From the Game Boy to Linux on RISC-V](06-risc-v-linux) | a computer that runs xv6, and at the end Linux |
 
 ## What's in a book's folder
 
@@ -44,6 +44,7 @@ To change a book, change the manuscript: `latex/` is written afresh each time. T
 `build/web.py` writes the same manuscript as HTML. `web/book.json` has the title, the parts and a list of the pages in order, and there's one
 file for each page, without a header or styles: those belong to the site that shows it. Drawings are SVG, and code is plain text with its language named.
 It needs neither TeX nor fonts, and takes a second or two for all six.
+The contents page of the site shows one line about each chapter. It comes from `[summaries]` in `manuscript/book.toml`, and should name what the chapter teaches in plain words.
 
 ```sh
 python3 build/web.py            # all of them, or name a volume: 02
@@ -62,4 +63,4 @@ ruby ../circt-books/run.rb 02 05_cpu.rb
 ```
 
 `STYLE.md` says how the books are written, and `SERIES.md` what each volume hands to the next.
-Code quoted from circt is under the MIT licence in `LICENSES/circt-MIT.txt`. A few lines of xv6 are quoted in volume 6, under its MIT licence in `LICENSES/xv6-MIT.txt`.
+Code quoted from circt is under the MIT license in `LICENSES/circt-MIT.txt`. A few lines of xv6 are quoted in volume 6, under its MIT license in `LICENSES/xv6-MIT.txt`.

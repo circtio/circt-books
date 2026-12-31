@@ -35,7 +35,7 @@ It can’t. But it can do something that \emph{looks} as if it had no order. Tak
 
 \listing{lst-lfsr28}{One XOR and 15 flip-flops.}{../labs/28_noise.rb}{62}{64}
 
-\noindent This is called a \emph{linear feedback shift register}\index{linear feedback shift register}, or LFSR. With 15 bits there are 32,768 patterns. This circuit goes through all of them except one, and it seems to jump about without any plan. After 32,767 steps it begins again. (The missing pattern is the one with all bits the same that gives itself. Here it’s all zeros. That’s why the register starts with ones.)
+\noindent This is called a \emph{linear feedback shift register}\index{linear feedback shift register}, or LFSR. With 15 bits there are 32,768 patterns. This circuit goes through all of them except one, and it seems to jump about without any plan. After 32,767 steps it begins again. (The missing pattern is all zeros. Its last two bits are the same, so the bit that comes in is another 0, and nothing ever changes. That’s why the register starts with ones.)
 
 \begin{terminal}
 pace 00: ####..############.#.###########....##########.#

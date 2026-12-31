@@ -5,7 +5,7 @@
 <p>This is a bus of eight wires called <code>data</code>. If you don’t mention a width, you get a single wire, which is what we’ve had up to now. In drawings, a bus is usually shown as one line, since eight lines side by side would only make a mess.</p>
 <p>The wires are numbered like the bits in <a href="../numbers-made-of-bits/">Chapter 2</a>, from 0 on the right. <code>data[0]</code> is the wire carrying the least significant bit, and <code>data[7]</code> the most significant.</p>
 <h2 id="taking-a-bus-apart"><span class="number">5.2</span> Taking a bus apart</h2>
-<p>To pick out several neighbouring wires, give the first and the last. <code>data[7..4]</code> means the four wires from 7 down to 4, and <code>data[3..0]</code> means the other four. Part of a bus picked out like this is called a <em>slice</em>.</p>
+<p>To pick out several neighboring wires, give the first and the last. <code>data[7..4]</code> means the four wires from 7 down to 4, and <code>data[3..0]</code> means the other four. Part of a bus picked out like this is called a <em>slice</em>.</p>
 <p>If <code>data</code> carries the byte <code>F8</code>, the slice <code>data[7..4]</code> carries 1111 and <code>data[3..0]</code> carries 1000. Those are the two hex digits, F and 8. Half a byte is called a <em>nibble</em>, so this has cut the byte into its upper and lower nibbles.</p>
 <p>You can also put buses side by side to make a wider one. <code>cat(x, y)</code>, short for “concatenate”, makes a bus with <code>x</code> on the left and <code>y</code> on the right.</p>
 

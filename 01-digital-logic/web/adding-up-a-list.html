@@ -54,7 +54,7 @@
 <p>The answer is 298.</p>
 <h2 id="making-the-answer-fit"><span class="number">1.3</span> Making the answer fit</h2>
 <p>Our machine has a restriction that you and your paper don’t. It’s going to keep its total in a single byte, and a byte stops at 255. On the second line of the table we already have 273. What should the machine do?</p>
-<p>Many cars have a counter on the dashboard that shows how far the car has travelled. When all its digits reach 9 it goes round to zero and carries on counting. We’ll have our total do the same. After 255 it goes to 0, then 1, then 2.</p>
+<p>Many cars have a counter on the dashboard that shows how far the car has traveled. When all its digits reach 9 it goes round to zero and carries on counting. We’ll have our total do the same. After 255 it goes to 0, then 1, then 2.</p>
 <p>Going all the way round, from 0 back to 0, takes 256 steps: 255 to get from 0 up to 255, and one more to get to 0 again. So when a total goes past 255, the machine’s answer is 256 less than the true one. The 273 becomes 273 − 256 = 17. We say that the total has <em>wrapped</em>.</p>
 <div class="table-wrap" id="tab-wrapped"><table>
 <caption><b>Table 1.2</b> The same sum when the total must fit in a byte.</caption><thead>

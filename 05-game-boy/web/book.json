@@ -92,7 +92,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "At the end of Volume 4 we asked what the Apple II can’t do. It can’t move small figures without redrawing them, it can’t push the whole picture to the side cheaply, and the picture can’t tell the program when it’s finished."
+   "summary": "How a picture is put together from tiles and a tile map, and why moving it then costs so little. Also the parts of a Game Boy."
   },
   {
    "slug": "a-panel-made-of-glass",
@@ -127,7 +127,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The Apple II sent its picture over one wire to a television, and we built a television to see it."
+   "summary": "The liquid crystal display, the four wires that drive it, and the counters for its dots and lines."
   },
   {
    "slug": "eight-by-eight",
@@ -157,7 +157,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Before we can put a picture together from tiles, we have to agree on how a tile is written down. A tile has eight rows of eight dots."
+   "summary": "How a tile of 8 by 8 dots is stored in 16 bytes, two bits for each dot, and how a palette turns them into shades."
   },
   {
    "slug": "a-map-of-tiles",
@@ -192,7 +192,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have tiles and a panel. In this chapter we connect them, with a map that says which tile goes where."
+   "summary": "The first background picture: the circuit reads the tile map, then the tile, and sends the dots to the screen."
   },
   {
    "slug": "a-queue-between-two-machines",
@@ -227,7 +227,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The circuit from the last chapter works by the clock. In tick 3 of every eight it puts the low byte away, and in tick 7 it fills the shift registers."
+   "summary": "A fetcher and a queue between the memory and the screen, so that each can work at its own pace: a small pipeline."
   },
   {
    "slug": "larger-than-the-screen",
@@ -262,7 +262,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The map has 32 columns and 32 rows of tiles, 256 dots each way, and the glass shows 160 by 144 of them. In this chapter the glass may be anywhere on the map."
+   "summary": "Scrolling: moving the screen over a map that’s larger than it is, down and to the right, dot by dot."
   },
   {
    "slug": "a-window-on-top",
@@ -297,7 +297,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Many games have a line at the edge of the screen with the score, and it stays where it is while the landscape moves."
+   "summary": "The window, a second map that covers part of the picture and stays in place, for a score or a menu."
   },
   {
    "slug": "a-cousin-from-another-family",
@@ -337,7 +337,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In 1974 Intel brought out a processor called the 8080. Some of its designers then left and made a better one that understood the same instructions, the Z80."
+   "summary": "The Game Boy’s processor, the SM83: its registers, pairs, flags and assembly language, compared with the 6502."
   },
   {
    "slug": "256-codes-in-a-square",
@@ -377,7 +377,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The 6502 has 151 instructions, and we typed them into a chart. The SM83 has 500. Nobody wants to type 500 lines, and it isn’t necessary."
+   "summary": "How the 500 opcodes are arranged, and an assembler and a model in Ruby that use the pattern."
   },
   {
    "slug": "a-plan-for-every-cycle",
@@ -417,7 +417,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Volume 3 our 6502 had a state for each step of each addressing mode, and equations that said what to do in it."
+   "summary": "Microcode: a ROM that holds a plan for every cycle of every instruction."
   },
   {
    "slug": "sums-halves-and-tens",
@@ -457,7 +457,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The ALU of this processor has to do 26 things. Most of them you know from earlier volumes, and we’ll go through those quickly. Two of them are new."
+   "summary": "The ALU of the SM83, with the half carry and the instruction DAA for counting in tens."
   },
   {
    "slug": "the-first-instructions-run",
@@ -502,7 +502,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have the ALU and the ROM for the plans. What’s missing is the rest of the processor: the registers, and the multiplexers that do what the plan says."
+   "summary": "Registers, multiplexers and the microcode ROM become a processor, which runs its first instructions."
   },
   {
    "slug": "numbers-with-sixteen-bits",
@@ -542,7 +542,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Registers come in pairs so that they can hold an address. In this chapter the pairs learn to move, to count and to add."
+   "summary": "Loading, counting and adding with pairs of registers, and pointers that move on by themselves."
   },
   {
    "slug": "jumping-and-coming-back",
@@ -582,7 +582,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A processor that can only go straight on isn’t much good. Now we add the jumps, and with them the stack. JP nn goes to an address."
+   "summary": "Jumps, conditions, calls and the stack, and how many cycles each of them takes."
   },
   {
    "slug": "the-second-page",
@@ -617,7 +617,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "CB turns a page. In this chapter we write the plans for the 256 codes behind it. It’s the shortest chapter of this part, because of the order in the chart."
+   "summary": "The 256 instructions behind the prefix CB, which shift, test, set and clear bits, and a program that multiplies."
   },
   {
    "slug": "against-the-model",
@@ -647,7 +647,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The processor is almost complete. Is it right? We’ve run a few small programs and looked at them."
+   "summary": "Random programs compare the processor with its model in every cycle. We also ask what such a test can’t find."
   },
   {
    "slug": "from-power-to-a-picture",
@@ -692,7 +692,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have a circuit that draws pictures and a processor. They’ve never met."
+   "summary": "Processor, screen and memory on one board, and a boot ROM that starts the cartridge and then switches itself off."
   },
   {
    "slug": "a-window-into-a-larger-rom",
@@ -732,7 +732,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A game with 32K soon has no room left. The pictures, the maps and the music take up a lot. Later games had a megabyte, 32 times as much."
+   "summary": "Bank switching, which gives a cartridge more ROM than the processor has addresses for, and a RAM that keeps the score."
   },
   {
    "slug": "asleep-until-something-happens",
@@ -772,7 +772,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Chapter 17 the program asked the screen thousands of times whether the picture was finished."
+   "summary": "Interrupts, and the HALT instruction, which lets the processor sleep until something happens."
   },
   {
    "slug": "the-picture-can-be-interrupted-too",
@@ -807,7 +807,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The picture is drawn line by line, and it takes a sixtieth of a second. That’s a long time for a processor."
+   "summary": "The four phases of a line, and interrupts that let a program change the picture while it’s being drawn."
   },
   {
    "slug": "eight-buttons-six-wires",
@@ -842,7 +842,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A keyboard like the one on the Apple II has a chip that says which key was pressed. The Game Boy has eight buttons, and it does without a chip."
+   "summary": "Eight buttons read over six wires, and how to tell a new press from a button that’s held down."
   },
   {
    "slug": "forty-small-figures",
@@ -882,7 +882,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "A bat flies across the landscape. With what we have, the program would have to change the tiles of the background for every step, put a bat into them, and repair the landscape behind it."
+   "summary": "Sprites, which the Game Boy calls objects: what describes one, and a circuit that finds up to ten for each line."
   },
   {
    "slug": "stopping-the-queue",
@@ -922,7 +922,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In Chapter 5 we made a queue between the fetcher and the glass, and said that it’s good because each side can wait. Now somebody has to wait."
+   "summary": "How sprites are mixed into the picture while the background waits, and random scenes that test the result."
   },
   {
    "slug": "a-machine-that-copies",
@@ -957,7 +957,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The memory of the objects is like the picture memory: while the circuit needs it, the program can’t get in."
+   "summary": "Direct memory access (DMA): a circuit that copies the list of sprites much faster than a program can."
   },
   {
    "slug": "a-clock-for-the-program",
@@ -987,7 +987,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "If a game counts its pictures, it knows how much time has gone by, as long as every picture is finished in time. For music that isn’t good enough."
+   "summary": "The timer, which interrupts a program at regular intervals, and a side effect of the way it’s built."
   },
   {
    "slug": "two-consoles-and-a-cable",
@@ -1022,7 +1022,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "On the side of the Game Boy there’s a socket. With a cable you could connect two of them and play against each other."
+   "summary": "The serial cable: how two consoles exchange one byte at a time, and who gives the clock."
   },
   {
    "slug": "a-voice-that-jumps",
@@ -1067,7 +1067,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The speaker of the Apple II clicked when the program touched an address, and to make a note the program had to do this hundreds of times a second and couldn’t do anything else."
+   "summary": "A sound channel that makes square waves: pitch, shape, and loudness that fades by itself."
   },
   {
    "slug": "any-shape-and-none",
@@ -1097,7 +1097,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Two of the four voices make square waves. The third plays a shape that the program has drawn itself. And the fourth makes no note at all. It hisses."
+   "summary": "The wave channel, which plays any shape from memory, and the noise channel, which uses a shift register with feedback."
   },
   {
    "slug": "four-voices-together",
@@ -1137,7 +1137,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We have four voices. In this chapter they get a mixer and two loudspeakers, and with that the hardware of the console is complete."
+   "summary": "The four sound channels are mixed for two loudspeakers. The console is complete, and we write a tune for it."
   },
   {
    "slug": "night-wings",
@@ -1192,7 +1192,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "Every part has been tried on its own. Now we want something that uses all of them."
+   "summary": "A complete game in assembly language. A bat flies through a cave, with scrolling, sprites, sound and a saved best score."
   },
   {
    "slug": "from-the-switch-to-the-game",
@@ -1227,7 +1227,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We’ve been inside of all the parts. In this chapter we take a step back and watch the whole thing for a moment."
+   "summary": "What happens from switching on to the first picture, and how the processor’s time is spent while the game runs."
   },
   {
    "slug": "ask-a-stranger",
@@ -1262,7 +1262,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "We’ve written the processor and the model, and they agree. We’ve written the screen and the program that says what should be on it, and they agree too."
+   "summary": "Test programs from outside find a mistake that our own tests missed, and a second Game Boy design draws the same picture."
   },
   {
    "slug": "colors",
@@ -1302,7 +1302,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "In 1998 a new model came out, the Game Boy Color. It could play all the old games, and new ones with colors."
+   "summary": "Adding color, as in the Game Boy Color: palettes with 15 bits for each color and a second picture memory."
   },
   {
    "slug": "twice-as-fast",
@@ -1342,7 +1342,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "The new model had something else that programmers had been waiting for: a processor that could run at twice the speed."
+   "summary": "A processor that runs at twice the speed, and a faster copier that shares the bus with it."
   },
   {
    "slug": "what-it-cant-do",
@@ -1377,7 +1377,7 @@
      "title": "Exercises"
     }
    ],
-   "summary": "This is a complete console. It starts, it reads a cartridge, it plays, and it passes a test that was made for the real one."
+   "summary": "What we left out, what a console like this can’t do, and what a computer needs to run an operating system."
   },
   {
    "slug": "setup",
@@ -1407,7 +1407,7 @@
      "title": "What you should see"
     }
    ],
-   "summary": "If you’ve done Volume 4, everything is installed already. Otherwise see the Setup appendix of Volume 1."
+   "summary": "If you’ve done Volume 4, everything is installed already. Otherwise follow “Setting Up”, the first appendix of Volume 1."
   },
   {
    "slug": "answers-to-selected-exercises",
