@@ -34,7 +34,7 @@ Four voices with up to 15 give 60, and times 8 that’s 480, so the result has 9
 \begin{figure}[H]
 \centering
 \input{figures/fig-board29}
-\caption{The Game Boy.}\label{fig-board29}
+\caption{The Game Boy. All the parts in the middle are on the processor’s bus.}\label{fig-board29}
 \end{figure}
 
 \noindent There are more than a dozen parts, and each of them is simple enough that we could build and test it in a chapter. You know them all.
@@ -43,17 +43,17 @@ Four voices with up to 15 give 60, and times 8 that’s 480, so the result has 9
 
 For the tune we use three voices. The first plays the melody, the wave plays the bass, and the noise is the drum. The timer wakes the program 64 times in a second, and every note lasts for 12 beats.
 
-\listing{lst-tune29}{Two rows of 16 notes. \code{REST} is a pause.}{../labs/29_notes.rb}{8}{9}
+\listing{lst-tune29}{Two rows of 16 notes. \code{REST} is a pause.}{../labs/29_notes.rb}{8}{11}
 
-\listing{lst-beat29}{The handler of the timer.}{../labs/29_notes.rb}{53}{67}
+\listing{lst-beat29}{The handler of the timer.}{../labs/29_notes.rb}{55}{69}
 
 \noindent Most of the time the handler counts down by one and goes back. Every 12th time it takes the next notes out of the lists and writes them to the voices. In between, the circuits do all of the work.
 
 The lab plays it for three seconds and makes \code{pictures/29\_tune.wav}. Listen to it. Then look at the numbers.
 
 \begin{terminal}
-left:   9  5  5  4  5  5  5  9  9  5  5  5  5  3  2  9  7  5  4  5  4  5  4  9  7  5  4  5  4  2  1  9  1
-right: 16 11 12 11 11 10 12 16 16 12 12 12 12 10  9 16 15 11 10 12 12 12 12 16 13 12 11 12 11  9  8 16  2
+left:   9  5  4  5  5  9  9  5  5  5  3  9  7  5  5  4  5  9  7  5  5  4  2  9  1
+right: 16 12 12 11 12 16 16 12 12 12 10 16 15 11 12 12 12 16 13 12 12 11  9 16  2
 note 4: 524.2, should be 523.3
 \end{terminal}
 

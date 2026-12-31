@@ -1,1 +1,400 @@
-{}
+{
+  "Console": {
+    "type": "Console",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "keys": 8
+    },
+    "outputs": {
+      "dot": 2,
+      "shift": 1,
+      "latch": 1,
+      "top": 1,
+      "left": 9,
+      "right": 9
+    }
+  },
+  "GameBoy": {
+    "type": "GameBoy",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "keys": 8,
+      "from_cart": 8,
+      "link_in": 1,
+      "link_clock_in": 1
+    },
+    "outputs": {
+      "dot": 2,
+      "shift": 1,
+      "latch": 1,
+      "top": 1,
+      "bus": 16,
+      "bus_we": 1,
+      "from_cpu": 8,
+      "link_out": 1,
+      "link_clock_out": 1,
+      "left": 9,
+      "right": 9
+    }
+  },
+  "Cartridge": {
+    "type": "Cartridge",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "addr": 16,
+      "we": 1,
+      "din": 8
+    },
+    "outputs": {
+      "dout": 8
+    }
+  },
+  "SM83": {
+    "type": "SM83",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "enable": 1,
+      "irq": 1,
+      "vector": 3,
+      "wake": 1,
+      "data_in": 8
+    },
+    "outputs": {
+      "addr_out": 16,
+      "data_out": 8,
+      "rd": 1,
+      "wr": 1,
+      "sync": 1,
+      "served": 1,
+      "stopped": 1,
+      "regs": 64,
+      "sp_out": 16,
+      "pc_out": 16
+    }
+  },
+  "Plans": {
+    "type": "Plans",
+    "inputs": {
+      "place": 12
+    },
+    "outputs": {
+      "where": 3,
+      "bus": 2,
+      "move": 2,
+      "save": 3,
+      "into": 2,
+      "left": 2,
+      "right": 4,
+      "op": 5,
+      "to": 3,
+      "flags": 4,
+      "z_is_0": 1,
+      "whole": 3,
+      "test": 1,
+      "extra": 3
+    }
+  },
+  "Alu": {
+    "type": "Alu",
+    "inputs": {
+      "left": 8,
+      "right": 8,
+      "op": 5,
+      "which": 3,
+      "z_in": 1,
+      "n_in": 1,
+      "h_in": 1,
+      "c_in": 1
+    },
+    "outputs": {
+      "result": 8,
+      "z": 1,
+      "n": 1,
+      "h": 1,
+      "c": 1
+    }
+  },
+  "Scan": {
+    "type": "Scan",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "on": 1
+    },
+    "outputs": {
+      "tick": 9,
+      "line": 8,
+      "last": 1
+    }
+  },
+  "Screen": {
+    "type": "Screen",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "tick": 9,
+      "line": 8,
+      "last": 1,
+      "control": 8,
+      "scy": 8,
+      "scx": 8,
+      "wy": 8,
+      "wx": 8,
+      "bgp": 8,
+      "obp0": 8,
+      "obp1": 8,
+      "data": 8,
+      "first": 8,
+      "other": 8
+    },
+    "outputs": {
+      "box": 13,
+      "pair": 7,
+      "dot": 2,
+      "shift": 1,
+      "latch": 1,
+      "top": 1,
+      "drawing": 1
+    }
+  },
+  "Finder": {
+    "type": "Finder",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "tick": 9,
+      "line": 8,
+      "tall": 1,
+      "y": 8,
+      "x": 8,
+      "position": 8,
+      "done": 1
+    },
+    "outputs": {
+      "looking": 1,
+      "hit": 1,
+      "number": 6,
+      "row": 4
+    }
+  },
+  "Slot": {
+    "type": "Slot",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "clear": 1,
+      "keep": 1,
+      "new_number": 6,
+      "new_x": 8,
+      "new_row": 4,
+      "position": 8,
+      "done": 1
+    },
+    "outputs": {
+      "hit": 1,
+      "number": 6,
+      "row": 4
+    }
+  },
+  "VideoRegisters": {
+    "type": "VideoRegisters",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "addr": 8,
+      "we": 1,
+      "din": 8,
+      "line": 8,
+      "tick": 9,
+      "drawing": 1
+    },
+    "outputs": {
+      "dout": 8,
+      "mode": 2,
+      "control": 8,
+      "scy": 8,
+      "scx": 8,
+      "wy": 8,
+      "wx": 8,
+      "bgp": 8,
+      "obp0": 8,
+      "obp1": 8,
+      "picture_done": 1,
+      "line_event": 1
+    }
+  },
+  "Interrupts": {
+    "type": "Interrupts",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "addr": 16,
+      "we": 1,
+      "din": 8,
+      "events": 5,
+      "served": 1
+    },
+    "outputs": {
+      "dout": 8,
+      "irq": 1,
+      "vector": 3
+    }
+  },
+  "Buttons": {
+    "type": "Buttons",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "addr": 8,
+      "we": 1,
+      "din": 8,
+      "keys": 8
+    },
+    "outputs": {
+      "dout": 8,
+      "pressed": 1
+    }
+  },
+  "ObjectCopy": {
+    "type": "ObjectCopy",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "enable": 1,
+      "addr": 8,
+      "we": 1,
+      "din": 8
+    },
+    "outputs": {
+      "dout": 8,
+      "copying": 1,
+      "from": 16
+    }
+  },
+  "Timer": {
+    "type": "Timer",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "enable": 1,
+      "addr": 8,
+      "we": 1,
+      "din": 8
+    },
+    "outputs": {
+      "dout": 8,
+      "full": 1,
+      "time": 16
+    }
+  },
+  "Link": {
+    "type": "Link",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "enable": 1,
+      "addr": 8,
+      "we": 1,
+      "din": 8,
+      "data_in": 1,
+      "clock_in": 1
+    },
+    "outputs": {
+      "dout": 8,
+      "ready": 1,
+      "data_out": 1,
+      "clock_out": 1,
+      "leads": 1
+    }
+  },
+  "Sound": {
+    "type": "Sound",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "addr": 8,
+      "we": 1,
+      "din": 8,
+      "slow": 1
+    },
+    "outputs": {
+      "dout": 8,
+      "left": 9,
+      "right": 9
+    }
+  },
+  "Square": {
+    "type": "Square",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "reg": 3,
+      "we": 1,
+      "din": 8,
+      "beat_length": 1,
+      "beat_sweep": 1,
+      "beat_volume": 1
+    },
+    "outputs": {
+      "level": 4,
+      "on": 1,
+      "says": 8
+    }
+  },
+  "Wave": {
+    "type": "Wave",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "reg": 3,
+      "we": 1,
+      "table_we": 1,
+      "table_box": 4,
+      "din": 8,
+      "beat_length": 1
+    },
+    "outputs": {
+      "level": 4,
+      "on": 1,
+      "says": 8,
+      "table_says": 8
+    }
+  },
+  "Noise": {
+    "type": "Noise",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "reg": 3,
+      "we": 1,
+      "din": 8,
+      "beat_length": 1,
+      "beat_volume": 1
+    },
+    "outputs": {
+      "level": 4,
+      "on": 1,
+      "says": 8
+    }
+  },
+  "Panel": {
+    "type": "Panel",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "dot": 2,
+      "shift": 1,
+      "latch": 1,
+      "top": 1
+    },
+    "outputs": {
+      "write": 1,
+      "place": 13,
+      "byte": 8
+    }
+  }
+}

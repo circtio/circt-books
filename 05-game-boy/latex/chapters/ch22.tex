@@ -90,12 +90,12 @@ Afterwards, when the line is being drawn, several slots can have a hit at the sa
 
 \noindent This chain is a \index{priority encoder}\emph{priority encoder} again, as in the interrupts. When a slot has been served, it gets \code{done} and becomes empty, and the next one with a hit has its turn.
 
-\roomfor{22}{27}
+\roomfor{22}{29}
 \section{Right or not?}
 
-\listing{lst-find22}{The same in Ruby: two lines.}{../labs/22_find.rb}{22}{23}
+\listing{lst-find22}{The same in Ruby.}{../labs/22_find.rb}{22}{25}
 
-\noindent The lab puts 40 objects at random places, crowded so that there are often more than ten in a line, and compares with these two lines.
+\noindent The lab puts 40 objects at random places, crowded so that there are often more than ten in a line, and compares with these four lines.
 
 \begin{terminal}
 300 lines, always the right objects in the right order

@@ -10,10 +10,10 @@ Each volume starts where the last one stopped and may use only what has been tau
 | 2 From Digital Logic to an 8-bit CPU | The reader's own processor, same orders as CPU8 | Vol. 1 ch. 4, 11, 13-20, 22, 23 | Datapath, decoder, controller, conditional jumps, assembly language, pointers, calls and a stack, memory-mapped screen, peripherals, waiting for memory, fixed point, predicting cycle counts |
 | 3 To the MOS 6502 | A 6502, in stages, right in every cycle | Vols. 1-2 | Addressing modes, flags in full, shift-and-add multiplying, counting in tens, overlapping two instructions, guessing the page, a stack in memory, interrupts by level and by edge, synchronizers, random and constrained random testing, a second opinion, breakpoints, a small board with a timer, threaded code |
 | 4 To an Apple II | A computer around the 6502 | Vols. 2-3 | Buses with several users, address maps, clock phases, keyboard, video from memory, sound, disk encoding |
-| 5 To a Game Boy | A console | Vols. 2-4 | Several clock rates, bank switching, tiles and sprites, pipelines and queues, DMA, timers, audio |
+| 5 To a Game Boy | A console | Vols. 2-4 | Tiles and scrolling, queues between circuits, microcode, a boot ROM that switches itself off, bank switching, sleeping processors, objects and associative memory, DMA, timers, serial exchange, sound circuits, color palettes, two speeds |
 | 6 To Linux on RISC-V | A 32/64-bit computer | All | Wide words, pipelined processors, hazards, caches, privilege, virtual memory, device interrupts, booting an operating system |
 
-The right-hand column for volumes 4 to 6 is a plan. It gets refined from the original manuscripts as each volume is written.
+The right-hand column for volume 6 is a plan. It gets refined from the original manuscript when the volume is written.
 
 ## Handed on from volume 1
 
@@ -50,3 +50,15 @@ The right-hand column for volumes 4 to 6 is a plan. It gets refined from the ori
 - A receiver for somebody else's clock (ch. 10), and one that finds the clock in the bits (ch. 22).
 - A boot ROM, a loader and a disk with sectors (ch. 23-25). Volume 6 comes back to booting.
 - What this machine can't do: move small figures without redrawing, scroll cheaply, be interrupted by the picture (ch. 29). Those are the first questions of volume 5.
+
+## Handed on from volume 5
+
+- The finished console, `GameBoy` in `05-game-boy/labs/29_board.rb`, with `Pocket` (`02_desk.rb`) and `console` (`17_console.rb`). `34_board.rb` has colors, two speeds and a carrier too.
+- Two circuits with a queue between them, each at its own pace, and a word for it: a pipeline (ch. 5). One side may stop the other (ch. 23). Volume 6's processor needs both.
+- Plans for every cycle, read from a ROM (ch. 10). Volume 6 can compare: a processor with simple instructions needs none.
+- An interrupt as an instruction that nobody has written, with `asked` and `allowed` (ch. 19), and a processor that sleeps until something happens.
+- Banks: the clumsy way to have more memory than addresses (ch. 18). Page tables are the better one.
+- DMA, and three ways to share a bus: taking turns (vol. 4 ch. 7), taking it away (ch. 24), stopping the processor (ch. 34). The word *arbiter* is introduced there, and a real one is promised.
+- A boot ROM that hands over and disappears (ch. 17).
+- A test from somebody else that found what ours couldn't, because of what we'd left out of our random numbers (ch. 32).
+- What this machine can't do: more than 64K at once, wide sums, more than one program, protection (ch. 35). The words *operating system* and RISC-V are introduced there. Those are the first questions of volume 6.

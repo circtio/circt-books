@@ -88,10 +88,11 @@
 29_sound.rb	bundle exec ruby BOOK/29_sound.rb	Used by other labs. Prints nothing.
 29_tune.rb	bundle exec ruby BOOK/29_tune.rb
 30_game.rb	bundle exec ruby BOOK/30_game.rb
-30_player.rb	bundle exec ruby BOOK/30_player.rb
+30_player.rb	bundle exec ruby BOOK/30_player.rb	Takes about two minutes.
 31_day.rb	bundle exec ruby BOOK/31_day.rb
+31_start.rb	bundle exec ruby BOOK/31_start.rb
 32_second.rb	bundle exec ruby BOOK/32_second.rb
-32_strangers.rb	bundle exec ruby BOOK/32_strangers.rb
+32_strangers.rb	bundle exec ruby BOOK/32_strangers.rb	Takes about a minute. With the argument 11 it does all parts and takes a quarter of an hour.
 33_board.rb	bundle exec ruby BOOK/33_board.rb	Used by other labs. Prints nothing.
 33_game.rb	bundle exec ruby BOOK/33_game.rb
 33_palettes.rb	bundle exec ruby BOOK/33_palettes.rb	Used by other labs. Prints nothing.

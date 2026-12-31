@@ -1,0 +1,70 @@
+\chapter{What It Can’t Do}\label{ch35}
+
+This is a complete console. It starts, it reads a cartridge, it plays, and it passes a test that was made for the real one. As at the end of the last volume, let’s write down where it pinches, because it tells us what comes next.
+
+\section{What we’ve left out}
+
+Some things are different in the real machine, and we know about them.
+
+\begin{itemize}
+  \item The exact number of ticks for a line. Ours differs by two, and by more when there are objects.
+  \item A few strange effects of the original circuits, such as what \code{HALT} does when the interrupts are switched off, or what happens to the objects when a program moves a pointer through their memory at the wrong moment.
+  \item Details of the sound: what you can read from the wave memory while it’s playing, and what a sweep does in the first moment.
+  \item Chips for cartridges with more than 128K, with a clock, or with something that shakes.
+  \item In the color model: the infrared light, the colors for old games, and the rule for overlapping objects.
+\end{itemize}
+
+\noindent If you want to go further, there are test programs for all of these and a very careful description of the machine that hundreds of people have worked on, the \emph{Pan Docs}. You know enough now to read it.
+
+\section{What the design can’t do}
+
+\textbf{There’s never enough memory.} With 16 address wires you can see 64K, and a piece of the ROM has to be moved in and out all the time. The programmer has to know at every moment which bank is there. It’s the largest source of trouble in large programs for this machine.
+
+\textbf{Eight bits are too few.} A sum of two larger numbers takes two or four instructions. There’s no multiplication. A picture with three dimensions, or a sound that has to be worked out, is beyond it.
+
+\textbf{It does one thing at a time.} The game owns the machine. If you wanted to play and have a clock running in a corner, the game would have to know about the clock.
+
+\textbf{A mistake stops everything.} Any program may write to any box. If the game goes astray, it may switch off the picture, spoil the saved score, or run into nowhere, and all you can do is switch it off. With a cartridge you accept that. With a computer that has your letters in it, or that serves a hundred people at the same time, you can’t.
+
+\section{The way there}
+
+So what do you need, if you want a computer that runs many programs, written by people who don’t know each other, without one being able to harm another?
+
+You need larger registers and more addresses. That’s the easy part. Then you need a processor that knows two kinds of programs: ordinary ones, and one that’s in charge. The one in charge must be able to interrupt the others and take the machine back. And each program must see its own memory, as if it were alone. If it reaches for a box that isn’t its own, a circuit has to notice and call the one in charge.
+
+The program in charge is called an \index{operating system}\emph{operating system}. We’ll build a processor for one. It has 32 registers with 32 bits, and its instructions were designed at a university and may be used by anybody. It’s called RISC-V. In the last volume it will start Linux, the same Linux that runs on most of the servers in the world.
+
+That sounds like a long way from here. But look at what you’ve got already: a pipeline, from Chapter 5. Interrupts and a timer. Circuits that move data without the processor, and somebody who decides who may use the bus. A boot program that hands over to a larger one. And a way of testing a processor that you can trust. Nearly everything that we need for Volume 6 is there. It only has to get larger.
+
+\section{What you’ve learned here}
+
+In Volume 4 a computer got a picture, but the processor did all the work. Here you’ve seen what happens if you give work away. You’ve built circuits that wait for each other with a queue between them. You’ve seen a processor that’s made of plans instead of equations. You’ve found out what a line of dots costs in ticks, and where they go.
+
+And you’ve seen one of your tests fail to find something that was there, and how somebody else found it. Of all the things in this book, that may be the one that you’ll need most often.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Choose one of the limits in “What the design can’t do”. What’s the smallest change to the console that would help? Which programs would still run afterwards?
+\end{exercise}
+
+\begin{exercise}
+Which parts of this console could you use in a machine that isn’t a game console, for example in a coffee machine or in a car?
+\end{exercise}
+
+\begin{exercise}
+In this book we’ve used a model in Ruby again and again. Where was it useful, and where did it lull us into a false sense of security?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+A clock for the cartridge: a chip that counts seconds, minutes and hours even when the console is off. Which registers does it need, and how does the program get at them? What should happen when the program reads them just as the minute changes?
+\end{exercise}
+
+\begin{exercise}
+Draw a plan for a console of your own, with a screen of 320 by 240 dots and 16 colors in each tile. How large are the memories? How many ticks does a line need? How many objects can you afford?
+\end{exercise}

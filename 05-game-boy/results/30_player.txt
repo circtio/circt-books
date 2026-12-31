@@ -2,7 +2,3 @@ saved pictures/30_title.png
 after 420 pictures: SCX is 167
 saved pictures/30_flying.png
 saved pictures/30_over.png
-
-real	1m57.971s
-user	1m57.819s
-sys	0m0.133s

@@ -70,7 +70,7 @@ In which mode is the machine in line 100 at tick 60, in line 100 at tick 300, an
 \end{exercise}
 
 \begin{exercise}
-How much time is there for the handler in line 47 if the change of \code{scx} should be seen in line 47? Drawing begins at tick 80. The handler does \code{JP}, \code{PUSH AF}, two loads and a store.
+The handler for line 47 does \code{JP} (4 cycles), \code{PUSH AF} (4), \code{LD A,(\$C000)} (4) and \code{LDH (\$43),A} (3), and it takes 5 cycles to get there. Drawing begins at tick 80. Is the change still in time for line 47?
 \end{exercise}
 
 \begin{exercise}

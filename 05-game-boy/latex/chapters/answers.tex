@@ -1,1 +1,338 @@
-\chapter{Answers}\label{answers}
+\chapter{Answers to Selected Exercises}\label{answers}
+
+Try the exercise first. Every program and circuit here has been run, and the files are in \code{05-game-boy/exercises}. They have more in them than we can print. Those that change one of our circuits do it with \code{change} from Volume 4: you’ll see pairs of texts, the old one and what’s put in its place.
+
+\section{Chapter 1}
+
+\textbf{1.} Five bits for each dot, so 14,400 bytes. \textbf{2.} 1024 bytes, and 256 by 256 dots. \textbf{3.} 360 × 16 = 5760, exactly as many. With the map it’s even a little more. Tiles are only worth it if they’re used again. \textbf{4.} 70,224 ticks, and three for each dot that you can see.
+
+\textbf{5.} A photograph, or a game in which lines are drawn at any angle, such as a flight over mountains. \textbf{6.} The shapes couldn’t be changed, there were only two shades, and it could move only by a whole letter.
+
+\section{Chapter 2}
+
+\textbf{1.} In tick 180, since we begin at 80. \textbf{2.} 108.7 millionths of a second, and ten lines are 1.09 thousandths. \textbf{3.} 00 01 10 11 is \code{1B}. The other one is \code{F0}. \textbf{4.} Nothing. The panel writes only while \code{count} is less than 160.
+
+\textbf{Exercise~\ref{ex-checks}} In a square of 16 dots, bit 4 of the column is always the same, and it’s different in the next one. The same is true for the line.
+
+\listing{ans-checks}{What’s put in place of the frame and the stripes.}{../exercises/02_checks.rb}{6}{7}
+
+\noindent \textbf{6.} If it began counting at the wrong moment just once, the picture would be shifted for ever. And a program may switch the picture off in the middle. \textbf{7.} Power. The dots have to be charged again each time.
+
+\section{Chapter 3}
+
+\textbf{1.} 3 2 1 0 0 1 2 3. The low bits are 1010 0101, or \code{A5}, and the high bits 1100 0011, or \code{C3}. \textbf{2.} \code{o o o \# \# o o o}. \textbf{3.} 6144. \textbf{4.} \code{FC}: 11 11 11 00. \textbf{5.} It has only the colors 0 and 3.
+
+\textbf{Exercise~\ref{ex-turned}} For the one to the right, turn every byte around. For the one that’s upside down, take the pairs of bytes in the opposite order. No dot has to be drawn again, and in Chapter 23 the circuit does it by itself.
+
+\listing{ans-turned}{Both ways of turning.}{../exercises/03_turned.rb}{15}{18}
+
+\noindent \textbf{7.} One shift register with 16 bits that moves by two places at a time. It isn’t worse. But two planes can also be used separately, for example for letters with only one.
+
+\section{Chapter 4}
+
+\textbf{1.} Row 17, column 19: 1800 + 32 × 17 + 19 (decimal 563, \code{233}), so it’s \code{1A33}. \textbf{2.} Tile \code{1A} begins at \code{01A0}, and row 3 is in \code{01A6} and \code{01A7}. \textbf{3.} 21 tiles with three reads in 144 lines are 9072. If the numbers were remembered, it would be 21 × 18 numbers and 21 × 2 × 144 bytes, together 6426.
+
+\textbf{Exercise~\ref{ex-water}} 16 bytes were written, and 192 dots changed. That’s twelve for every byte, and with more water it would be more still.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.50\linewidth]{../results/pictures/ex04_night.png}
+\caption{Night, with the palette \code{1B}.}\label{fig-anight}
+\end{figure}
+
+\noindent \textbf{5.} The last one. It’s fetched while the 20th is being shown, and then the line is over. It takes no time, since the fetcher would have nothing else to do. \textbf{6.} Nearly everything. All parts look at \code{tick}, and with a picture that’s moved by three dots, tiles don’t begin at multiples of eight any more.
+
+\section{Chapter 5}
+
+\textbf{1.} 95: number, 7. 96 and 97: low, 6 and 5. 98 and 99: high, 4 and 3. 100 and 101: waits, 2 and 1. 102: number, 8. A dot is sent in each of them. \textbf{2.} With eight ticks there’s never a gap, only the beginning takes longer: 168. With ten, a new tile comes every ten ticks, and the last one after 200. With its 8 dots that’s 208. \textbf{3.} There’d be a gap of one tick after each tile, so 19 more, or 185.
+
+\textbf{Exercise~\ref{ex-slowfetch}} The picture is the same, and a line takes 228 ticks. You might have expected 20 × 12 + 8 = 248. But \code{ready} is 1 as soon as stage 5 begins, so the second tick of this stage isn’t needed. It’s 20 × 11 + 8.
+
+\textbf{5.} Between the cook and the waiter there’s a counter with plates. If it’s too short, the cook has to stop even though there’s work, or the waiter stands there although the next plate is nearly done.
+
+\textbf{6.} The eight new dots have to go behind those that are still there, and that’s a different place each time, depending on \code{left}. So it needs a shifter that can put a byte in any of nine places.
+
+\section{Chapter 6}
+
+\textbf{1.} Column 9, because 77 is 9 × 8 + 5, and row 16. Five dots are thrown away. \textbf{2.} After 256 dots, which is 4.3 seconds. \textbf{3.} The last dot on the glass is column 25 + 159 = 184 of the map, and that’s the first one of tile 23.
+
+\textbf{Exercise~\ref{ex-wave}} Ruby changes \code{scx} after each line here. In Chapter 20 a program does the same.
+
+\listing{ans-wave}{One line at a time.}{../exercises/06_wave.rb}{8}{11}
+
+\noindent \textbf{5.} 18 bytes for what you see, or 32 for the whole column. At one dot for each picture there are eight pictures of time, but it has to be written while nothing is drawn. \textbf{6.} The queue would have to take in fewer than eight dots, and at a different place. Now it only has to take one out.
+
+\section{Chapter 7}
+
+\textbf{1.} \code{F1}: bits 7, 6, 5, 4 and 0. \textbf{2.} Tile \code{05} at \code{1050}, tile \code{85} at \code{0850}. \textbf{3.} Below the glass. You don’t see it. That’s one way to switch it off. \textbf{4.} One is hidden, so 17 rows are left.
+
+\textbf{Exercise~\ref{ex-edges}} 181 ticks for \code{wx} = 7, 87 and 166, and 174 beyond the edge or without a window. It doesn’t matter where it begins.
+
+\textbf{6.} You’d have to switch the window off again after a few lines, in the middle of the picture. In Chapter 20 there’s a way to do that. \textbf{7.} Nobody needs these dots, and it might take up to six more ticks.
+
+\section{Chapter 8}
+
+\textbf{1.} The first copies B to A. The second gets the box that BC points at. The third writes A into this box. \textbf{2.} \code{C100}. \code{INC L} makes it \code{C000}, because nothing is carried to H.
+
+\textbf{3.} \code{LD HL,\$C000}, \code{XOR A}, \code{LD B,0}, and then the loop \code{LD (HL+),A}, \code{DEC B}, \code{JR NZ}. It goes around 256 times, since B is 0 again after 256 steps. Each round takes 6 cycles. \textbf{4.} \code{CP 5}: Z is 1, C is 0. \code{CP 6}: Z is 0, C is 1. \code{CP 4}: both are 0.
+
+\textbf{Exercise~\ref{ex-sixteen}} To see if BC is 0, OR its two halves.
+
+{\assembly\listing{ans-sixteen}{14 cycles for each byte.}{../exercises/08_sixteen.rb}{10}{18}}
+
+\noindent \textbf{6.} You can load the next bytes between two \code{ADC} without losing the carry. \textbf{7.} Three bits in every instruction that uses one, and so 64 codes for copying alone.
+
+\section{Chapter 9}
+
+\textbf{1.} \code{57} is \code{01 010 111}: \code{LD D,A}. \code{B1} is \code{10 110 001}: \code{OR C}. \code{3C} is \code{00 111 100}: \code{INC A}. \code{CB 87} is \code{10 000 111}: \code{RES 0,A}. \textbf{2.} \code{66}, and \code{CB 58}. \textbf{3.} Seven, one for each register that’s copied to itself. \textbf{4.} \code{SUB A} (\code{97}) and \code{XOR A} (\code{AF}).
+
+\textbf{Exercise~\ref{ex-reader}} Look up the name, see which of \code{n}, \code{nn} and \code{e} is in it, and put in the bytes that follow.
+
+\listing{ans-reader}{For a jump we work out where it goes.}{../exercises/09_reader.rb}{13}{17}
+
+\noindent \textbf{6.} With the 6502 we wrote equations for groups of instructions. Here three bits of the code can go straight to the multiplexer for the registers. \textbf{7.} Those that are used least. Shifting A is on the first page as well.
+
+\section{Chapter 10}
+
+\textbf{1.} Cycle 1: address HL, write A, HL goes up. Cycle 2: address PC, read the next code. \textbf{2.} \code{get(:hl)}, then \code{put} with one more than Z, then \code{finish}. Three cycles. \textbf{3.} 7 bits are enough for a number up to 98. So 4096 × 7 bits, and 99 × 38 for the steps. Together that’s about 4K instead of 19K.
+
+\textbf{Exercise~\ref{ex-lengths}} 354 instructions have one cycle in their plan, 68 have two, 43 three, 22 four, five have five, and five have six. (For those behind \code{CB}, one more for \code{CB} itself.) The longest are the calls. \code{extra} and \code{z\_is\_0} are hardly ever used, in 2 and 6 of 762 steps.
+
+\textbf{5.} That one said what the processor should do for an instruction. This one says it for each cycle of an instruction. \textbf{6.} It can’t jump freely, it can’t count, and it has no variables. It goes from top to bottom, and the only decision that it can make is to skip the rest.
+
+\section{Chapter 11}
+
+\textbf{1.} \code{00}, with Z, H and C at 1. And \code{0F}, with N and H at 1. \textbf{2.} \code{47} + \code{36} = \code{7D}, and since D is more than 9, 6 is added: \code{83}. \textbf{3.} \code{AB}. Both digits are too large, so \code{66} is added. The result is \code{11}, and C is 1: 111. \textbf{4.} Both put 0 into A and set Z. \code{SUB A} also sets N.
+
+\textbf{Exercise~\ref{ex-daa}} 600 of 10,000 are wrong, and the first is 7 + 9, which gives 10. It’s wrong whenever the two lower digits make 16, 17 or 18.
+
+\textbf{6.} The counter of the loop can go down without disturbing the carry between the bytes. \textbf{7.} With a mode, the handler may find the adder in the wrong mode, and has to set it right first. With an instruction, all that matters is in the flags, and they’re saved anyway.
+
+\section{Chapter 12}
+
+\textbf{1.} \code{C0}: the result is 0, and it was a subtraction. \textbf{2.} Two cycles. Without the overlap it would be three: fetch, read, and add. \textbf{3.} The first of the three cases. It would read the box into Z, and then put it into register number 6, which doesn’t exist. So it would do nothing in two cycles.
+
+\textbf{Exercise~\ref{ex-same12}} \code{XOR} gives 0 only if both are the same. Adding \code{FF} makes a carry unless A is 0, and \code{ADC} brings it back into A.
+
+\listing{ans-same12}{No jump.}{../exercises/12_same.rb}{11}{16}
+
+\noindent \textbf{5.} Buses need fewer wires but only one thing can be on each at a time, so instructions take more cycles. Multiplexers need more gates. \textbf{6.} Only the plans, if the code is in a row where the bits stand for BC: then \code{pair\_hi} is B and \code{pair\_lo} is C. It takes one step for each addition.
+
+\section{Chapter 13}
+
+\textbf{1.} The low bytes: \code{FF} + \code{01} = \code{00} and a carry. The high bytes: \code{1F} + \code{00} + 1 = \code{20}, with a half carry. So HL is \code{2000}, H is 1 and C is 0. \textbf{2.} Four, and three. \textbf{3.} Get a byte into Z, get a byte into W, write A to the address WZ, fetch.
+
+\textbf{Exercise~\ref{ex-invent}} Three steps, one name, one line for the assembler.
+
+\listing{ans-invent}{Neither the processor nor the ALU was changed.}{../exercises/13_invent.rb}{5}{5}
+
+\noindent \textbf{5.} Through A, one half after the other: \code{LD A,L}, \code{SUB E}, \code{LD L,A}, \code{LD A,H}, \code{SBC A,D}, \code{LD H,A}. \textbf{6.} Adding 1 is easier than adding anything. A bit changes only if all bits below it are 1, and that can be found out with a tree of ANDs, as in the exercise about the quick carry in Volume 1.
+
+\section{Chapter 14}
+
+\textbf{1.} To \code{014C}: the address behind the instruction is \code{0152}, and \code{FA} is $-$6. \textbf{2.} \code{12} in \code{CFFF} and \code{34} in \code{CFFE}. \textbf{3.} 6 + 4 = 10 cycles. If the subroutine itself takes only two or three, it’s better to write it out each time. \textbf{4.} It calls \code{0038}. If a processor reads where nothing is, it gets \code{FF}, so it ends up at \code{0038}, and a program can notice it there.
+
+\textbf{Exercise~\ref{ex-larger}} \code{CP C} sets the carry if A is smaller.
+
+{\assembly\listing{ans-larger}{The larger one of B and C.}{../exercises/14_larger.rb}{7}{11}}
+
+\noindent \textbf{Exercise~\ref{ex-copy14}} 13 cycles for each byte with a counter of 16 bits, and 10 with two counters of 8 bits, one inside of the other.
+
+\textbf{7.} \code{12F0}. The lower half of F is always 0.
+
+\section{Chapter 15}
+
+\textbf{1.} \code{SWAP A}; \code{BIT 0,(HL)}; \code{SET 7,A}. \textbf{2.} \code{8B} with \code{RLCA}, \code{8A} with \code{RLA}, \code{5C} with \code{SWAP A}. \textbf{3.} \code{ADD A,A}. It’s one byte and one cycle. \textbf{4.} For a 1, the addition takes 2 cycles, but the jump isn’t taken, which saves one. With 255 that’s eight times one cycle.
+
+\textbf{Exercise~\ref{ex-divide}} It’s division as on paper. Bring down the next digit, see if C fits in, and if it does, take it away and write a 1.
+
+{\assembly\listing{ans-divide}{1000 ÷ 7 = 142, and 6 are left over, in 182 cycles.}{../exercises/15_divide.rb}{9}{16}}
+
+\noindent \textbf{6.} On this page all three kinds of plans depend on whether the operand is \code{(HL)}. The code could be made into a shorter one before the ROM, or the plans for one row could be used for all eight.
+
+\section{Chapter 16}
+
+\textbf{1.} Sooner or later it runs into a small loop, and then the same few instructions come again and again. \textbf{2.} About 5000. But the codes aren’t equally likely. A certain one behind \code{CB} comes up in one of 1280 instructions, so it takes 13,000 to see it ten times on average, and chance makes some of them rarer.
+
+\textbf{Exercise~\ref{ex-mistakes}} The numbers are in the text. The test wouldn’t find a mistake in the four instructions that are left out, and none that’s also in the model.
+
+\textbf{4.} Those where an instruction takes too long or too short, but reads and writes the right things. \textbf{5.} At \code{FF00}, for the instructions with \code{LDH}, and around the ends of pages, where a carry has to go into the high byte.
+
+\section{Chapter 17}
+
+\textbf{1.} The RAM in the cartridge; the working memory; the device for the picture; and the working memory again, box \code{D800}. \textbf{2.} 8192 × 7 = 57,344 cycles, or 3.3 pictures. \textbf{3.} Above the upper edge. They’re in line 72 of the map, and the glass begins at line 100.
+
+\textbf{Exercise~\ref{ex-name}} \code{boot\_rom} takes a word, and the text of the program can be changed. It’s enough to use \code{FF43} instead of \code{FF42} and to count the other way.
+
+\textbf{5.} When the first program of their own starts, it’s already gone. \textbf{6.} The next instruction comes from the cartridge, from an address that nobody has prepared.
+
+\section{Chapter 18}
+
+\textbf{1.} 5 × \code{4000} + \code{0321} = \code{14321}. And \code{1234}, because that’s bank 0. \textbf{2.} 64 banks, so six bits. \textbf{3.} Bank 3. Bank 1, because 0 becomes 1. Nothing. The RAM is unlocked.
+
+\textbf{Exercise~\ref{ex-far}} The number of the old bank goes onto the stack. A variable says which bank there is now, because the chip can’t be asked.
+
+{\assembly\listing{ans-far}{\code{JP HL} does the call, since there’s no \code{CALL HL}.}{../exercises/18_far.rb}{16}{26}}
+
+\noindent \textbf{5.} Between the processor and the RAM chips. \textbf{6.} Everything that changes: positions, points, the plan of the level as it is at the moment. Pictures, music and the levels as they are in the beginning can stay in the ROM.
+
+\section{Chapter 19}
+
+\textbf{1.} Both have bit 2 set, so it’s the timer, at \code{0050}. Afterwards \code{asked} is \code{02}. \textbf{2.} Five cycles if it was asleep. Otherwise the rest of the instruction comes before that, so up to 11. \textbf{3.} From the top: A and F, if the handler has saved them, then the address in the subroutine, then the address to which the subroutine will return.
+
+\textbf{Exercise~\ref{ex-lost}} Two pictures, and it goes wrong in both: after 3 comes 100, and after 244 comes 100. With \code{PUSH} and \code{POP} nothing is lost.
+
+\textbf{5.} It’s remembered in \code{asked}, and its turn comes after \code{RETI}. If it asks twice, one of them is lost, because there’s only one bit. \textbf{6.} When you don’t know in advance which devices there will be. \textbf{7.} Up to twice as long, if there were nothing but the processor. But the glass, the memories and the clock itself need power too.
+
+\section{Chapter 20}
+
+\textbf{1.} 2, 0 and 1. \textbf{2.} It’s 20 cycles, which is 80 ticks. That’s just too late, and that’s why our program asks for line 47, and the ground begins in line 48. \textbf{3.} \code{08}, and 144 interrupts.
+
+\textbf{Exercise~\ref{ex-everyline}} The table lies at an address that ends in \code{00}, so the number of the line can be put into L as it is.
+
+\listing{ans-everyline}{The handler, in every line.}{../exercises/20_wave.rb}{8}{13}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.60\linewidth]{../results/pictures/ex20_wave.png}
+\caption{All by itself.}\label{fig-awave}
+\end{figure}
+
+\noindent \textbf{5.} Keep the status bar in the first rows of the map and set \code{scx} to 0 for them, then change it in the last line of the bar. \textbf{6.} A loop that asks for the line until it’s right. The processor can’t do anything else while it’s waiting, and it can’t sleep.
+
+\section{Chapter 21}
+
+\textbf{1.} Row 5 is chosen, and bit 3 is 0: start. \textbf{2.} 16, and 11 (5 and 6). \textbf{3.} Whether any button in a column is down, but not which one. That’s enough to find out if anybody is there.
+
+\textbf{Exercise~\ref{ex-walk}} Read the buttons once for each picture, right after its end.
+
+\textbf{5.} At the fourth corner it sees a key that isn’t pressed. The current goes the long way round, through the three others. It can happen here too, with right, left and A held down: B seems to be pressed as well. (Keyboards for typing have a diode at every key.) \textbf{6.} \code{KEYS} takes 42 cycles of 17,556, a quarter of a percent.
+
+\section{Chapter 22}
+
+\textbf{1.} \code{98 A0 2A 20}. \textbf{2.} Lines 14 to 21. \textbf{3.} \code{FC}, which is 252. It’s not on the line. \textbf{4.} With tall objects it’s three next to each other in two rows, so six. Three are on each line. Three such figures use nine of the ten places.
+
+\textbf{5.} You’d have to compare each new one with those that are already in the slots, and throw out the one furthest to the right. That’s ten more comparisons and a second chain. \textbf{6.} For a name you open the book somewhere in the middle and go on from there, which works because it’s sorted. For a number you’d have to read it all. An associative memory answers both at once.
+
+\textbf{7.} 20 slots and a longer chain. All 40 are looked at anyway, so the 80 ticks are enough. But fetching 20 objects would take up to 220 ticks, and then a line would be too short.
+
+\section{Chapter 23}
+
+\textbf{1.} The background with color 2. And again the background, since its color isn’t 0 and the object is behind it. \textbf{2.} 181 + 110 = 291 ticks. After the first 80, that leaves 85 for the rest. \textbf{3.} Only where the background has color 0.
+
+\textbf{Exercise~\ref{ex-four}} \code{20}, \code{40} and \code{60} in the last byte, and \code{80} for the one behind the hill.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\linewidth]{../results/pictures/ex23_four.png}
+\caption{Four fish. A fifth one swims in front of the hill, and the sixth is behind it, so you can’t see it at all.}\label{fig-afour}
+\end{figure}
+
+\noindent \textbf{Exercise~\ref{ex-planted}} \code{23\_mistake.rb} has all six. It changes the text of \code{Screen} and then runs the scenes with it.
+
+\textbf{6.} The background. The left object is fetched first and gets the place in the queue. It’s behind the background, and nobody asks the right one any more. \textbf{7.} When there are more than ten in a line, the game puts others first in every picture. So each of them is seen some of the time. \textbf{8.} A memory for a whole line, 160 dots, that’s filled while the line before is being shown. Most later machines did it like that.
+
+\section{Chapter 24}
+
+\textbf{1.} 2 + 2 + 1 + 1 + 3 is 9 for each byte, so 1440, and one less for the last jump. \textbf{2.} 2 + 40 × 4 $-$ 1 = 161. The copy takes 160. \textbf{3.} \code{DE}. Only the high byte can be given, so the list must begin at an address that ends in \code{00}.
+
+\textbf{Exercise~\ref{ex-flicker}} In one picture you see apples 0 to 9, in the next 10 to 19. On the real glass, which is slow, they look like twenty pale ones.
+
+\textbf{5.} The program can work on it at any time, and the glass never shows a figure of which only one half has moved. \textbf{6.} \code{enable}. If it stays 0, the processor waits. Chapter 34 does just that.
+
+\section{Chapter 25}
+
+\textbf{1.} Speed 0 has 4096 steps a second. Four of them are enough: \code{again} is 252, and \code{how} is 4. For 60 it would take 68.27 steps, and that can’t be done. \textbf{2.} 256 steps of the slowest speed, a sixteenth of a second. Let the handler count 960 of them. \textbf{3.} After 6, and then after 56.
+
+\textbf{Exercise~\ref{ex-tens}} One round takes exactly 65,536 cycles.
+
+{\assembly\listing{ans-tens}{\code{INC} doesn’t touch C, and \code{DAA} would see an old carry.}{../exercises/25_tens.rb}{22}{26}}
+
+\noindent \textbf{5.} No, the counter goes on. A beat is lost only if the next one comes before the last one has been served. \textbf{6.} It works well if a player has done something just before, since nobody can press a button at exactly the right millionth of a second. It doesn’t if the program always reads it after the same number of cycles.
+
+\section{Chapter 26}
+
+\textbf{1.} \code{80} and \code{7F}. \textbf{2.} At 1024 bytes a second it’s 0.156 seconds, more than nine pictures. \textbf{3.} With two leaders, each sends when it wants to and reads whatever happens to be on the wire. With none, both wait for ever.
+
+\textbf{Exercise~\ref{ex-word}} The leader lets a moment go by before each byte, so that the other one can put its byte in place.
+
+{\assembly\listing{ans-word}{After each byte the next one is sent.}{../exercises/26_word.rb}{34}{37}}
+
+\noindent \textbf{5.} There has to be a sign for the beginning, a start bit, like the keyboard’s in Volume 4. From there the receiver measures the time. With 5 percent, after ten bits it’s half a bit off, and the last one is read wrong. \textbf{6.} It must not use the timer or anything else that’s different on both sides for a random number. Usually one side makes a number at the beginning and sends it over.
+
+\section{Chapter 27}
+
+\textbf{1.} 131,072 ÷ 262 = 500, so 1548. The lowest note has 131,072 ÷ 2048 = 64 waves a second. \textbf{2.} 48 beats, which is 0.19 seconds. \textbf{3.} \code{F4}. 15 steps in 64 beats would be one step in 4.3 beats, and 4 is the closest. \textbf{4.} At 32 steps before the end it’s 4096, at 33 it’s 3972. That’s three percent, half the way to the next key on a piano.
+
+\textbf{Exercise~\ref{ex-scale}} The largest difference is about one wave in 550.
+
+\begin{terminal}
+1750   440.0 wanted,  439.8 heard
+1783   493.9 wanted,  494.6 heard
+1812   554.4 wanted,  555.4 heard
+1825   587.3 wanted,  587.8 heard
+\end{terminal}
+
+\noindent \textbf{6.} Only four shapes, and only two levels at a time. The program is free to do everything else.
+
+\section{Chapter 28}
+
+\textbf{1.} Eight times \code{FF} and eight times \code{00}. And \code{00 11 22}, up to \code{FF}. \textbf{2.} 111, 011, 001, 100, 010, 101, 110, and then 111 again. Seven of eight. \textbf{3.} The XOR of two zeros is 0. The register is filled with ones whenever a note begins.
+
+\textbf{Exercise~\ref{ex-sine}} The wave has 219.9 periods a second, like the stair. The short noise repeats after 127 steps, so with 8, 16, 32 and 64 ticks for each step it’s 4128, 2064, 1032 and 516 times a second. That’s four octaves of the same tone.
+
+\textbf{5.} Yes, and without ever being wrong. The last 15 bits are all that there is in the register. \textbf{6.} It can change the tone color while a note is playing, or play a recording, 32 numbers at a time.
+
+\section{Chapter 29}
+
+\textbf{1.} \code{DE}: the upper half is for the left with voices 1, 3 and 4, the lower for the right with 2, 3 and 4. \textbf{2.} \code{FF1F} to \code{FF23}, and the first of them isn’t used. \code{FF1E} is the last register of the wave: it starts the note. \textbf{3.} 16 × 12 beats at 64 in a second are three seconds. With 9 it’s 2.25.
+
+\textbf{Exercise~\ref{ex-echo}} The number of the note is one behind, and the loudness begins at 4 instead of 10.
+
+\textbf{5.} The shot is more important, and nobody will miss one beat of the drum. So the player keeps quiet with this voice for as long as the shot lasts. \textbf{6.} 64 bytes for the notes and 16 for the shape. Three seconds of sound would be nearly 100,000 numbers.
+
+\section{Chapter 30}
+
+\textbf{1.} The speed becomes \code{\$01A0} first, so it’s 1.63 dots, and then 1.75. \textbf{2.} The speed goes from $-$\code{\$0240} up by \code{\$20} in each picture, so it’s 0 after 18. Up to then it’s risen by 19 dots. \textbf{3.} 9999. Then it begins again at 0000.
+
+\textbf{Exercise~\ref{ex-saved}} We let the game begin with 25 points and don’t touch the button. If the best was 12, \code{4B 42 25 00} is written, and if it was 37, nothing is. (It’s written twice in a row, because both wings touch the rock and each of them ends the game. It does no harm.)
+
+\textbf{5.} 1140 cycles. You could note in which line it ends, by reading \code{FF44}, and keep the largest number. Or see the next chapter. \textbf{6.} It would play better. But if the bat weren’t drawn at all, or in the wrong place, it wouldn’t notice.
+
+\section{Chapter 31}
+
+\textbf{1.} 10 cycles. 4096 × 10 are 40,960, and that’s 39.06 milliseconds. \textbf{2.} About 1100 in this picture, so some 66,000 in a second, of a million.
+
+\textbf{Exercise~\ref{ex-late}} Usually 378 cycles after the end of the picture, and at most 556 in the pictures that we looked at. That’s half of the time.
+
+\textbf{4.} The work after a picture has to be done in 1140 cycles, whatever happens afterwards. With a tenth of the clock it would reach far into the next picture. \textbf{5.} Touching rock could be found by the screen: it knows when a dot of the bat and a dot of rock are in the same place. Some machines had this. For two comparisons in a picture it isn’t worth it. \textbf{6.} The processor, the memories, the timer and the buttons. For the finder, somebody has to look at the picture. Or you measure how long a line takes, because objects make it longer.
+
+\section{Chapter 32}
+
+\textbf{1.} 3451. That’s how often you have to multiply 499/500 by itself to get below a thousandth. \textbf{2.} It needs very little space, and you can compare thousands of results with one look. But when it fails, you only know that something is wrong somewhere.
+
+\textbf{Exercise~\ref{ex-blind}} With the old list nothing is found in 59,024 instructions. With any byte it’s found after 4833.
+
+\textbf{4.} Anything that we’ve misread in the documents, for example which flags \code{DAA} changes. \textbf{5.} Make it do something that you can see from outside with as few instructions as possible, such as writing to one box in a loop. Then add one instruction at a time.
+
+\section{Chapter 33}
+
+\textbf{1.} Red is 31, so \code{1F 00}. For gray take 16 of each: 16 + 512 + 16,384 = 16,912, which is \code{10 42}. \textbf{2.} 32 for the background and 24 for the objects, as long as the palettes stay the same. Four in a square. \textbf{3.} 128 bytes, and a thousand cycles.
+
+\textbf{Exercise~\ref{ex-evening}} 16 numbers were changed.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.60\linewidth]{../results/pictures/ex33_evening.png}
+\caption{The same bytes in both picture memories.}\label{fig-aevening}
+\end{figure}
+
+\noindent \textbf{5.} A sky that goes from dark to light from line to line, with hundreds of colors in one picture. \textbf{6.} The lower four bits in the last byte of an object. An old program may have left anything there. So the real machine has a switch that makes it behave like the old model.
+
+\section{Chapter 34}
+
+\textbf{1.} 2280. The copier for the objects still needs 160, but they’re half as long. \textbf{2.} 144 × 32 ticks are 1152 cycles, 6.6 percent. \textbf{3.} At tick 371. There are 85 left, more than twice as many as a block needs.
+
+\textbf{Exercise~\ref{ex-bylines}} In eight lines, from tick 256 to 287 in each.
+
+\textbf{5.} The memory is asked in one tick and answers in the next, so it takes at least two. For more you’d need a quicker clock, or a memory that’s asked for the next byte before the last one has arrived. \textbf{6.} It’s remembered in \code{asked} and comes when the processor goes on. If all 128 blocks are carried at once, that’s up to 4096 ticks.

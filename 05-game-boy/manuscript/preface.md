@@ -10,7 +10,7 @@ It did it with circuits that take the work away from the processor. There's one 
 
 In Part I we make pictures out of small squares, slide them about and lay one over the other. In Part II we build a new processor. It's a relative of a family that we haven't met, and we'll build it in another way than the 6502. Part III puts the two together, with a boot ROM, a cartridge, interrupts and buttons. In Part IV the figures come in that move in front of everything else. Part V is about time and sound. In Part VI we write a game, let programs of other people judge our machine, and give it colors.
 
-At the end you have a circuit that starts from nothing when the power comes on, reads a cartridge and plays. It's about three thousand lines, and you'll have seen every important one.
+At the end you have a circuit that starts from nothing when the power comes on, reads a cartridge and plays. It's a little under two thousand lines, and you'll have seen every important one.
 
 ## What you need to know
 

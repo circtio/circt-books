@@ -1,0 +1,10 @@
+    0.00 ms  the boot ROM
+    0.01 ms  the cartridge
+    0.02 ms  the game
+    0.05 ms  clearing the RAM
+   39.45 ms  copying
+   76.41 ms  digging the cave
+   83.12 ms  sound on
+   83.40 ms  picture on
+   83.40 ms  the main loop
+   99.15 ms  the first interrupt

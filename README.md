@@ -9,7 +9,7 @@ They're meant to be read in order. Each uses only what the earlier ones have tau
 | [2 From Digital Logic to an 8-bit CPU](02-cpu8) | a processor that draws a picture | rewritten |
 | [3 From an 8-bit CPU to the MOS 6502](03-mos-6502) | a 6502 | rewritten |
 | [4 From the 6502 to an Apple II System](04-apple-ii) | the computer around it | rewritten |
-| [5 From the Apple II to a Game Boy System](05-game-boy) | a console | original edition |
+| [5 From the Apple II to a Game Boy System](05-game-boy) | a console | rewritten |
 | [6 From the Game Boy to Linux on RISC-V](06-risc-v-linux) | a computer that boots Linux | original edition |
 
 ## What's in a book's folder
@@ -19,7 +19,7 @@ They're meant to be read in order. Each uses only what the earlier ones have tau
 - `manuscript/`, the text that the LaTeX is written from.
 - `labs/`, the programs printed in the book, and `results/`, what they print when they're run.
 - `exercises/`, the programs in the answers.
-- `trace_42.vcd`, a waveform from `labs/trace_42.rb` (not in volume 4).
+- `trace_42.vcd`, a waveform from `labs/trace_42.rb` (not in volumes 4 and 5).
 - `original/`, the PDF of the first edition.
 
 Volumes that haven't been rewritten yet have only the original PDF, its labs and their results. There is no LaTeX for the original

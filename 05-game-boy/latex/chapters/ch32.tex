@@ -1,0 +1,87 @@
+\chapter{Ask a Stranger}\label{ch32}
+
+We’ve written the processor and the model, and they agree. We’ve written the screen and the program that says what should be on it, and they agree too. But all of these come from the same heads. If we’ve got something wrong, we may have got it wrong in both.
+
+In this chapter we bring in other people.
+
+\section{A test from outside}
+
+There are test programs for the Game Boy that were written by people who had the real machine in front of them. One of the best known is called \code{cpu\_instrs}. It runs nearly all of the instructions with a lot of different numbers, makes a checksum from all the results, and compares it with the one that it got on a real console. There are eleven parts. It writes the results on the screen, and also sends them over the cable, letter by letter.
+
+It comes with circt, in \code{examples/gameboy/software/roms}. It knows nothing about our circuit, and we’ve changed nothing in it. It runs in our console as a cartridge.
+
+\listing{lst-cable32}{We’re the machine at the other end of the cable, and collect the bits.}{../labs/32_strangers.rb}{15}{25}
+
+\begin{terminal}
+cpu_instrs
+
+01:ok  02:ok  03:ok  04:ok  05:ok  06:ok  07:ok  08:ok  09:ok  10:ok  11:ok
+\end{terminal}
+
+\noindent (All eleven take about a quarter of an hour in the simulator. If you don’t give the lab a number, it does the first two.)
+
+\section{What it found}
+
+It wasn’t like that the first time. Ten parts said \code{ok}, and in part 10 there was \code{10:01}, which means failed.
+
+Part 10 is about the instructions behind \code{CB} that look at bits and set them. We’d tested every one of these against the model, at random, tens of thousands of times. How could one of them be wrong?
+
+It was \code{CB D3}, or \code{SET 2,E}. Remember that we use the code \code{D3} for the interrupts, and that the processor replaces a \code{D3} that comes from a program. That’s right for the first page. But the byte behind \code{CB} is a code of the second page, and there \code{D3} is an ordinary instruction like any other. Ours replaced it there too. So \code{SET 2,E} became \code{CB DB}, which is \code{SET 3,E}.
+
+And why hadn’t our random test found it? Because of one line in it. Every byte of the random program was taken from the list of the codes that exist, \emph{also the ones behind} \code{CB}. \code{D3} isn’t in this list. In all those thousands of instructions, the one that was wrong never came up once.
+
+You’ve seen the corrected version in Chapter 16. Now any byte may come after \code{CB}. In the exercises you’ll put the mistake back and see that the old test is blind to it, and that the new one finds it after a few thousand instructions.
+
+There are two lessons in this. The first is that a test only finds what it looks at. We wrote “496 different ones, no difference” and thought that this was all of them. We should have asked \emph{which} ones are missing. The second is that it took somebody else. The person who wrote the other test didn’t know that we’d do something special with \code{D3}, and therefore simply tested everything.
+
+\section{A second console}
+
+There’s another stranger in circt: a whole Game Boy, with a design that’s very different from ours. It has a different processor and a different screen, made by other people. We can put the same game into both and compare what’s on the glass.
+
+\listing{lst-second32}{Two consoles, one game.}{../labs/32_second.rb}{32}{37}
+
+\begin{terminal}
+different lines: 61 to 72
+after 3 more: the same
+\end{terminal}
+
+\noindent They aren’t the same! But the difference is in only 12 lines, and it’s the bat. Its wings change every eight pictures, and the two consoles aren’t at the same picture, because the other one needs a little longer to start. If we wait for three more, every one of the 23,040 dots is the same.
+
+When two designs that have nothing to do with each other agree on something, you can begin to believe it.
+
+\section{What we can say now}
+
+What do we know about our console? That each part does what the model says. That the processor passes a test that was made with the real machine. That the picture of our game is the same as on another design.
+
+What don’t we know? A lot of things about time: in which tick exactly a line ends, or what happens if a program changes a register in the middle of a dot. For most of them we know that we \emph{aren’t} exact. Our lines take 174 ticks where the real one takes 172. There are test programs for these things as well, and we’d fail some of them.
+
+A test never says that something is right. It says that it wasn’t wrong here. The more different the questions and the people who ask them, the more that’s worth.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+A test takes every one of the 500 instructions at random with the same chance. How many do you have to run so that a certain one is missed with a chance of less than 1 in 1000? (Each time, the chance that it’s \emph{not} the one is 499 in 500.)
+\end{exercise}
+
+\begin{exercise}
+\code{cpu\_instrs} makes one checksum out of thousands of results. What’s the advantage? What’s the disadvantage when it fails?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-blind}
+Put the mistake with \code{CB D3} back into the processor. Then run the random test with the old list and with any byte.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Think of another mistake that both our model and our circuit could have, so that our own tests would never find it.
+\end{exercise}
+
+\begin{exercise}
+The test program needs a good part of the processor to work, or it couldn’t even print anything. What would you do with a processor that’s so broken that the test shows nothing at all?
+\end{exercise}

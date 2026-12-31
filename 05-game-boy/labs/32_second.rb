@@ -1,6 +1,7 @@
 require_relative '29_board'
 require_relative '17_console'
 require_relative '30_game'
+require 'stringio'
 require 'circt/examples/gameboy'
 require File.expand_path('examples/gameboy/utilities/runners/headless_runner')
 
@@ -8,10 +9,14 @@ require File.expand_path('examples/gameboy/utilities/runners/headless_runner')
 # same documents
 class Theirs
   def initialize(boot, cart)
+    # It tells us a lot while it starts. We don't need that here.
+    $stdout = StringIO.new
     @runner = RHDL::Examples::GameBoy::HeadlessRunner.new(mode: :ir, sim: :jit).runner
     @runner.load_rom(cart)
     @runner.load_boot_rom(boot)
     @runner.reset
+  ensure
+    $stdout = STDOUT
   end
 
   def pictures(n)

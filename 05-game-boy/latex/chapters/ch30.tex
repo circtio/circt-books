@@ -1,0 +1,139 @@
+\chapter{Night Wings}\label{ch30}
+
+Every part has been tried on its own. Now we want something that uses all of them: tiles, scrolling, the window, objects, the copier, buttons, the timer, three voices, banks and the RAM with the battery. In other words, a game.
+
+A bat flies through a cave. It falls, and when you press A, it flaps its wings and goes up a little. There are pillars in the way, each with a gap. For every pillar that you get past, you get a point. If you touch the rock, it’s over.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{../results/pictures/30_flying.png}
+\caption{On the way to the next gap.}\label{fig-flying30}
+\end{figure}
+
+\noindent The program has about 1160 bytes, not counting the pictures and the music. We can’t print all of it. It’s in \code{30\_game.rb}, and it’s divided into parts with names. This chapter goes through the ideas.
+
+\section{Three states}
+
+The game is always in one of three states: the title, flying, or over. It’s a state machine again, the same kind of thing as in Volume 1, but in software. A variable holds the state, and in every picture the main loop does whatever belongs to it.
+
+{\assembly\listing{lst-loop30}{Once around for each picture.}{../labs/30_game.rb}{103}{121}}
+
+\noindent \code{READY} is set by the interrupt handler when a picture is finished. The timer wakes the processor too, for the music, and then \code{READY} is 0 and we go back to sleep.
+
+The variables are in the 127 boxes from \code{FF80} on, because \code{LDH} is shorter and quicker than an ordinary load. That’s what page zero was on the 6502.
+
+\section{What can wait, and what can’t}
+
+Between two pictures there are 1140 cycles in which the picture memory is free. So we divide the work in two. Everything that writes to the picture is done by the interrupt handler, right at the beginning of this time. Everything that has to be \emph{worked out} is done afterwards, while the next picture is being drawn.
+
+{\assembly\listing{lst-done30}{First the objects, then the scroll register, then a new column, then the score.}{../labs/30_game.rb}{176}{190}}
+
+\noindent The working part leaves notes for the other. It writes into \code{SHADOW} where the bat should be, into \code{SCROLL} how far we’ve come, and into \code{NEWCOL} which column of the map has to be drawn. Nothing on the screen changes until the handler comes along. So the player never sees half of a change.
+
+\section{Falling}
+
+A bat that falls gets faster and faster. In each picture, something is added to its speed, and the speed is added to its height. If we counted in whole dots, that would look jerky. So both numbers have a fraction, as in Chapter 17 of Volume 2: one byte for whole dots, and one for 256ths.
+
+{\assembly\listing{lst-fall30}{Two additions with 16 bits.}{../labs/30_game.rb}{346}{359}}
+
+\noindent The speed grows by \code{\$20}, which is an eighth of a dot. A flap sets it to $-$\code{\$0240}, two and a quarter dots upward. These two numbers decide how the bat feels. With others it can be like a stone or like a balloon. Try some.
+
+\section{A cave without an end}
+
+The map is a ring of 32 columns, and 20 or 21 of them can be seen. We scroll by one dot in each picture. Every eighth picture a new column is needed, just before it comes in from the right.
+
+The cave isn’t stored anywhere. There are two tables with 32 entries. \code{TOPS} says for each column how many rows of rock hang down from above, and \code{FLOORS} says where the lower rock begins. \code{PLAN} thinks of the next column, and \code{DRAWCOL} paints it.
+
+{\assembly\listing{lst-plan30}{Nine columns of cave, three of pillar. The dice say where the gap is.}{../labs/30_game.rb}{270}{289}}
+
+\noindent \code{DICE} makes a number that’s hard to guess. It multiplies the last one by 5 and adds the upper half of the timer’s long counter. Since that depends on when you press the button, hardly any two games are the same.
+
+The two tables have another use. To find out if the bat has touched something, we don’t look at the picture. We take its column, look into the tables, and compare its height with two numbers.
+
+\section{Points}
+
+If the column behind the bat is free and the one before that was rock, we’ve just passed a pillar.
+
+{\assembly\listing{lst-score30}{Counting in tens, with four digits.}{../labs/30_game.rb}{427}{434}}
+
+\noindent There’s \code{DAA}, on a score that will never need to be divided by ten. Showing it is easy now. Each half of a byte is a digit, and with \code{\textquotesingle{}0\textquotesingle{}} added to it, it’s the number of a tile, because we’ve put the letters into the tiles in the order of ASCII.
+
+The score is shown in the window. During the game the window has one row at the bottom. When the game is over, \code{wy} becomes smaller, and the window covers the lower part of the cave, with more words in it. All the words have been in the second map since the start.
+
+\roomfor{507}{523}
+\section{Remembering the best}
+
+{\assembly\listing{lst-save30}{Unlock, write, lock.}{../labs/30_game.rb}{507}{519}}
+
+\noindent When a cartridge is new, there’s rubbish in its RAM. How does the program know if it’s a score? In front of the score it writes two bytes, \code{4B} and \code{42}. If they aren’t there when the game starts, nobody has ever saved anything. The chance that they’re there by accident is 1 in 65,536.
+
+\section{Banks and music}
+
+The pictures are in bank 1 and the notes in bank 2. The music is played by the handler of the timer, and it can come at any time, also while the main program is reading from bank 1. So it has to put the old bank back.
+
+{\assembly\listing{lst-bank30}{The main program writes down in \code{BANK} which bank it uses.}{../labs/30_game.rb}{581}{585}}
+
+\noindent Voices 2 and 3 play the tune from Chapter 29. The first voice does the flapping and the ping when you get a point, and the noise is for the end.
+
+\section{Does it work?}
+
+You can test a circuit with a list of numbers. How do you test a game? Somebody has to play it.
+
+In the lab a small Ruby program does that. It gets nothing but the picture that’s on the glass, just as you would. It looks for the black dots of the bat, and for the gap in the next pillar, and it presses A when the bat gets too low.
+
+\listing{lst-player30}{A player that knows only what’s on the glass.}{../labs/30_player.rb}{12}{19}
+
+\noindent It plays 420 pictures, seven seconds, then it lets go of the button.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{../results/pictures/30_over.png}
+\caption{Three points.}\label{fig-over30}
+\end{figure}
+
+\noindent The player had to look at the picture, decide, and press the button. The console had to read the button, change the bat, copy the objects and draw it. If any part of the chain were broken, there’d be no three points.
+
+You can also play it yourself, but in the simulator it’s in slow motion. A second takes about twelve. If you load it into a real Game Boy, with a cartridge that can be written, it needs one thing more: the name that the boot ROM looks for. We don’t have the right to print that here.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The bat is falling with a speed of \code{\$0180}. How many dots does it move in the next picture, and in the one after that?
+\end{exercise}
+
+\begin{exercise}
+After a flap, how many pictures does it take until the bat stops going up? How far up has it gone?
+\end{exercise}
+
+\begin{exercise}
+How many points can the score show? What happens after that?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-saved}
+Check whether the best score is saved, and only if it’s better. The memory of the cartridge is called \code{cart\_\_ram}, and \code{writes} shows you what’s written to it.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Our handler for the end of the picture doesn’t check whether it’s in time. How long may it take? How would you find out how long it does take?
+\end{exercise}
+
+\begin{exercise}
+The player in Ruby sees only the picture. What would change if it could read \code{HEIGHT} in the memory? Which mistakes in the game would it no longer find?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+Make the game harder with time: the gaps get smaller, or the cave faster. Where do you have to change something?
+\end{exercise}
+
+\begin{exercise}
+Add a second bat that flies towards you. Think of all the places: the objects, the plan for where it is, and touching it.
+\end{exercise}
