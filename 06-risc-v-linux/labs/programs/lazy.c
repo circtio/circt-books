@@ -21,9 +21,10 @@ void go_on(unsigned *kept);
 
 FOR_USER_CODE unsigned deep(unsigned n) {
   volatile unsigned here[64];
-  here[0] = n;
   if (n == 0) return 0;
-  return deep(n - 1) + here[0];
+  here[n % 64] = n;
+  unsigned rest = deep(n - 1);
+  return here[n % 64] + rest;
 }
 
 FOR_USER_CODE void user_program(void) {

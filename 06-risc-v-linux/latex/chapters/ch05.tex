@@ -6,7 +6,7 @@ Now for the circuit. In this chapter we build the two parts that do the work, an
 
 32 registers with 32 bits are 1024 flip-flops, and we’d need multiplexers with 32 inputs to read them. It’s better to take a small memory. Memories will be everywhere in this book, some fast and small, some large and slow, so we write a function that makes a component with nothing but a memory in it.
 
-\listing{lst-ram5}{A function that builds a component. \code{Class.new} makes one without a name, and \code{const\_set} gives it the name that we want.}{../labs/05_ram.rb}{6}{29}
+\listing{lst-ram5}{A function that builds a component. \code{Class.new} makes one without a name, and \code{const\_set} gives it the name that we want.}{../labs/05_ram.rb}{5}{27}
 
 \noindent There’s nothing new for circt in here. \code{sync\_write} writes when the clock rises, \code{async\_read} answers in the same tick, and \code{sync\_read} takes the address when the clock rises and answers in the next tick, as in Volume 1. With \code{readers: 2} there are two addresses and two answers.
 

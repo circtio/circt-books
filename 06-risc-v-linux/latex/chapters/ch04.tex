@@ -29,7 +29,7 @@ Each sum is a small function with two numbers.
 
 \noindent \code{run} looks up the name. If it’s a sum, it calls the function. If it’s a branch and its test comes out true, it changes \code{@next}. A load reads the memory and a store writes it. The few that are left are done one by one.
 
-\listing{lst-others4}{\code{jal} and \code{jalr} give back the address behind them, and that goes into the register \code{d}.}{../labs/04_model.rb}{127}{143}
+\listing{lst-others4}{\code{jal} and \code{jalr} give back the address behind them, and that goes into the register \code{d}.}{../labs/04_model.rb}{127}{142}
 
 \noindent In the memory of the model, two addresses are special. What’s stored at \code{10000000} is written on a piece of paper, letter by letter, and a store at \code{100000} ends the program. The circuit will have the same.
 

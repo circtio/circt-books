@@ -1,0 +1,137 @@
+\chapter{When Something Goes Wrong}\label{ch24}
+
+What does our processor do with an instruction that doesn’t exist? At the moment it does something, depending on what the decoder makes of it, and goes on. What about a word from address 6, or a store to an address where nothing is? The same. In this chapter it learns to stop and say what’s wrong.
+
+It doesn’t really stop. It jumps to another program that can take care of it, just as with an interrupt in Volume 3. In RISC-V, everything that calls a program away is called a \index{trap}\emph{trap}.
+
+\section{Reasons}
+
+\begin{table}[H]
+\caption{Some of the reasons, with the numbers that RISC-V has given them.}\label{tab-causes24}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Number & What has happened \\
+\midrule
+  1 & the instruction comes from an address where nothing is \\
+  2 & there’s no such instruction \\
+  3 & \code{ebreak}, an instruction for people who look for mistakes \\
+  4, 6 & a load or a store whose address isn’t aligned \\
+  5, 7 & a load or a store to an address where nothing is \\
+  11 & \code{ecall}: the program calls by itself \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The last one isn’t a mistake. \code{ecall} is an instruction with which a program asks for something, and it’ll become very important.
+
+\section{Control registers}
+
+Whoever takes care of the trouble has to know what happened and where. That’s written into special registers. They aren’t among \code{x0} to \code{x31}. They have numbers of their own with 12 bits, so there could be 4096 of them, and most don’t exist. They’re called \index{CSR}\emph{CSRs}, for \emph{control and status registers}.
+
+\begin{table}[H]
+\caption{The first control registers. The m stands for \emph{machine}.}\label{tab-csrs24}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Name &  \\
+\midrule
+  \code{mtvec} & where to jump when there’s a trap \\
+  \code{mepc} & the address of the instruction that was interrupted \\
+  \code{mcause} & why \\
+  \code{mtval} & more about it, such as the bad address or the strange instruction \\
+  \code{mstatus} & several single bits, among them \code{MIE}: may interrupts come? \\
+  \code{mscratch} & not used by the hardware, a place where a program can put something \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent When there’s a trap, the hardware writes \code{mepc}, \code{mcause} and \code{mtval}, moves \code{MIE} to a second bit called \code{MPIE}, clears \code{MIE}, and goes to the address in \code{mtvec}. That’s all. It doesn’t use a stack, and it doesn’t save any other register. If the program needs more, it can do it itself.
+
+The way back is the instruction \code{mret}. It puts \code{MPIE} back into \code{MIE} and jumps to \code{mepc}.
+
+\listing{lst-called24}{What happens in a trap. \code{at} is true if an instruction is writing the register with this number.}{../labs/24_csr.rb}{65}{70}
+
+\noindent There are three instructions to read and write the control registers. \code{csrrw} writes one and gives you the old value, both at the same time. \code{csrrs} sets some bits and \code{csrrc} clears some. The assembler has shorter words for the common cases, such as \code{csrr t0, mepc} for reading and \code{csrw mtvec, t0} for writing.
+
+\section{Between two instructions}
+
+There’s a difficulty with a pipeline. Say an instruction in M finds that its address is bad. The one in X, right behind it, is already half done, and the one in D is there too. But the program that takes care of the trap must find the machine as if everything before the bad instruction had been done, and nothing after it. Otherwise it couldn’t go on later.
+
+It gets worse. The instruction in D may be one that doesn’t exist, while a load in front of it is still on its way to M, where it’ll turn out to be bad as well. Which trap comes first? It has to be the load’s, although the other was noticed earlier.
+
+There’s a simple way out. \emph{An instruction that’s in trouble says nothing about it. It takes the trouble along.} Each stage only adds a note, and in M the notes are read. Since everybody goes through M in the order of the program, the traps come in the right order by themselves. And whatever is behind M hasn’t changed anything yet, so it can be thrown away, as with a wrong path.
+
+\listing{lst-note24}{From D to X: a note with the reason.}{../labs/24_core.rb}{268}{270}
+
+\listing{lst-traps24}{In M everything comes together. A note from before has the first word.}{../labs/24_core.rb}{216}{220}
+
+\noindent The throwing away is what a wrong guess does in X, only one stage later. So three instructions are lost and not two. After a trap, an \code{mret} or a change to a control register, F begins anew.
+
+\listing{lst-anew24}{M turns, and where to.}{../labs/24_core.rb}{239}{243}
+
+\roomfor{6}{31}
+\section{A program in trouble}
+
+\listing{lst-prog24}{Four things that go wrong, and a program that takes care of them by going on behind them.}{../labs/24_run.rb}{6}{27}
+
+\begin{terminal}
+where     mcause  mtval     mepc      mstatus
+80000010  11      00000000  80000010  MIE 0, MPIE 0
+80000018  2       ffffffff  80000018  MIE 0, MPIE 0
+80000020  4       00000002  80000020  MIE 0, MPIE 0
+80000030  7       60000000  80000030  MIE 0, MPIE 0
+a0 = 5, s0 = 4
+\end{terminal}
+
+\noindent All four were caught, and the program reached its end. \code{s0} has counted them.
+
+\section{The test}
+
+The random programs get some new instructions now, the kind that go wrong, and a handler that goes on behind them. And the comparison changes. It used to ask the board only when an instruction was done. Now there’s a second thing that can happen, a trap, and both the model and the board have to have it at the same place and for the same reason.
+
+\begin{terminal}
+40340 instructions, no difference, 9.74 ticks for each
+cause 2        564 times
+cause 3        538 times
+cause 4        264 times
+cause 5        276 times
+cause 6        271 times
+cause 7        301 times
+cause 11       529 times
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+\code{mret} jumps to \code{mepc}. What happens in Listing~\ref{lst-prog24} without the \code{addi t1, t1, 4}?
+\end{exercise}
+
+\begin{exercise}
+In Listing~\ref{lst-prog24} the handler uses \code{t1} without asking. Why is that all right here, and why is it wrong in general? How can \code{mscratch} help?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-lazy24}
+Our processor doesn’t do loads from addresses that aren’t aligned. A handler can do it instead: it looks at the instruction that failed, loads the bytes one by one, puts them together, and writes the result to the right register. Write one for \code{lw}.
+\end{exercise}
+
+\begin{exercise}
+Look with the simulator at the ticks around the bad \code{lw}. Which instructions are thrown away?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A trap in the handler itself writes over \code{mepc} and \code{mcause}. What does that mean for the first lines of a handler?
+\end{exercise}
+
+\begin{exercise}
+The instruction in W has already finished when the one in M is in trouble. What would go wrong if traps were taken in X?
+\end{exercise}

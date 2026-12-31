@@ -1,6 +1,6 @@
 \chapter{How Large Should It Be?}\label{ch23}
 
-Our caches have 4K, two ways, and lines of 64 bytes. Why these numbers? So far we’ve only claimed that they’re good. In this chapter we measure.
+Our caches have two ways with 4K each, and lines of 64 bytes. Why these numbers? So far we’ve only claimed that they’re good. In this chapter we measure.
 
 It would take a long time to build a dozen caches. We don’t have to. To know if there’d be a hit, one only needs the addresses, and a program that keeps a list of which lines are there. So we let the model of Chapter 16 run a program and write down every address that it asks for. Then we play this list to as many caches as we like.
 

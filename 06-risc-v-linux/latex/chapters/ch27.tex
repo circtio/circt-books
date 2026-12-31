@@ -1,0 +1,124 @@
+\chapter{Three Modes}\label{ch27}
+
+One question was left over from the last chapter. If a program can do everything, it can also clear \code{MIE} or write its own address into \code{mtvec}, and then it has the machine to itself. We need instructions that not everybody may use.
+
+\section{M, S and U}
+
+So the processor gets two more flip-flops. They say what kind of program is running at the moment. That’s called the \index{mode}\emph{mode}.
+
+\begin{table}[H]
+\caption{The three modes.}\label{tab-modes27}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Mode &  & For whom \\
+\midrule
+  3 & M, \emph{machine} & a small program that belongs to the board \\
+  1 & S, \emph{supervisor} & the operating system \\
+  0 & U, \emph{user} & everybody else \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent After the reset, the processor is in M and may do anything. In U it may only do ordinary things: calculate, load, store, jump. If a program in U tries to read or write a control register, or to do an \code{mret} or a \code{wfi}, that’s a trap with cause 2, as if the instruction didn’t exist.
+
+There’s no instruction for changing the mode. It changes in two ways only. A trap goes up, and a return goes down. \emph{And with a trap goes a jump to an address that the one above has chosen.} So U can get into S at any time, with an \code{ecall}, but it can’t choose where it arrives. The whole protection rests on this one idea.
+
+\section{Why three?}
+
+Two would do for a small machine. The third has practical reasons. Each board is a little different. The timer may be somewhere else, or the way to switch it off. If a small program in M knows these things, and offers them to everybody in the same way, the operating system in S doesn’t have to know the board. We’ll see such a program in Part VI.
+
+S has its own set of control registers: \code{sepc}, \code{scause}, \code{stval}, \code{stvec}, \code{sscratch}, and a view on \code{mstatus} that’s called \code{sstatus} and only shows the bits that S may see. They do the same as the ones that we know. The way back is \code{sret}.
+
+And who gets a trap? At first, all of them go to M. But M can write a list, called \code{medeleg} for the traps and \code{mideleg} for the interrupts. What’s on the list goes to S directly, unless it comes from M itself.
+
+\listing{lst-to27}{Who’s called? Each cause has a bit in the list.}{../labs/27_csr.rb}{102}{105}
+
+\noindent \code{mstatus} now has to remember one more thing: the mode that was interrupted, so that the return can restore it. For M that’s two bits, \code{MPP}, and for S it’s one, \code{SPP}, because S is only ever called from S or U.
+
+\listing{lst-mode27}{The mode changes only here.}{../labs/27_csr.rb}{121}{122}
+
+\noindent The numbers of the control registers have been chosen with care. Bits 9 and 8 of the number say which mode you need at least. So one comparison is enough to protect all of them.
+
+\listing{lst-allowed27}{Is this one allowed in the present mode? The second half of it is about the counters, which M and S can open for the modes below them.}{../labs/27_csr.rb}{80}{81}
+
+\section{Interrupts for whom?}
+
+\code{MIE} and \code{SIE} say if a mode wants to be interrupted. But they only count for the mode itself. When U runs, S’s interrupts always come through, whatever \code{SIE} says. And when S runs, M’s always do. A mode can’t defend itself against a higher one.
+
+\listing{lst-irq27}{Interrupts for M and for S, sorted by the list.}{../labs/27_csr.rb}{88}{92}
+
+\begin{note}{An interrupt between two instructions}
+We had a mistake in a lab of this chapter that took a while to find. To go back into a mode you write it into \code{mstatus} and then do an \code{mret}. Our program wrote the mode, and in the same instruction it switched on \code{MIE}. Mostly it worked. But sometimes the timer struck exactly between the two instructions. The trap put its own mode into \code{MPP}, and after the return, the \code{mret} led to M and not to U. The program ran on as if nothing had happened, with all rights in the world.
+
+\code{MIE} has to be off here. \code{mret} will switch it on, from \code{MPIE}, and it does so together with the change of mode.
+\end{note}
+
+\section{A small kernel}
+
+Now we write the program that’s in charge. It’s called a \index{kernel}\emph{kernel}. \code{machine.S} is the small part in M. It sets up the lists, starts \code{main} in S, and passes on the timer: it sets the next alarm and makes an interrupt for S pending, with number 1.
+
+\listing{lst-lists27}{Nearly everything goes to S.}{../labs/programs/machine.S}{6}{9}
+
+\noindent The kernel has three programs, and all run in U. They can’t do anything but calculate, and ask. For asking there’s an agreement: the number of what they want goes to \code{a7}, a value to \code{a0}, and then there’s an \code{ecall}. The answer comes back in \code{a0}. This is called a \index{system call}\emph{system call}.
+
+\listing{lst-ask27}{Asking. The compiler is told to use exactly these two registers.}{../labs/programs/calls.h}{6}{11}
+
+\noindent On the other side, \code{choose} gets all the traps.
+
+\listing{lst-choose27}{What to do with a program? If it asked for something, go on behind the \code{ecall}, 4 bytes further.}{../labs/programs/kernel.c}{41}{54}
+
+\noindent If the cause is something else, the program has done something that it may not do. The kernel says so, takes it off the list, and goes on with the next one.
+
+The third program is rude. After ten letters it tries to switch off the interrupts.
+
+\listing{lst-rude27}{All mine!}{../labs/programs/kernel.c}{86}{87}
+
+\begin{terminal}
+abcdefghijklmno11111111!!!!!!!!!!
+cause 2 at 80000534
+[program 2 did something it may not do]
+pqrstuvwxyzabcde5555555fghijklmnopqrst57777777uvwxyzabcdefgh[program 0 is finished]
+99999000000001111111[program 1 is finished]
+Nobody's left.
+\end{terminal}
+
+\noindent The rude one is gone, and the other two never noticed.
+
+\section{The test}
+
+A handler in S and one in M, delegation, returns into all modes, and the timer in between. We run the same kind of programs three times, once in each mode, and the comparison finds no difference in 153,000 instructions.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+In which modes can you use the register with the number \code{342}? And \code{c01}? And \code{180}?
+\end{exercise}
+
+\begin{exercise}
+A program in U does an \code{ecall}, and bit 8 of \code{medeleg} is 0. Which registers are written, and in which mode does it go on?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-sleep27}
+Add a system call \code{SLEEP}: the program wants to rest for so many ticks of the kernel’s clock. What does the kernel do if everybody sleeps?
+\end{exercise}
+
+\begin{exercise}
+Let a program in U jump to the address of \code{called}, straight into the kernel. What happens? Why isn’t it dangerous?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The rude program could have written over the box of program 0 instead. Our kernel can’t prevent that yet. What would have to be checked, and by whom?
+\end{exercise}
+
+\begin{exercise}
+\code{print} in the kernel waits until there’s room in the queue. Meanwhile no program runs. What else could it do?
+\end{exercise}

@@ -1,0 +1,114 @@
+\chapter{Pages}\label{ch28}
+
+The programs of our kernel can’t touch the control registers any more. But they can still touch each other. In this chapter we find a way to give every program a memory of its own, first on paper and in the model.
+
+\section{An address isn’t a place}
+
+Here’s the idea. Between the processor and the memory we put a table. Whenever a program uses an address, we look it up and find another one, and that’s where the memory is asked. The program doesn’t notice. It says \code{00010000} and gets what’s at \code{80105000}.
+
+Each program has a table of its own. So two programs can both use the address \code{00010000} and end up in different places. And if there’s nothing in the table for an address, that’s a trap. A program can’t even name a place that isn’t its own.
+
+The address that the program uses is called a \index{virtual address}\emph{virtual address}, and the one that goes to the memory the \index{physical address}\emph{physical address}. The whole arrangement is called \index{virtual memory}\emph{virtual memory}.
+
+\section{Pages}
+
+We can’t have an entry for each byte. The table would be larger than the memory. So we cut both sides into pieces of 4096 bytes. A piece of the virtual memory is called a \index{page}\emph{page}, and a piece of the physical memory a \index{frame}\emph{frame}\index{page frame}. The lower 12 bits of an address say where in the page, and they aren’t changed. The upper 20 are looked up.
+
+You know this trick. In the Game Boy, a bank of the ROM appeared at \code{4000}, and a register said which. That was a table with one entry. Here there’s one with a million.
+
+A million entries with four bytes each make 4 MB, for each program. Most programs need a few dozen pages, so nearly all of the table would be empty. That’s why it has two levels. The first ten bits of the page number choose one of 1024 entries in the first table. It says where a second table is, and the other ten bits choose an entry in there. If a whole piece of 4 MB is empty, there’s a 0 in the first table and no second one at all.
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-walk28}
+\caption{Looking up a page. \code{satp} is a control register that says where the first table is.}\label{fig-walk28}
+\end{figure}
+
+\noindent Each table has 1024 entries of four bytes, so it’s exactly one page. Everything in this scheme is a page.
+
+\section{An entry}
+
+\begin{table}[H]
+\caption{An entry in a table of pages.}\label{tab-entry28}
+\begin{booktable}
+\begin{tabular}{@{}lll@{}}
+\toprule
+  Bits & Name &  \\
+\midrule
+  31–10 &  & the number of the frame, or of the next table \\
+  7 & D & something has been stored in this page \\
+  6 & A & somebody has used this page \\
+  4 & U & the program in mode U may use it \\
+  3, 2, 1 & X, W, R & instructions may be fetched, stored, loaded \\
+  0 & V & the entry is valid \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent So the table doesn’t only say where a page is. It also says what may be done with it. A page with instructions gets X and R but no W, and the program can’t change itself by mistake. If X, W and R are all 0, the entry leads to another table. If they aren’t all 0 in the first table already, the entry stands for all of the 4 MB.
+
+If something isn’t allowed or isn’t there, that’s a trap: cause 12 for fetching an instruction, 13 for a load and 15 for a store. It’s called a \index{page fault}\emph{page fault}, and \code{stval} has the address.
+
+A page without U belongs to the kernel. It can stay in the table while a program runs, and the program can’t use it. So the kernel’s memory is there at once when there’s a trap, and nobody has to change the table.
+
+\roomfor{208}{232}
+\section{In the model}
+
+\listing{lst-translate28}{From one address to the other. M has no pages, and neither has anybody else as long as bit 31 of \code{satp} is 0.}{../labs/28_model.rb}{208}{228}
+
+\noindent \code{allowed?} checks the bits. If the page may be used, A is set in the entry, and D if it’s a store. The kernel can read them later and see which pages are in use.
+
+Let’s make two tables by hand and try.
+
+\listing{lst-tables28}{One entry in the first table, and three in the second.}{../labs/28_walk.rb}{11}{14}
+
+\begin{terminal}
+00400010 = 1 | 0 | 010   run    mode 0   80020010
+00401abc = 1 | 1 | abc   write  mode 0   80025abc
+00400010 = 1 | 0 | 010   write  mode 0   cause 15
+00405000 = 1 | 5 | 000   read   mode 0   cause 13
+00405000 = 1 | 5 | 000   read   mode 1   80023000
+00402000 = 1 | 2 | 000   read   mode 0   cause 13
+00800000 = 2 | 0 | 000   read   mode 0   cause 13
+entry of the page that was written: 200094d7
+\end{terminal}
+
+\noindent In the first column the address, then its three parts. The third line is a program that wants to write into its own instructions. The fourth reaches for the kernel’s page, and the fifth is the kernel itself doing so. The last two have no entry, once in the second table and once in the first.
+
+\begin{example}{One address by hand}\label{exm-page28}
+Take \code{00401abc}. In binary that’s \code{0000000001 0000000001 101010111100}. The first part is 1. The first table is at \code{80010000}, so we look at \code{80010004} and find \code{20004401}. The V bit is set, and X, W and R are 0, so it’s a table. The number of its frame is \code{20004401} without the lower ten bits, \code{80011}. We look at \code{80011000} plus 4 times 1, and find \code{20009417}. That’s V, R, W and U, and the frame is \code{80025}. With the lower 12 bits, that’s \code{80025abc}.
+\end{example}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Which entries are used for the address \code{7fffeffc}?
+\end{exercise}
+
+\begin{exercise}
+A program needs 5 pages from \code{00010000} and 2 pages at the end of the first 2 GB for its stack. How many pages do its tables take?
+\end{exercise}
+
+\begin{exercise}
+In the last line of the output, the entry was \code{200094d7}, and before it was \code{20009417}. Which bits have been set, and why?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-list28}
+Write a function that goes through a table and prints which pieces of the virtual memory lead where. We’ll need one like it in Part V.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Two programs run the same text editor. Which pages can they share? Which bits should these pages have?
+\end{exercise}
+
+\begin{exercise}
+How could two programs use a page that both can write? What would that be good for?
+\end{exercise}

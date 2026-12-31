@@ -1,0 +1,94 @@
+\chapter{How xv6 Divides the Memory}\label{ch36}
+
+In Chapter 29 our kernel had a table of pages for each program, and itself in every one of them. xv6 does it differently, and we can go and look. The register \code{satp} says where the table is, and the tables are in the memory like everything else.
+
+\section{Reading somebody’s table}
+
+The lab goes through both levels and writes down each page: which address, which frame, which rights. Pages in a row take one line.
+
+\listing{lst-pages36}{The same walk that our walker makes, only for all pages at once.}{../labs/36_pages.rb}{6}{17}
+
+\noindent First, the one that the kernel uses for itself.
+
+\begin{terminal}
+The table at 800ff000:
+  02000000..0200ffff -> 02000000  VRW--  16 pages
+  0c000000..0c3fffff -> 0c000000  VRW--  1024 pages
+  10000000..10001fff -> 10000000  VRW--  2 pages
+  80000000..80009fff -> 80000000  VR-X-  10 pages
+  8000a000..800fffff -> 8000a000  VRW--  246 pages
+  fff7f000..fff7ffff -> 800ba000  VRW--  1 pages
+  fff81000..fff81fff -> 800bb000  VRW--  1 pages
+  ... (61 more like this)
+  ffffd000..ffffdfff -> 800f9000  VRW--  1 pages
+  fffff000..ffffffff -> 80009000  VR-X-  1 pages
+\end{terminal}
+
+\noindent The devices and the memory appear at the addresses where they really are. You can read our whole address map in it: timer, PLIC, serial port and disk. The kernel’s instructions can’t be written, and its numbers can’t be run. No page has a U, so no program could use any of this, but no program ever gets this table.
+
+At the upper end it gets interesting. There are 64 single pages, and between any two of them one is missing. These are stacks.
+
+\section{Holes on purpose}
+
+xv6 has room for 64 processes. When a process does a system call, the kernel works for it, and for that it needs a stack for each of them. If such a stack grows too large, it would run into the next one, and nobody would notice until much later, when some other process does something strange.
+
+So there’s a hole in front of each stack, a page that isn’t in the table. A stack that grows too far runs into the hole, and that’s a page fault, right where the mistake is. It costs nothing, because only an address is used up and no memory.
+
+\section{A program’s memory}
+
+Now for the programs. We’ve started \code{cat}, which waits for a line and so stays where it is. The shell waits for \code{cat}.
+
+\begin{terminal}
+The table at 800a9000:
+  00000000..00000fff -> 800a7000  VRWXU  1 pages
+  00001000..00001fff -> 800a5000  VRWXU  1 pages
+  00002000..00002fff -> 800a4000  VRWX-  1 pages
+  00003000..00003fff -> 800a3000  VRWXU  1 pages
+  ffffe000..ffffefff -> 800b4000  VRW--  1 pages
+  fffff000..ffffffff -> 80009000  VR-X-  1 pages
+\end{terminal}
+
+\noindent This is the shell. The program begins at address 0. (So a pointer that points nowhere isn’t caught here. xv6 has been changed in this point since then.) Two pages hold the instructions and the numbers. The third has no U. That’s the hole in front of the stack, and the fourth page is the stack.
+
+It’s a tiny memory, four pages. And nothing of the kernel is in it, except for the last two lines.
+
+\section{The trampoline}
+
+If the kernel isn’t in the program’s table, there’s a problem. When the program does an \code{ecall}, the processor jumps to \code{stvec}. But the table is still the program’s. The first instruction of the handler has to be in it, or there’s a page fault, and then another one.
+
+The last page is the way out. It has the same address, \code{fffff000}, in all tables, the kernel’s and the programs’, and it’s always the same frame, \code{80009000}. In it there are only a few dozen instructions. The first ones put the registers away, into the page below, \code{ffffe000}. Each process has its own frame there. Then they load the kernel’s \code{satp}. From this instruction to the next, everything around changes, but this page stays where it is. And the next instruction jumps into the kernel.
+
+xv6 calls this page the trampoline. In the other direction it’s the same thing backwards.
+
+\begin{note}{Two ways}
+Our kernel was in every table, protected by the missing U. xv6 has a table of its own. Ours is quicker, since there’s no change of \code{satp} in a system call and the TLB doesn’t forget anything. With xv6’s way, a mistake in the kernel can’t touch a program’s memory so easily, and the other way around. In 2018 it turned out that many fast processors could be tricked into revealing something about pages without U. They had looked ahead on a wrong path and left traces in the cache. After that, Linux went over to two tables as well, on the processors that had the problem.
+\end{note}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The kernel’s own table needs how many pages? Count the second tables for the lines above.
+\end{exercise}
+
+\begin{exercise}
+The shell has six pages in its table. How many frames does it use up altogether, with the tables? Which of them does it share with others?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-free36}
+The free pages of xv6 are in a list: the first word of each free page is the address of the next. Find the beginning of the list with the help of \code{xv6\_kernel.nm}, and count the free pages before and after \code{cat} has been started.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Would it be possible for the trampoline to be at another address in each table?
+\end{exercise}
+
+\begin{exercise}
+When a process ends, all its pages have to go back into the list. Who does that, and on which stack?
+\end{exercise}

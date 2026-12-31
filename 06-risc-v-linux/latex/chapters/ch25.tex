@@ -1,0 +1,104 @@
+\chapter{The Timer}\label{ch25}
+
+Everything in the last chapter was the program’s own doing. An interrupt comes from outside and has nothing to do with the instruction that’s being done. We had them in the 6502 and in the Game Boy. Here they’re traps like the others, with a 1 in the uppermost bit of \code{mcause}.
+
+\section{A clock and an alarm}
+
+The timer is a device with two numbers of 64 bits. One of them counts, and the other is the alarm. As long as the time is equal to the alarm or later, there’s a 1 on the wire to the processor.
+
+\listing{lst-timer25}{The time goes on by one in every fifth tick.}{../labs/25_timer.rb}{25}{30}
+
+\begin{table}[H]
+\caption{The addresses of the timer. Each number takes two words.}\label{tab-timer25}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Address &  \\
+\midrule
+  \code{0200bff8} & the time \\
+  \code{02004000} & the alarm \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent The wire doesn’t fall by itself. The program has to put the alarm further into the future. That’s how it says that it has heard.
+
+\begin{note}{Half an alarm}
+After the reset, the alarm has all bits set, so that it never rings. In our first version, the program only wrote the lower half and waited. It waited for a very long time. The upper half was still \code{ffffffff}. If you change a number in two steps, you have to think about what it means in between, and also what it means if you forget the second step.
+\end{note}
+
+\section{Pending and allowed}
+
+An interrupt gets through if two registers and one bit agree. \code{mip} says which interrupts are \emph{pending}, that is, who’s calling at the moment. \code{mie} says which of them we want to hear. Bit 7 in both is the timer. And \code{MIE} in \code{mstatus} says if we want to hear anybody at all.
+
+\listing{lst-active25}{Is there one that may come through?}{../labs/25_csr.rb}{65}{66}
+
+\noindent Where does an interrupt enter the pipeline? It could come at any time, and we need a place between two instructions. We’ve already got everything for that. When an instruction moves from X to M and an interrupt is waiting, it gets a note, as if it had done something wrong. In M the note is read, and the instruction is thrown away with all those behind it. \code{mepc} has its address, and it’ll be done after the return, as if nothing had happened.
+
+\listing{lst-irq25}{The interrupt has the first word.}{../labs/25_core.rb}{280}{283}
+
+\noindent There’s also an instruction for a program that has nothing to do: \code{wfi}, \emph{wait for interrupt}. It stands in M until somebody calls.
+
+\section{A program that doesn’t know}
+
+The handler this time is written in C. A function that’s called by an interrupt has to put back \emph{every} register that it uses, and not only \code{s0} to \code{s11}, and it has to end with \code{mret}. The compiler can do that if you tell it.
+
+\listing{lst-control25}{C has no words for control registers. \code{\_\_asm\_\_} puts an instruction into the middle of the program, and \code{\%0} stands for a register of the compiler’s choice.}{../labs/programs/control.h}{2}{5}
+
+\listing{lst-clock25}{The handler: set the next alarm, count, and print a dot.}{../labs/programs/clock.c}{7}{12}
+
+\listing{lst-setup25}{Switching it on. The order is worth a thought: what if the last line came first?}{../labs/programs/clock.c}{15}{19}
+
+\noindent The rest of the program looks for prime numbers and doesn’t care about any of this.
+
+\begin{terminal}
+10..20....30......40........50.........60.............70..............80.................90.........
+primes: 95, calls: 82
+\end{terminal}
+
+\noindent The dots come at regular intervals, while the primes get rarer. The program was interrupted 82 times, always at a different place, and its result is right.
+
+\section{The test}
+
+A random program can’t tell us when the timer will ring, and the model has no idea of ticks. So the comparison gets a new rule. If the board says that there was an interrupt, the model believes it, and does the same at this place. Then everything has to agree again.
+
+The handler of these programs sets the next alarm to 47 units later. That’s as short as we could make it. So there’s a call every few dozen instructions, in the middle of whatever is going on: a division, a miss in the cache, a wrong path, another trap.
+
+\begin{terminal}
+63425 instructions, no difference, 7.15 ticks for each
+interrupt 7   1254 times
+\end{terminal}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+The time counts once in five ticks. How long does it take until its lower 32 bits begin at 0 again, with 50 million ticks in a second? And all 64?
+\end{exercise}
+
+\begin{exercise}
+How do you read the time with two loads, if the lower half may go over from \code{ffffffff} to 0 in between?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-late25}
+How long does it take from the wire until the first instruction of the handler is done? Measure it many times. What’s the longest, and what was the processor doing then?
+\end{exercise}
+
+\begin{exercise}
+Let \code{clock.c} count how much of the time goes into the handler. Change \code{PAUSE} and draw a curve.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Why does the wire stay 1 until the program has reacted? Compare with an interrupt that’s only a short pulse.
+\end{exercise}
+
+\begin{exercise}
+\code{ALARM += PAUSE} and \code{ALARM = TIME + PAUSE} aren’t the same. Which one keeps time better, and what’s dangerous about it?
+\end{exercise}

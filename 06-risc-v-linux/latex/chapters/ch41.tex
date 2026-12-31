@@ -1,0 +1,80 @@
+\chapter{Introducing Ourselves}\label{ch41}
+
+xv6 knows our board, or rather, it knows the machine that ours looks like. The addresses are written in its source. Linux runs on thousands of different boards and can’t know them all. In this chapter we write the two things that it needs before it can start: a description of the board, and a small program in M that helps it.
+
+\section{A tree of devices}
+
+The description is called a \index{device tree}\emph{device tree}. It’s a list of things, each with a name and some properties, and things can be inside of other things. In Ruby that’s a hash with hashes in it, so that’s how we write it down.
+
+\listing{lst-mem41}{There’s memory at \code{80000000}. \code{reg} says where something is and how large.}{../labs/41_tree.rb}{10}{10}
+
+\listing{lst-serial41}{The serial port. It’s compatible with a chip called 16550, its interrupts go to the thing with number 2, and there it’s number 10.}{../labs/41_tree.rb}{32}{33}
+
+\noindent \code{compatible} is the most important word. Linux has thousands of drivers, which are the parts that know how to use a device, and each has a list of the names that it feels responsible for. So this one line brings the right driver together with the right address. \code{phandle} is a number that others use to refer to a thing, and number 2 is the PLIC.
+
+The tree also has the text that’s handed to the kernel, such as where to print, and the place where the first files are.
+
+Our \code{Tree} turns the hash into a row of bytes. The format is simple: a 1 opens a branch, a 3 is a property with its length, a 2 closes the branch. The numbers have their highest byte first, for once.
+
+\listing{lst-branch41}{A branch calls itself for each branch in it.}{../labs/41_tree.rb}{55}{60}
+
+\noindent The disk isn’t in our tree. This Linux brings its files along in the memory, so it doesn’t need one.
+
+\section{Someone below}
+
+In Chapter 27 we asked why there are three modes. Here’s the answer at work. Linux runs in S. If it wants to set the timer, it doesn’t store something at \code{02004000}, since on another board that could be anything. It does an \code{ecall}, and a program in M does it. This program comes with the board and is called \index{firmware}\emph{firmware}.
+
+It’s a system call one floor further down. The numbers are fixed in a document, so that every Linux gets along with every firmware.
+
+\listing{lst-asked41}{What Linux can ask us for. There isn’t much.}{../labs/programs/firmware.c}{27}{43}
+
+\noindent The timer goes the same way back. It interrupts M, and M rings for S, as in our kernel of Chapter 27.
+
+\listing{lst-alarm41}{The alarm has two halves. We’ve learned from Chapter 25.}{../labs/programs/firmware.c}{13}{19}
+
+\section{Instructions that we don’t have}
+
+There’s one more thing for the firmware to do, and it’s a trick worth knowing.
+
+The programs of this Linux were made for a processor that can also calculate with numbers that have a point, like 3.14, and that has 32 more registers for them. Ours can’t. The programs that we’ll start never calculate with such numbers. But the compiler has put a few instructions into them that save these registers and fetch them back, and for us those instructions don’t exist.
+
+So there’s a trap with cause 2. Linux would stop the program. But the trap comes to our firmware first, and that looks at the instruction. If it’s one of the four that load or store such a register, it does by hand what the instruction should have done, and goes back behind it. The program doesn’t notice. It only takes a little longer.
+
+\listing{lst-pretend41}{Loading and storing registers that exist only in the firmware’s memory.}{../labs/programs/firmware.c}{81}{88}
+
+\noindent If it’s something else, the firmware gives the trap to Linux, exactly as if it had gone there directly.
+
+You can use this for everything that’s rare. A processor without a multiplier can run programs that multiply, with a firmware like ours. It’s an old idea. In the 1960s there were large and small computers of the same family with the same instructions, and in the small ones some of them were done by a program.
+
+\begin{note}{Whose eyes?}
+To look at the instruction, the firmware has to read the memory at the program’s PC. But that’s a virtual address, and M has no pages. For this there’s a bit in \code{mstatus} with the name \code{MPRV}. While it’s set, loads and stores in M are done as if the mode were the one that was interrupted, with its table of pages. \code{look} sets it, loads one word, and clears it again.
+\end{note}
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Write the entry for our timer in the tree. Compare it with \code{41\_tree.rb}. What do the four numbers in \code{interrupts-extended} mean?
+\end{exercise}
+
+\begin{exercise}
+In \code{set\_alarm}, why is \code{ffffffff} written to the upper half first?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-print41}
+Print the tree as bytes and find the text \code{ns16550a} in it. Which numbers stand in front of it?
+\end{exercise}
+
+\begin{exercise}\label{ex-nomul41}
+Let the firmware pretend \code{mul}. Then run a program for \code{rv32im} on a processor whose decoder doesn’t know it. How much slower is it than the subroutine?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+A firmware can see and change everything, and the operating system can’t notice. Why might that worry somebody?
+\end{exercise}

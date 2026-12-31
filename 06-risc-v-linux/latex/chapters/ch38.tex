@@ -1,0 +1,141 @@
+\chapter{Files}\label{ch38}
+
+The disk knows sectors with numbers. People and programs want files with names. In this chapter we watch what the kernel makes of the one for the other, and find out how it can write to the disk without ever leaving it in a mess.
+
+\section{The map of the disk}
+
+xv6 calls two sectors a \emph{block}, so that’s 1024 bytes, and the disk has 1000 of them. Block 1 says where everything is.
+
+\begin{terminal}
+{:magic=>270544960, :size=>1000, :blocks=>954, :files=>200, :log_length=>30, :log=>2, :files_at=>32, :free_at=>45}
+\end{terminal}
+
+\begin{table}[H]
+\caption{What’s where on xv6’s disk.}\label{tab-disk38}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Blocks &  \\
+\midrule
+  0 & empty \\
+  1 & the map \\
+  2–31 & the log \\
+  32–44 & about the files \\
+  45 & which blocks are free, one bit for each \\
+  46–999 & what’s in the files \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent For each file there’s an entry of 64 bytes in the blocks from 32 on. It says how long the file is, and in which blocks its contents are. The first twelve block numbers are in the entry itself. If the file is longer, the entry has the number of a block that’s full of numbers. You know the idea from Volume 4, and from Chapter 28.
+
+The entry doesn’t have a name in it. Names are in \emph{directories}, and a directory is a file like any other. In it are pairs: a name and the number of an entry. When you typed \code{ls}, the third column was this number.
+
+\section{Watching the disk}
+
+Our lab looks at the disk circuit. Whenever it has finished an order, it prints which block that was.
+
+\listing{lst-watch38}{\code{place} is where the circuit stands in its own memory, behind the last word.}{../labs/38_disk.rb}{33}{38}
+
+\noindent Until the dollar sign appears, 29 blocks have been read. Then we count the words of a file.
+
+\begin{terminal}
+$ wc README
+  reads  block 414, data
+  reads  block 415, data
+  reads  block 416, data
+  reads  block 417, data
+  reads  block  47, data
+  reads  block  48, data
+43 286 1982 README
+\end{terminal}
+
+\noindent The first four belong to the program \code{wc}. \code{exec} fetches it. (The file is 21 K long, but most of that is for people who look for mistakes, and nobody loads it.) Then \code{wc} reads the file, which is 1982 bytes long and so takes two blocks.
+
+To find all that, the kernel had to look into the directory and at two entries. Where are they in this list? They aren’t there, since they were in the memory already. The kernel keeps the last 30 blocks. It’s a cache once more, this time in C, and what’s slow is the disk.
+
+\section{Writing}
+
+\begin{terminal}
+$ echo hello > new
+  writes block   3, the log
+  writes block   4, the log
+  writes block   5, the log
+  writes block   2, the list of the log
+  writes block  33, about the files
+  writes block  46, data
+  writes block  32, about the files
+  writes block   2, the list of the log
+  reads  block  70, data
+  ...
+\end{terminal}
+
+\noindent That’s a lot of writing for an empty file, because at this point \code{echo} hasn’t even started. The shell has only made the file \code{new}. Three blocks have to change for that. Block 33 gets the new entry. Block 46 is the directory, and there the name goes. And in block 32 is the entry of the directory itself.
+
+But all three are written twice, first into the log and then to where they belong. Why?
+
+\section{If the power fails}
+
+Suppose the kernel wrote the three blocks directly, and somebody pulled the plug after the first. Then there’d be an entry that no name leads to. That’s harmless. Or the name is there and the entry isn’t, which is worse. Or a block that’s in use is marked as free, and later two files share it, and each destroys the other.
+
+You can’t write three blocks at the same time. There’ll always be a moment in between. So xv6 does it as follows.
+
+\begin{enumerate}
+  \item It writes the new blocks into the log. If the power fails now, nothing has happened yet, and the old blocks are all still there.
+  \item It writes the list: “in the log there are three blocks, and they belong to 33, 46 and 32”. This is a \emph{single} sector.
+  \item It writes the blocks to where they belong.
+  \item It clears the list.
+\end{enumerate}
+
+\noindent When xv6 starts, it looks at the list. If it’s empty, there’s nothing to do. If something is in it, the power failed during step 3, and it does step 3 again from the log. Doing it twice does no harm.
+
+So everything depends on one sector in step 2. Before it has been written, it’s as if none of the three had been changed, and afterwards as if all of them had been. It’s the same trick as in Chapter 32. There, one instruction decided who had the lock.
+
+You can see all four steps in the output. Each group of writes that belongs together is a \index{transaction}\emph{transaction}.
+
+\begin{terminal}
+  reads  block  45, which blocks are free
+  reads  block 456, data
+  writes block   3, the log
+  writes block   4, the log
+  writes block   5, the log
+  writes block   2, the list of the log
+  writes block  45, which blocks are free
+  writes block 456, data
+  writes block  33, about the files
+  writes block   2, the list of the log
+\end{terminal}
+
+\noindent Here \code{echo} writes its word. Block 456 was free and is now marked as used, it gets the text, and the entry of the file gets the number of the block and the new length. The new line at the end is a second \code{write}, and so there’s a third transaction for a single byte.
+
+It costs twice as much as writing directly. Larger systems have found ways to make it cheaper, for example by collecting many small changes in one transaction. But the idea is in nearly all of them, and in databases too.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How long can a file be in xv6, with twelve numbers in the entry and 256 in one more block?
+\end{exercise}
+
+\begin{exercise}
+The power fails after step 1 and before step 2. What’s in the log, and what does xv6 make of it at the next start? What if it fails in the middle of step 4?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-pull38}
+Pull the plug. Stop the lab at some point during \code{echo hello > new}, take what’s on the disk, and start a new computer with it. Try several points and look with \code{ls} and \code{cat} at what’s there.
+\end{exercise}
+
+\begin{exercise}\label{ex-image38}
+Write a program in Ruby that reads \code{xv6\_fs.img} and lists the files, without xv6.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Step 2 only works if the disk really has written the log before the list. What if it does its orders in a different order, because that’s faster? What would the kernel have to be able to tell it?
+\end{exercise}

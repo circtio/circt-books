@@ -1,0 +1,81 @@
+\chapter{Who Rang?}\label{ch31}
+
+The serial port has a wire on which it can call when a letter has come. The disk will have one too, and a real board has dozens. The processor has only a single input for all of them. So somebody has to collect the calls and sort them.
+
+\section{Someone at the desk}
+
+In the Game Boy that was a register with five bits. Here it’s a device of its own, called the \index{PLIC}\emph{PLIC}, for \emph{platform-level interrupt controller}. Think of the person at the reception desk of a hotel. Each device has a number, and each number has a priority. There’s a list for M and one for S that say who wants to hear of which device. And there’s a limit for each: whoever isn’t above it has to wait.
+
+\begin{table}[H]
+\caption{The registers of the PLIC, from \code{0c000000}. Each has 32 bits.}\label{tab-plic31}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Address &  \\
+\midrule
+  \code{000004} × number & how urgent the device is, from 0, never, to 7 \\
+  \code{001000} & who’s calling \\
+  \code{002000}, \code{002080} & which devices M wants to hear of, and which S \\
+  \code{200000}, \code{201000} & the limits for M and for S \\
+  \code{200004}, \code{201004} & the counter: who is it? \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent On our board, the disk is number 1 and the serial port is number 10.
+
+\section{I’ll take it}
+
+The last register is the clever one. When the kernel gets an interrupt, it reads there and gets the number of the most urgent device. With that it has also said \emph{I’ll take it}. The PLIC won’t ring for this device again until the kernel writes the same number back, which means \emph{it’s done}. In between it may ring for others.
+
+\listing{lst-claim31}{A load that changes something, as with the serial port.}{../labs/31_plic.rb}{54}{60}
+
+\noindent The two devices ring in different ways. The serial port keeps its wire at 1 as long as there’s a letter in the queue. The disk only gives a short pulse when an order is finished, and the PLIC has to remember it. That’s \code{rung}.
+
+\section{Waiting without asking}
+
+In Chapter 22 the processor asked thousands of times if a key had been pressed. Now we do it better. A program that wants a key asks the kernel. If there’s none, the kernel marks the program as waiting and lets another one run. When a key comes, the port rings, the kernel looks who’s waiting, and gives it the letter.
+
+\listing{lst-came31}{From the desk to the program that’s waiting.}{../labs/programs/keys.c}{36}{49}
+
+\noindent The letter goes into \code{kept[10]}, which is the place for \code{a0}. When the program goes on, \code{ecall} seems to have come back with an answer, although a long time may have passed.
+
+One program waits for keys and says how far the other one has got. The other counts as quickly as it can.
+
+\begin{terminal}
+<a019285>
+<b038189>
+<c057132>
+\end{terminal}
+
+\noindent The keys came about 100,000 ticks apart. In all that time the counting program did nearly all of the work, and the one that waited cost nothing. Put a real key press, a tenth of a second, in the place of our 100,000 ticks, and that’s five million ticks in which a computer can do something else.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+Both devices ring at the same time and have the same priority. Who comes first? And if the serial port is at 2 and the disk at 1?
+\end{exercise}
+
+\begin{exercise}
+What happens if the kernel forgets to write the number back?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-out31}
+Let the serial port also ring when the queue for sending is empty, and use it for printing: the program’s letters go into a list in the kernel, and the interrupt handler sends them on. How many ticks do the programs gain?
+\end{exercise}
+
+\begin{exercise}
+Press ten keys at once in the lab, so that they come while the kernel is busy. Are they all there afterwards?
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+Some computers let each device write its number directly into a memory cell instead of using a wire. What are the advantages?
+\end{exercise}

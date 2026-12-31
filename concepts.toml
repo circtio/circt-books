@@ -64,7 +64,8 @@ words = ["port", "state", "load", "store", "page", "signal", "carry", "gate", "w
   "enable", "push", "pop", "depth", "width", "seed", "queue", "pointer", "jump", "program", "instruction", "stack",
   "memory", "bus", "parameter", "instance", "constant", "delay", "slice", "mask", "shift", "rotate", "clock", "latch",
   "counter", "caller", "borrow", "flags", "decode", "execute", "memory port", "signed", "immediate", "propagate",
-  "component", "block", "address", "fan-out", "compiler", "hold time", "bit", "loop", "branch", "operand", "calling", "encoding", "trace"]
+  "component", "block", "address", "fan-out", "compiler", "hold time", "bit", "loop", "branch", "operand", "calling", "encoding", "trace",
+  "trap", "mode", "frame", "lock"]
 
 [code]
 "circt component" = '< CIRCT::Component'

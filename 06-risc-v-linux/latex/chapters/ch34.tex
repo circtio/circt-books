@@ -1,0 +1,105 @@
+\chapter{A Disk}\label{ch34}
+
+A computer without a disk forgets everything when it’s switched off. In this chapter ours gets one, and with it a way of talking to a device that’s different from all the others so far.
+
+\section{Give it a list}
+
+In Volume 4 the processor fetched each byte from the disk by itself, with a loop that had to be exactly right. In the Game Boy a circuit copied 160 bytes, and the processor had to wait. A disk of today does more. The processor writes a list of orders into the memory and rings a bell. The disk reads the list, does what it says, writes the result into the memory and rings back. Meanwhile the processor does something else.
+
+It’s a queue again, only it’s in the large memory now, with a program at one end and a circuit at the other.
+
+The agreement that we follow is called \emph{virtio}. It was made for computers that exist only as a program, so it doesn’t have to care about heads and motors. xv6 and Linux both know it.
+
+\section{Three tables}
+
+One order consists of three pieces: a head that says whether to read or to write and which sector, the 512 bytes of data, and a single byte in which the disk says how it went. They’re in three different places in the memory.
+
+\begin{table}[H]
+\caption{The three tables. They have room for 8 orders.}\label{tab-tables34}
+\begin{booktable}
+\begin{tabular}{@{}llP{0.63\linewidth}@{}}
+\toprule
+  Table & Who writes it & What’s in it \\
+\midrule
+  pieces & the program & for each piece its address, its length, and which piece comes next \\
+  orders & the program & the number of the first piece of each order, and how many orders there have been \\
+  done & the disk & which orders are done, and how many \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\listing{lst-order34}{Placing an order: three pieces, one entry in the table of orders, and one more on the count.}{../labs/programs/disk.c}{36}{46}
+
+\noindent The count only goes up. The disk compares it with its own, and if there’s a difference there’s something to do. Neither side ever writes what the other one writes, so nobody needs a lock.
+
+The last lines wait until the disk’s count has caught up. A real kernel would do something else in the meantime.
+
+\begin{note}{Two things that cost us an afternoon}
+The word \code{FENCE} in the listing isn’t there for show. The compiler doesn’t know that somebody else reads and writes these tables. It saw that \code{other} was filled with zeros at the start, that nobody in the program ever stored anything there, and concluded that it could as well compare with zeros. The disk had done its work, and the program never looked. The \code{fence} tells the compiler, and the processor, that everything in the memory may have changed.
+
+And our first \code{struct} for the table of what’s done had one entry too few. So the variable behind it was in a place where the disk writes. A circuit that writes into the memory doesn’t care about your \code{struct}, nor about the pages of the program. It uses physical addresses, and nothing checks them.
+\end{note}
+
+\section{The circuit}
+
+On the other side there’s a machine that goes through a list of steps. In each it reads or writes one word.
+
+\listing{lst-steps34}{One order from beginning to end. Most steps just lead to the next.}{../labs/34_disk.rb}{30}{31}
+
+\listing{lst-at34}{Which address does it want in which step?}{../labs/34_disk.rb}{57}{65}
+
+\noindent In \code{MOVE} it stays until all words have gone over, in one direction or the other. Then it writes the byte for the answer, an entry into the table of what’s done, and the new count, and rings.
+
+Which way does it take into the memory? If it went to the large memory directly, it would miss what’s still in the cache and hasn’t been written back. And if it wrote there, the cache would keep the old values. So we send it through the cache for the numbers, behind the core and the walker. It has to wait when they want something, but then it always sees what’s true.
+
+\listing{lst-order34b}{Three who want the same cache. The core has the first word.}{../labs/34_processor.rb}{134}{136}
+
+\noindent Our disk is itself a memory with 1 MB, so it’s far too fast. A real one would take between a tenth of a millisecond and ten milliseconds to find a sector.
+
+\section{A sector goes there and back}
+
+The program reads sector 1, prints it, writes 128 numbers into sector 9 and reads them again.
+
+\begin{terminal}
+This was on the disk.
+0 words are wrong
+24100 ticks
+\end{terminal}
+
+\noindent The table on the address map of Chapter 21 is complete now. The board has a processor, memory, a clock, a terminal, a disk, and somebody at the desk. In the next chapter we switch it on with a real operating system in it.
+
+\needspace{8\baselineskip}
+\section{Exercises}
+
+\exlevel{With a pencil}
+
+\begin{exercise}
+How many words does the disk read and write in the memory for an order that reads one sector?
+\end{exercise}
+
+\begin{exercise}
+Which entries of the table of orders are used for the 1st, the 8th and the 9th order?
+\end{exercise}
+
+\exlevel{With the computer}
+
+\begin{exercise}\label{ex-two34}
+Give the disk two orders at once, and ring only one time. Does it do both? In which order?
+\end{exercise}
+
+\begin{exercise}
+Leave out the \code{FENCE} in front of \code{tables.orders++} and look with \code{listing} at what the compiler does.
+\end{exercise}
+
+\exlevel{To think about}
+
+\begin{exercise}
+The data is in the memory of a program, at a virtual address. What does the kernel have to do before it can put an address into the table? What if the data goes over the end of a page?
+\end{exercise}
+
+\exlevel{To design}
+
+\begin{exercise}
+A disk that takes its time: it should ring 20,000 ticks after the order, and in that time take other orders. Which registers do you need?
+\end{exercise}

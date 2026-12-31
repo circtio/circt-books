@@ -6,7 +6,7 @@ IMAGES = File.join(ENV.fetch('CIRCT_WORKSPACE') { raise 'where is the workspace?
                    'examples/riscv/software/bin')
 
 # xv6 believes that it has 128 MB and fills all of it with ones when it
-# starts. That would take most of a day, so we tell it that it has 1 MB:
+# starts. That would take the better part of an hour, so we tell it that it has 1 MB:
 # wherever it says 88000000, we make that 80100000.
 def smaller(bytes)
   bytes.each_slice(4).flat_map do |four|

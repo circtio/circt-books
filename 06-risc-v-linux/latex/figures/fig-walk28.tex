@@ -1,0 +1,26 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (399,86.31);
+\path[draw,line width=0.76bp] (96.15,18.17) -- (123.41,18.17);
+\path[fill=ink] (123.41,18.17) -- (119.25,16.35) -- (119.25,19.99) -- cycle;
+\path[draw,line width=0.76bp] (116.6,68.14) -- (159.75,68.14) -- (159.75,33.31);
+\path[fill=ink] (159.75,33.31) -- (157.93,37.48) -- (161.57,37.48) -- cycle;
+\path[draw,line width=0.76bp] (196.09,18.17) -- (223.35,18.17);
+\path[fill=ink] (223.35,18.17) -- (219.19,16.35) -- (219.19,19.99) -- cycle;
+\path[draw,line width=0.76bp] (296.03,18.17) -- (323.29,18.17);
+\path[fill=ink] (323.29,18.17) -- (319.12,16.35) -- (319.12,19.99) -- cycle;
+\path[draw,line width=0.76bp,fill=white] (3.03,83.28) rectangle (116.6,53);
+\node[lab] at (59.81,69.35) {\bfseries{\fontsize{7.19}{8.63}\selectfont\sffamily virtual address}};
+\node[lab,text=black!80] at (59.81,61.93) {{\fontsize{6.06}{7.27}\selectfont\sffamily 10 bits · 10 bits · 12 bits}};
+\path[draw,line width=0.76bp,fill=register] (23.47,33.31) rectangle (96.15,3.03);
+\path[draw,line width=0.61bp] (27.26,3.03) -- (31.04,8.33) -- (34.83,3.03);
+\node[lab] at (59.81,15.82) {\bfseries{\fontsize{7.19}{8.63}\selectfont\sffamily satp}};
+\path[draw,line width=0.76bp,fill=memory] (123.41,33.31) rectangle (196.09,3.03);
+\node[lab] at (159.75,19.38) {\bfseries{\fontsize{7.19}{8.63}\selectfont\sffamily first table}};
+\node[lab,text=black!80] at (159.75,11.96) {{\fontsize{6.06}{7.27}\selectfont\sffamily 1024 entries}};
+\path[draw,line width=0.76bp,fill=memory] (223.35,33.31) rectangle (296.03,3.03);
+\node[lab] at (259.69,19.38) {\bfseries{\fontsize{7.19}{8.63}\selectfont\sffamily second table}};
+\node[lab,text=black!80] at (259.69,11.96) {{\fontsize{6.06}{7.27}\selectfont\sffamily 1024 entries}};
+\path[draw,line width=0.76bp,fill=white] (323.29,33.31) rectangle (395.97,3.03);
+\node[lab] at (359.63,19.38) {\bfseries{\fontsize{7.19}{8.63}\selectfont\sffamily frame}};
+\node[lab,text=black!80] at (359.63,11.96) {{\fontsize{6.06}{7.27}\selectfont\sffamily and 12 bits}};
+\end{tikzpicture}%
