@@ -211,6 +211,8 @@ class Web(Book):
         for p in s.parts:
             sec = p.pop('sec'); s.link(sec, '', books); p['text'] = inner(sec).replace('href="../', 'href="')
         c = s.cfg; colophon = lxml.html.fromstring('<div>' + s.md.render(open(os.path.join(HERE, 'colophon.md')).read()) + '</div>')
+        for e in list(colophon.iter('code')):
+            if plain(e).startswith('LICENSES/'): a = E.A(href=SITE + plain(e)); swap(e, a); a.append(e)
         book = {'number': int(c['number']), 'slug': s.slug, 'title': c['title'], 'subtitle': c['subtitle'], 'pdf': c['file'],
                 'source': s.name, 'edition': inner(colophon), 'parts': s.parts, 'pages': s.list}
         with open(os.path.join(out, 'book.json'), 'w') as f: json.dump(book, f, ensure_ascii=False, indent=1); f.write('\n')
