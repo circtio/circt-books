@@ -1,0 +1,54 @@
+<p>Our clock has 14 million edges in a second. The 6502 of 1977 could make one million steps, and the programs that people wrote for the Apple II count on that. A loop that makes a sound with the right pitch, or one that catches a byte from the disk, works only if a cycle is as long as it was then. So the processor has to go fourteen times more slowly than the screen.</p>
+<h2 id="not-a-second-clock"><span class="number">6.1</span> Not a second clock</h2>
+<p>The first idea is to make a slower clock: a counter that gives one pulse in fourteen ticks, and to connect that to the processor’s <code>clk</code>. The Apple II does it like that, and so did most computers of the time.</p>
+<p>It has a drawback. The slow clock would come out of a flip-flop, so it would rise a little after the fast one. Everything that goes from the processor to the screen’s half and back would then be crossing from one clock to another. Sometimes the edges would be so close together that a flip-flop takes in a value while it’s changing. We talked about that in <a href="../../mos-6502/">Volume 3</a>, under <em>metastability</em>. On an FPGA there’s one more problem: a clock runs on special wires that reach every flip-flop at the same moment, and an ordinary signal has no business there.</p>
+<p>There’s a better way, and we’ve prepared for it. In <a href="../../mos-6502/holding-still/">Chapter 23 of Volume 3</a> the processor got a pin called <code>enable</code>. When it’s 0, no register in the processor changes. All the flip-flops on our board see the same clock with its 14 million edges, but the ones in the processor only take notice of one edge in fourteen.</p>
+
+
+<figure class="listing" id="lst-slow6"><figcaption><span><b>Listing 6.1</b> <code>last</code> is 1 in one tick out of fourteen, and that’s the processor’s <code>enable</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/06_slow.rb#L55-L63">06_slow.rb</a></figcaption><pre data-lang="ruby" data-start="55"><code>  sequential clock: :clk, reset: :rst, reset_values: {tick: 0} do
+    tick &lt;= mux(last, lit(0, width: 4), tick + 1)
+  end
+
+  behavior do
+    one &lt;= 1
+    last &lt;= (tick == 13)
+    we &lt;= last &amp; ~rw
+  end</code></pre></figure>
+
+
+<h2 id="what-the-memory-sees"><span class="number">6.2</span> What the memory sees</h2>
+<p>Now think about writing. The processor puts an address, a byte and <code>rw</code> on its pins and keeps them there for the whole cycle, for fourteen ticks. If we gave the RAM simply <code>~rw</code> as its <code>we</code>, it would write the same byte fourteen times. That does no harm to a RAM. But we’ll soon have devices where a second write <em>is</em> a second event, and we’ll have the screen on the same wires. So a write is allowed in only one tick, the last.</p>
+<p>And reading? This RAM waits for the clock, so the byte comes one tick after the address. Here’s what goes on around one cycle. The program is <code>LDA #40</code>, <code>CLC</code>, <code>ADC #2</code>, so there’s an <code>18</code>, the <code>CLC</code>, in box <code>0202</code>.</p>
+<pre data-lang="out"><code>tick  addr  data  last
+  13  0201   28      1
+   0  0202   28      0
+   1  0202   18      0
+   2  0202   18      0
+   3  0202   18      0
+   4  0202   18      0
+   5  0202   18      0
+   6  0202   18      0
+   7  0202   18      0
+   8  0202   18      0
+   9  0202   18      0
+  10  0202   18      0
+  11  0202   18      0
+  12  0202   18      0
+  13  0202   18      1
+   0  0203   18      0
+   1  0203   69      0
+   2  0203   69      0
+A is 42</code></pre>
+<p>At the edge after tick 13, the processor takes in the byte <code>28</code> and goes on. In tick 0 it asks for box <code>0202</code>. The RAM still shows the old byte, because it hasn’t had an edge yet. From tick 1 on it shows <code>18</code>, and there it stays. The processor doesn’t look at it until the next tick 13.</p>
+<p>In <a href="../../cpu8/">Volume 2</a> we had to give our processor extra states for a memory like this, because the byte came a cycle late. Here it comes a <em>tick</em> late, and there are thirteen to spare. The 6502 never finds out.</p>
+<h2 id="a-lot-of-empty-time"><span class="number">6.3</span> A lot of empty time</h2>
+<p>Look at the table again. The address is there at the beginning of tick 0. One tick later we have the byte. For the rest of the cycle, twelve ticks, the RAM is doing nothing except holding on to a byte.</p>
+<p>In <a href="../forty-letters-twenty-four-lines/">Chapter 5</a> the screen was no better. It asked in tick 0, took its byte in tick 5, and had no use for the RAM after that.</p>
+<p>You can see where this is going.</p>
+<h2 id="exercises"><span class="number">6.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-6-1"><p><a href="#ex-6-1" class="exercise-number">6.1</a> The processor writes a byte in one cycle and reads the same box in the next. In which tick is the byte written, and in which is it there to be read?</p>
+</div><div class="exercise" id="ex-6-2"><p><a href="#ex-6-2" class="exercise-number">6.2</a> What would happen if the processor were enabled in every tick 0 instead of every tick 13? Think about when the address changes then, before you answer.</p>
+</div><div class="exercise" id="ex-6-3"><p><a href="#ex-6-3" class="exercise-number">6.3</a> How many ticks does the program in the lab take until 42 is in box <code>40</code>? Count the cycles first. (<code>STA</code> with page zero takes three.)</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-6-4"><p><a href="#ex-6-4" class="exercise-number">6.4</a> Make the cycle shorter: seven ticks, then three, two and one. When does the program stop working, and why?</p>
+</div><div class="exercise" id="ex-6-5"><p><a href="#ex-6-5" class="exercise-number">6.5</a> Give the machine a switch, a pin called <code>fast</code>. When it’s 1, the processor goes seven times faster. What do you have to change?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-6-6"><p><a href="#ex-6-6" class="exercise-number">6.6</a> Why isn’t it a problem that <code>last</code> comes from gates and might flicker in the middle of a tick, when it would be a disaster if it were a clock?</p>
+</div></div>

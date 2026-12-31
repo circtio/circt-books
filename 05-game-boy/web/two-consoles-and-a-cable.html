@@ -1,0 +1,59 @@
+<p>On the side of the Game Boy there’s a socket. With a cable you could connect two of them and play against each other. The most popular game of its time was popular for this reason too. We’ll build this connection, and it’s the first time that two of our computers talk to each other.</p>
+<h2 id="one-bit-at-a-time"><span class="number">26.1</span> One bit at a time</h2>
+<p>You’ve built a serial link twice. In <a href="../../digital-logic/">Volume 1</a> the two ends shared a clock, and in <a href="../../apple-ii/">Volume 4</a> the keyboard sent its clock along on a second wire. There’s a shift register at each end. One lets a byte out bit by bit, the other collects it. We’ll do it with a clock wire again, and one of the two consoles has to provide the clock.</p>
+<p>And there’s a trick that saves a lot. While a byte leaves the shift register on one end, there’s a place free at the other end. So let the bits from the other console come in there. After eight steps the two bytes have changed places.</p>
+<figure id="fig-link26"><svg viewBox="-60.0 -24.0 344.0 45.0" width="596" height="78" role="img" aria-label="Two shift registers that make a ring. After eight steps the bytes have been swapped."><path d="M56.0,-8.0 L168.0,-8.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M168.0,-8.0 L162.5,-5.6 L162.5,-10.4 z" fill="#1b1b1b"></path><path d="M168.0,8.0 L56.0,8.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M56.0,8.0 L61.5,5.6 L61.5,10.4 z" fill="#1b1b1b"></path><rect x="-56.0" y="-17.0" width="112.0" height="34.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-51.0,17.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">byte</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">in console 1</tspan></text><rect x="168.0" y="-17.0" width="112.0" height="34.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M173.0,17.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="224.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">byte</tspan></text><text x="224.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">in console 2</tspan></text><text x="112.0" y="-12.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">one bit</tspan></text><text x="112.0" y="4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">one bit</tspan></text></svg><figcaption><b>Figure 26.1</b> Two shift registers that make a ring. After eight steps the bytes have been swapped.</figcaption></figure>
+<p>You can’t send without receiving. If one side has nothing to say, it sends something that means “nothing”.</p>
+<h2 id="who-gives-the-clock"><span class="number">26.2</span> Who gives the clock?</h2>
+<p>Exactly one of the two must give the clock. The program decides. It writes a byte to <code>FF01</code>, then <code>81</code> to <code>FF02</code> if it wants to lead, or <code>80</code> if it wants to wait for the other’s clock.</p>
+
+
+<figure class="listing" id="lst-link26"><figcaption><span><b>Listing 26.1</b> On one edge of the clock a bit goes out, on the other one comes in.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/26_link.rb#L49-L61">26_link.rb</a></figcaption><pre data-lang="ruby" data-start="49"><code>    starts = we &amp; (addr == 2)
+    leads &lt;= mux(starts, din[0], leads)
+    # The other machine has a clock of its own, so its wire goes through
+    # two flip-flops.
+    far_1 &lt;= clock_in
+    far_2 &lt;= far_1
+    pace &lt;= mux(starts | ~busy, lit(511, width: 9), pace + 1)
+    out &lt;= mux(busy &amp; falls, byte[7], out)
+    before &lt;= level
+    count &lt;= mux(starts, lit(0, width: 3), count + (busy &amp; rises))
+    busy &lt;= mux(starts, din[7], busy &amp; ~ready)
+    byte &lt;= mux(we &amp; (addr == 1), din,
+            mux(busy &amp; rises, cat(byte[6..0], data_in), byte))</code></pre></figure>
+
+
+<p>With the falling edge each side puts its highest bit on the wire, and with the rising edge each side takes in what the other one has put there. Half a period lies in between, so that the voltage on the wire can settle.</p>
+<p><code>far_1</code> and <code>far_2</code> are the two flip-flops that you should always see when a signal comes from another clock. Our two consoles have two crystals, which never run at exactly the same speed. It’s the synchronizer from <a href="../../mos-6502/">Volume 3</a>, where a device could pull the wire at any moment.</p>
+<p>The leader gives 8192 bits a second, and that’s 1024 bytes. For a game this is plenty. All you have to send is which buttons are pressed, one byte in each picture. If both consoles begin in the same way and get the same buttons, they’ll go on being the same.</p>
+<h2 id="trying-it"><span class="number">26.3</span> Trying it</h2>
+<p>In the lab, <code>Pair</code> has two whole consoles, each with its own cartridge, and the wires cross over. One puts <code>35</code> into its register and leads, the other has <code>CA</code> and waits.</p>
+
+
+<figure class="listing" id="lst-swap26"><figcaption><span><b>Listing 26.2</b> The program for both. <code>MINE</code> and <code>HOW</code> are different on each side.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/26_two.rb#L43-L52">26_two.rb</a></figcaption><pre data-lang="asm" data-start="43"><code>          LD A,MINE
+          LDH ($01),A
+          LD A,HOW         ; 81: I give the clock. 80: I wait for it.
+          LDH ($02),A
+  WAIT:   LDH A,($02)
+          BIT 7,A
+          JR NZ,WAIT
+          LDH A,($01)
+          LD ($C000),A
+  STOP:   JR STOP</code></pre></figure>
+
+
+<pre data-lang="out"><code>boy got CA
+other got 35
+after 996 cycles</code></pre>
+<p>8 bits with 128 cycles for each are 1024 cycles. It’s a little less than that, because the first half period is a short one.</p>
+<p>When the byte is complete, <code>ready</code> makes interrupt number 3, so nobody has to wait for it in a loop.</p>
+<h2 id="what-goes-wrong-in-practice"><span class="number">26.4</span> What goes wrong in practice</h2>
+<p>If the leader begins before the other side has put its byte into the register, the other side misses the first bits. The protocol has no protection against that. The one who waits can take as long as it likes to get ready, but the leader can’t know if it is. So programs agree on something. The leader waits for a moment before each byte, or both sides first send a sign that says “I’m here” until it’s answered.</p>
+<p>And if there’s no cable? Then the wire is always 1, and the leader receives <code>FF</code>. That’s the first thing a game looks for.</p>
+<h2 id="exercises"><span class="number">26.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-26-1"><p><a href="#ex-26-1" class="exercise-number">26.1</a> Console 1 has <code>F0</code>, console 2 has <code>0F</code>. What’s in the two registers after three steps?</p>
+</div><div class="exercise" id="ex-26-2"><p><a href="#ex-26-2" class="exercise-number">26.2</a> How long does it take to send 160 bytes? How many pictures is that?</p>
+</div><div class="exercise" id="ex-26-3"><p><a href="#ex-26-3" class="exercise-number">26.3</a> Both sides write <code>81</code> to <code>FF02</code>. What happens? And with <code>80</code> on both?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-26-4"><p><a href="#ex-26-4" class="exercise-number">26.4</a> Send a whole word in both directions, with an interrupt for each byte.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-26-5"><p><a href="#ex-26-5" class="exercise-number">26.5</a> One could leave out the clock wire if both sides knew how long a bit lasts. What would the receiver have to do at the beginning of each byte? What if its clock were 5 percent too slow?</p>
+</div><div class="exercise" id="ex-26-6"><p><a href="#ex-26-6" class="exercise-number">26.6</a> The two consoles exchange only the buttons, and each works out the game for itself. What must a game not do, so that both stay the same? Think of random numbers.</p>
+</div></div>

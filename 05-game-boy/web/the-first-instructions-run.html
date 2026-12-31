@@ -1,0 +1,131 @@
+<p>We have the ALU and the ROM for the plans. What’s missing is the rest of the processor: the registers, and the multiplexers that do what the plan says. We’ll build that now, and it will be nearly the last time that we touch it. From the next chapter on we’ll only write plans.</p>
+<h2 id="reading-a-step"><span class="number">12.1</span> Reading a step</h2>
+<p>The address of the plan ROM is made of the page, the code and the step.</p>
+
+
+<figure class="listing" id="lst-place12"><figcaption><span><b>Listing 12.1</b> 1 bit, 8 bits, 3 bits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L77">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="77"><code>    place &lt;= cat(second, code, step)</code></pre></figure>
+
+
+<p><code>second</code> is 1 after a <code>CB</code>. The ROM gives back all the columns, and each has a wire with the name of the column. So in the rest of the processor we can write <code>where</code> and <code>bus</code> as if they were ordinary signals, and that’s what they are.</p>
+<h2 id="the-address"><span class="number">12.2</span> The address</h2>
+
+
+<figure class="listing" id="lst-addr12"><figcaption><span><b>Listing 12.2</b> Where are we, and what’s next to it?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L93-L105">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="93"><code>    addr &lt;= case_select(where, {
+      number(:where, :hl) =&gt; cat(h, l),
+      number(:where, :pair) =&gt; pair_now,
+      number(:where, :sp) =&gt; sp,
+      number(:where, :wz) =&gt; cat(w, z),
+      number(:where, :page_n) =&gt; cat(lit(0xff, width: 8), z),
+      number(:where, :page_c) =&gt; cat(lit(0xff, width: 8), c)
+    }, default: pc)
+    going_up = move == number(:move, :up)
+    going_down = local(:going_down, move == number(:move, :down), width: 1)
+    beyond &lt;= mux(going_up &amp; ~ask, addr + 1,
+              mux(going_down, addr - 1, addr))
+</code></pre></figure>
+
+
+<p>Here you can see how a plan becomes hardware. The word in the column <code>where</code> is the control input of a multiplexer. <code>number(:where, :hl)</code> is Ruby looking up which number the word has. It’s worked out when the circuit is made.</p>
+<p><code>beyond</code> is the address plus 1, minus 1, or as it is. This small adder is used by everything that moves a pointer: PC, SP, HL with <code>(HL+)</code>, and <code>INC BC</code> as well. (<code>ask</code> belongs to the interrupts. Until <a href="../asleep-until-something-happens/">Chapter 19</a> it’s always 0.)</p>
+<h2 id="the-alus-inputs"><span class="number">12.3</span> The ALU’s inputs</h2>
+
+
+<figure class="listing" id="lst-aluin12"><figcaption><span><b>Listing 12.3</b> Two multiplexers. <code>reg_z</code> and <code>reg_y</code> have been picked by the bits of the code.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L107-L118">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="107"><code>    alu_a &lt;= case_select(left, {
+      number(:left, :h) =&gt; h, number(:left, :l) =&gt; l,
+      number(:left, :sp_lo) =&gt; sp[7..0]
+    }, default: a)
+    alu_b &lt;= case_select(right, {
+      number(:right, :reg_z) =&gt; reg_z, number(:right, :reg_y) =&gt; reg_y,
+      number(:right, :a) =&gt; a,
+      number(:right, :pair_lo) =&gt; pair_lo, number(:right, :pair_hi) =&gt; pair_hi,
+      number(:right, :pc_lo) =&gt; pc[7..0], number(:right, :pc_hi) =&gt; pc[15..8],
+      number(:right, :sp_lo) =&gt; sp[7..0], number(:right, :sp_hi) =&gt; sp[15..8]
+    }, default: z)
+    alu_which &lt;= code[5..3]</code></pre></figure>
+
+
+<p>What the ALU gives is always on the pin <code>data_out</code>. When the plan says “write”, that’s what’s written. That’s why <code>put</code> uses the operation <code>PASS</code>: the byte takes the way through the ALU.</p>
+<h2 id="when-does-a-cycle-end"><span class="number">12.4</span> When does a cycle end?</h2>
+<p>A cycle of the Game Boy is four ticks, so the processor has the input <code>enable</code>, as in <a href="../../mos-6502/">Volume 3</a>. It’s 1 in the last tick of a cycle. Registers change only then.</p>
+
+
+<figure class="listing" id="lst-next12"><figcaption><span><b>Listing 12.4</b> Which step comes next?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L149-L153">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="149"><code>    ends = (test == 1) &amp; ~is_true
+    after = mux(fetching, lit(0, width: 3),
+            mux(ends, lit(7, width: 3), mux(stays, step, step + 1)))
+    step &lt;= mux(enable, after, step)
+    # D3 from a program is as good as DB: neither of them exists.</code></pre></figure>
+
+
+<p>If the step fetches a code, the next one is step 0 of a new plan. If it was a test and the condition isn’t true, it’s step 7, which is the plain fetch that every plan has at its end. (<code>stays</code> is for <code>HALT</code>.) Otherwise the steps are counted.</p>
+<p>When the code comes in, it’s put into <code>code</code>, and in the next cycle its plan is on the wires.</p>
+<h2 id="the-first-plans"><span class="number">12.5</span> The first plans</h2>
+
+
+<figure class="listing" id="lst-ld12"><figcaption><span><b>Listing 12.5</b> 63 of the copying instructions.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_plans.rb#L6-L16">12_plans.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code># LD between two registers, or a register and a box. 76 is HALT.
+(0x40..0x7f).each do |code|
+  next if code == 0x76
+
+  y, z = code / 8 % 8, code % 8
+  PLANS[code] =
+    if z == 6 then [get(:hl), finish(right: :z, op: PASS, to: :reg_y)]
+    elsif y == 6 then [put(:hl, :reg_z), finish]
+    else [finish(right: :reg_z, op: PASS, to: :reg_y)]
+    end
+end</code></pre></figure>
+
+
+<p>Three cases: from a box, to a box, or between registers. The last one takes a single step, in which the copy is made while the next code is already being fetched.</p>
+
+
+<figure class="listing" id="lst-sums12"><figcaption><span><b>Listing 12.6</b> And 72 sums, with a register, a box or a number.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_plans.rb#L26-L32">12_plans.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code># The eight sums, with a register, a box or a number
+8.times do |y|
+  sum = {op: y, to: :a, flags: ZNHC}
+  8.times { |z| PLANS[0x80 + y * 8 + z] = [finish(sum.merge(right: :reg_z))] }
+  PLANS[0x86 + y * 8] = [get(:hl), finish(sum.merge(right: :z))]
+  PLANS[0xc6 + y * 8] = [operand(:z), finish(sum.merge(right: :z))]
+end</code></pre></figure>
+
+
+<p><code>merge</code> puts two hashes together. So <code>finish(sum.merge(right: :z))</code> is the fetch, plus the sum, plus Z as the right number. <code>ZNHC</code> allows all four flags to change.</p>
+<h2 id="running"><span class="number">12.6</span> Running</h2>
+<p><code>Bench</code> is the same idea as in <a href="../../mos-6502/">Volume 3</a>. It stands in for the memory, runs the processor and writes down what happens in every cycle. <code>show_run</code> prints it, with the registers beside it.</p>
+
+
+<figure class="listing" id="lst-first12"><figcaption><span><b>Listing 12.7</b> A program with what we have.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_first.rb#L6-L13">12_first.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>  LD H,$C0
+  LD L,$00
+  LD (HL),7
+  LD A,5
+  ADD A,(HL)
+  LD B,A
+  INC (HL)
+  CP 12</code></pre></figure>
+
+
+<pre data-lang="out"><code>instruction   bus               A  F  B  C  D  E  H  L  SP
+LD H,n        R 0000 26         00 00 00 00 00 00 00 00 0000
+              R 0001 C0
+LD L,n        R 0002 2E         00 00 00 00 00 00 C0 00 0000
+              R 0003 00
+LD (HL),n     R 0004 36         00 00 00 00 00 00 C0 00 0000
+              R 0005 07
+              W C000 07
+LD A,n        R 0006 3E         00 00 00 00 00 00 C0 00 0000
+              R 0007 05
+ADD A,(HL)    R 0008 86         05 00 00 00 00 00 C0 00 0000
+              R C000 07
+LD B,A        R 0009 47         0C 00 00 00 00 00 C0 00 0000
+INC (HL)      R 000A 34         0C 00 0C 00 00 00 C0 00 0000
+              R C000 07
+              W C000 08
+CP n          R 000B FE         0C 00 0C 00 00 00 C0 00 0000
+              R 000C 0C
+160 of 501 codes have a plan</code></pre>
+<p>The registers in a line are those <em>before</em> the instruction. 5 + 7 is <code>0C</code>, it’s copied to B, and the 7 in the box becomes an 8.</p>
+<p>Compare the lines with the memory column of the plans. <code>INC (HL)</code> reads its own code, then the box, then writes it. In its last step, the next code is fetched, and that’s the first line of the next instruction.</p>
+<h2 id="exercises"><span class="number">12.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-12-1"><p><a href="#ex-12-1" class="exercise-number">12.1</a> What’s F after the <code>CP</code> at the end? It compares <code>0C</code> with 12.</p>
+</div><div class="exercise" id="ex-12-2"><p><a href="#ex-12-2" class="exercise-number">12.2</a> How many cycles does <code>ADD A,(HL)</code> take from one fetch to the next, and what would it take without the overlap?</p>
+</div><div class="exercise" id="ex-12-3"><p><a href="#ex-12-3" class="exercise-number">12.3</a><code>LD (HL),(HL)</code> was left out of the loop. Which plan would it have got, and what would it do?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-12-4"><p><a href="#ex-12-4" class="exercise-number">12.4</a> Write a program that puts 0 into A if B and C are the same and 1 if they aren’t, using only instructions that have a plan now. There’s no jump among them.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-12-5"><p><a href="#ex-12-5" class="exercise-number">12.5</a> Our processor has a multiplexer in front of the ALU with ten inputs. In the 6502 such things were done with a few shared buses. What’s the price of each way?</p>
+</div><div class="exercise" id="ex-12-6"><p><a href="#ex-12-6" class="exercise-number">12.6</a> If you wanted to add an instruction that does <code>A = A + B + C</code>, what would you have to change, the plans or the circuit?</p>
+</div></div>

@@ -1,0 +1,112 @@
+<p>Somebody asks you: “How long will it take?” For most programs on most computers the honest answer is “try it and see”. On a 6502 you can work it out, to the cycle, before the program has ever run. In this chapter we’ll write a program that puts a list in order, and predict its time for every possible list of five numbers.</p>
+<h2 id="putting-things-in-order"><span class="number">25.1</span> Putting things in order</h2>
+<p>There are many ways to sort. This one is short. Go through the list and compare each number with its neighbour. If they’re the wrong way round, swap them. When you’ve gone through the whole list without a single swap, it’s in order. Otherwise go through it again.</p>
+<p>It’s called a <em>bubble sort</em>, because the small numbers rise to the top like bubbles in a glass.</p>
+
+
+<figure class="listing" id="lst-sort"><figcaption><span><b>Listing 25.1</b> Sorting five numbers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/25_sort.rb#L7-L24">25_sort.rb</a></figcaption><pre data-lang="asm" data-start="7"><code>          .ORG $0200
+  PASS:   LDY #0           ; nothing swapped yet
+          LDX #4
+  PAIR:   LDA LIST-1,X     ; the box on the left
+          CMP LIST,X       ; and the one on the right
+          BCC FINE
+          BEQ FINE
+          PHA              ; the wrong way round, so swap them
+          LDA LIST,X
+          STA LIST-1,X
+          PLA
+          STA LIST,X
+          INY
+  FINE:   DEX
+          BNE PAIR
+          TYA
+          BNE PASS
+  STOP:   JMP STOP</code></pre></figure>
+
+
+<p>X counts from 4 down to 1, so the pairs are looked at from right to left. <code>LIST-1,X</code> is the box to the left of <code>LIST,X</code>. That’s one of the pleasures of indexed addressing: the neighbour costs nothing, since the assembler has done the subtraction. Y counts the swaps.</p>
+<p>To swap two boxes you need somewhere to put one of them for a moment, and the stack will do.</p>
+<p>If the two are equal, <code>BEQ FINE</code> leaves them alone. That matters more than it seems to. If equal numbers were swapped, there’d be a swap in every round, and the program would never end.</p>
+<div class="table-wrap" id="tab-sorting"><table>
+<caption><b>Table 25.1</b> Sorting 5, 2, 8, 1, 9.</caption><thead>
+<tr>
+<th scope="col">After</th>
+<th scope="col">The list</th>
+<th scope="col">Swaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the beginning</td>
+<td>5 2 8 1 9</td>
+<td></td>
+</tr>
+<tr>
+<td>round 1</td>
+<td>1 5 2 8 9</td>
+<td>3</td>
+</tr>
+<tr>
+<td>round 2</td>
+<td>1 2 5 8 9</td>
+<td>1</td>
+</tr>
+<tr>
+<td>round 3</td>
+<td>1 2 5 8 9</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In the first round the 1 went all the way from the fourth place to the first. Large numbers move only one place in a round. So the worst list is one with its largest number at the front.</p>
+<h2 id="counting-cycles"><span class="number">25.2</span> Counting cycles</h2>
+<p>Every instruction has a known length, and there are three things that can change it: whether a branch is taken, whether it goes to another page, and whether an index crosses into another page. Our list is in page zero and the program is in one page, so only the first is left.</p>
+<p>And which branches are taken depends on the numbers. So the prediction has to follow the numbers through the program. It’s a Ruby program that does the same thing as the 6502 program, and adds up cycles.</p>
+
+
+<figure class="listing" id="lst-predict"><figcaption><span><b>Listing 25.2</b> How many cycles should it take?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/25_sort.rb#L29-L50">25_sort.rb</a></figcaption><pre data-lang="ruby" data-start="29"><code>def predict(list)
+  list = list.dup
+  cycles = 0
+  loop do
+    swaps = 0
+    cycles += 4                                  # LDY, LDX
+    4.downto(1) do |x|
+      left, right = list[x - 1], list[x]
+      cycles += 8                                # LDA, CMP
+      if left &lt; right then cycles += 3           # BCC goes
+      elsif left == right then cycles += 2 + 3   # BEQ goes
+      else
+        cycles += 2 + 2 + 3 + 4 + 4 + 4 + 4 + 2  # the swap
+        list[x - 1], list[x] = right, left
+        swaps += 1
+      end
+      cycles += x == 1 ? 2 + 2 : 2 + 3           # DEX, BNE
+    end
+    cycles += swaps == 0 ? 2 + 2 : 2 + 3         # TYA, BNE
+    return cycles + 3 if swaps == 0              # JMP
+  end
+end</code></pre></figure>
+
+
+<p>Follow it with the program next to it. <code>LDY #0</code> and <code>LDX #4</code> are two cycles each. For each pair there’s an <code>LDA</code> and a <code>CMP</code> with an index in page zero, which are four each. Then <code>BCC</code>: three cycles if it goes to <code>FINE</code>, and two if it doesn’t. The swap is <code>BCC</code> and <code>BEQ</code> not taken, then 3 for <code>PHA</code>, 4 for each of <code>LDA</code>, <code>STA</code>, <code>PLA</code> and <code>STA</code>, and 2 for <code>INY</code>. And so on.</p>
+<p>There’s no processor in it, no memory and no clock. It’s the same kind of prediction as in <a href="../../cpu8/how-long-will-it-take/">Chapter 20 of Volume 2</a>.</p>
+<h2 id="is-it-right"><span class="number">25.3</span> Is it right?</h2>
+<p>There are 120 ways to arrange five different numbers. The lab tries them all, and two more lists: one with the smallest and the largest bytes, and one in which all numbers are the same.</p>
+<pre data-lang="out"><code>122 lists sorted, in 74 to 582 cycles, all as predicted</code></pre>
+<p>All 122 are sorted correctly, and every one takes as many cycles as the prediction says. Not about as many. Exactly as many.</p>
+<p>You can now answer questions about the program without running it. The best case is a list that’s in order already: 74 cycles. The worst is one that’s in the opposite order, with 582. So if this sort has to be finished before something else happens, a deadline of 582 cycles is safe, whatever the numbers are.</p>
+<p>That’s a <em>worst case</em>, and it’s something that you can’t get by measuring. If you’d measured 50 lists, you would know what 50 lists take. We know it for the worst list because we know <em>why</em> a list takes longer than another.</p>
+<div class="note"><p class="title">Why you can't do this any more</p>
+<p>On a modern processor nobody can count cycles like this. A load may take 4 cycles or 400, depending on what’s been loaded before. A branch may take 1 or 20, depending on whether the processor guessed right. They’re thousands of times faster, but you can’t say exactly how fast. In machines where a deadline matters, such as the brakes of a car, simple processors like this one are still used, for that reason.</p>
+</div>
+<h2 id="longer-lists"><span class="number">25.4</span> Longer lists</h2>
+<p>If a list is twice as long, how much longer does it take? For <em>n</em> numbers there are <em>n</em> − 1 pairs in a round, and at worst <em>n</em> rounds. So the work grows like <em>n</em> times <em>n</em>. Twice as many numbers take four times as long. For five numbers this is a good way to sort. For five thousand it’s hopeless, and there are much better ones.</p>
+<h2 id="exercises"><span class="number">25.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-25-1"><p><a href="#ex-25-1" class="exercise-number">25.1</a> Sort 9, 8, 7 by hand with this program. How many rounds, and how many swaps?</p>
+</div><div class="exercise" id="ex-25-2"><p><a href="#ex-25-2" class="exercise-number">25.2</a> Work out the cycles for a list that’s already in order from <a href="#lst-sort">Listing 25.1</a>, and see if you get 74.</p>
+</div><div class="exercise" id="ex-25-3"><p><a href="#ex-25-3" class="exercise-number">25.3</a> What would change in <code>predict</code> if the list were in page 3? And if it lay across the end of a page?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-25-4"><p><a href="#ex-25-4" class="exercise-number">25.4</a> Write an insertion sort: take the numbers one after the other, and put each in its place among those before it, by moving the larger ones up. Compare its times with the bubble sort’s, for all 120 lists.</p>
+</div><div class="exercise" id="ex-25-5"><p><a href="#ex-25-5" class="exercise-number">25.5</a> After round <em>k</em>, the first <em>k</em> numbers are in their final places, so the next round could be shorter. Change the program, and the prediction with it. How much does the worst case improve?</p>
+</div><div class="exercise" id="ex-25-6"><p><a href="#ex-25-6" class="exercise-number">25.6</a> Change the program for lists of up to 256 numbers whose address and length are given. What can you say about the worst case for 256 numbers?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-25-7"><p><a href="#ex-25-7" class="exercise-number">25.7</a> The prediction has the same structure as the program. Suppose that we’d made the same mistake in both. Would the test notice? What does it really compare?</p>
+</div></div>

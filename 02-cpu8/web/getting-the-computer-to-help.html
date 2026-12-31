@@ -1,0 +1,198 @@
+<p>If you did Exercise 7.5, you worked out a program in bytes by hand. You wrote down each opcode, counted bytes to find out where the jumps should go, and probably had to do it again when you put in an instruction that you’d forgotten. It’s slow, and it’s very easy to get wrong.</p>
+<p>It’s also just the sort of job that a computer does well. In this chapter we’ll write a program that does it for us.</p>
+<h2 id="names-instead-of-numbers"><span class="number">9.1</span> Names instead of numbers</h2>
+<p>First we need a way to write instructions that’s easy for people to read. Every processor has one. Each instruction gets a short name, called a <em>mnemonic</em>, which means something that helps you remember.</p>
+<div class="table-wrap" id="tab-mnem"><table>
+<caption><b>Table 9.1</b> Names for the instructions we have so far.</caption><thead>
+<tr>
+<th scope="col">Name</th>
+<th scope="col">Instruction</th>
+<th scope="col">Bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LDA</code> <em>box</em></td>
+<td>load A from a box</td>
+<td><code>1</code><em>n</em> or <code>11</code> <em>b</em></td>
+</tr>
+<tr>
+<td><code>STA</code> <em>box</em></td>
+<td>store A in a box</td>
+<td><code>2</code><em>n</em> or <code>21</code> <em>b</em></td>
+</tr>
+<tr>
+<td><code>ADD</code> <em>box</em></td>
+<td>add</td>
+<td><code>3</code><em>n</em></td>
+</tr>
+<tr>
+<td><code>SUB</code> <em>box</em></td>
+<td>subtract</td>
+<td><code>4</code><em>n</em></td>
+</tr>
+<tr>
+<td><code>LDI</code> <em>number</em></td>
+<td>load immediate</td>
+<td><code>A0</code> <em>b</em></td>
+</tr>
+<tr>
+<td><code>JZ</code> <em>place</em></td>
+<td>jump if zero</td>
+<td><code>F8</code> <em>h</em> <em>l</em></td>
+</tr>
+<tr>
+<td><code>JMP</code> <em>place</em></td>
+<td>jump</td>
+<td><code>F9</code> <em>h</em> <em>l</em></td>
+</tr>
+<tr>
+<td><code>JNZ</code> <em>place</em></td>
+<td>jump if not zero</td>
+<td><code>FA</code> <em>h</em> <em>l</em></td>
+</tr>
+<tr>
+<td><code>NOP</code></td>
+<td>do nothing</td>
+<td><code>00</code></td>
+</tr>
+<tr>
+<td><code>HLT</code></td>
+<td>stop</td>
+<td><code>F0</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>(A is short for the accumulator. It’s the usual name, and from now on we’ll use it too.)</p>
+<p>Then we let ourselves give names to boxes and to places in the program. This is the multiplying program again.</p>
+
+
+<figure class="listing" id="lst-times9"><figcaption><span><b>Listing 9.1</b> The multiplying program, written for people.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/09_times.rb#L5-L25">09_times.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>  times  = 10        ; how many are left to add
+  total  = 11
+  number = 12
+  one    = 13
+
+          JMP start
+          AT 0x20
+  start:  LDI 1
+          STA one
+          LDI 0
+          STA total
+  again:  LDA times
+          JZ done
+          LDA total
+          ADD number
+          STA total
+          LDA times
+          SUB one
+          STA times
+          JMP again
+  done:   HLT</code></pre></figure>
+
+
+<p>A line like <code>times = 10</code> says that whenever we write <code>times</code> we mean 10. A name with a colon after it is a <em>label</em>. It stands for the address of whatever comes next. <code>JZ done</code> means “if zero, jump to wherever <code>done</code> is”, and we needn’t know where that is. Everything after a semicolon is a remark, for people. <code>AT 0x20</code> says “carry on from address <code>20</code>”.</p>
+<p>A way of writing programs in which each line is one instruction, with names for the numbers, is called <em>assembly language</em>. The bytes that it stands for are called <em>machine code</em>. A program that turns the first into the second is an <em>assembler</em>.</p>
+<h2 id="the-problem-of-looking-ahead"><span class="number">9.2</span> The problem of looking ahead</h2>
+<p>Most of it is easy. To turn <code>ADD number</code> into a byte, look up <code>ADD</code> and find <code>3</code>; look up <code>number</code> and find 12; and there’s <code>3C</code>.</p>
+<p>But look at <code>JZ done</code>. When the assembler gets to that line, it hasn’t seen the label <code>done</code> yet. It doesn’t know the address, and it can’t know it until it has worked out how many bytes there are in between.</p>
+<p>The usual answer is to go through the program twice. The first time, work out only how long each instruction is, and write down the address of every label. The second time, all the names are known, and you can produce the bytes. It’s called a <em>two-pass assembler</em>.</p>
+<p>It works because you can tell how <em>long</em> a jump is without knowing where it goes. Our assembler always uses the three-byte jumps, to make sure of that. (If it chose the short form for near places and the long form for far ones, the length would depend on the address and the address on the length.)</p>
+<h2 id="one-instruction-into-bytes"><span class="number">9.3</span> One instruction into bytes</h2>
+
+
+<figure class="listing" id="lst-encode"><figcaption><span><b>Listing 9.2</b> Turning one instruction into its bytes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/09_asm.rb#L11-L27">09_asm.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>def encode(name, numbers)
+  first, second = numbers
+  if ALONE.key?(name)
+    [ALONE[name]]
+  elsif WITH_BYTE.key?(name)
+    [WITH_BYTE[name], first]
+  elsif WITH_ADDRESS.key?(name)
+    [WITH_ADDRESS[name], first / 256, first % 256]
+  elsif second
+    [WITH_BOX.fetch(name) * 16, first, second]
+  elsif (name == 'LDA' || name == 'STA') &amp;&amp; (first &lt; 2 || first &gt; 15)
+    [WITH_BOX[name] * 16 + 1, first]
+  else
+    raise "#{name} can't reach box #{first}" if first &gt; 15
+    [WITH_BOX.fetch(name) * 16 + first]
+  end
+end</code></pre></figure>
+
+
+<p>Four hashes list the instructions by their shape: those that stand alone, those with a byte after them, those with an address after them and those with a box number in the opcode. <code>encode</code> finds out which shape it has and puts the bytes together. (The hashes also have some instructions that we haven’t built yet, and so has line 19. Take no notice of them for now.)</p>
+<p>An address is split into its high and low bytes by dividing by 256, as in <a href="../../digital-logic/carrying-numbers/">Chapter 5 of Volume 1</a>.</p>
+<p><code>LDA</code> and <code>STA</code> have two forms. The assembler picks the short one if the box is between 2 and 15, and the long one otherwise. So you no longer need to think about it. But <code>ADD</code> and <code>SUB</code> have only the short form. If you ask for box <code>40</code>, there’s no such instruction, and the assembler says so. A processor would have done <em>something</em> with a wrong byte. A good tool refuses.</p>
+<h2 id="twice-through-the-program"><span class="number">9.4</span> Twice through the program</h2>
+
+
+<figure class="listing" id="lst-assemble"><figcaption><span><b>Listing 9.3</b> The two passes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/09_asm.rb#L45-L68">09_asm.rb</a></figcaption><pre data-lang="ruby" data-start="45"><code>  2.times do |pass|
+    bytes = []
+    text.lines.each do |line|
+      words = tidy(line)
+      if words.any? &amp;&amp; words.first.end_with?(':')
+        names[words.first.chomp(':')] = bytes.length
+        words = words.drop(1)
+      end
+      next if words.empty?
+
+      if words[1] == '='
+        names[words[0]] = number(words[2], names, pass)
+        next
+      end
+      numbers = words.drop(1).map { |word| number(word, names, pass) }
+      code = case words.first
+             when 'AT' then [0] * (numbers[0] - bytes.length)
+             when 'BYTES' then numbers
+             else encode(words.first, numbers)
+             end
+      list(bytes.length, code, line) if show &amp;&amp; pass == 1
+      bytes.concat(code)
+    end
+    lengths &lt;&lt; bytes.length</code></pre></figure>
+
+
+<p>Take it a step at a time. <code>tidy(line)</code> throws away the remark and splits the rest into words. If the first word ends in a colon, it’s a label, and we write down its name and the address we’ve got to, which is the number of bytes so far. If the second word is <code>=</code>, it’s a name for a number. Otherwise it’s an instruction. Its numbers are looked up and it goes to <code>encode</code>, and the bytes are added to the end of the list.</p>
+<p>In the first pass, a name that isn’t known yet counts as <code>FFFF</code>. In the second pass, a name that still isn’t known is an error. At the end, the two passes must have produced the same number of bytes. If they didn’t, some label is wrong, and it’s better to stop than to give you a program that nearly works.</p>
+<div class="note"><p class="title">Ruby: a block of text, and case</p>
+<p><code>&lt;&lt;~END</code> begins a piece of text that goes on over several lines, up to a line with only <code>END</code> on it. We use it to put a whole program in a Ruby file.</p>
+<p><code>case x when 'AT' then ... when 'BYTES' then ... else ... end</code> compares <code>x</code> with each thing in turn and does what goes with the first that fits. It’s a tidier way of writing several <code>if</code>s.</p>
+</div>
+<h2 id="what-comes-out"><span class="number">9.5</span> What comes out</h2>
+<p>With <code>show: true</code>, the assembler prints the bytes next to the lines they came from.</p>
+<pre data-lang="out"><code>0000  F9 00 20  JMP start
+0020  A0 01     start:  LDI 1
+0022  2D        STA one
+0023  A0 00     LDI 0
+0025  2B        STA total
+0026  1A        again:  LDA times
+0027  F8 00 33  JZ done
+002A  1B        LDA total
+002B  3C        ADD number
+002C  2B        STA total
+002D  1A        LDA times
+002E  4D        SUB one
+002F  2A        STA times
+0030  F9 00 26  JMP again
+0033  F0        done:   HLT
+20 bytes, 139 cycles, answer 21</code></pre>
+<p>Find <code>JZ done</code> in line <code>0027</code>. Its address is <code>0033</code>, and there’s <code>done</code> at <code>0033</code>. That’s the counting you don’t have to do any more.</p>
+<p>It takes 139 cycles, where the program in <a href="../going-somewhere-else/">Chapter 6</a> took 94. We’ve added a jump at the start and four instructions to set up the boxes, and the jumps in the loop are now three bytes long and take five cycles, not three. Convenience has a price. For a loop that runs millions of times you might want to pay attention to it.</p>
+<h2 id="a-mistake-we-made"><span class="number">9.6</span> A mistake we made</h2>
+<p>The first time we wrote this chapter, the program had no <code>AT 0x20</code>. It started at address 0 and went on to the end. With the short jumps of <a href="../going-somewhere-else/">Chapter 6</a> it had been ten bytes long, and it fitted nicely below its numbers in boxes 10 to 13. With long jumps it came to fourteen bytes. The last of them, the <code>HLT</code> at address 13, was in the same box as <code>one</code>.</p>
+<p>So before the program started we put a 1 in box 13, and wrote over the <code>HLT</code>. The program counted down properly, jumped to <code>done</code>, found a <code>01</code> there, and wandered off into the memory. The testbench said “still running after 500 cycles”.</p>
+<p>The assembler couldn’t have helped. It doesn’t know which boxes are meant for numbers. That’s what a memory map is for. When a program goes wrong in a way that makes no sense, print it out and check that nothing is sitting on top of anything else.</p>
+<h2 id="exercises"><span class="number">9.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-9-1"><p><a href="#ex-9-1" class="exercise-number">9.1</a> Assemble this by hand, starting at address <code>0020</code>.</p>
+<pre data-lang="out"><code>start:  LDI 9
+loop:   SUB one
+        JNZ loop
+        HLT</code></pre>
+<p>(<code>one</code> is box 13.) How many times is the <code>SUB</code> carried out?</p>
+</div><div class="exercise" id="ex-9-2"><p><a href="#ex-9-2" class="exercise-number">9.2</a> What bytes does <code>LDA 1</code> become? What about <code>LDA 2</code>, <code>STA 0x40</code> and <code>LDI 'A'</code>? (The assembler turns a letter in quotes into the number that stands for it. We’ll come to those numbers in <a href="../writing-on-a-screen/">Chapter 14</a>. For now, <code>'A'</code> is <code>41</code>.)</p>
+</div><div class="exercise" id="ex-9-3"><p><a href="#ex-9-3" class="exercise-number">9.3</a> Why must the name of a box be given <em>before</em> the first line that uses it, while a label may come afterwards?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-9-4"><p><a href="#ex-9-4" class="exercise-number">9.4</a> Spell a label wrongly and see what the assembler says. Then give the same label twice. What does it do? What should it do?</p>
+</div><div class="exercise" id="ex-9-5"><p><a href="#ex-9-5" class="exercise-number">9.5</a> Write the programs from <a href="../orders-with-an-if/#ex-1-7">Exercise 1.7</a>, <a href="../orders-with-an-if/#ex-1-8">Exercise 1.8</a> and <a href="../going-somewhere-else/#ex-6-8">Exercise 6.8</a> in assembly language, and run them with <code>match</code>.</p>
+</div><div class="exercise" id="ex-9-6"><p><a href="#ex-9-6" class="exercise-number">9.6</a> Take out <code>AT 0x20</code> and the jump at the beginning, set up the boxes from Ruby, and see our mistake for yourself.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-9-7"><p><a href="#ex-9-7" class="exercise-number">9.7</a> Change the assembler so that it complains if a name is given twice.</p>
+</div><div class="exercise" id="ex-9-8"><p><a href="#ex-9-8" class="exercise-number">9.8</a> Write the opposite: a <em>disassembler</em>, which takes a list of bytes and prints the instructions. What will it do with bytes that are numbers and not instructions?</p>
+</div></div>

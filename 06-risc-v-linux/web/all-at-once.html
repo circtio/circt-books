@@ -1,0 +1,56 @@
+<p>Two programs count in the same box. Each adds 1 to it 20,000 times. What’s in the box at the end?</p>
+<pre data-lang="out"><code>simple       28071   253500 ticks</code></pre>
+<p>Not 40,000. In this chapter we find out where the rest has gone, and give the processor some instructions that help.</p>
+<h2 id="between-the-load-and-the-store"><span class="number">32.1</span> Between the load and the store</h2>
+<p><code>box = box + 1</code> is one line in C and three instructions: load, add, store. Now suppose that the timer strikes after the load. Program A has 500 in a register. B runs for a while and counts from 500 up to 620. Then A goes on, adds 1 to its 500 and stores 501. B’s 120 are gone.</p>
+<p>It happens only now and then, and at a different place each time. If you test it ten times with ten steps each, it works. Mistakes of this kind are the worst that there are, since they disappear when you look for them. They’re called <em>race conditions</em>.</p>
+<p>A kernel is full of such boxes. The list of free pages, the queue of letters, the list of programs: everybody uses them, and an interrupt may come at any time.</p>
+<h2 id="one-instruction"><span class="number">32.2</span> One instruction</h2>
+<p>If the three steps were a single instruction, nothing could come in between. RISC-V has these in its extension a, for <em>atomic</em>, which used to mean something that can’t be divided. <code>amoadd.w a0, a1, (a2)</code> loads the word at <code>a2</code> into <code>a0</code>, adds <code>a1</code> to it and stores the sum. There’s one for each of <code>and</code>, <code>or</code>, <code>xor</code>, the smaller, the larger, and a plain exchange, <code>amoswap.w</code>.</p>
+<p>In M, this takes two visits to the cache. A flip-flop called <code>second</code> says which of them we’re in. An interrupt can only take the place of an instruction that hasn’t begun, so nothing gets in between.</p>
+
+
+<figure class="listing" id="lst-second32"><figcaption><span><b>Listing 32.1</b> First read, then write.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/32_core.rb#L329-L335">32_core.rb</a></figcaption><pre data-lang="ruby" data-start="329"><code>    # The two steps of an atomic instruction, and the reservation
+    read = m_amo &amp; d_ok &amp; ~second &amp; ~m_traps
+    second &lt;= read | (second &amp; ~go)
+    m_old &lt;= mux(read, d_word, m_old)
+    keeps = reserved &amp; ~(ends &amp; (m_traps | m_sc | csr_mret | csr_sret))
+    reserved &lt;= (succeeds &amp; m_lr) | keeps
+    reserved_at &lt;= mux(succeeds &amp; m_lr, m_result[31..2], reserved_at)</code></pre></figure>
+
+
+<pre data-lang="out"><code>at_once      40000   171400 ticks</code></pre>
+<h2 id="a-lock"><span class="number">32.3</span> A lock</h2>
+<p>Often one instruction isn’t enough. If you want to take the first page out of a list, you have to read a pointer, follow it, read another pointer and write the first. During that time nobody else may touch the list.</p>
+<p>So we make an agreement. Next to the list there’s a box that says if somebody’s busy with it. Before you touch the list you exchange the box with a 1. If a 0 comes back, it was free, and now it’s yours. If a 1 comes back, somebody else has it and you try again. When you’re finished you write a 0. This is a <em>lock</em>.</p>
+
+
+<figure class="listing" id="lst-lock32"><figcaption><span><b>Listing 32.2</b> Wait until it’s free, count, give it back.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/lock.c#L53-L55">programs/lock.c</a></figcaption><pre data-lang="c" data-start="53"><code>    while (swap(&amp;taken, 1) != 0) {}    // wait until nobody has it
+    box = box + 1;                     // now nobody else is in here
+    swap(&amp;taken, 0);</code></pre></figure>
+
+
+<p>It has to be an exchange. If you looked first and then wrote a 1, two could look at the same time, and both would find it free.</p>
+<pre data-lang="out"><code>with_a_lock  40000   740100 ticks</code></pre>
+<p>It’s right, but it took three times as long as the simple way that was wrong. If the timer strikes while A has the lock, B runs into it and tries again and again for its whole turn. A can’t give the lock back, because it isn’t running. It would be cleverer to tell the kernel, “I’m waiting for this lock, take somebody else”.</p>
+<h2 id="two-halves-of-an-instruction"><span class="number">32.4</span> Two halves of an instruction</h2>
+<p>There’s a second kind. <code>lr.w</code>, <em>load reserved</em>, loads a word and remembers the address. <code>sc.w</code>, <em>store conditional</em>, stores something there, but only if nothing has come in between. It tells you with a 0 or a 1 whether it has. With these two you can put together any change that you like, and if somebody was in the way you begin again.</p>
+<p>We remember one address. A trap, a return, or any <code>sc.w</code> clears it.</p>
+
+
+<figure class="listing" id="lst-reserve32"><figcaption><span><b>Listing 32.3</b> The reservation.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/32_core.rb#L333-L335">32_core.rb</a></figcaption><pre data-lang="ruby" data-start="333"><code>    keeps = reserved &amp; ~(ends &amp; (m_traps | m_sc | csr_mret | csr_sret))
+    reserved &lt;= (succeeds &amp; m_lr) | keeps
+    reserved_at &lt;= mux(succeeds &amp; m_lr, m_result[31..2], reserved_at)</code></pre></figure>
+
+
+<p>For our board with a single processor, that’s all there is to it. With several processors, each one’s cache would have to tell the others what it’s doing. That’s a large subject and we leave it alone.</p>
+<h2 id="the-test"><span class="number">32.5</span> The test</h2>
+<p>It’s now an <code>rv32ima</code>, and the random programs have pages, traps, interrupts and atomic instructions. We ran them in all three modes, and there was no difference in 715,000 instructions.</p>
+<p>It didn’t work the first time. The model said that a page fault in an <code>amoadd</code> is one of a store, and the circuit reported a load. The model was right. The document says so, in half a sentence.</p>
+<h2 id="exercises"><span class="number">32.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-32-1"><p><a href="#ex-32-1" class="exercise-number">32.1</a> Two programs each add 1 to a box twice. What’s the smallest number that can be there in the end, if it begins with 0?</p>
+</div><div class="exercise" id="ex-32-2"><p><a href="#ex-32-2" class="exercise-number">32.2</a> Write an addition with <code>lr.w</code> and <code>sc.w</code>.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-32-3"><p><a href="#ex-32-3" class="exercise-number">32.3</a> Add a system call <code>GIVE_UP</code> that ends a program’s turn, and call it when the lock is taken. How many ticks does it take now?</p>
+</div><div class="exercise" id="ex-32-4"><p><a href="#ex-32-4" class="exercise-number">32.4</a> Change the length of a turn and draw how many counts get lost in <code>simple</code>.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-32-5"><p><a href="#ex-32-5" class="exercise-number">32.5</a> Program A has lock 1 and waits for lock 2. Program B has lock 2 and waits for lock 1. What happens? What rule would prevent it?</p>
+</div><div class="exercise" id="ex-32-6"><p><a href="#ex-32-6" class="exercise-number">32.6</a> A kernel can also protect a list by switching the interrupts off for a moment. When is that enough, and when isn’t it?</p>
+</div></div>

@@ -1,0 +1,1276 @@
+{
+ "number": 4,
+ "slug": "apple-ii",
+ "title": "From the 6502 to an Apple II",
+ "subtitle": "A picture, a keyboard and a disk: building a whole computer around a processor",
+ "pdf": "CIRCT-04-apple-ii.pdf",
+ "source": "04-apple-ii",
+ "edition": "<p>The labs in this book were run with Ruby 3.3.6 and firtool 1.143.0 on 64-bit Linux, against these source revisions.</p>\n<p><code>circt-workspace</code> 2955f0cee99118559d8b091dca342403f3cd1bb8<br>\n<code>circt-rb</code> 1c29acabbc1332e6102735008eb1dfbd899cdfc6<br>\n<code>circt-rb-examples</code> 88449f9de409c981f65048ed559c11bd273030cb</p>\n<p>Program listings quoted from the CIRCT project are used under the MIT License. The full notice is in the file <code>LICENSES/circt-MIT.txt</code> that accompanies the book.</p>\n<p>The circuits here are simulated designs. Nothing in the text is a measurement of a physical chip unless it says so.</p>",
+ "parts": [
+  {
+   "number": "I",
+   "title": "A picture from a memory",
+   "text": "<p>A processor can work for hours without anybody knowing whether it’s doing the right thing. So we’ll begin with the screen. In this part there’s no processor at all. We’ll find out what a television expects, make a few signals that it likes, and end up with a circuit that turns 960 boxes of memory into 24 lines of text, sixty times a second.</p>"
+  },
+  {
+   "number": "II",
+   "title": "One memory, two users",
+   "text": "<p>The screen reads the memory all day long, and so does the processor. In this part we put them on the same RAM. It turns out that they can both have it whenever they want, as long as each of them wants it at the right moment.</p>"
+  },
+  {
+   "number": "III",
+   "title": "Talking to it",
+   "text": "<p>Our computer can show things, but it can’t be told anything. In this part it gets a keyboard. That takes a serial wire with a clock that isn’t ours, a table, and a box that does something when it’s read. Then we’ll write a program for the ROM with which you can look into every box of the machine and change it.</p>"
+  },
+  {
+   "number": "IV",
+   "title": "Pictures and sounds",
+   "text": "<p>So far, our computer is a typewriter. In this part it gets pictures made of single dots, colors that come out of a black-and-white signal, a voice, and two knobs to turn. There’s very little hardware in it. Most of these things cost one or two flip-flops each, and a program does the rest.</p>"
+  },
+  {
+   "number": "V",
+   "title": "The disk",
+   "text": "<p>Everything that we type is gone when we switch off. The Apple II could store programs on a cassette, and then, from 1978 on, on a disk. That drive is the finest piece of design in the whole machine. The electronics on its card come to eight chips, where other people needed forty. The rest is done by a program that has to keep up with a turning disk. We’ll go the same way, from the bits under the head up to a computer that starts by itself.</p>"
+  },
+  {
+   "number": "VI",
+   "title": "Going to work",
+   "text": "<p>The hardware is finished. In this last part we use it. We’ll write a game, start it from the disk, and give the machine programs that weren’t written for it by us. Then we’ll look at what it can’t do, because that’s where the next volume begins.</p>"
+  }
+ ],
+ "pages": [
+  {
+   "slug": "preface",
+   "kind": "front",
+   "number": "",
+   "title": "Preface",
+   "part": 0,
+   "sections": [
+    {
+     "id": "how-the-book-goes",
+     "number": "",
+     "title": "How the book goes"
+    },
+    {
+     "id": "what-you-need-to-know",
+     "number": "",
+     "title": "What you need to know"
+    }
+   ],
+   "summary": "At the end of the last volume we had a 6502 that does what a real one does in every cycle, and it couldn’t do anything for anybody."
+  },
+  {
+   "slug": "a-computer-you-can-look-at",
+   "kind": "chapter",
+   "number": "1",
+   "title": "A Computer You Can Look At",
+   "part": 1,
+   "sections": [
+    {
+     "id": "how-much-work-is-it",
+     "number": "1.1",
+     "title": "How much work is it?"
+    },
+    {
+     "id": "the-board",
+     "number": "1.2",
+     "title": "The board"
+    },
+    {
+     "id": "one-clock-for-everything",
+     "number": "1.3",
+     "title": "One clock for everything"
+    },
+    {
+     "id": "exercises",
+     "number": "1.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Think of what’s missing on the board from Chapter 24 of Volume 3. It had a processor, a memory, a timer and a “screen”, which was one address."
+  },
+  {
+   "slug": "how-a-television-draws",
+   "kind": "chapter",
+   "number": "2",
+   "title": "How a Television Draws",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-two-jumps",
+     "number": "2.1",
+     "title": "The two jumps"
+    },
+    {
+     "id": "three-counters",
+     "number": "2.2",
+     "title": "Three counters"
+    },
+    {
+     "id": "is-it-right",
+     "number": "2.3",
+     "title": "Is it right?"
+    },
+    {
+     "id": "exercises",
+     "number": "2.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Inside an old television there’s a thin beam that hits the front glass from behind. Where it hits, the glass glows."
+  },
+  {
+   "slug": "a-television-to-test-with",
+   "kind": "chapter",
+   "number": "3",
+   "title": "A Television to Test With",
+   "part": 1,
+   "sections": [
+    {
+     "id": "finding-the-beginning",
+     "number": "3.1",
+     "title": "Finding the beginning"
+    },
+    {
+     "id": "a-notebook-for-the-picture",
+     "number": "3.2",
+     "title": "A notebook for the picture"
+    },
+    {
+     "id": "squares",
+     "number": "3.3",
+     "title": "Squares"
+    },
+    {
+     "id": "when-sync-is-wrong",
+     "number": "3.4",
+     "title": "When sync is wrong"
+    },
+    {
+     "id": "exercises",
+     "number": "3.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "How do we find out whether a picture is right? We could look at the wire in every tick and write down what we see."
+  },
+  {
+   "slug": "letters-made-of-dots",
+   "kind": "chapter",
+   "number": "4",
+   "title": "Letters Made of Dots",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-drawings",
+     "number": "4.1",
+     "title": "The drawings"
+    },
+    {
+     "id": "which-code-for-which-letter",
+     "number": "4.2",
+     "title": "Which code for which letter?"
+    },
+    {
+     "id": "from-a-byte-to-a-row-of-dots",
+     "number": "4.3",
+     "title": "From a byte to a row of dots"
+    },
+    {
+     "id": "a-sign",
+     "number": "4.4",
+     "title": "A sign"
+    },
+    {
+     "id": "exercises",
+     "number": "4.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A letter on the screen is a pattern of dots, and somebody has to draw it."
+  },
+  {
+   "slug": "forty-letters-twenty-four-lines",
+   "kind": "chapter",
+   "number": "5",
+   "title": "Forty Letters, Twenty-Four Lines",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-obvious-way",
+     "number": "5.1",
+     "title": "The obvious way"
+    },
+    {
+     "id": "the-bargain",
+     "number": "5.2",
+     "title": "The bargain"
+    },
+    {
+     "id": "doing-it-with-gates",
+     "number": "5.3",
+     "title": "Doing it with gates"
+    },
+    {
+     "id": "when-to-read",
+     "number": "5.4",
+     "title": "When to read"
+    },
+    {
+     "id": "dark-letters-on-light",
+     "number": "5.5",
+     "title": "Dark letters on light"
+    },
+    {
+     "id": "a-page",
+     "number": "5.6",
+     "title": "A page"
+    },
+    {
+     "id": "exercises",
+     "number": "5.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A sign with one line is fine for a shop window. We want 24 lines, and they should come from the RAM, so that a program can change them."
+  },
+  {
+   "slug": "fourteen-ticks-to-a-cycle",
+   "kind": "chapter",
+   "number": "6",
+   "title": "Fourteen Ticks to a Cycle",
+   "part": 2,
+   "sections": [
+    {
+     "id": "not-a-second-clock",
+     "number": "6.1",
+     "title": "Not a second clock"
+    },
+    {
+     "id": "what-the-memory-sees",
+     "number": "6.2",
+     "title": "What the memory sees"
+    },
+    {
+     "id": "a-lot-of-empty-time",
+     "number": "6.3",
+     "title": "A lot of empty time"
+    },
+    {
+     "id": "exercises",
+     "number": "6.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Our clock has 14 million edges in a second. The 6502 of 1977 could make one million steps, and the programs that people wrote for the Apple II count on that."
+  },
+  {
+   "slug": "taking-turns",
+   "kind": "chapter",
+   "number": "7",
+   "title": "Taking Turns",
+   "part": 2,
+   "sections": [
+    {
+     "id": "a-multiplexer-in-front-of-the-memory",
+     "number": "7.1",
+     "title": "A multiplexer in front of the memory"
+    },
+    {
+     "id": "the-board",
+     "number": "7.2",
+     "title": "The board"
+    },
+    {
+     "id": "a-program-that-changes-the-picture",
+     "number": "7.3",
+     "title": "A program that changes the picture"
+    },
+    {
+     "id": "if-the-turns-are-wrong",
+     "number": "7.4",
+     "title": "If the turns are wrong"
+    },
+    {
+     "id": "exercises",
+     "number": "7.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Each cycle of the processor has fourteen ticks. The RAM needs one tick to find a byte. The screen wants one byte in every cycle, and so does the processor."
+  },
+  {
+   "slug": "a-machine-that-knows-what-to-do",
+   "kind": "chapter",
+   "number": "8",
+   "title": "A Machine That Knows What to Do",
+   "part": 2,
+   "sections": [
+    {
+     "id": "dividing-up-the-addresses",
+     "number": "8.1",
+     "title": "Dividing up the addresses"
+    },
+    {
+     "id": "hello",
+     "number": "8.2",
+     "title": "Hello"
+    },
+    {
+     "id": "loading-without-compiling",
+     "number": "8.3",
+     "title": "Loading without compiling"
+    },
+    {
+     "id": "exercises",
+     "number": "8.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "When you turn on the machine from the last chapter, it does nothing sensible. We had to put a program into its RAM first."
+  },
+  {
+   "slug": "printing-at-the-bottom-of-the-page",
+   "kind": "chapter",
+   "number": "9",
+   "title": "Printing at the Bottom of the Page",
+   "part": 2,
+   "sections": [
+    {
+     "id": "the-cursor",
+     "number": "9.1",
+     "title": "The cursor"
+    },
+    {
+     "id": "printing-a-letter",
+     "number": "9.2",
+     "title": "Printing a letter"
+    },
+    {
+     "id": "scrolling",
+     "number": "9.3",
+     "title": "Scrolling"
+    },
+    {
+     "id": "what-it-costs",
+     "number": "9.4",
+     "title": "What it costs"
+    },
+    {
+     "id": "the-way-out",
+     "number": "9.5",
+     "title": "The way out"
+    },
+    {
+     "id": "exercises",
+     "number": "9.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A program that wants to say something shouldn’t have to think about addresses on the screen."
+  },
+  {
+   "slug": "a-wire-from-the-keyboard",
+   "kind": "chapter",
+   "number": "10",
+   "title": "A Wire from the Keyboard",
+   "part": 3,
+   "sections": [
+    {
+     "id": "what-goes-over-the-wire",
+     "number": "10.1",
+     "title": "What goes over the wire"
+    },
+    {
+     "id": "somebody-elses-clock",
+     "number": "10.2",
+     "title": "Somebody else’s clock"
+    },
+    {
+     "id": "eleven-bits",
+     "number": "10.3",
+     "title": "Eleven bits"
+    },
+    {
+     "id": "getting-lost",
+     "number": "10.4",
+     "title": "Getting lost"
+    },
+    {
+     "id": "trying-it",
+     "number": "10.5",
+     "title": "Trying it"
+    },
+    {
+     "id": "exercises",
+     "number": "10.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The original Apple II had its keyboard built in, with ten or so wires from the keyboard to the board. You can’t buy a keyboard like that any more."
+  },
+  {
+   "slug": "which-key-was-that",
+   "kind": "chapter",
+   "number": "11",
+   "title": "Which Key Was That?",
+   "part": 3,
+   "sections": [
+    {
+     "id": "scan-codes",
+     "number": "11.1",
+     "title": "Scan codes"
+    },
+    {
+     "id": "the-table",
+     "number": "11.2",
+     "title": "The table"
+    },
+    {
+     "id": "what-to-do-with-each-byte",
+     "number": "11.3",
+     "title": "What to do with each byte"
+    },
+    {
+     "id": "waiting-to-be-read",
+     "number": "11.4",
+     "title": "Waiting to be read"
+    },
+    {
+     "id": "the-test",
+     "number": "11.5",
+     "title": "The test"
+    },
+    {
+     "id": "exercises",
+     "number": "11.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We get bytes from the keyboard now. Press the key with the A on it, and 1C arrives. That isn’t ASCII, or anything like it."
+  },
+  {
+   "slug": "a-box-that-changes-when-you-look-at-it",
+   "kind": "chapter",
+   "number": "12",
+   "title": "A Box That Changes When You Look at It",
+   "part": 3,
+   "sections": [
+    {
+     "id": "the-address-decides",
+     "number": "12.1",
+     "title": "The address decides"
+    },
+    {
+     "id": "getting-a-letter",
+     "number": "12.2",
+     "title": "Getting a letter"
+    },
+    {
+     "id": "flashing",
+     "number": "12.3",
+     "title": "Flashing"
+    },
+    {
+     "id": "getting-a-line",
+     "number": "12.4",
+     "title": "Getting a line"
+    },
+    {
+     "id": "the-first-conversation",
+     "number": "12.5",
+     "title": "The first conversation"
+    },
+    {
+     "id": "exercises",
+     "number": "12.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The letter from the keyboard has to get to a program. The 6502 has no special instructions for devices."
+  },
+  {
+   "slug": "looking-around-inside",
+   "kind": "chapter",
+   "number": "13",
+   "title": "Looking Around Inside",
+   "part": 3,
+   "sections": [
+    {
+     "id": "the-commands",
+     "number": "13.1",
+     "title": "The commands"
+    },
+    {
+     "id": "reading-a-number",
+     "number": "13.2",
+     "title": "Reading a number"
+    },
+    {
+     "id": "doing-something-with-it",
+     "number": "13.3",
+     "title": "Doing something with it"
+    },
+    {
+     "id": "a-program-typed-by-hand",
+     "number": "13.4",
+     "title": "A program typed by hand"
+    },
+    {
+     "id": "one-rom",
+     "number": "13.5",
+     "title": "One ROM"
+    },
+    {
+     "id": "exercises",
+     "number": "13.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "With a screen, a keyboard and a routine that reads lines, we can write the program that every small computer of the 1970s had in its ROM."
+  },
+  {
+   "slug": "switches-that-are-addresses",
+   "kind": "chapter",
+   "number": "14",
+   "title": "Switches That Are Addresses",
+   "part": 4,
+   "sections": [
+    {
+     "id": "four-switches-and-their-addresses",
+     "number": "14.1",
+     "title": "Four switches and their addresses"
+    },
+    {
+     "id": "a-switch-without-a-position",
+     "number": "14.2",
+     "title": "A switch without a position"
+    },
+    {
+     "id": "why-anyone-wants-two-pages",
+     "number": "14.3",
+     "title": "Why anyone wants two pages"
+    },
+    {
+     "id": "the-eleven-others",
+     "number": "14.4",
+     "title": "The eleven others"
+    },
+    {
+     "id": "exercises",
+     "number": "14.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The Apple II has 1K of RAM for the letters on the screen, and right behind it, from 0800 to 0BFF, there’s a second page that’s laid out in the same way."
+  },
+  {
+   "slug": "dots-of-our-own",
+   "kind": "chapter",
+   "number": "15",
+   "title": "Dots of Our Own",
+   "part": 4,
+   "sections": [
+    {
+     "id": "the-byte-is-the-dots",
+     "number": "15.1",
+     "title": "The byte is the dots"
+    },
+    {
+     "id": "finding-the-byte",
+     "number": "15.2",
+     "title": "Finding the byte"
+    },
+    {
+     "id": "one-dot",
+     "number": "15.3",
+     "title": "One dot"
+    },
+    {
+     "id": "a-curve",
+     "number": "15.4",
+     "title": "A curve"
+    },
+    {
+     "id": "exercises",
+     "number": "15.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "With letters you can draw a square of stars. For a curve, or a face, or a landscape, we want to decide about every dot."
+  },
+  {
+   "slug": "colors-from-a-black-and-white-signal",
+   "kind": "chapter",
+   "number": "16",
+   "title": "Colors from a Black-and-White Signal",
+   "part": 4,
+   "sections": [
+    {
+     "id": "four-places-on-the-circle",
+     "number": "16.1",
+     "title": "Four places on the circle"
+    },
+    {
+     "id": "a-line-with-228-waves",
+     "number": "16.2",
+     "title": "A line with 228 waves"
+    },
+    {
+     "id": "tuning-in",
+     "number": "16.3",
+     "title": "Tuning in"
+    },
+    {
+     "id": "half-a-dot-later",
+     "number": "16.4",
+     "title": "Half a dot later"
+    },
+    {
+     "id": "what-a-program-has-to-do",
+     "number": "16.5",
+     "title": "What a program has to do"
+    },
+    {
+     "id": "exercises",
+     "number": "16.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "There’s one wire for the picture, and it’s either 1 or 0. How can that make colors?"
+  },
+  {
+   "slug": "large-colored-blocks",
+   "kind": "chapter",
+   "number": "17",
+   "title": "Large Colored Blocks",
+   "part": 4,
+   "sections": [
+    {
+     "id": "sixteen-colors",
+     "number": "17.1",
+     "title": "Sixteen colors"
+    },
+    {
+     "id": "all-of-them",
+     "number": "17.2",
+     "title": "All of them"
+    },
+    {
+     "id": "a-cheap-picture",
+     "number": "17.3",
+     "title": "A cheap picture"
+    },
+    {
+     "id": "exercises",
+     "number": "17.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Sixteen patterns are possible in the four ticks of a wave, and with dots we got only six of them: black, white, and four colors. The rest need single ticks."
+  },
+  {
+   "slug": "one-bit-of-sound",
+   "kind": "chapter",
+   "number": "18",
+   "title": "One Bit of Sound",
+   "part": 4,
+   "sections": [
+    {
+     "id": "a-note",
+     "number": "18.1",
+     "title": "A note"
+    },
+    {
+     "id": "listening",
+     "number": "18.2",
+     "title": "Listening"
+    },
+    {
+     "id": "something-between-out-and-in",
+     "number": "18.3",
+     "title": "Something between out and in"
+    },
+    {
+     "id": "the-price",
+     "number": "18.4",
+     "title": "The price"
+    },
+    {
+     "id": "exercises",
+     "number": "18.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A loudspeaker is a paper cone with a coil of wire. When a current goes through the coil, the cone moves out, and when the current stops, it goes back."
+  },
+  {
+   "slug": "two-knobs-and-a-timer",
+   "kind": "chapter",
+   "number": "19",
+   "title": "Two Knobs and a Timer",
+   "part": 4,
+   "sections": [
+    {
+     "id": "filling-a-bucket",
+     "number": "19.1",
+     "title": "Filling a bucket"
+    },
+    {
+     "id": "reading-the-knob",
+     "number": "19.2",
+     "title": "Reading the knob"
+    },
+    {
+     "id": "the-bits-that-arent-there",
+     "number": "19.3",
+     "title": "The bits that aren’t there"
+    },
+    {
+     "id": "where-the-time-goes",
+     "number": "19.4",
+     "title": "Where the time goes"
+    },
+    {
+     "id": "exercises",
+     "number": "19.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "For a game you want something better than keys. The Apple II came with two small boxes, each with a knob and a button."
+  },
+  {
+   "slug": "the-slots",
+   "kind": "chapter",
+   "number": "20",
+   "title": "The Slots",
+   "part": 5,
+   "sections": [
+    {
+     "id": "a-piece-of-the-map-for-each",
+     "number": "20.1",
+     "title": "A piece of the map for each"
+    },
+    {
+     "id": "a-program-on-the-card",
+     "number": "20.2",
+     "title": "A program on the card"
+    },
+    {
+     "id": "plugging-it-in",
+     "number": "20.3",
+     "title": "Plugging it in"
+    },
+    {
+     "id": "exercises",
+     "number": "20.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Nobody can build into a computer everything that people will want."
+  },
+  {
+   "slug": "a-head-over-a-turning-disk",
+   "kind": "chapter",
+   "number": "21",
+   "title": "A Head over a Turning Disk",
+   "part": 5,
+   "sections": [
+    {
+     "id": "what-the-head-can-feel",
+     "number": "21.1",
+     "title": "What the head can feel"
+    },
+    {
+     "id": "our-drive",
+     "number": "21.2",
+     "title": "Our drive"
+    },
+    {
+     "id": "the-arm",
+     "number": "21.3",
+     "title": "The arm"
+    },
+    {
+     "id": "where-are-we",
+     "number": "21.4",
+     "title": "Where are we?"
+    },
+    {
+     "id": "exercises",
+     "number": "21.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A floppy disk is a round piece of plastic with a brown layer on it that can be magnetized, like the tape in a cassette."
+  },
+  {
+   "slug": "where-does-a-byte-begin",
+   "kind": "chapter",
+   "number": "22",
+   "title": "Where Does a Byte Begin?",
+   "part": 5,
+   "sections": [
+    {
+     "id": "ones-without-a-clock",
+     "number": "22.1",
+     "title": "Ones without a clock"
+    },
+    {
+     "id": "bytes-without-a-beginning",
+     "number": "22.2",
+     "title": "Bytes without a beginning"
+    },
+    {
+     "id": "finding-the-place",
+     "number": "22.3",
+     "title": "Finding the place"
+    },
+    {
+     "id": "handing-it-over",
+     "number": "22.4",
+     "title": "Handing it over"
+    },
+    {
+     "id": "the-rest-of-the-card",
+     "number": "22.5",
+     "title": "The rest of the card"
+    },
+    {
+     "id": "exercises",
+     "number": "22.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The drive gives us pulses. The card in slot 6 has to make bytes out of them. That sounds like the shift register from the keyboard, but two things are missing."
+  },
+  {
+   "slug": "six-bits-in-eight",
+   "kind": "chapter",
+   "number": "23",
+   "title": "Six Bits in Eight",
+   "part": 5,
+   "sections": [
+    {
+     "id": "every-other-bit-a-one",
+     "number": "23.1",
+     "title": "Every other bit a one"
+    },
+    {
+     "id": "counting-the-good-ones",
+     "number": "23.2",
+     "title": "Counting the good ones"
+    },
+    {
+     "id": "256-bytes-in-sixes",
+     "number": "23.3",
+     "title": "256 bytes in sixes"
+    },
+    {
+     "id": "a-sector",
+     "number": "23.4",
+     "title": "A sector"
+    },
+    {
+     "id": "exercises",
+     "number": "23.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The last chapter gave us two rules for what may be on a disk. Every byte must begin with a 1."
+  },
+  {
+   "slug": "thirty-two-cycles-to-a-byte",
+   "kind": "chapter",
+   "number": "24",
+   "title": "Thirty-Two Cycles to a Byte",
+   "part": 5,
+   "sections": [
+    {
+     "id": "finding-the-sector",
+     "number": "24.1",
+     "title": "Finding the sector"
+    },
+    {
+     "id": "the-fast-part",
+     "number": "24.2",
+     "title": "The fast part"
+    },
+    {
+     "id": "the-table",
+     "number": "24.3",
+     "title": "The table"
+    },
+    {
+     "id": "putting-it-together",
+     "number": "24.4",
+     "title": "Putting it together"
+    },
+    {
+     "id": "trying-it-and-spoiling-it",
+     "number": "24.5",
+     "title": "Trying it, and spoiling it"
+    },
+    {
+     "id": "exercises",
+     "number": "24.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The disk doesn’t wait. A new byte comes every 8 × 56 ticks, and that’s 32 cycles. The card shows it for 8 of them."
+  },
+  {
+   "slug": "pulling-itself-up",
+   "kind": "chapter",
+   "number": "25",
+   "title": "Pulling Itself Up",
+   "part": 5,
+   "sections": [
+    {
+     "id": "256-bytes",
+     "number": "25.1",
+     "title": "256 bytes"
+    },
+    {
+     "id": "finding-the-disk",
+     "number": "25.2",
+     "title": "Finding the disk"
+    },
+    {
+     "id": "the-loader",
+     "number": "25.3",
+     "title": "The loader"
+    },
+    {
+     "id": "the-order-on-the-track",
+     "number": "25.4",
+     "title": "The order on the track"
+    },
+    {
+     "id": "exercises",
+     "number": "25.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We can read a sector now, but only with a program that’s already in the memory. And where does that come from? It’s on the disk, of course."
+  },
+  {
+   "slug": "a-game",
+   "kind": "chapter",
+   "number": "26",
+   "title": "A Game",
+   "part": 6,
+   "sections": [
+    {
+     "id": "whats-on-the-screen",
+     "number": "26.1",
+     "title": "What’s on the screen"
+    },
+    {
+     "id": "one-turn",
+     "number": "26.2",
+     "title": "One turn"
+    },
+    {
+     "id": "flying-and-bouncing",
+     "number": "26.3",
+     "title": "Flying and bouncing"
+    },
+    {
+     "id": "who-plays",
+     "number": "26.4",
+     "title": "Who plays?"
+    },
+    {
+     "id": "exercises",
+     "number": "26.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Every part of the computer has been tested on its own. A game needs all of them at the same time."
+  },
+  {
+   "slug": "from-the-switch-to-the-game",
+   "kind": "chapter",
+   "number": "27",
+   "title": "From the Switch to the Game",
+   "part": 6,
+   "sections": [
+    {
+     "id": "how-much-hardware-is-it",
+     "number": "27.1",
+     "title": "How much hardware is it?"
+    },
+    {
+     "id": "when-it-doesnt-work",
+     "number": "27.2",
+     "title": "When it doesn’t work"
+    },
+    {
+     "id": "exercises",
+     "number": "27.3",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Let’s put the game on a disk, put the disk into the drive, and turn on the power. We don’t type anything and nothing is loaded into the RAM."
+  },
+  {
+   "slug": "other-peoples-programs",
+   "kind": "chapter",
+   "number": "28",
+   "title": "Other People’s Programs",
+   "part": 6,
+   "sections": [
+    {
+     "id": "forth-again",
+     "number": "28.1",
+     "title": "FORTH, again"
+    },
+    {
+     "id": "two-apple-iis-next-to-each-other",
+     "number": "28.2",
+     "title": "Two Apple IIs next to each other"
+    },
+    {
+     "id": "a-disk-from-1980",
+     "number": "28.3",
+     "title": "A disk from 1980"
+    },
+    {
+     "id": "exercises",
+     "number": "28.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A machine that runs only the programs of the person who built it hasn’t been tested much."
+  },
+  {
+   "slug": "what-it-cant-do",
+   "kind": "chapter",
+   "number": "29",
+   "title": "What It Can’t Do",
+   "part": 6,
+   "sections": [
+    {
+     "id": "the-other-way",
+     "number": "29.1",
+     "title": "The other way"
+    },
+    {
+     "id": "what-you-can-do-now",
+     "number": "29.2",
+     "title": "What you can do now"
+    },
+    {
+     "id": "exercises",
+     "number": "29.3",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The Apple II was sold for sixteen years with hardly any changes, and that says something about its design."
+  },
+  {
+   "slug": "setup",
+   "kind": "appendix",
+   "number": "A",
+   "title": "Setup",
+   "part": 0,
+   "sections": [
+    {
+     "id": "running-a-lab",
+     "number": "A.1",
+     "title": "Running a lab"
+    },
+    {
+     "id": "the-computer-in-stages",
+     "number": "A.2",
+     "title": "The computer in stages"
+    },
+    {
+     "id": "how-long-things-take",
+     "number": "A.3",
+     "title": "How long things take"
+    },
+    {
+     "id": "what-you-should-see",
+     "number": "A.4",
+     "title": "What you should see"
+    }
+   ],
+   "summary": "If you’ve done Volume 3, everything is installed already. Otherwise see the Setup appendix of Volume 1."
+  },
+  {
+   "slug": "answers-to-selected-exercises",
+   "kind": "appendix",
+   "number": "B",
+   "title": "Answers to Selected Exercises",
+   "part": 0,
+   "sections": [
+    {
+     "id": "chapter-1",
+     "number": "B.1",
+     "title": "Chapter 1"
+    },
+    {
+     "id": "chapter-2",
+     "number": "B.2",
+     "title": "Chapter 2"
+    },
+    {
+     "id": "chapter-3",
+     "number": "B.3",
+     "title": "Chapter 3"
+    },
+    {
+     "id": "chapter-4",
+     "number": "B.4",
+     "title": "Chapter 4"
+    },
+    {
+     "id": "chapter-5",
+     "number": "B.5",
+     "title": "Chapter 5"
+    },
+    {
+     "id": "chapter-6",
+     "number": "B.6",
+     "title": "Chapter 6"
+    },
+    {
+     "id": "chapter-7",
+     "number": "B.7",
+     "title": "Chapter 7"
+    },
+    {
+     "id": "chapter-8",
+     "number": "B.8",
+     "title": "Chapter 8"
+    },
+    {
+     "id": "chapter-9",
+     "number": "B.9",
+     "title": "Chapter 9"
+    },
+    {
+     "id": "chapter-10",
+     "number": "B.10",
+     "title": "Chapter 10"
+    },
+    {
+     "id": "chapter-11",
+     "number": "B.11",
+     "title": "Chapter 11"
+    },
+    {
+     "id": "chapter-12",
+     "number": "B.12",
+     "title": "Chapter 12"
+    },
+    {
+     "id": "chapter-13",
+     "number": "B.13",
+     "title": "Chapter 13"
+    },
+    {
+     "id": "chapter-14",
+     "number": "B.14",
+     "title": "Chapter 14"
+    },
+    {
+     "id": "chapter-15",
+     "number": "B.15",
+     "title": "Chapter 15"
+    },
+    {
+     "id": "chapter-16",
+     "number": "B.16",
+     "title": "Chapter 16"
+    },
+    {
+     "id": "chapter-17",
+     "number": "B.17",
+     "title": "Chapter 17"
+    },
+    {
+     "id": "chapter-18",
+     "number": "B.18",
+     "title": "Chapter 18"
+    },
+    {
+     "id": "chapter-19",
+     "number": "B.19",
+     "title": "Chapter 19"
+    },
+    {
+     "id": "chapter-20",
+     "number": "B.20",
+     "title": "Chapter 20"
+    },
+    {
+     "id": "chapter-21",
+     "number": "B.21",
+     "title": "Chapter 21"
+    },
+    {
+     "id": "chapter-22",
+     "number": "B.22",
+     "title": "Chapter 22"
+    },
+    {
+     "id": "chapter-23",
+     "number": "B.23",
+     "title": "Chapter 23"
+    },
+    {
+     "id": "chapter-24",
+     "number": "B.24",
+     "title": "Chapter 24"
+    },
+    {
+     "id": "chapter-25",
+     "number": "B.25",
+     "title": "Chapter 25"
+    },
+    {
+     "id": "chapter-26",
+     "number": "B.26",
+     "title": "Chapter 26"
+    },
+    {
+     "id": "chapter-27",
+     "number": "B.27",
+     "title": "Chapter 27"
+    },
+    {
+     "id": "chapter-28",
+     "number": "B.28",
+     "title": "Chapter 28"
+    },
+    {
+     "id": "chapter-29",
+     "number": "B.29",
+     "title": "Chapter 29"
+    }
+   ],
+   "summary": "Try the exercise first. Every program and circuit here has been run, and the files are in 04-apple-ii/exercises. They have more in them than we can print."
+  },
+  {
+   "slug": "port-reference",
+   "kind": "appendix",
+   "number": "C",
+   "title": "Port Reference",
+   "part": 0,
+   "sections": [],
+   "summary": "These are the pins of the machines that we built in this book. The tables are generated by wiring.rb, which reads the declarations from the labs."
+  },
+  {
+   "slug": "lab-files",
+   "kind": "appendix",
+   "number": "D",
+   "title": "Lab Files",
+   "part": 0,
+   "sections": [],
+   "summary": ""
+  }
+ ]
+}

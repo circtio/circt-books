@@ -1,0 +1,70 @@
+<p>A letter on the screen is a pattern of dots, and somebody has to draw it. We need the drawings in a memory, and a way to get them onto the wire at the speed of the spot.</p>
+<h2 id="the-drawings"><span class="number">4.1</span> The drawings</h2>
+<p>Here’s part of the file with our letters. Every letter is five dots wide and seven high.</p>
+
+
+<figure class="listing" id="lst-font4"><figcaption><span><b>Listing 4.1</b> <code>@</code> and the letters from A to G.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/04_font.rb#L3-L10">04_font.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>DRAWN = &lt;&lt;~'END'
+  .###. ..#.. ####. .###. ####. ##### ##### .####
+  #...# .#.#. #...# #...# #...# #.... #.... #....
+  #.### #...# #...# #.... #...# #.... #.... #....
+  #.#.# #...# ####. #.... #...# ####. ####. #....
+  #.### ##### #...# #.... #...# #.... #.... #..##
+  #.... #...# #...# #...# #...# #.... #.... #...#
+  .#### #...# ####. .###. ####. ##### #.... .####</code></pre></figure>
+
+
+<p>A set of drawings like this is called a <em>font</em>. When the file is loaded, Ruby turns it into numbers, one byte for each row of a letter. The five dots go into bits 1 to 5. Bits 0 and 6 are 0, so that there’s an empty dot on either side and the letters don’t touch. And every letter gets an eighth row with nothing in it, so that the lines don’t touch either.</p>
+<p>Take the second row of A, <code>.#.#.</code>. The dot on the left goes into the bit with the lowest number, because that’s the one that we’ll want first. So the dots in bits 1 to 5 are 0, 1, 0, 1, 0, and the byte is <code>0001 0100</code>, or <code>14</code>.</p>
+<p>There are 64 drawings: the letters, the digits, and the usual signs. There’s no lower case. The Apple II didn’t have any either, until many years later. With 64 letters of 8 bytes, the font takes 512 boxes.</p>
+<blockquote>
+<p>box in the font = 8 × letter + row</p>
+</blockquote>
+<p>Multiplying by 8 is easy: put the letter’s six bits in front of the row’s three.</p>
+<h2 id="which-code-for-which-letter"><span class="number">4.2</span> Which code for which letter?</h2>
+<p>In ASCII, A is 65, or <code>41</code> in hexadecimal. Our drawings are in the order <code>@</code>, A, B and so on to <code>_</code>, and then the space, the digits and the signs. If you take only the lowest six bits of the ASCII code, A becomes 1, and that’s where its drawing is. A digit such as <code>3</code> is <code>33</code> in ASCII, and its lowest six bits are <code>33</code> too. That’s drawing number 51, and it’s in the right place as well. So the circuit can throw away the highest bits, and it doesn’t have to translate anything.</p>
+<h2 id="from-a-byte-to-a-row-of-dots"><span class="number">4.3</span> From a byte to a row of dots</h2>
+<p>The font gives us seven dots at once. The spot wants them one after the other. In <a href="../../digital-logic/one-bit-at-a-time/">Chapter 14 of Volume 1</a> we had the same problem with a serial link, and we solved it with a <em>shift register</em>: load all the bits together, and then move them along by one place at a time.</p>
+<p>There’s one difference. A dot is two ticks wide. We could shift only in every second tick. But then we’d need another signal to say which ticks those are, and in <a href="../colors-from-a-black-and-white-signal/">Chapter 16</a> we’ll be glad if we can move things by a single tick. So we’ll do something that looks wasteful. The shift register gets fourteen bits, with every dot in it twice.</p>
+
+
+<figure class="listing" id="lst-shift4"><figcaption><span><b>Listing 4.2</b> Load in the last tick of a column, and shift in all the others.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/04_sign.rb#L45-L49">04_sign.rb</a></figcaption><pre data-lang="ruby" data-start="45"><code>    # Each dot of the letter is two ticks wide.
+    doubled = cat(*6.downto(0).flat_map { |i| [glyph[i], glyph[i]] })
+    dots &lt;= mux(last, doubled, dots &gt;&gt; 1)
+    our_line = line[8..3] == 12
+    showing &lt;= mux(last, visible &amp; our_line, showing)</code></pre></figure>
+
+
+<p><code>6.downto(0).flat_map</code> makes the list <code>glyph[6], glyph[6], glyph[5], glyph[5]</code> and so on, down to bit 0, and <code>cat</code> joins them. (A <em>glyph</em> is the drawing of one letter.) Bit 0, the left edge, ends up at the right end of the register, and that’s the end where the bits come out.</p>
+<p>Follow it through one column. In the last tick of column 7, say, the counters are still at 7, so the font shows the row for letter 7. At the next edge that goes into <code>dots</code>. So the dots of letter 7 are on the wire while the counters are already at column 8. The picture is one column behind the counters. That’s the column of delay from the last chapter, and it’s the same thing that happened in <a href="../../mos-6502/">Volume 3</a> when we fetched an instruction while the one before was at work.</p>
+<p>The blanking has to be late too, or it would cut off the last letter and show something odd in front of the first. That’s why there’s <code>showing</code>: it’s <code>visible</code>, taken at the same edge as the dots.</p>
+<figure id="fig-sign4"><svg viewBox="-42.0 -23.0 477.6 100.0" width="707" height="148" role="img" aria-label="From the counters to the wire."><path d="M38.0,22.0 L49.0,22.0 L49.0,0.0 L60.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M60.0,0.0 L54.5,2.4 L54.5,-2.4 z" fill="#1b1b1b"></path><path d="M136.0,0.0 L167.8,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M167.8,0.0 L162.3,2.4 L162.3,-2.4 z" fill="#1b1b1b"></path><path d="M243.8,0.0 L275.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M275.6,0.0 L270.1,2.4 L270.1,-2.4 z" fill="#1b1b1b"></path><path d="M38.0,38.0 L160.8,38.0 L160.8,60.0 L283.6,60.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M283.6,60.0 L278.1,62.4 L278.1,57.6 z" fill="#1b1b1b"></path><path d="M351.6,0.0 L371.6,0.0 L371.6,25.0 L391.6,25.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M391.6,25.0 L386.1,27.4 L386.1,22.6 z" fill="#1b1b1b"></path><path d="M343.6,60.0 L367.6,60.0 L367.6,35.0 L391.6,35.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M391.6,35.0 L386.1,37.4 L386.1,32.6 z" fill="#1b1b1b"></path><rect x="-38.0" y="11.0" width="76.0" height="38.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="33.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Scan</tspan></text><rect x="60.0" y="-19.0" width="76.0" height="38.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="98.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Message</tspan></text><text x="98.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">40 letters</tspan></text><rect x="167.8" y="-19.0" width="76.0" height="38.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="205.8" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Font</tspan></text><text x="205.8" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">512 bytes</tspan></text><rect x="275.6" y="-19.0" width="76.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M280.6,19.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="313.6" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">dots</tspan></text><text x="313.6" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">14 bits</tspan></text><rect x="283.6" y="47.0" width="60.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M288.6,73.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="313.6" y="63.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">showing</tspan></text><rect x="391.6" y="15.0" width="40.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="411.6" y="33.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">and</tspan></text><text x="53.0" y="14.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">column</tspan></text><text x="151.9" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">6 bits</tspan></text><text x="259.7" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">7 dots</tspan></text><text x="222.2" y="56.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">visible</tspan></text></svg><figcaption><b>Figure 4.1</b> From the counters to the wire.</figcaption></figure>
+<h2 id="a-sign"><span class="number">4.4</span> A sign</h2>
+<p>For a first try we’ll have a single line of text in the middle of the screen. The message is in a memory with 40 boxes that never changes, and the column is its address.</p>
+
+
+<figure class="listing" id="lst-lookup4"><figcaption><span><b>Listing 4.3</b> Two look-ups, one after the other.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/04_sign.rb#L36-L40">04_sign.rb</a></figcaption><pre data-lang="ruby" data-start="36"><code>  behavior do
+    place &lt;= column[5..0]
+    glyph_at &lt;= cat(letter[5..0], line[2..0])
+    video &lt;= showing &amp; dots[0]
+  end</code></pre></figure>
+
+
+<p>Rows 96 to 103 are our line. In all of them the bits of <code>line</code> from 3 upwards say 12, because 12 × 8 = 96, and bits 2 to 0 count the rows of the letter.</p>
+<figure id="fig-hello4"><img src="../images/04_sign.png" alt="Forty letters from a memory." style="width:74%" loading="lazy"><figcaption><b>Figure 4.2</b> Forty letters from a memory.</figcaption></figure>
+<p>Here’s the beginning of it, as the television wrote it down:</p>
+<pre data-lang="out"><code>.#...#..#####..#......#.......###..........#####..####....###...#...#.
+.#...#..#......#......#......#...#.........#......#...#..#...#..##.##.
+.#...#..#......#......#......#...#.........#......#...#..#...#..#.#.#.
+.#####..####...#......#......#...#.........####...####...#...#..#.#.#.
+.#...#..#......#......#......#...#.........#......#.#....#...#..#...#.
+.#...#..#......#......#......#...#.........#......#..#...#...#..#...#.
+.#...#..#####..#####..#####...###..........#......#...#...###...#...#.
+......................................................................</code></pre>
+<h2 id="exercises"><span class="number">4.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-4-1"><p><a href="#ex-4-1" class="exercise-number">4.1</a> Work out the seven bytes for the letter E from <a href="#lst-font4">Listing 4.1</a>. The dot on the left is bit 1.</p>
+</div><div class="exercise" id="ex-4-2"><p><a href="#ex-4-2" class="exercise-number">4.2</a> In which box of the font is the fourth row of the digit <code>5</code>? (Its ASCII code is <code>35</code>.)</p>
+</div><div class="exercise" id="ex-4-3"><p><a href="#ex-4-3" class="exercise-number">4.3</a> What appears on the screen for the code of a small <code>a</code>, <code>61</code>? And for the code 13, which means “go to a new line”?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-4-4"><p><a href="#ex-4-4" class="exercise-number">4.4</a> Draw a sign of your own, a heart perhaps or a small man, in place of <code>_</code>, and show it.</p>
+</div><div class="exercise" id="ex-4-5"><p><a href="#ex-4-5" class="exercise-number">4.5</a> Load the shift register with the bits in the opposite order. What do you expect to see? Try it.</p>
+</div><div class="exercise" id="ex-4-6"><p><a href="#ex-4-6" class="exercise-number">4.6</a> Make the letters twice as wide and twice as high, so that there’s room for 20.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-4-7"><p><a href="#ex-4-7" class="exercise-number">4.7</a> The two memories are read one after the other in the same tick. What limits the clock here, and where would you put a register if it were too slow? What else would have to be one tick later?</p>
+</div></div>

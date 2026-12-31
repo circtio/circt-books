@@ -1,0 +1,59 @@
+<p>The map has 32 columns and 32 rows of tiles, 256 dots each way, and the glass shows 160 by 144 of them. In this chapter the glass may be anywhere on the map. Two registers say where: <code>scx</code> for how far to the right, <code>scy</code> for how far down.</p>
+<h2 id="down-is-easy"><span class="number">6.1</span> Down is easy</h2>
+<p>If the picture begins <code>scy</code> dots further down, line 0 of the glass shows row <code>scy</code> of the map. So we add the two.</p>
+
+
+<figure class="listing" id="lst-row6"><figcaption><span><b>Listing 6.1</b> The row and the column on the map.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/06_screen.rb#L47-L50">06_screen.rb</a></figcaption><pre data-lang="ruby" data-start="47"><code>    row = local(:row, line + scy, width: 8)
+    column = (across + scx[7..3])[4..0]
+    number_box = cat(lit(6, width: 3), row[7..3], column)
+    tile_box = cat(lit(0, width: 1), number, row[2..0], stage[2])</code></pre></figure>
+
+
+<p><code>row</code> has eight bits, so after 255 comes 0. The map is joined at its edges, the bottom to the top and the right side to the left. If you walk to the right for long enough, you come back to where you started. In a game this doesn’t show, because the program puts new tiles into the columns that are off the glass, before they come in.</p>
+<h2 id="to-the-right-by-eights"><span class="number">6.2</span> To the right, by eights</h2>
+<p>To the right, <code>scx</code> has two parts. The upper five bits say how many whole tiles we skip. That’s an addition too, this time to <code>across</code>, the number of the tile. Five bits are enough, and again it goes around at the end.</p>
+<h2 id="and-the-rest"><span class="number">6.3</span> And the rest</h2>
+<p>The lower three bits are the hard part. If <code>scx</code> is 3, the first tile on the glass has lost its three leftmost dots.</p>
+<p>With the queue it’s simple. The fetcher fetches the whole tile, as always, because it can’t do anything else. The dots go into the queue. Then we take three out and throw them away. The sender counts them.</p>
+
+
+<figure class="listing" id="lst-drop6"><figcaption><span><b>Listing 6.2</b> <code>drop</code> begins with the number of dots to throw away.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/06_screen.rb#L83-L84">06_screen.rb</a></figcaption><pre data-lang="ruby" data-start="83"><code>    drop &lt;= mux(begins, scx[2..0], mux(moves &amp; (drop != 0), drop - 1, drop))
+    position &lt;= mux(begins, lit(0, width: 8), position + shown)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-shown6"><figcaption><span><b>Listing 6.3</b> A dot that’s taken from the queue is shown only if there’s nothing to throw away any more.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/06_screen.rb#L41-L42">06_screen.rb</a></figcaption><pre data-lang="ruby" data-start="41"><code>    moves &lt;= drawing &amp; (left != 0)
+    shown &lt;= moves &amp; (drop == 0)</code></pre></figure>
+
+
+<p>That’s all. The fetcher doesn’t know that anything’s different. The panel doesn’t either, since <code>shift</code> just stays 0 for three ticks longer.</p>
+<pre data-lang="out"><code>scx 0: 166 ticks for a line
+scx 3: 169 ticks for a line
+scx 7: 173 ticks for a line
+scx 8: 166 ticks for a line</code></pre>
+<p>A line takes as many ticks longer as there are dots to throw away. In the real machine it’s the same, and there are programs that rely on it.</p>
+<h2 id="is-it-right-everywhere"><span class="number">6.4</span> Is it right everywhere?</h2>
+<p>There are 65,536 places where the glass can be. The lab picks twelve at random. For each it makes the picture in Ruby, by putting the whole map together with signs, and cutting out the right piece, and then it compares all 23,040 dots with the glass.</p>
+
+
+<figure class="listing" id="lst-compare6"><figcaption><span><b>Listing 6.4</b> Compare with what Ruby would show. <code>rotate</code> turns a list around so that it begins somewhere else.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/06_scroll.rb#L29-L37">06_scroll.rb</a></figcaption><pre data-lang="ruby" data-start="29"><code>12.times do
+  scx, scy = random.rand(256), random.rand(256)
+  desk.set(:scx, scx)
+  desk.set(:scy, scy)
+  desk.pictures(2)
+  should = 144.times.map { |y| world[(y + scy) % 256].rotate(scx).first(160) }
+  raise "#{scx}, #{scy}" unless desk.rows == should
+end
+puts 'twelve places on the map, all right to the dot'</code></pre></figure>
+
+
+<pre data-lang="out"><code>twelve places on the map, all right to the dot</code></pre>
+<figure id="fig-scroll6"><img src="../images/06_scroll.png" alt="The picture at scx 100 and scy 240. At the top there are the last rows of the map." style="width:62%" loading="lazy"><figcaption><b>Figure 6.1</b> The picture at <code>scx</code> 100 and <code>scy</code> 240. At the top there are the last rows of the map.</figcaption></figure>
+<h2 id="exercises"><span class="number">6.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-6-1"><p><a href="#ex-6-1" class="exercise-number">6.1</a> With <code>scx</code> at 77 and <code>scy</code> at 130, which tile of the map, by row and column, is in the upper left corner of the glass? How many dots of it are thrown away?</p>
+</div><div class="exercise" id="ex-6-2"><p><a href="#ex-6-2" class="exercise-number">6.2</a> A train goes past at 60 dots in a second. How long until the same tree comes by again?</p>
+</div><div class="exercise" id="ex-6-3"><p><a href="#ex-6-3" class="exercise-number">6.3</a> Which column of the map comes in next on the right when <code>scx</code> changes from 24 to 25?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-6-4"><p><a href="#ex-6-4" class="exercise-number">6.4</a> Change <code>scx</code> after every line, following a wave, so that the picture looks as if it were under water.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-6-5"><p><a href="#ex-6-5" class="exercise-number">6.5</a> If you walk to the right, a new column of the map must be filled in every time <code>scx</code> has grown by eight. How many bytes is that, and how much time does the program have for them?</p>
+</div><div class="exercise" id="ex-6-6"><p><a href="#ex-6-6" class="exercise-number">6.6</a> Throwing dots away costs time. Could we have loaded only the five dots that we need into the queue? What would be harder then?</p>
+</div></div>

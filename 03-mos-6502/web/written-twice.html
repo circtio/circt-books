@@ -1,0 +1,74 @@
+<p><code>INC $40</code> adds 1 to box <code>40</code>. A isn’t involved, and neither is X or Y. The number comes out of the memory, goes through the ALU, and goes back. The four shifts can do this too, and so can <code>DEC</code>. We say that they do a <em>read-modify-write</em>.</p>
+<p>By now you can probably work out the cycles for <code>INC $40</code>: fetch, address, read, write. Four. But the table says five. Where does the other one go?</p>
+<h2 id="time-for-the-alu"><span class="number">14.1</span> Time for the ALU</h2>
+<p>In every instruction so far, the ALU did its work in the cycle after the number had been read, while the next opcode was being fetched. That works because the answer goes into a register. Here the answer has to go to the memory. So it needs a cycle in which the ALU works, and <em>then</em> a cycle to write.</p>
+<p>In the cycle while the ALU works, the pins are free, and the processor has nothing sensible to do with them. As we know, it can’t do nothing. It has to read or to write. And the real 6502 writes: it puts the <em>old</em> number back in the box where it came from.</p>
+<ol>
+<li>Fetch the opcode.</li>
+<li>Read the address.</li>
+<li>Read the box.</li>
+<li>Write the old number back.</li>
+<li>Write the new number.</li>
+</ol>
+<p>Why a write, and not another read? Probably because it was simpler to build. By that time the processor knows that it’s going to write, so <code>rw</code> goes to 0 and stays there.</p>
+<h2 id="two-more-states"><span class="number">14.2</span> Two more states</h2>
+
+
+<figure class="listing" id="lst-next14"><figcaption><span><b>Listing 14.1</b> After reading, change and write back.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/14_cpu.rb#L111-L112">14_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="111"><code>      READ =&gt; mux(changes, CHANGE, FETCH),
+      CHANGE =&gt; BACK,</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-dataout14"><figcaption><span><b>Listing 14.2</b> Two different writes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/14_cpu.rb#L123-L127">14_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="123"><code>    writing &lt;= (state == WRITE) | (state == CHANGE) | (state == BACK)
+    rw &lt;= ~writing
+    register = case_select(code[1..0], {1 =&gt; a, 2 =&gt; x}, default: y)
+    data_out &lt;= case_select(state, {
+      WRITE =&gt; register, CHANGE =&gt; data, BACK =&gt; result</code></pre></figure>
+
+
+<p>In <code>CHANGE</code> the old number goes out, and <code>data</code> keeps it. Then in <code>BACK</code>, <code>result</code> goes out, straight from the ALU. The ALU has been working on <code>data</code> all the time, since <code>data</code> has been standing still.</p>
+<p>That’s why this line has changed as well.</p>
+
+
+<figure class="listing" id="lst-data14"><figcaption><span><b>Listing 14.3</b> <code>data</code> stands still while we’re writing.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/14_cpu.rb#L175">14_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="175"><code>    data &lt;= mux(fetching | writing, data, data_in)</code></pre></figure>
+
+
+<p>Until now <code>data</code> took whatever was on <code>data_in</code> in every state but <code>FETCH</code>. During a write there’s nothing useful on <code>data_in</code>, and if <code>data</code> took it, the ALU would be working on the wrong number.</p>
+<p>The flags are set in the next fetch, as always. So <code>INC $40</code> followed by <code>BNE</code> works, and Z is about the box.</p>
+<p>With an index, there’s a guess to be made, and these instructions are treated like stores: they read the guessed box, and then always read the right one. <code>INC $0320,X</code> takes seven cycles, the longest of any instruction that isn’t about interrupts.</p>
+
+
+<figure class="listing" id="lst-guess14"><figcaption><span><b>Listing 14.4</b> No short cut for instructions that change a box.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/14_cpu.rb#L109-L110">14_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="109"><code>      GUESS =&gt; mux(stores, WRITE,
+               mux(changes | crossed, READ, FETCH)),</code></pre></figure>
+
+
+<p>It could have been one cycle shorter when the guess was right. It isn’t, and so ours isn’t either.</p>
+<h2 id="counting-past-255"><span class="number">14.3</span> Counting past 255</h2>
+<p><code>14_run.rb</code> uses it to count with two bytes.</p>
+<pre data-lang="out"><code>  0 *  R 0200 E6     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 40     A=00 X=00 Y=00 S=FD P=24
+  2    R 0040 FF     A=00 X=00 Y=00 S=FD P=24
+  3    W 0040 FF     A=00 X=00 Y=00 S=FD P=24
+  4    W 0040 00     A=00 X=00 Y=00 S=FD P=24
+  5 *  R 0202 D0     A=00 X=00 Y=00 S=FD P=24
+  6    R 0203 02     A=00 X=00 Y=00 S=FD P=26
+  7 *  R 0204 E6     A=00 X=00 Y=00 S=FD P=26
+  8    R 0205 41     A=00 X=00 Y=00 S=FD P=26
+  9    R 0041 01     A=00 X=00 Y=00 S=FD P=26
+ 10    W 0041 01     A=00 X=00 Y=00 S=FD P=26
+ 11    W 0041 02     A=00 X=00 Y=00 S=FD P=26</code></pre>
+<p>The number is <code>01FF</code>, in boxes <code>41</code> and <code>40</code>. <code>INC $40</code> makes the low half <code>00</code>. <code>BNE</code> isn’t taken, because Z is 1, so <code>INC $41</code> is done too, and the number is <code>0200</code>. If the low half had been anything but <code>FF</code>, the branch would have skipped the second <code>INC</code>. This is the usual way to add one to a pointer, and you’ll find it in almost every program.</p>
+<p>(<code>INC</code> doesn’t change C, so you can’t use the carry to find out whether the low half went round.)</p>
+<h2 id="who-sees-the-first-write"><span class="number">14.4</span> Who sees the first write?</h2>
+<p>If the box is in a memory, nobody. The old number is written over the old number, and a cycle later there’s a new one.</p>
+<p>If it’s a device, the device sees two writes, one after the other. In <a href="../../cpu8/">Volume 2</a>, we had a screen at a certain address, and every write put a letter on it. <code>INC</code> with that address would put two letters on the screen. And programmers have used this too. There are chips where writing a 1 to a bit <em>clears</em> it, and with a read-modify-write you could read the bits and clear them in one instruction.</p>
+<p>You might say that such a thing is a flaw and that a better processor wouldn’t do it. The 65C02 doesn’t. It reads twice instead. But we’re building a 6502, and if you want to know whether ours is one, this is a good place to look.</p>
+<pre data-lang="out"><code>chapter 14: 126 instructions, 43385 cycles, no difference</code></pre>
+<h2 id="exercises"><span class="number">14.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-14-1"><p><a href="#ex-14-1" class="exercise-number">14.1</a> How many cycles do <code>ASL $20,X</code>, <code>ROR $0320</code> and <code>LSR A</code> take? Write down what’s on the pins in each.</p>
+</div><div class="exercise" id="ex-14-2"><p><a href="#ex-14-2" class="exercise-number">14.2</a> What are N and Z after <code>DEC $40</code> if the box held 1? If it held 0?</p>
+</div><div class="exercise" id="ex-14-3"><p><a href="#ex-14-3" class="exercise-number">14.3</a> Write the instructions that take one away from a 16-bit number in boxes <code>40</code> and <code>41</code>. (It isn’t quite the mirror image of the program above. When does the high half have to change?)</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-14-4"><p><a href="#ex-14-4" class="exercise-number">14.4</a> Shift a number of 24 bits to the right by one place, in boxes <code>20</code>, <code>21</code> and <code>22</code>, with the high part in <code>22</code>. In which order?</p>
+</div><div class="exercise" id="ex-14-5"><p><a href="#ex-14-5" class="exercise-number">14.5</a> Boxes <code>20</code> to <code>27</code> hold eight bytes. Write a program that turns them on their side, like the letters of a sign, so that bit 0 of all eight bytes comes together in box <code>30</code>, bit 1 in <code>31</code> and so on. Two shifts do most of the work.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-14-6"><p><a href="#ex-14-6" class="exercise-number">14.6</a> What would you change to make the processor do a second read instead of the first write, like the 65C02? What would the random test say?</p>
+</div></div>

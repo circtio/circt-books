@@ -1,0 +1,1091 @@
+{
+ "number": 2,
+ "slug": "cpu8",
+ "title": "From Digital Logic to an 8-bit CPU",
+ "subtitle": "Building a processor, one instruction at a time, until it can draw a picture",
+ "pdf": "CIRCT-02-cpu8.pdf",
+ "source": "02-cpu8",
+ "edition": "<p>The labs in this book were run with Ruby 3.3.6 and firtool 1.143.0 on 64-bit Linux, against these source revisions.</p>\n<p><code>circt-workspace</code> 2955f0cee99118559d8b091dca342403f3cd1bb8<br>\n<code>circt-rb</code> 1c29acabbc1332e6102735008eb1dfbd899cdfc6<br>\n<code>circt-rb-examples</code> 88449f9de409c981f65048ed559c11bd273030cb</p>\n<p>Program listings quoted from the CIRCT project are used under the MIT License. The full notice is in the file <code>LICENSES/circt-MIT.txt</code> that accompanies the book.</p>\n<p>The circuits here are simulated designs. Nothing in the text is a measurement of a physical chip unless it says so.</p>",
+ "parts": [
+  {
+   "number": "I",
+   "title": "A processor that can add",
+   "text": "<p>We’ll begin with a sheet of paper, to see what a processor has to do. Then we’ll build one in three pieces: a road for the numbers, a circuit that understands instructions, and a circuit that decides when things happen. In <a href=\"the-first-processor/\">Chapter 5</a> we’ll put the pieces together and run a program.</p>"
+  },
+  {
+   "number": "II",
+   "title": "Programs that go round",
+   "text": "<p>Our processor can add up a few numbers, and that’s all. In this part we’ll teach it to jump, so that it can run the multiplying program from <a href=\"orders-with-an-if/\">Chapter 1</a>. That will soon make us want longer instructions, more room, and some help with writing programs.</p>"
+  },
+  {
+   "number": "III",
+   "title": "The rest of the instructions",
+   "text": "<p>With an assembler to help, longer programs are no trouble to write. That soon shows up what the processor still can’t do. In this part we’ll add three things: the rest of the arithmetic, a way to work through a list, and a way to share a piece of program between several places. Then we’ll look for mistakes, and we’ll be thorough about it.</p>"
+  },
+  {
+   "number": "IV",
+   "title": "Joined to the world",
+   "text": "<p>So far the processor has had nothing to talk to except a memory, and the only way to see an answer has been to look in the boxes afterwards. Now we’ll build a small computer round it. First comes a screen, then a helper that takes work off the processor’s hands, and then a memory that’s more like the ones you can buy.</p>"
+  },
+  {
+   "number": "V",
+   "title": "One big program",
+   "text": "<p>We’ll finish with a program that’s much larger than anything we’ve run so far. It draws a picture, a letter at a time, on the screen from <a href=\"writing-on-a-screen/\">Chapter 14</a>. It’s a real test of the processor. And when we work out how long it ought to take, and compare that with how long it does take, we’ll learn something that the picture didn’t tell us.</p>"
+  }
+ ],
+ "pages": [
+  {
+   "slug": "preface",
+   "kind": "front",
+   "number": "",
+   "title": "Preface",
+   "part": 0,
+   "sections": [
+    {
+     "id": "what-you-need-to-know",
+     "number": "",
+     "title": "What you need to know"
+    },
+    {
+     "id": "something-to-compare-with",
+     "number": "",
+     "title": "Something to compare with"
+    },
+    {
+     "id": "the-labs-and-the-exercises",
+     "number": "",
+     "title": "The labs and the exercises"
+    }
+   ],
+   "summary": "In the first volume we built a machine that adds up a list of numbers. It does that job well and it can’t do any other."
+  },
+  {
+   "slug": "orders-with-an-if",
+   "kind": "chapter",
+   "number": "1",
+   "title": "Orders with an If",
+   "part": 1,
+   "sections": [
+    {
+     "id": "your-equipment",
+     "number": "1.1",
+     "title": "Your equipment"
+    },
+    {
+     "id": "what-happened",
+     "number": "1.2",
+     "title": "What happened"
+    },
+    {
+     "id": "the-order-that-decides",
+     "number": "1.3",
+     "title": "The order that decides"
+    },
+    {
+     "id": "when-is-the-question-asked",
+     "number": "1.4",
+     "title": "When is the question asked?"
+    },
+    {
+     "id": "what-you-did-for-each-order",
+     "number": "1.5",
+     "title": "What you did for each order"
+    },
+    {
+     "id": "the-instructions-a-processor-knows",
+     "number": "1.6",
+     "title": "The instructions a processor knows"
+    },
+    {
+     "id": "exercises",
+     "number": "1.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "At the end of Volume 1 we left a question hanging. We had a processor that worked through a list of orders."
+  },
+  {
+   "slug": "a-road-for-the-numbers",
+   "kind": "chapter",
+   "number": "2",
+   "title": "A Road for the Numbers",
+   "part": 1,
+   "sections": [
+    {
+     "id": "what-has-to-be-possible",
+     "number": "2.1",
+     "title": "What has to be possible"
+    },
+    {
+     "id": "remembering-whether-it-was-zero",
+     "number": "2.2",
+     "title": "Remembering whether it was zero"
+    },
+    {
+     "id": "in-circt",
+     "number": "2.3",
+     "title": "In circt"
+    },
+    {
+     "id": "working-it-by-hand",
+     "number": "2.4",
+     "title": "Working it by hand"
+    },
+    {
+     "id": "exercises",
+     "number": "2.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We’re going to build the processor in three pieces and test each one before going on. The first piece is where the numbers go."
+  },
+  {
+   "slug": "reading-an-instruction",
+   "kind": "chapter",
+   "number": "3",
+   "title": "Reading an Instruction",
+   "part": 1,
+   "sections": [
+    {
+     "id": "two-parts-of-a-byte",
+     "number": "3.1",
+     "title": "Two parts of a byte"
+    },
+    {
+     "id": "what-the-rest-of-the-machine-needs-to-know",
+     "number": "3.2",
+     "title": "What the rest of the machine needs to know"
+    },
+    {
+     "id": "a-table-in-circt",
+     "number": "3.3",
+     "title": "A table in circt"
+    },
+    {
+     "id": "trying-every-byte",
+     "number": "3.4",
+     "title": "Trying every byte"
+    },
+    {
+     "id": "exercises",
+     "number": "3.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The datapath of the last chapter had three controls, and the testbench set them."
+  },
+  {
+   "slug": "one-step-at-a-time",
+   "kind": "chapter",
+   "number": "4",
+   "title": "One Step at a Time",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-steps",
+     "number": "4.1",
+     "title": "The steps"
+    },
+    {
+     "id": "in-circt",
+     "number": "4.2",
+     "title": "In circt"
+    },
+    {
+     "id": "four-kinds-of-instruction",
+     "number": "4.3",
+     "title": "Four kinds of instruction"
+    },
+    {
+     "id": "is-decode-necessary",
+     "number": "4.4",
+     "title": "Is decode necessary?"
+    },
+    {
+     "id": "exercises",
+     "number": "4.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We have a datapath, and a decoder to work its controls. Why not connect one to the other and be done?"
+  },
+  {
+   "slug": "the-first-processor",
+   "kind": "chapter",
+   "number": "5",
+   "title": "The First Processor",
+   "part": 1,
+   "sections": [
+    {
+     "id": "whats-missing",
+     "number": "5.1",
+     "title": "What’s missing"
+    },
+    {
+     "id": "one-box-or-many",
+     "number": "5.2",
+     "title": "One box or many?"
+    },
+    {
+     "id": "the-registers",
+     "number": "5.3",
+     "title": "The registers"
+    },
+    {
+     "id": "the-logic",
+     "number": "5.4",
+     "title": "The logic"
+    },
+    {
+     "id": "a-bench-to-test-it-on",
+     "number": "5.5",
+     "title": "A bench to test it on"
+    },
+    {
+     "id": "it-works",
+     "number": "5.6",
+     "title": "It works"
+    },
+    {
+     "id": "comparing-notes",
+     "number": "5.7",
+     "title": "Comparing notes"
+    },
+    {
+     "id": "exercises",
+     "number": "5.8",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We have three pieces, and we’ve tested each. Now we’ll join them, add the registers that are missing, and run a program."
+  },
+  {
+   "slug": "going-somewhere-else",
+   "kind": "chapter",
+   "number": "6",
+   "title": "Going Somewhere Else",
+   "part": 2,
+   "sections": [
+    {
+     "id": "whether-to-jump",
+     "number": "6.1",
+     "title": "Whether to jump"
+    },
+    {
+     "id": "when-to-jump",
+     "number": "6.2",
+     "title": "When to jump"
+    },
+    {
+     "id": "both-ways",
+     "number": "6.3",
+     "title": "Both ways"
+    },
+    {
+     "id": "three-sevens",
+     "number": "6.4",
+     "title": "Three sevens"
+    },
+    {
+     "id": "a-loop-that-never-ends",
+     "number": "6.5",
+     "title": "A loop that never ends"
+    },
+    {
+     "id": "exercises",
+     "number": "6.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Three instructions to add."
+  },
+  {
+   "slug": "longer-instructions",
+   "kind": "chapter",
+   "number": "7",
+   "title": "Longer Instructions",
+   "part": 2,
+   "sections": [
+    {
+     "id": "a-second-byte",
+     "number": "7.1",
+     "title": "A second byte"
+    },
+    {
+     "id": "one-more-state",
+     "number": "7.2",
+     "title": "One more state"
+    },
+    {
+     "id": "the-changes",
+     "number": "7.3",
+     "title": "The changes"
+    },
+    {
+     "id": "watching-it",
+     "number": "7.4",
+     "title": "Watching it"
+    },
+    {
+     "id": "exercises",
+     "number": "7.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The multiplying program has an awkward corner."
+  },
+  {
+   "slug": "anywhere-in-the-memory",
+   "kind": "chapter",
+   "number": "8",
+   "title": "Anywhere in the Memory",
+   "part": 2,
+   "sections": [
+    {
+     "id": "the-third-byte",
+     "number": "8.1",
+     "title": "The third byte"
+    },
+    {
+     "id": "running-somewhere-else",
+     "number": "8.2",
+     "title": "Running somewhere else"
+    },
+    {
+     "id": "a-plan-for-the-memory",
+     "number": "8.3",
+     "title": "A plan for the memory"
+    },
+    {
+     "id": "exercises",
+     "number": "8.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Our jumps can go to lines 0 to 15 and nowhere else. The program in the last chapter already came close to that limit."
+  },
+  {
+   "slug": "getting-the-computer-to-help",
+   "kind": "chapter",
+   "number": "9",
+   "title": "Getting the Computer to Help",
+   "part": 2,
+   "sections": [
+    {
+     "id": "names-instead-of-numbers",
+     "number": "9.1",
+     "title": "Names instead of numbers"
+    },
+    {
+     "id": "the-problem-of-looking-ahead",
+     "number": "9.2",
+     "title": "The problem of looking ahead"
+    },
+    {
+     "id": "one-instruction-into-bytes",
+     "number": "9.3",
+     "title": "One instruction into bytes"
+    },
+    {
+     "id": "twice-through-the-program",
+     "number": "9.4",
+     "title": "Twice through the program"
+    },
+    {
+     "id": "what-comes-out",
+     "number": "9.5",
+     "title": "What comes out"
+    },
+    {
+     "id": "a-mistake-we-made",
+     "number": "9.6",
+     "title": "A mistake we made"
+    },
+    {
+     "id": "exercises",
+     "number": "9.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "If you did Exercise 7.5, you worked out a program in bytes by hand."
+  },
+  {
+   "slug": "doing-more-with-the-alu",
+   "kind": "chapter",
+   "number": "10",
+   "title": "Doing More with the ALU",
+   "part": 3,
+   "sections": [
+    {
+     "id": "in-circt",
+     "number": "10.1",
+     "title": "In circt"
+    },
+    {
+     "id": "trying-them",
+     "number": "10.2",
+     "title": "Trying them"
+    },
+    {
+     "id": "multiplying-at-last",
+     "number": "10.3",
+     "title": "Multiplying at last"
+    },
+    {
+     "id": "useful-tricks",
+     "number": "10.4",
+     "title": "Useful tricks"
+    },
+    {
+     "id": "exercises",
+     "number": "10.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The library’s ALU can do sixteen different jobs, and we’ve used two of them. It’s time to give the others instructions of their own."
+  },
+  {
+   "slug": "boxes-that-hold-addresses",
+   "kind": "chapter",
+   "number": "11",
+   "title": "Boxes That Hold Addresses",
+   "part": 3,
+   "sections": [
+    {
+     "id": "a-box-for-the-address",
+     "number": "11.1",
+     "title": "A box for the address"
+    },
+    {
+     "id": "four-more-states",
+     "number": "11.2",
+     "title": "Four more states"
+    },
+    {
+     "id": "one-indirect-load",
+     "number": "11.3",
+     "title": "One indirect load"
+    },
+    {
+     "id": "adding-up-a-list",
+     "number": "11.4",
+     "title": "Adding up a list"
+    },
+    {
+     "id": "which-is-better",
+     "number": "11.5",
+     "title": "Which is better?"
+    },
+    {
+     "id": "exercises",
+     "number": "11.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Now let’s do what Volume 1’s scanner did, with a program: add up a list of bytes. The list can be of any length, and it can be anywhere in the memory."
+  },
+  {
+   "slug": "going-away-and-coming-back",
+   "kind": "chapter",
+   "number": "12",
+   "title": "Going Away and Coming Back",
+   "part": 3,
+   "sections": [
+    {
+     "id": "two-instructions",
+     "number": "12.1",
+     "title": "Two instructions"
+    },
+    {
+     "id": "in-circt",
+     "number": "12.2",
+     "title": "In circt"
+    },
+    {
+     "id": "two-calls",
+     "number": "12.3",
+     "title": "Two calls"
+    },
+    {
+     "id": "when-the-stack-goes-wrong",
+     "number": "12.4",
+     "title": "When the stack goes wrong"
+    },
+    {
+     "id": "only-one-byte",
+     "number": "12.5",
+     "title": "Only one byte"
+    },
+    {
+     "id": "the-finished-processor",
+     "number": "12.6",
+     "title": "The finished processor"
+    },
+    {
+     "id": "exercises",
+     "number": "12.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Suppose a program has to work out a remainder in three different places. You could write out the same instructions three times."
+  },
+  {
+   "slug": "two-processors-one-answer",
+   "kind": "chapter",
+   "number": "13",
+   "title": "Two Processors, One Answer",
+   "part": 3,
+   "sections": [
+    {
+     "id": "a-faster-simulator",
+     "number": "13.1",
+     "title": "A faster simulator"
+    },
+    {
+     "id": "every-instruction",
+     "number": "13.2",
+     "title": "Every instruction"
+    },
+    {
+     "id": "any-old-thing",
+     "number": "13.3",
+     "title": "Any old thing"
+    },
+    {
+     "id": "making-mistakes-on-purpose",
+     "number": "13.4",
+     "title": "Making mistakes on purpose"
+    },
+    {
+     "id": "what-to-do-about-the-last-one",
+     "number": "13.5",
+     "title": "What to do about the last one"
+    },
+    {
+     "id": "exercises",
+     "number": "13.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We’ve built a processor with more than twenty instructions. Every one of them has been tried once or twice, and each time it did the same as CPU8."
+  },
+  {
+   "slug": "writing-on-a-screen",
+   "kind": "chapter",
+   "number": "14",
+   "title": "Writing on a Screen",
+   "part": 4,
+   "sections": [
+    {
+     "id": "letters-as-numbers",
+     "number": "14.1",
+     "title": "Letters as numbers"
+    },
+    {
+     "id": "which-boxes",
+     "number": "14.2",
+     "title": "Which boxes?"
+    },
+    {
+     "id": "the-screen",
+     "number": "14.3",
+     "title": "The screen"
+    },
+    {
+     "id": "the-board",
+     "number": "14.4",
+     "title": "The board"
+    },
+    {
+     "id": "yes-or-no",
+     "number": "14.5",
+     "title": "Yes or no"
+    },
+    {
+     "id": "hello",
+     "number": "14.6",
+     "title": "Hello"
+    },
+    {
+     "id": "exercises",
+     "number": "14.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "How can a program show us something? The processor has only one way of reaching the outside."
+  },
+  {
+   "slug": "the-scanner-comes-back",
+   "kind": "chapter",
+   "number": "15",
+   "title": "The Scanner Comes Back",
+   "part": 4,
+   "sections": [
+    {
+     "id": "a-mailbox",
+     "number": "15.1",
+     "title": "A mailbox"
+    },
+    {
+     "id": "who-gets-the-memory",
+     "number": "15.2",
+     "title": "Who gets the memory?"
+    },
+    {
+     "id": "the-program",
+     "number": "15.3",
+     "title": "The program"
+    },
+    {
+     "id": "was-it-worth-it",
+     "number": "15.4",
+     "title": "Was it worth it?"
+    },
+    {
+     "id": "things-that-could-go-wrong",
+     "number": "15.5",
+     "title": "Things that could go wrong"
+    },
+    {
+     "id": "exercises",
+     "number": "15.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In Chapter 11 our processor took 63 cycles for each byte of a list that it added up, and the scanner from Volume 1 needed only 2."
+  },
+  {
+   "slug": "a-slower-memory",
+   "kind": "chapter",
+   "number": "16",
+   "title": "A Slower Memory",
+   "part": 4,
+   "sections": [
+    {
+     "id": "one-word-different",
+     "number": "16.1",
+     "title": "One word different"
+    },
+    {
+     "id": "waiting",
+     "number": "16.2",
+     "title": "Waiting"
+    },
+    {
+     "id": "who-says-when",
+     "number": "16.3",
+     "title": "Who says when?"
+    },
+    {
+     "id": "could-we-avoid-it",
+     "number": "16.4",
+     "title": "Could we avoid it?"
+    },
+    {
+     "id": "exercises",
+     "number": "16.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Our memory is a remarkable one. As soon as you give it an address, in the same clock cycle, the byte comes out. We’ve leaned on that since Volume 1."
+  },
+  {
+   "slug": "numbers-with-a-point",
+   "kind": "chapter",
+   "number": "17",
+   "title": "Numbers with a Point",
+   "part": 5,
+   "sections": [
+    {
+     "id": "counting-in-quarters",
+     "number": "17.1",
+     "title": "Counting in quarters"
+    },
+    {
+     "id": "adding-and-multiplying",
+     "number": "17.2",
+     "title": "Adding and multiplying"
+    },
+    {
+     "id": "the-rule-for-hopping",
+     "number": "17.3",
+     "title": "The rule for hopping"
+    },
+    {
+     "id": "how-far-is-far",
+     "number": "17.4",
+     "title": "How far is far?"
+    },
+    {
+     "id": "in-ruby",
+     "number": "17.5",
+     "title": "In Ruby"
+    },
+    {
+     "id": "exercises",
+     "number": "17.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The picture is drawn by a rule for making a point hop about on a sheet of paper. It’s a simple rule, but it uses numbers like 0.25 and −1.5."
+  },
+  {
+   "slug": "a-picture-made-of-sums",
+   "kind": "chapter",
+   "number": "18",
+   "title": "A Picture Made of Sums",
+   "part": 5,
+   "sections": [
+    {
+     "id": "columns-and-rows",
+     "number": "18.1",
+     "title": "Columns and rows"
+    },
+    {
+     "id": "tables",
+     "number": "18.2",
+     "title": "Tables"
+    },
+    {
+     "id": "a-model-to-compare-with",
+     "number": "18.3",
+     "title": "A model to compare with"
+    },
+    {
+     "id": "exercises",
+     "number": "18.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Each pair of numbers cx, cy gives a point that stays or a point that flies off. So take a whole screen full of pairs."
+  },
+  {
+   "slug": "turning-it-into-instructions",
+   "kind": "chapter",
+   "number": "19",
+   "title": "Turning It into Instructions",
+   "part": 5,
+   "sections": [
+    {
+     "id": "where-things-go",
+     "number": "19.1",
+     "title": "Where things go"
+    },
+    {
+     "id": "letting-ruby-write-some-of-it",
+     "number": "19.2",
+     "title": "Letting Ruby write some of it"
+    },
+    {
+     "id": "the-outer-loops",
+     "number": "19.3",
+     "title": "The outer loops"
+    },
+    {
+     "id": "is-it-out",
+     "number": "19.4",
+     "title": "Is it out?"
+    },
+    {
+     "id": "the-hop",
+     "number": "19.5",
+     "title": "The hop"
+    },
+    {
+     "id": "drawing",
+     "number": "19.6",
+     "title": "Drawing"
+    },
+    {
+     "id": "assembling-it",
+     "number": "19.7",
+     "title": "Assembling it"
+    },
+    {
+     "id": "exercises",
+     "number": "19.8",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Now we’ll write it for the processor. The finished program is about two hundred instructions long. You’ll see all of it, a piece at a time."
+  },
+  {
+   "slug": "how-long-will-it-take",
+   "kind": "chapter",
+   "number": "20",
+   "title": "How Long Will It Take?",
+   "part": 5,
+   "sections": [
+    {
+     "id": "adding-up-the-pieces",
+     "number": "20.1",
+     "title": "Adding up the pieces"
+    },
+    {
+     "id": "running-it",
+     "number": "20.2",
+     "title": "Running it"
+    },
+    {
+     "id": "the-other-number",
+     "number": "20.3",
+     "title": "The other number"
+    },
+    {
+     "id": "exercises",
+     "number": "20.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Before we run it, let’s work out how long it should take. We know what each instruction costs from Table 12.2."
+  },
+  {
+   "slug": "a-mistake-nobody-could-see",
+   "kind": "chapter",
+   "number": "21",
+   "title": "A Mistake Nobody Could See",
+   "part": 5,
+   "sections": [
+    {
+     "id": "the-first-late-letter",
+     "number": "21.1",
+     "title": "The first late letter"
+    },
+    {
+     "id": "watching-one-letter",
+     "number": "21.2",
+     "title": "Watching one letter"
+    },
+    {
+     "id": "how-did-it-get-there",
+     "number": "21.3",
+     "title": "How did it get there?"
+    },
+    {
+     "id": "mending-it",
+     "number": "21.4",
+     "title": "Mending it"
+    },
+    {
+     "id": "looking-back",
+     "number": "21.5",
+     "title": "Looking back"
+    },
+    {
+     "id": "exercises",
+     "number": "21.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The picture is right and the time is wrong. Where do the 46,146 cycles go?"
+  },
+  {
+   "slug": "what-it-cant-do",
+   "kind": "chapter",
+   "number": "22",
+   "title": "What It Can’t Do",
+   "part": 5,
+   "sections": [
+    {
+     "id": "one-register-to-work-with",
+     "number": "22.1",
+     "title": "One register to work with"
+    },
+    {
+     "id": "no-carry",
+     "number": "22.2",
+     "title": "No carry"
+    },
+    {
+     "id": "pointers-are-hard-work",
+     "number": "22.3",
+     "title": "Pointers are hard work"
+    },
+    {
+     "id": "subroutines-in-one-page",
+     "number": "22.4",
+     "title": "Subroutines in one page"
+    },
+    {
+     "id": "deaf-while-its-working",
+     "number": "22.5",
+     "title": "Deaf while it’s working"
+    },
+    {
+     "id": "what-comes-next",
+     "number": "22.6",
+     "title": "What comes next"
+    },
+    {
+     "id": "exercises",
+     "number": "22.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "You’ve built a processor. It obeys every instruction that CPU8 does, it’s been compared with it over thousands of programs, and it has drawn a picture."
+  },
+  {
+   "slug": "setting-up",
+   "kind": "appendix",
+   "number": "A",
+   "title": "Setting Up",
+   "part": 0,
+   "sections": [
+    {
+     "id": "for-chapters-13-20-and-21",
+     "number": "A.1",
+     "title": "For Chapters 13, 20 and 21"
+    },
+    {
+     "id": "how-long-things-take",
+     "number": "A.2",
+     "title": "How long things take"
+    },
+    {
+     "id": "what-you-should-see",
+     "number": "A.3",
+     "title": "What you should see"
+    }
+   ],
+   "summary": "If you’ve run the labs of Volume 1, you have nearly everything already. If you haven’t, follow the instructions in the appendix of that volume first."
+  },
+  {
+   "slug": "answers-to-selected-exercises",
+   "kind": "appendix",
+   "number": "B",
+   "title": "Answers to Selected Exercises",
+   "part": 0,
+   "sections": [
+    {
+     "id": "chapter-1",
+     "number": "B.1",
+     "title": "Chapter 1"
+    },
+    {
+     "id": "chapter-2",
+     "number": "B.2",
+     "title": "Chapter 2"
+    },
+    {
+     "id": "chapter-3",
+     "number": "B.3",
+     "title": "Chapter 3"
+    },
+    {
+     "id": "chapter-4",
+     "number": "B.4",
+     "title": "Chapter 4"
+    },
+    {
+     "id": "chapter-5",
+     "number": "B.5",
+     "title": "Chapter 5"
+    },
+    {
+     "id": "chapter-6",
+     "number": "B.6",
+     "title": "Chapter 6"
+    },
+    {
+     "id": "chapter-7",
+     "number": "B.7",
+     "title": "Chapter 7"
+    },
+    {
+     "id": "chapter-8",
+     "number": "B.8",
+     "title": "Chapter 8"
+    },
+    {
+     "id": "chapter-9",
+     "number": "B.9",
+     "title": "Chapter 9"
+    },
+    {
+     "id": "chapter-10",
+     "number": "B.10",
+     "title": "Chapter 10"
+    },
+    {
+     "id": "chapter-11",
+     "number": "B.11",
+     "title": "Chapter 11"
+    },
+    {
+     "id": "chapter-12",
+     "number": "B.12",
+     "title": "Chapter 12"
+    },
+    {
+     "id": "chapter-13",
+     "number": "B.13",
+     "title": "Chapter 13"
+    },
+    {
+     "id": "chapter-14",
+     "number": "B.14",
+     "title": "Chapter 14"
+    },
+    {
+     "id": "chapter-15",
+     "number": "B.15",
+     "title": "Chapter 15"
+    },
+    {
+     "id": "chapter-16",
+     "number": "B.16",
+     "title": "Chapter 16"
+    },
+    {
+     "id": "chapter-17",
+     "number": "B.17",
+     "title": "Chapter 17"
+    },
+    {
+     "id": "chapter-18",
+     "number": "B.18",
+     "title": "Chapter 18"
+    },
+    {
+     "id": "chapter-19",
+     "number": "B.19",
+     "title": "Chapter 19"
+    },
+    {
+     "id": "chapter-20",
+     "number": "B.20",
+     "title": "Chapter 20"
+    },
+    {
+     "id": "chapter-21",
+     "number": "B.21",
+     "title": "Chapter 21"
+    },
+    {
+     "id": "chapter-22",
+     "number": "B.22",
+     "title": "Chapter 22"
+    }
+   ],
+   "summary": "As before, try the exercise first. Every program and circuit here has been run, and the files are in 02-cpu8/exercises."
+  },
+  {
+   "slug": "port-reference",
+   "kind": "appendix",
+   "number": "C",
+   "title": "Port Reference",
+   "part": 0,
+   "sections": [],
+   "summary": "These are the pins of the machines that we built in this book. The tables are generated by wiring.rb, which reads the declarations from the labs."
+  },
+  {
+   "slug": "lab-files",
+   "kind": "appendix",
+   "number": "D",
+   "title": "Lab Files",
+   "part": 0,
+   "sections": [],
+   "summary": ""
+  }
+ ]
+}

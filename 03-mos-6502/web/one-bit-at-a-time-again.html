@@ -1,0 +1,115 @@
+<p>How do you multiply on the 6502? There’s no instruction for it. Our own processor had one that worked on small numbers, and before that we multiplied by adding again and again, which took thousands of cycles. There’s a much better way, and it uses the carry for something that has nothing to do with carrying.</p>
+<h2 id="shifts-that-go-through-c"><span class="number">6.1</span> Shifts that go through C</h2>
+<p>In <a href="../../digital-logic/one-box-many-jobs/">Chapter 11 of Volume 1</a> we saw shifts. All the bits move one place, and a bit falls off the end. On the 6502, the bit that falls off goes into C.</p>
+<div class="table-wrap" id="tab-shifts"><table>
+<caption><b>Table 6.1</b> The four shifts.</caption><thead>
+<tr>
+<th scope="col">Name</th>
+<th scope="col">The bits move</th>
+<th scope="col">What comes in</th>
+<th scope="col">What goes into C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ASL</code></td>
+<td>left</td>
+<td>0</td>
+<td>the leftmost bit</td>
+</tr>
+<tr>
+<td><code>LSR</code></td>
+<td>right</td>
+<td>0</td>
+<td>the rightmost bit</td>
+</tr>
+<tr>
+<td><code>ROL</code></td>
+<td>left</td>
+<td>C</td>
+<td>the leftmost bit</td>
+</tr>
+<tr>
+<td><code>ROR</code></td>
+<td>right</td>
+<td>C</td>
+<td>the rightmost bit</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>ASL</code> is <em>arithmetic shift left</em> and <code>LSR</code> is <em>logical shift right</em>. The other two are <em>rotate left</em> and <em>rotate right</em>. They take C in at one end and put the bit that falls off back in C, so it’s a ring of nine bits, eight in the byte and one in the flag.</p>
+<p>What’s a rotate for? The same as <code>ADC</code>: for numbers that are longer than a byte. To double a 16-bit number, use <code>ASL</code> on the low half and then <code>ROL</code> on the high half. The bit that falls off the first goes through C into the second.</p>
+<pre data-lang="out"><code>C  high       low
+   0000 0011  1100 0000     03C0, which is 960
+1  0000 0011  1000 0000     after ASL on the low half
+0  0000 0111  1000 0000     after ROL on the high half: 0780, which is 1920</code></pre>
+<p>These instructions can work on A or straight on a box in memory. <code>ASL A</code> is one byte long.</p>
+<h2 id="multiplying"><span class="number">6.2</span> Multiplying</h2>
+<p>On paper, to multiply <code>1101</code> by <code>1011</code> in binary, you write down the first number once for each 1 in the second, moved along by one place each time, and add everything up. In binary there are no tables to learn, because each digit is 0 or 1. Either you write the number down or you don’t.</p>
+<p>Here’s 13 × 11.</p>
+<pre data-lang="out"><code>      1101      the last digit of 1011 is 1
+     1101       the next is 1
+                the next is 0
+   1101         the first is 1
+  ========
+  10001111      the total, 143</code></pre>
+<p>A machine would rather not write everything down first. It can add as it goes along. And there’s a trick that saves a lot of work: instead of moving the number to the left each time, keep it where it is and move the <em>total</em> to the right.</p>
+
+
+<figure class="listing" id="lst-multiply"><figcaption><span><b>Listing 6.1</b> Eight bits times eight bits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/06_multiply.rb#L8-L18">06_multiply.rb</a></figcaption><pre data-lang="asm" data-start="8"><code>          LDA #0
+          LDX #8           ; eight bits to do
+  AGAIN:  LSR ONE          ; the rightmost bit goes into C
+          BCC SHIFT
+          CLC
+          ADC OTHER
+  SHIFT:  ROR A            ; the sum and its carry, one place right
+          ROR LOW          ; and the bit that fell out goes here
+          DEX
+          BNE AGAIN
+  STOP:   JMP STOP</code></pre></figure>
+
+
+<p><code>LSR ONE</code> pushes the rightmost bit of the first number into C. If it’s a 1, add the other number to A. Then shift the total one place to the right: <code>ROR A</code> moves A, with the carry of the addition coming in at the left, and <code>ROR LOW</code> catches the bit that fell out. After eight rounds, the total has sixteen bits: the high half is in A and the low half is in <code>LOW</code>.</p>
+<p>Look at what C does in one round. First it holds a bit of the number. Then it’s cleared for the addition, and holds the carry. That goes into A by <code>ROR</code>, and at the same moment C becomes the bit that fell out of A, and that goes into <code>LOW</code>. That’s four jobs in one round. And if the branch is taken, <code>ROR</code> brings in the 0 that <code>BCC</code> has just found there, which is exactly what we want.</p>
+<p><code>DEX</code> leaves C alone, though it doesn’t matter here.</p>
+<pre data-lang="out"><code>6 x 7 = 42, 174 cycles
+255 x 255 = 65025, 198 cycles
+0 x 200 = 0, 166 cycles
+128 x 3 = 384, 170 cycles
+300 more agree</code></pre>
+<p>In <a href="../../cpu8/">Volume 2</a>, 255 × 255 would have taken 255 rounds, and there’d have been nowhere to put the answer. Here it’s always eight rounds. This way of multiplying is called <em>shift and add</em>. If you built it as a circuit, with a register for the total and a counter to 8, you’d have a multiplier that needs only one adder, and we’ll do that in a later volume.</p>
+<h2 id="the-logic-instructions"><span class="number">6.3</span> The logic instructions</h2>
+<p>These three are short. <code>AND</code>, <code>ORA</code> and <code>EOR</code> do what their names say with A and a number, bit by bit, as in <a href="../../digital-logic/one-box-many-jobs/">Chapter 11 of Volume 1</a>. The names have three letters because all 6502 names do. Programs use them to look at some bits of a byte and leave the others alone.</p>
+<ul>
+<li><code>AND #$0F</code> clears the left half. What stays is wherever the number after it, the mask, has a 1.</li>
+<li><code>ORA #$80</code> sets the leftmost bit.</li>
+<li><code>EOR #$FF</code> inverts everything.</li>
+</ul>
+<p>There’s no NOT, since <code>EOR #$FF</code> does it.</p>
+<h2 id="an-instruction-for-looking"><span class="number">6.4</span> An instruction for looking</h2>
+<p><code>BIT</code> is an odd one, and it’s there for the sake of devices. It looks at a box and changes nothing but flags. Z is set as if you had ANDed the box with A. N is a copy of the box’s leftmost bit, and V is a copy of the next one.</p>
+<p>So <code>BIT $D001</code> followed by <code>BMI</code> tests the leftmost bit of a device’s status, and <code>BVS</code> the next, and A is still what it was. Here V has nothing to do with sums. We’ll use it in <a href="../a-strangers-program/">Chapter 27</a>.</p>
+
+
+<figure class="listing" id="lst-bitm"><figcaption><span><b>Listing 6.2</b> Looking at a box, in the model.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L118-L121">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="118"><code>    when 'BIT'
+      @n = byte / 128
+      @v = byte / 64 % 2
+      @z = (@a &amp; byte) == 0 ? 1 : 0</code></pre></figure>
+
+
+<h2 id="one-circuit-for-the-shifts"><span class="number">6.5</span> One circuit for the shifts</h2>
+<p>A shift by one place is only wiring, so four shifts are four ways of putting a byte together.</p>
+<pre data-lang="ruby"><code>8  =&gt; cat(m[6..0], lit(0, width: 1))    # ASL
+9  =&gt; cat(m[6..0], c)                   # ROL
+10 =&gt; cat(lit(0, width: 1), m[7..1])    # LSR
+11 =&gt; cat(c, m[7..1])                   # ROR</code></pre>
+<p>Those four lines are from the ALU that we’ll finish in <a href="../the-whole-alu/">Chapter 8</a>. The carry out is <code>m[7]</code> for the first two and <code>m[0]</code> for the others.</p>
+<h2 id="exercises"><span class="number">6.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-6-1"><p><a href="#ex-6-1" class="exercise-number">6.1</a> A is <code>81</code> and C is 1. What are A and C after each of the four shifts?</p>
+</div><div class="exercise" id="ex-6-2"><p><a href="#ex-6-2" class="exercise-number">6.2</a> Which single instruction sets C to the leftmost bit of A, and leaves A as it was? (Think of a comparison.)</p>
+</div><div class="exercise" id="ex-6-3"><p><a href="#ex-6-3" class="exercise-number">6.3</a> Follow <a href="#lst-multiply">Listing 6.1</a> for 3 × 5, writing down C, A and <code>LOW</code> after each round.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-6-4"><p><a href="#ex-6-4" class="exercise-number">6.4</a> Multiply A by ten without a loop. (Ten is eight plus two.)</p>
+</div><div class="exercise" id="ex-6-5"><p><a href="#ex-6-5" class="exercise-number">6.5</a> Division is the same thing backwards. Shift the number that’s being divided to the left, one bit at a time, into a second byte. Whenever that byte is at least as large as the divisor, take the divisor away and put a 1 in the answer. Write it for 8 bits divided by 8, and check it against Ruby.</p>
+</div><div class="exercise" id="ex-6-6"><p><a href="#ex-6-6" class="exercise-number">6.6</a> Count the 1s in a byte. How many cycles does it take for <code>00</code> and <code>FF</code>?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-6-7"><p><a href="#ex-6-7" class="exercise-number">6.7</a> The first 6502s that were sold in 1975 had no <code>ROR</code>, because of a mistake in the design. How would you do without it, in the multiplying program?</p>
+</div></div>

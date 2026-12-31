@@ -1,0 +1,66 @@
+<p>The processor is almost complete. Is it right? We’ve run a few small programs and looked at them. That’s a few dozen instructions out of five hundred, each with one or two numbers.</p>
+<p>In <a href="../../mos-6502/">Volume 3</a> we found the best way to test a processor: let it run at random, next to a model, and compare every cycle. We’ll do the same here.</p>
+<h2 id="rubbish-as-a-program"><span class="number">16.1</span> Rubbish as a program</h2>
+
+
+<figure class="listing" id="lst-rubbish16"><figcaption><span><b>Listing 16.1</b> A memory full of instructions that nobody has chosen.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/16_random.rb#L10-L21">16_random.rb</a></figcaption><pre data-lang="ruby" data-start="10"><code>def random_program(random)
+  bytes = []
+  while bytes.length &lt; 65_536
+    if random.rand(5) == 0
+      bytes.push(0xcb, random.rand(256))
+    else
+      bytes &lt;&lt; CODES[random.rand(CODES.length)]
+    end
+  end
+  bytes.first(65_536)
+end
+</code></pre></figure>
+
+
+<p>Every byte of the memory is an instruction, or a number, depending on where you begin reading. One in five is from the second page. The program jumps wherever it likes, and writes into itself. It doesn’t matter. The model and the circuit both get the same memory, and whatever nonsense one does, the other should do too.</p>
+
+
+<figure class="listing" id="lst-side16"><figcaption><span><b>Listing 16.2</b> One instruction on each side, and then a comparison.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/16_random.rb#L24-L44">16_random.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>def side_by_side(s, seed, steps)
+  random = Random.new(seed)
+  memory = random_program(random)
+  bench = Bench.new(s, memory.dup)
+  model = Model.new(memory)
+  seen = Hash.new(0)
+  steps.times do
+    before = model.log.length
+    where = model.pc
+    return seen unless CODES.include?(model.memory[where])
+
+    old = model.registers
+    model.step
+    seen[model.last] += 1
+    bench.step
+    same = bench.at_fetch == old &amp;&amp; bench.log.drop(before) == model.log.drop(before)
+    raise "seed #{seed}: #{model.last} at #{where.to_s(16)}" unless same
+  end
+  seen
+end
+</code></pre></figure>
+
+
+<p><code>old</code> are the registers of the model before the instruction, and they’re compared with what the circuit had at that time. <code>drop(before)</code> leaves out the part of the log that was already there. So the new lines of the two logs are compared: every address, every byte, every quiet cycle.</p>
+<p>If a program writes one of the codes into its own path that don’t have a plan yet, we stop and take the next seed.</p>
+<pre data-lang="out"><code>70013 instructions, 496 different ones, no difference</code></pre>
+<p>All 500, except <code>HALT</code>, <code>STOP</code>, <code>DI</code> and <code>EI</code>. That took a couple of seconds. As in <a href="../../mos-6502/">Volume 3</a>, the seed of each run is a number that we know, so if something’s wrong, we can run exactly the same rubbish again.</p>
+<h2 id="can-it-find-anything"><span class="number">16.2</span> Can it find anything?</h2>
+<p>A test that has never found a mistake may be a good test of a good circuit, or a bad test. The way to find out is to make mistakes on purpose. With plans that’s easy, because we can change a single word. Let <code>DEC E</code> change the flag C as well, or leave out a cycle in <code>RET Z</code>.</p>
+<pre data-lang="out"><code>DEC E sets C too: found after 2308 instructions, seed 12: SBC A,n at 75
+RET Z takes a cycle less: found after 1600 instructions, seed 8: RET Z at e182
+LDH (n),A writes to HL: found after 1400 instructions, seed 7: LDH (n),A at 26
+SET 7,(HL) won't write: found after 7963 instructions, seed 44: SET 7,(HL) at 68</code></pre>
+<p>(You’ll do this in an exercise. The counts are for the runs that were finished before.) All four are found, and quite soon. Look at the first line. The message is about <code>SBC A,n</code>, but the mistake was in <code>DEC E</code>. The comparison of the flags at the end of <code>DEC E</code> should have complained. Why didn’t it?</p>
+<p>It’s because the flags of an instruction are written during the next fetch, and we compare the registers at the beginning of the <em>next</em> instruction. By then the model has moved on by one, and the message gives the name of the one after. So the instruction in the message, or the one just before it, is the guilty one. If you use a test, you have to know what its messages mean.</p>
+<h2 id="what-it-doesnt-tell-us"><span class="number">16.3</span> What it doesn’t tell us</h2>
+<p>The model and the circuit are both ours. If we’ve misunderstood something, we’ve probably misunderstood it twice. The model knows the names from the same chart that the assembler uses. A second opinion from someone who has never seen our work would be worth a lot, and in <a href="../ask-a-stranger/">Chapter 32</a> there’ll be one. (To take away some of the tension: it finds something.)</p>
+<p>And there are things that this test can’t even ask. It has no interrupts, and it never waits. We’ll test those when we have them.</p>
+<h2 id="exercises"><span class="number">16.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-16-1"><p><a href="#ex-16-1" class="exercise-number">16.1</a> The random program has 65,536 bytes, and we run 200 instructions of it. Why not longer, with fewer seeds? Think of what a random program does after some time.</p>
+</div><div class="exercise" id="ex-16-2"><p><a href="#ex-16-2" class="exercise-number">16.2</a> How many instructions have to run until each of 496 has come up about ten times, if all were equally likely? Why do we need more?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-16-3"><p><a href="#ex-16-3" class="exercise-number">16.3</a> Plant the four mistakes from the text, and one of your own. Can you think of a mistake in a plan that the test wouldn’t find?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-16-4"><p><a href="#ex-16-4" class="exercise-number">16.4</a> The model writes down the quiet cycles as <code>-</code>. Suppose it didn’t. Which mistakes would escape?</p>
+</div><div class="exercise" id="ex-16-5"><p><a href="#ex-16-5" class="exercise-number">16.5</a> In <a href="../../mos-6502/">Volume 3</a> we made it more likely that a random address was one that matters. Where would that help here?</p>
+</div></div>

@@ -1,0 +1,130 @@
+<p>Our jumps can go to lines 0 to 15 and nowhere else. The program in the last chapter already came close to that limit. The PC has sixteen bits and there are 65,536 boxes, so it’s a pity to be stuck in the first sixteen.</p>
+<p>A sixteen-bit address takes two bytes. With the opcode, that’s three.</p>
+<div class="table-wrap" id="tab-long3"><table>
+<caption><b>Table 8.1</b> The three-byte jumps. <em>h</em> and <em>l</em> are the high and low bytes of an address.</caption><thead>
+<tr>
+<th scope="col">Bytes</th>
+<th scope="col">Instruction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>F8</code> <em>h</em> <em>l</em></td>
+<td>If the total was 0, jump to the address <em>h l</em></td>
+</tr>
+<tr>
+<td><code>F9</code> <em>h</em> <em>l</em></td>
+<td>Jump to the address <em>h l</em></td>
+</tr>
+<tr>
+<td><code>FA</code> <em>h</em> <em>l</em></td>
+<td>If the total was not 0, jump to the address <em>h l</em></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>F9 02 01</code> jumps to <code>0201</code>. The high byte comes first, as you’d write it. (Not every processor does it this way round. The one in <a href="../../mos-6502/">Volume 3</a> puts the low byte first.)</p>
+<h2 id="the-third-byte"><span class="number">8.1</span> The third byte</h2>
+<p>You can probably write this one yourself. We need another state, <code>operand2</code>, whose number is 4, and another register, <code>op2</code>. The length can now be 3.</p>
+
+
+<figure class="listing" id="lst-len8"><figcaption><span><b>Listing 8.1</b> Lengths, as a table.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/08_cpu.rb#L50-L52">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="50"><code>    length &lt;= case_select(ir, {
+      0x11 =&gt; 2, 0x21 =&gt; 2, 0xf8 =&gt; 3, 0xf9 =&gt; 3, 0xfa =&gt; 3
+    }, default: mux(now, 2, 1))</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-jumps8"><figcaption><span><b>Listing 8.2</b> Six jumps in one table, and a table inside it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/08_cpu.rb#L59-L61">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="59"><code>    jumps = case_select(ir, {0xf8 =&gt; z, 0xf9 =&gt; 1, 0xfa =&gt; ~z},
+                        default: case_select(code, {8 =&gt; z, 9 =&gt; ~z, 11 =&gt; 1},
+                                             default: 0))</code></pre></figure>
+
+
+<p>The table for <code>jumps</code> now has a table as its <code>default</code>. First look at the whole byte. If it isn’t one of the three long jumps, look at the opcode by itself.</p>
+
+
+<figure class="listing" id="lst-next8"><figcaption><span><b>Listing 8.3</b> One more place to stop.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/08_cpu.rb#L65-L72">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="65"><code>    next_state &lt;= case_select(state, {
+      FETCH =&gt; DECODE,
+      DECODE =&gt; mux(length == 1, work, OPERAND1),
+      OPERAND1 =&gt; mux(length == 3, OPERAND2, work),
+      OPERAND2 =&gt; EXECUTE,
+      READ =&gt; EXECUTE,
+      HALT =&gt; HALT
+    }, default: FETCH)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-target"><figcaption><span><b>Listing 8.4</b> Where to jump to.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/08_cpu.rb#L75">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="75"><code>    target &lt;= mux(length == 3, cat(op1, op2), box)</code></pre></figure>
+
+
+<p><code>cat(op1, op2)</code> puts the two bytes side by side to make sixteen bits. (That was in <a href="../../digital-logic/carrying-numbers/">Chapter 5 of Volume 1</a>.) A short jump still uses <code>box</code>.</p>
+<p>In <code>operand1</code>, the length decides. If it’s 3, there’s another byte to fetch. If it’s 2, we have everything and can get on with the <code>work</code>.</p>
+<h2 id="running-somewhere-else"><span class="number">8.2</span> Running somewhere else</h2>
+<p>The processor always starts at address 0 when it’s reset. So put a jump there, and the program itself can be anywhere.</p>
+
+
+<figure class="listing" id="lst-far"><figcaption><span><b>Listing 8.5</b> A jump to <code>0201</code>, and a short program there.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/08_far.rb#L3-L5">08_far.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>memory = fill(0 =&gt; [0xf9, 0x02, 0x01], 0x0201 =&gt; [0xa0, 0x7b, 0xf0])
+log = match(CPU.new, memory)
+show(log)</code></pre></figure>
+
+
+<pre data-lang="out"><code>  1 fetch     R 0000 F9  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 operand1  R 0001 02  A=00 Z=0
+  4 operand2  R 0002 01  A=00 Z=0
+  5 execute   -          A=00 Z=0
+  6 fetch     R 0201 A0  A=00 Z=0
+  7 decode    -          A=00 Z=0
+  8 operand1  R 0202 7B  A=00 Z=0
+  9 execute   -          A=00 Z=0</code></pre>
+<p>In cycle 6 the next instruction comes from <code>0201</code>. A long jump takes five cycles.</p>
+<p>Think about what’s in <code>cat(op1, op2)</code> during cycle 4. The first byte has arrived and the second hasn’t, so it’s <code>0200</code>, a wrong address. It does no harm, because nobody loads it. In cycle 8, while the <em>next</em> instruction is being read, <code>op1</code> is about to become <code>7B</code> and <code>op2</code> still holds the old <code>01</code>. That’s rubbish too, and it doesn’t matter either. In a machine like this, wires carry rubbish most of the time. What you have to get right is the moment when somebody listens.</p>
+<p>The rest of the lab tries the three long jumps both ways, and they all match.</p>
+<pre data-lang="out"><code>F8 with A=0: 0 2 2345  (12 cycles)
+F8 with A=7: 0 2 5  (12 cycles)
+F9 with A=0: 0 2 2345  (12 cycles)
+F9 with A=7: 0 2 2345  (12 cycles)
+FA with A=0: 0 2 5  (12 cycles)
+FA with A=7: 0 2 2345  (12 cycles)</code></pre>
+<p>All of them take the same time. When a jump isn’t taken, the processor reads two bytes of address and throws them away. It could look at <code>z</code> in decode and skip them, but it would still have to move the PC past them.</p>
+<h2 id="a-plan-for-the-memory"><span class="number">8.3</span> A plan for the memory</h2>
+<p>Now that programs and numbers can be further apart, it’s worth deciding where things go. A drawing or a table that says what each part of the memory is for is called a <em>memory map</em>.</p>
+<div class="table-wrap" id="tab-map8"><table>
+<caption><b>Table 8.2</b> A memory map for our programs.</caption><thead>
+<tr>
+<th scope="col">Addresses</th>
+<th scope="col">What’s there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0000</code>–<code>0002</code></td>
+<td>A long jump to the program</td>
+</tr>
+<tr>
+<td><code>0002</code>–<code>000F</code></td>
+<td>Numbers that are used all the time</td>
+</tr>
+<tr>
+<td><code>0010</code>–<code>001F</code></td>
+<td>Other numbers</td>
+</tr>
+<tr>
+<td><code>0020</code> onwards</td>
+<td>The program</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>(Box 2 is in the first two rows. The jump is needed only once, at the very beginning. After that its boxes are free, and a program that’s short of room can use them again. The big program in Part V does so. But then, if you press reset, there’s no jump at address 0 any more.)</p>
+<p>Nothing in the processor knows about this map. If a program writes to box <code>0025</code>, it will write over one of its own instructions, and the processor will obediently carry out whatever it finds there. The map is a promise that you make to yourself.</p>
+<h2 id="exercises"><span class="number">8.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-8-1"><p><a href="#ex-8-1" class="exercise-number">8.1</a> What are the bytes for “jump to <code>0A00</code> if the total was not 0”?</p>
+</div><div class="exercise" id="ex-8-2"><p><a href="#ex-8-2" class="exercise-number">8.2</a> The bytes at address 0 are <code>A0 00 F8 00 09 A0 01 21 40 F0</code>. Follow them and say what’s in box <code>40</code> at the end.</p>
+</div><div class="exercise" id="ex-8-3"><p><a href="#ex-8-3" class="exercise-number">8.3</a> A program is at <code>0020</code>. The seventh byte of it is the opcode of the instruction that you want to jump to. What are the three bytes of the jump?</p>
+</div><div class="exercise" id="ex-8-4"><p><a href="#ex-8-4" class="exercise-number">8.4</a> The PC holds <code>FFFF</code> and an <code>A0</code> is there. Where does the second byte come from?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-8-5"><p><a href="#ex-8-5" class="exercise-number">8.5</a> Write the test in Exercise 4 and run it with <code>match</code>. (Put <code>F9 FF FF</code> at address 0. What will the immediate load find?)</p>
+</div><div class="exercise" id="ex-8-6"><p><a href="#ex-8-6" class="exercise-number">8.6</a> Swap <code>op1</code> and <code>op2</code> in <a href="#lst-target">Listing 8.4</a>. Would you have noticed if the lab had used the address <code>2323</code>?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-8-7"><p><a href="#ex-8-7" class="exercise-number">8.7</a> A <em>relative</em> jump says how far to go, not where. Give the processor one, with the opcode <code>F5</code> and a signed second byte that’s added to the PC. (There was an exercise about going back 8 in <a href="../../digital-logic/boxes-full-of-instructions/">Chapter 16 of Volume 1</a>.) From where should the distance be counted, given that our PC has moved on by the time we execute?</p>
+</div><div class="exercise" id="ex-8-8"><p><a href="#ex-8-8" class="exercise-number">8.8</a> When a long jump isn’t taken, our processor reads the two address bytes for nothing. Change it so that they’re skipped. How many cycles does it save, and is it worth it for the program in <a href="../going-somewhere-else/#lst-times">Listing 6.5</a>?</p>
+</div></div>

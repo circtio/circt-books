@@ -1,0 +1,209 @@
+<p>We have three pieces, and we’ve tested each. Now we’ll join them, add the registers that are missing, and run a program.</p>
+<h2 id="whats-missing"><span class="number">5.1</span> What’s missing</h2>
+<p>The datapath needs a number to work on, the decoder needs an instruction to look at, and somebody has to keep our place in the list. That’s three registers:</p>
+<ul>
+<li>the <em>program counter</em>, or PC, which holds the address of the next instruction;</li>
+<li>the <em>instruction register</em>, <code>ir</code>, which holds the instruction that’s being carried out;</li>
+<li>the <em>data register</em>, <code>data</code>, which holds the number that was read.</li>
+</ul>
+<p>And there’s the memory’s address. In fetch it should be the PC. In read and write it should be the box number from the instruction. That’s a multiplexer.</p>
+<figure id="fig-first"><svg viewBox="-33.0 -60.2 443.4 222.1" width="707" height="354" role="img" aria-label="The first processor. The controller and decoder work all the dashed controls, which aren’t shown separately."><path d="M29.0,59.0 L76.6,58.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M76.6,58.9 L71.1,61.4 L71.1,56.5 z" fill="#1b1b1b"></path><path d="M29.0,65.0 L45.7,65.0 L45.7,120.9 L76.6,120.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M76.6,120.9 L71.1,123.3 L71.1,118.5 z" fill="#1b1b1b"></path><path d="M158.6,-6.2 L198.1,-6.2 L198.1,-14.2 L237.6,-14.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M237.6,-14.2 L232.1,-11.8 L232.1,-16.6 z" fill="#1b1b1b"></path><path d="M257.6,41.9 L257.6,13.8" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M257.6,13.8 L260.0,19.3 L255.2,19.3 z" fill="#1b1b1b"></path><path d="M257.6,-26.2 L257.6,-44.2 L0.0,-44.2 L0.0,2.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,2.0 L-2.4,-3.5 L2.4,-3.5 z" fill="#1b1b1b"></path><path d="M158.6,58.9 L216.6,58.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M216.6,58.9 L211.1,61.3 L211.1,56.5 z" fill="#1b1b1b"></path><path d="M158.6,120.9 L209.6,120.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M209.6,120.9 L204.1,123.3 L204.1,118.5 z" fill="#1b1b1b"></path><path d="M257.6,137.9 L257.6,157.9 L0.0,157.9 L0.0,122.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,122.0 L2.4,127.5 L-2.4,127.5 z" fill="#1b1b1b"></path><path d="M298.6,58.9 L366.4,58.9" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M366.4,58.9 L360.9,61.3 L360.9,56.5 z" fill="#1b1b1b"></path><rect x="-29.0" y="2.0" width="58.0" height="120.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="0.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Memory</tspan></text><rect x="76.6" y="-19.2" width="82.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M81.6,6.8 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="117.6" y="-3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">PC</tspan></text><rect x="237.6" y="-26.2" width="40.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="257.6" y="-3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><rect x="76.6" y="45.9" width="82.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M81.6,71.9 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="117.6" y="62.0" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">ir</tspan></text><rect x="216.6" y="41.9" width="82.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="257.6" y="57.3" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Decoder and</tspan></text><text x="257.6" y="67.1" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">controller</tspan></text><rect x="76.6" y="107.9" width="82.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M81.6,133.9 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="117.6" y="124.0" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">data</tspan></text><rect x="209.6" y="103.9" width="96.0" height="34.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M214.6,137.9 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="257.6" y="119.3" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Datapath</tspan></text><text x="257.6" y="129.1" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">with </tspan><tspan font-size="7.36" class="mono">acc</tspan><tspan font-size="8.00"> and </tspan><tspan font-size="7.36" class="mono">z</tspan></text><text x="386.4" y="62.0" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">controls</tspan></text><text x="261.6" y="30.9" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">box</tspan></text><text x="128.8" y="-48.2" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">address</tspan></text><text x="128.8" y="153.9" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">acc</tspan><tspan font-size="8.50">, to be stored</tspan></text></svg><figcaption><b>Figure 5.1</b> The first processor. The controller and decoder work all the dashed controls, which aren’t shown separately.</figcaption></figure>
+<p>The memory is drawn with a broken outline because it isn’t part of the processor. The processor has pins that go to a memory: an address, a byte coming in, a byte going out, and two wires that say “I’m reading” and “I’m writing”. What’s at the other end is no concern of the processor’s.</p>
+<h2 id="one-box-or-many"><span class="number">5.2</span> One box or many?</h2>
+<p>We could make three components and connect them, as we did with the scanner. The trouble is that there are a great many wires between these three, and we’ll be adding more in nearly every chapter. Each new control would have to be named in the decoder, in the controller, in the datapath and in the wiring between them.</p>
+<p>So we’ll put them all in one component, and keep the three pieces as three paragraphs in the <code>behavior</code> block. The circuit is the same. Only the way it’s written down is different.</p>
+
+
+<figure class="listing" id="lst-cpu-pins"><figcaption><span><b>Listing 5.1</b> The pins.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_cpu.rb#L6-L17">05_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>  input :clk
+  input :rst
+  input :mem_data_in, width: 8
+  output :mem_addr, width: 16
+  output :mem_data_out, width: 8
+  output :mem_read_en
+  output :mem_write_en
+  output :state_out, width: 8
+  output :pc_out, width: 16
+  output :acc_out, width: 8
+  output :zero_flag_out
+  output :halted</code></pre></figure>
+
+
+<p>The names of the pins are CPU8’s. If ours fits the same socket, we can test both with the same testbench. The first seven are the ones that matter. The rest let us see inside.</p>
+
+
+<figure class="listing" id="lst-cpu-wires"><figcaption><span><b>Listing 5.2</b> The registers and the wires inside.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_cpu.rb#L19-L29">05_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="19"><code>  wire :state, width: 8
+  wire :pc, width: 16
+  wire :ir, width: 8
+  wire :data, width: 8
+  wire :acc, width: 8
+  wire :z
+  wire :job, width: 4
+  wire :sum, width: 8
+  wire :result, width: 8
+  wire :next_state, width: 8
+  wire :write_a</code></pre></figure>
+
+
+<p>The first six of these will be registers, and the others are just wires. You can’t tell which from the way they’re declared. A name becomes a register if the <code>sequential</code> block connects to it.</p>
+<h2 id="the-registers"><span class="number">5.3</span> The registers</h2>
+<p>It’s best to read the end of the file first, because it says what the machine remembers.</p>
+
+
+<figure class="listing" id="lst-cpu-regs"><figcaption><span><b>Listing 5.3</b> Everything the processor remembers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_cpu.rb#L75-L80">05_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="75"><code>    state &lt;= next_state
+    pc &lt;= mux(state == FETCH, pc + 1, pc)
+    ir &lt;= mux(state == FETCH, mem_data_in, ir)
+    data &lt;= mux(state == READ, mem_data_in, data)
+    acc &lt;= mux(write_a, result, acc)
+    z &lt;= mux(write_a, result == 0, z)</code></pre></figure>
+
+
+<p>This is the whole of “what’s next” for the machine, in six lines. Each says <em>when</em> a register changes and <em>what</em> it takes.</p>
+<ul>
+<li><code>state</code> always moves on.</li>
+<li><code>pc</code> goes up by 1 in fetch. That’s you, moving your finger as soon as you’ve read the line.</li>
+<li><code>ir</code> takes the byte from the memory in fetch, and <code>data</code> takes it in read.</li>
+<li><code>acc</code> and <code>z</code> you know from <a href="../a-road-for-the-numbers/">Chapter 2</a>.</li>
+</ul>
+<h2 id="the-logic"><span class="number">5.4</span> The logic</h2>
+<p>Now the <code>behavior</code> block, a paragraph at a time. It works out what the registers need.</p>
+
+
+<figure class="listing" id="lst-cpu-dec"><figcaption><span><b>Listing 5.4</b> The decoder.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_cpu.rb#L38-L45">05_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="38"><code>    # The decoder
+    code = ir[7..4]
+    box = ir[3..0]
+    loads = code == 1
+    stores = code == 2
+    stops = ir == 0xf0
+    reads = case_select(code, {1 =&gt; 1, 3 =&gt; 1, 4 =&gt; 1}, default: 0)
+    job &lt;= case_select(code, {4 =&gt; 1}, default: 0)</code></pre></figure>
+
+
+<p>This is <a href="../reading-an-instruction/">Chapter 3</a> again. <code>code</code>, <code>loads</code> and the others are just names for pieces of logic, so they’re written with a plain <code>=</code>. (There are no brackets needed round <code>code == 1</code> here. It’s only after <code>&lt;=</code> that you have to be careful.)</p>
+
+
+<figure class="listing" id="lst-cpu-ctl"><figcaption><span><b>Listing 5.5</b> The controller.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_cpu.rb#L47-L54">05_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="47"><code>    # The controller
+    next_state &lt;= case_select(state, {
+      FETCH =&gt; DECODE,
+      DECODE =&gt; mux(stops, HALT, mux(stores, WRITE, mux(reads, READ, EXECUTE))),
+      READ =&gt; EXECUTE,
+      HALT =&gt; HALT
+    }, default: FETCH)
+    write_a &lt;= (state == EXECUTE) &amp; reads</code></pre></figure>
+
+
+<p>This is <a href="../one-step-at-a-time/">Chapter 4</a>, except that the table gives <code>next_state</code> and the register is somewhere else.</p>
+
+
+<figure class="listing" id="lst-cpu-mem"><figcaption><span><b>Listing 5.6</b> The multiplexers, and the memory’s pins.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_cpu.rb#L56-L63">05_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="56"><code>    # The road to the accumulator
+    result &lt;= mux(loads, data, sum)
+
+    # The memory
+    mem_addr &lt;= mux((state == READ) | (state == WRITE), box, pc)
+    mem_read_en &lt;= (state == FETCH) | (state == READ)
+    mem_write_en &lt;= (state == WRITE)
+    mem_data_out &lt;= acc</code></pre></figure>
+
+
+<p><code>result</code> is the multiplexer from <a href="../a-road-for-the-numbers/">Chapter 2</a>. <code>mem_addr</code> is the one in <a href="#fig-first">Figure 5.1</a>. The box number is four bits and the address is sixteen. Circt fills the rest with zeros, which is right for an address.</p>
+<p>The accumulator is connected to <code>mem_data_out</code> all the time. That does no harm, because the memory takes no notice unless <code>mem_write_en</code> is 1.</p>
+<p>And that’s the processor: eighty lines, and nearly half of them are declarations.</p>
+<h2 id="a-bench-to-test-it-on"><span class="number">5.5</span> A bench to test it on</h2>
+<p>A processor by itself does nothing. It needs a memory. The testbench will be the memory: a Ruby list of 65,536 numbers, one for each address.</p>
+
+
+<figure class="listing" id="lst-fill"><figcaption><span><b>Listing 5.7</b> Filling a memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_bench.rb#L10-L14">05_bench.rb</a></figcaption><pre data-lang="ruby" data-start="10"><code>def fill(parts)
+  memory = Array.new(65_536, 0)
+  parts.each { |start, bytes| memory[start, bytes.length] = bytes }
+  memory
+end</code></pre></figure>
+
+
+<p><code>fill(0 =&gt; program, 10 =&gt; [0xf8, 0x19])</code> gives a memory with the program at address 0, two numbers starting at address 10, and zeros everywhere else.</p>
+<div class="note"><p class="title">Ruby: pairs</p>
+<p>A collection of pairs like <code>{0 =&gt; 'start', 1 =&gt; 'fetch'}</code> is called a <em>hash</em>. You give it the thing on the left of an arrow and it gives you the thing on the right. If <code>NAMES</code> is that hash, <code>NAMES[1]</code> is <code>'fetch'</code>. When a hash is the last thing handed to a method, you may leave out the curly brackets.</p>
+</div>
+<p>The method that does the work is <code>run</code>. It resets the processor and then, for each clock cycle, does the following.</p>
+
+
+<figure class="listing" id="lst-run"><figcaption><span><b>Listing 5.8</b> One clock cycle, seen from the memory’s side.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_bench.rb#L23-L39">05_bench.rb</a></figcaption><pre data-lang="ruby" data-start="23"><code>  limit.times do
+    return log if cpu.get_output(:halted) == 1
+
+    address, reading, writing, byte =
+      read(cpu, :mem_addr, :mem_read_en, :mem_write_en, :mem_data_out)
+    row = [cpu.get_output(:state_out), '-', 0, 0]
+    if reading == 1
+      drive(cpu, mem_data_in: memory[address])
+      row = [row[0], 'R', address, memory[address]]
+    elsif writing == 1
+      row = [row[0], 'W', address, byte]
+    end
+    log &lt;&lt; row + read(cpu, :acc_out, :zero_flag_out)
+    drive(cpu, clk: 1)
+    memory[address] = byte if writing == 1
+    drive(cpu, clk: 0)
+  end</code></pre></figure>
+
+
+<p>Line 24 stops when the processor has halted. The next two lines look at the memory pins. If the processor is reading, it’s given the byte from that address. If it’s writing, the byte is put in the list, but only after the clock edge, as it would be in a real memory.</p>
+<p>Each cycle adds a row to <code>log</code>: the state, <code>R</code> or <code>W</code> or <code>-</code>, the address, the byte, and the accumulator and <code>z</code> as they were before the edge. When the processor is neither reading nor writing, the address and the byte mean nothing, so we put zeros. <code>show(log)</code> prints it all neatly.</p>
+<h2 id="it-works"><span class="number">5.6</span> It works</h2>
+
+
+<figure class="listing" id="lst-sum"><figcaption><span><b>Listing 5.9</b> The program from <a href="../../digital-logic/">Volume 1</a>, on our own processor.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_sum.rb#L3-L6">05_sum.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>program = [0x1a, 0x3b, 0x3c, 0x2d, 0xf0]
+memory = fill(0 =&gt; program, 10 =&gt; [0xf8, 0x19, 0x19, 0x55])
+log = match(CPU.new, memory)
+show(log)</code></pre></figure>
+
+
+<p>(<code>match</code> does the same as <code>run</code> and something more, which we’ll come to.) The first three bytes at address 10 are our old friends, and <code>55</code> is in box 13 so that we’d notice if nothing were written there.</p>
+<pre data-lang="out"><code>  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 read      R 000A F8  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0001 3B  A=F8 Z=0
+  6 decode    -          A=F8 Z=0
+  7 read      R 000B 19  A=F8 Z=0
+  8 execute   -          A=F8 Z=0
+  9 fetch     R 0002 3C  A=11 Z=0
+ 10 decode    -          A=11 Z=0
+ 11 read      R 000C 19  A=11 Z=0
+ 12 execute   -          A=11 Z=0
+ 13 fetch     R 0003 2D  A=2A Z=0
+ 14 decode    -          A=2A Z=0
+ 15 write     W 000D 2A  A=2A Z=0
+ 16 fetch     R 0004 F0  A=2A Z=0
+ 17 decode    -          A=2A Z=0
+18 cycles, box 13 holds 2A</code></pre>
+<p>There it is. In cycle 1 the processor reads its first instruction. In cycle 15 it writes <code>2A</code>, which is 42. Nobody told it when to add or which box to look in, except the five bytes in the memory.</p>
+<p>Follow one instruction through, say the one at address <code>0001</code>. Then look at the accumulator in the row <em>after</em> each execute. The new total appears there, because the register changed at the edge between the two.</p>
+<h2 id="comparing-notes"><span class="number">5.7</span> Comparing notes</h2>
+<p>Is it right? We got the answer we wanted from one program. But we have something better to go on. The library has CPU8, which is supposed to obey the same instructions.</p>
+
+
+<figure class="listing" id="lst-match"><figcaption><span><b>Listing 5.10</b> Running the same program on both.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/05_bench.rb#L51-L61">05_bench.rb</a></figcaption><pre data-lang="ruby" data-start="51"><code>def match(cpu, memory, limit: 500)
+  copy = memory.dup
+  log = run(cpu, memory, limit: limit)
+  reference = run(CPU8.new, copy, limit: limit)
+  log.each_with_index do |row, i|
+    raise "cycle #{i}: #{row}, CPU8 #{reference[i]}" if row != reference[i]
+  end
+  raise 'lengths differ' if log.length != reference.length
+  raise 'memories differ' if memory != copy
+  log
+end</code></pre></figure>
+
+
+<p><code>match</code> makes a second copy of the memory, runs our processor on one copy and CPU8 on the other, and compares the two logs row by row. Then it compares every box of the two memories.</p>
+<p>That’s a strict test. It isn’t enough for the answers to be the same. In every cycle the two processors have to be in the same state, reading or writing the same box, with the same number in the accumulator. We passed.</p>
+<p>There’s one thing that it doesn’t compare, and that’s the PC. CPU8 moves its PC on in decode and we do it in fetch, so for one cycle in each instruction they’re different. That’s allowed. Nobody outside can tell, since the addresses that go to the memory are the same. When you compare two machines, decide what they’ve promised to do in the same way, and compare that.</p>
+<p>The lab <code>05_odd.rb</code> runs another program, which has a subtraction that gives zero, one that goes below zero, and a byte that means nothing.</p>
+<h2 id="exercises"><span class="number">5.8</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-5-1"><p><a href="#ex-5-1" class="exercise-number">5.1</a> Write out the log for the program <code>1A 4A 2B F0</code>, with 9 in box 10. How many cycles are there?</p>
+</div><div class="exercise" id="ex-5-2"><p><a href="#ex-5-2" class="exercise-number">5.2</a> In cycle 8 of the log above, what are the values of <code>pc</code>, <code>ir</code> and <code>data</code>?</p>
+</div><div class="exercise" id="ex-5-3"><p><a href="#ex-5-3" class="exercise-number">5.3</a> Suppose <code>data</code> were left out, and the ALU were connected straight to <code>mem_data_in</code>. Which address is on the pins in cycle 8? What would a real memory be showing, and what would the ALU add? Would our testbench notice?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-5-4"><p><a href="#ex-5-4" class="exercise-number">5.4</a> Make the PC go up in decode, as CPU8’s does. Does <code>match</code> notice? Should it?</p>
+</div><div class="exercise" id="ex-5-5"><p><a href="#ex-5-5" class="exercise-number">5.5</a> Leave out the <code>stops</code> in the controller’s table, so that it’s just <code>mux(stores, WRITE, mux(reads, READ, EXECUTE))</code>. What does <code>05_sum.rb</code> print?</p>
+</div><div class="exercise" id="ex-5-6"><p><a href="#ex-5-6" class="exercise-number">5.6</a> Write a program that swaps the numbers in boxes 10 and 11, and run it with <code>match</code>.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-5-7"><p><a href="#ex-5-7" class="exercise-number">5.7</a> Build the processor from three components, using <code>Decoder</code> from <a href="../reading-an-instruction/">Chapter 3</a>, <code>Controller</code> from <a href="../one-step-at-a-time/">Chapter 4</a> and <code>Path</code> from <a href="../a-road-for-the-numbers/">Chapter 2</a>, and check that it matches. How many wires go between them?</p>
+</div><div class="exercise" id="ex-5-8"><p><a href="#ex-5-8" class="exercise-number">5.8</a> Add an output called <code>instructions</code> that counts how many instructions have been carried out. Which state should add one to it?</p>
+</div></div>

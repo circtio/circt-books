@@ -1,0 +1,112 @@
+<p>The programs of our kernel can’t touch the control registers any more. But they can still touch each other. In this chapter we find a way to give every program a memory of its own, first on paper and in the model.</p>
+<h2 id="an-address-isnt-a-place"><span class="number">28.1</span> An address isn’t a place</h2>
+<p>Here’s the idea. Between the processor and the memory we put a table. Whenever a program uses an address, we look it up and find another one, and that’s where the memory is asked. The program doesn’t notice. It says <code>00010000</code> and gets what’s at <code>80105000</code>.</p>
+<p>Each program has a table of its own. So two programs can both use the address <code>00010000</code> and end up in different places. And if there’s nothing in the table for an address, that’s a trap. A program can’t even name a place that isn’t its own.</p>
+<p>The address that the program uses is called a <em>virtual address</em>, and the one that goes to the memory the <em>physical address</em>. The whole arrangement is called <em>virtual memory</em>.</p>
+<h2 id="pages"><span class="number">28.2</span> Pages</h2>
+<p>We can’t have an entry for each byte. The table would be larger than the memory. So we cut both sides into pieces of 4096 bytes. A piece of the virtual memory is called a <em>page</em>, and a piece of the physical memory a <em>frame</em>. (On the 6502 a page was 256 boxes. These are sixteen times as large, but the thought behind the word is the same.) The lower 12 bits of an address say where in the page, and they aren’t changed. The upper 20 are looked up.</p>
+<p>You know this trick. In the Game Boy, a bank of the ROM appeared at <code>4000</code>, and a register said which. That was a table with one entry. Here there’s one with a million.</p>
+<p>A million entries with four bytes each make 4 MB, for each program. Most programs need a few dozen pages, so nearly all of the table would be empty. That’s why it has two levels. The first ten bits of the page number choose one of 1024 entries in the first table. It says where a second table is, and the other ten bits choose an entry in there. If a whole piece of 4 MB is empty, there’s a 0 in the first table and no second one at all.</p>
+<figure id="fig-walk28"><svg viewBox="-79.0 -24.0 527.0 114.0" width="707" height="153" role="img" aria-label="Looking up a page. satp is a control register that says where the first table is."><path d="M48.0,66.0 L84.0,66.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M84.0,66.0 L78.5,68.4 L78.5,63.6 z" fill="#1b1b1b"></path><path d="M75.0,0.0 L132.0,0.0 L132.0,46.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M132.0,46.0 L129.6,40.5 L134.4,40.5 z" fill="#1b1b1b"></path><path d="M180.0,66.0 L216.0,66.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M216.0,66.0 L210.5,68.4 L210.5,63.6 z" fill="#1b1b1b"></path><path d="M312.0,66.0 L348.0,66.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M348.0,66.0 L342.5,68.4 L342.5,63.6 z" fill="#1b1b1b"></path><rect x="-75.0" y="-20.0" width="150.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">virtual address</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">10 bits · 10 bits · 12 bits</tspan></text><rect x="-48.0" y="46.0" width="96.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-43.0,86.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="69.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">satp</tspan></text><rect x="84.0" y="46.0" width="96.0" height="40.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="132.0" y="64.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">first table</tspan></text><text x="132.0" y="74.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">1024 entries</tspan></text><rect x="216.0" y="46.0" width="96.0" height="40.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="264.0" y="64.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">second table</tspan></text><text x="264.0" y="74.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">1024 entries</tspan></text><rect x="348.0" y="46.0" width="96.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="396.0" y="64.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">frame</tspan></text><text x="396.0" y="74.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">and 12 bits</tspan></text></svg><figcaption><b>Figure 28.1</b> Looking up a page. <code>satp</code> is a control register that says where the first table is.</figcaption></figure>
+<p>Each table has 1024 entries of four bytes, so it’s exactly one page. Everything in this scheme is a page.</p>
+<h2 id="an-entry"><span class="number">28.3</span> An entry</h2>
+<div class="table-wrap" id="tab-entry28"><table>
+<caption><b>Table 28.1</b> An entry in a table of pages.</caption><thead>
+<tr>
+<th scope="col">Bits</th>
+<th scope="col">Name</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>31–10</td>
+<td></td>
+<td>the number of the frame, or of the next table</td>
+</tr>
+<tr>
+<td>7</td>
+<td>D</td>
+<td>something has been stored in this page</td>
+</tr>
+<tr>
+<td>6</td>
+<td>A</td>
+<td>somebody has used this page</td>
+</tr>
+<tr>
+<td>4</td>
+<td>U</td>
+<td>the program in mode U may use it</td>
+</tr>
+<tr>
+<td>3, 2, 1</td>
+<td>X, W, R</td>
+<td>instructions may be fetched, stored, loaded</td>
+</tr>
+<tr>
+<td>0</td>
+<td>V</td>
+<td>the entry is valid</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So the table doesn’t only say where a page is. It also says what may be done with it. A page with instructions gets X and R but no W, and the program can’t change itself by mistake. If X, W and R are all 0, the entry leads to another table. If they aren’t all 0 in the first table already, the entry stands for all of the 4 MB.</p>
+<p>If something isn’t allowed or isn’t there, that’s a trap: cause 12 for fetching an instruction, 13 for a load and 15 for a store. It’s called a <em>page fault</em>, and <code>stval</code> has the address.</p>
+<p>A page without U belongs to the kernel. It can stay in the table while a program runs, and the program can’t use it. So the kernel’s memory is there at once when there’s a trap, and nobody has to change the table.</p>
+<h2 id="in-the-model"><span class="number">28.4</span> In the model</h2>
+
+
+<figure class="listing" id="lst-translate28"><figcaption><span><b>Listing 28.1</b> From one address to the other. M has no pages, and neither has anybody else as long as bit 31 of <code>satp</code> is 0.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/28_model.rb#L208-L228">28_model.rb</a></figcaption><pre data-lang="ruby" data-start="208"><code>  def translate(at, kind)
+    status = @csr[MSTATUS]
+    who = kind != :run &amp;&amp; status[17] == 1 ? status[11, 2] : mode
+    return at if who == 3 || @csr[SATP][31] == 0
+
+    where = ((@csr[SATP] &amp; 0xfffff) &lt;&lt; 12) + at[22, 10] * 4
+    entry = @memory.read(where, 4)
+    large = true
+    if entry &amp; 15 == 1
+      where = ((entry &gt;&gt; 10) &lt;&lt; 12) + at[12, 10] * 4
+      entry = @memory.read(where, 4)
+      large = false
+    end
+    raise Trap.new(FAULT[kind], at) unless allowed?(entry, large, who, kind, status)
+
+    marked = entry | 0x40 | (kind == :write ? 0x80 : 0)
+    @memory.write(where, marked, 4) if marked != entry
+    large ? (entry[20, 10] &lt;&lt; 22) | at[0, 22] : (entry[10, 20] &lt;&lt; 12) | at[0, 12]
+  end
+
+  def allowed?(entry, large, who, kind, status)</code></pre></figure>
+
+
+<p><code>allowed?</code> checks the bits. If the page may be used, A is set in the entry, and D if it’s a store. The kernel can read them later and see which pages are in use.</p>
+<p>Let’s make two tables by hand and try.</p>
+
+
+<figure class="listing" id="lst-tables28"><figcaption><span><b>Listing 28.2</b> One entry in the first table, and three in the second.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/28_walk.rb#L11-L14">28_walk.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>memory.write(ROOT + 4 * 1, entry(TABLE, V), 4)
+memory.write(TABLE + 4 * 0, entry(0x8002_0000, V | R | X | U), 4)
+memory.write(TABLE + 4 * 1, entry(0x8002_5000, V | R | W | U), 4)
+memory.write(TABLE + 4 * 5, entry(0x8002_3000, V | R | W), 4)</code></pre></figure>
+
+
+<pre data-lang="out"><code>00400010 = 1 | 0 | 010   run    mode 0   80020010
+00401abc = 1 | 1 | abc   write  mode 0   80025abc
+00400010 = 1 | 0 | 010   write  mode 0   cause 15
+00405000 = 1 | 5 | 000   read   mode 0   cause 13
+00405000 = 1 | 5 | 000   read   mode 1   80023000
+00402000 = 1 | 2 | 000   read   mode 0   cause 13
+00800000 = 2 | 0 | 000   read   mode 0   cause 13
+entry of the page that was written: 200094d7</code></pre>
+<p>In the first column the address, then its three parts. The third line is a program that wants to write into its own instructions. The fourth reaches for the kernel’s page, and the fifth is the kernel itself doing so. The last two have no entry, once in the second table and once in the first.</p>
+<div class="example" id="exm-page28"><p class="title"><b>Example 28.1</b> One address by hand</p>
+<p>Take <code>00401abc</code>. In binary that’s <code>0000000001 0000000001 101010111100</code>. The first part is 1. The first table is at <code>80010000</code>, so we look at <code>80010004</code> and find <code>20004401</code>. The V bit is set, and X, W and R are 0, so it’s a table. The number of its frame is <code>20004401</code> without the lower ten bits, <code>80011</code>. We look at <code>80011000</code> plus 4 times 1, and find <code>20009417</code>. That’s V, R, W and U, and the frame is <code>80025</code>. With the lower 12 bits, that’s <code>80025abc</code>.</p>
+</div>
+<h2 id="exercises"><span class="number">28.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-28-1"><p><a href="#ex-28-1" class="exercise-number">28.1</a> Which entries are used for the address <code>7fffeffc</code>?</p>
+</div><div class="exercise" id="ex-28-2"><p><a href="#ex-28-2" class="exercise-number">28.2</a> A program needs 5 pages from <code>00010000</code> and 2 pages at the end of the first 2 GB for its stack. How many pages do its tables take?</p>
+</div><div class="exercise" id="ex-28-3"><p><a href="#ex-28-3" class="exercise-number">28.3</a> In the last line of the output, the entry was <code>200094d7</code>, and before it was <code>20009417</code>. Which bits have been set, and why?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-28-4"><p><a href="#ex-28-4" class="exercise-number">28.4</a> Write a function that goes through a table and prints which pieces of the virtual memory lead where. We’ll need one like it in Part V.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-28-5"><p><a href="#ex-28-5" class="exercise-number">28.5</a> Two programs run the same text editor. Which pages can they share? Which bits should these pages have?</p>
+</div><div class="exercise" id="ex-28-6"><p><a href="#ex-28-6" class="exercise-number">28.6</a> How could two programs use a page that both can write? What would that be good for?</p>
+</div></div>

@@ -1,0 +1,108 @@
+<p>The speaker of the Apple II clicked when the program touched an address, and to make a note the program had to do this hundreds of times a second and couldn’t do anything else. In the Game Boy there are four circuits that make sounds on their own. The program tells them what to play and goes back to its work.</p>
+<h2 id="what-a-note-is"><span class="number">27.1</span> What a note is</h2>
+<p>If a loudspeaker moves back and forth 440 times in a second, you hear the note that orchestras tune to, an A. Twice as many is an A again, one octave higher. How far it moves is how loud it is. And <em>how</em> it moves, evenly or in jumps, makes the difference between a flute and a buzzer. Musicians call that the tone color.</p>
+<p>Our circuit counts, and every so often it jumps between high and low. This is called a <em>square wave</em>.</p>
+<h2 id="the-pitch"><span class="number">27.2</span> The pitch</h2>
+
+
+<figure class="listing" id="lst-pitch27"><figcaption><span><b>Listing 27.1</b> A counter with 11 bits that begins again at <code>period</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/27_square.rb#L77-L81">27_square.rb</a></figcaption><pre data-lang="ruby" data-start="77"><code>    quarter &lt;= quarter + 1
+    full = (quarter == 3) &amp; (count == 2047)
+    count &lt;= mux(begins | full, period, count + (quarter == 3))
+    step &lt;= step + full
+</code></pre></figure>
+
+
+<p><code>count</code> goes up every four ticks. When it’s at 2047, it begins again with the number that the program has set, and <code>step</code> goes on by one. There are eight steps in each wave. So the number of waves in a second is</p>
+<blockquote>
+<p>4,194,304 ÷ 4 ÷ 8 ÷ (2048 − period) = 131,072 ÷ (2048 − period)</p>
+</blockquote>
+<p>For an A, 2048 − period should be 131,072 ÷ 440 = 297.9. We take 298, so <code>period</code> is 1750. The lab listens and counts.</p>
+<pre data-lang="out"><code>439.8 per second</code></pre>
+<p>Nobody will hear the difference.</p>
+<h2 id="the-shape"><span class="number">27.3</span> The shape</h2>
+<p>The eight steps don’t have to be half high and half low.</p>
+<figure id="fig-shapes27"><svg viewBox="0.0 0.0 407.0 100.0" width="705" height="173" role="img" aria-label="The four shapes, each twice."><text x="29.5" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="53.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">1</text><text x="77.8" y="8" text-anchor="middle" font-size="7.5" fill="#555">2</text><text x="102.0" y="8" text-anchor="middle" font-size="7.5" fill="#555">3</text><text x="126.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">4</text><text x="150.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">5</text><text x="174.5" y="8" text-anchor="middle" font-size="7.5" fill="#555">6</text><text x="198.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">7</text><text x="222.8" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="246.9" y="8" text-anchor="middle" font-size="7.5" fill="#555">1</text><text x="271.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">2</text><text x="295.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">3</text><text x="319.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">4</text><text x="343.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">5</text><text x="367.8" y="8" text-anchor="middle" font-size="7.5" fill="#555">6</text><text x="391.9" y="8" text-anchor="middle" font-size="7.5" fill="#555">7</text><text x="10.4" y="27.0" text-anchor="end" font-size="8.5" class="mono">0</text><path d="M17.4,30 H186.5 M186.5,30 V18 M186.5,18 H210.7 M210.7,18 V30 M210.7,30 H379.8 M379.8,30 V18 M379.8,18 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="10.4" y="48.0" text-anchor="end" font-size="8.5" class="mono">1</text><path d="M17.4,39 H41.6 M41.6,39 V51 M41.6,51 H186.5 M186.5,51 V39 M186.5,39 H234.9 M234.9,39 V51 M234.9,51 H379.8 M379.8,51 V39 M379.8,39 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="10.4" y="69.0" text-anchor="end" font-size="8.5" class="mono">2</text><path d="M17.4,60 H41.6 M41.6,60 V72 M41.6,72 H138.2 M138.2,72 V60 M138.2,60 H234.9 M234.9,60 V72 M234.9,72 H331.5 M331.5,72 V60 M331.5,60 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="10.4" y="90.0" text-anchor="end" font-size="8.5" class="mono">3</text><path d="M17.4,93 H41.6 M41.6,93 V81 M41.6,81 H186.5 M186.5,81 V93 M186.5,93 H234.9 M234.9,93 V81 M234.9,81 H379.8 M379.8,81 V93 M379.8,93 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path></svg><figcaption><b>Figure 27.1</b> The four shapes, each twice.</figcaption></figure>
+<p>The first one sounds thin and sharp, the third full and hollow. With number 1 and number 3 you’ll hear no difference at all, because one is the other upside down, and the ear can’t tell.</p>
+
+
+<figure class="listing" id="lst-shape27"><figcaption><span><b>Listing 27.2</b> The shape is a byte, and <code>step</code> picks a bit.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/27_square.rb#L43-L48">27_square.rb</a></figcaption><pre data-lang="ruby" data-start="43"><code>    wave = case_select(shape, {
+      0 =&gt; lit(0b10000000, width: 8), 1 =&gt; lit(0b10000001, width: 8),
+      2 =&gt; lit(0b11100001, width: 8)
+    }, default: lit(0b01111110, width: 8))
+    now = local(:now, (wave &gt;&gt; step)[0], width: 1)
+    level &lt;= mux(on &amp; now, volume, lit(0, width: 4))</code></pre></figure>
+
+
+<p><code>level</code> is what goes out: a number from 0 to 15. It’s <code>volume</code> when the wave is high and 0 when it’s low.</p>
+<h2 id="three-helpers"><span class="number">27.4</span> Three helpers</h2>
+<p>A note from an instrument doesn’t stay the same. It begins loud and fades away. To do that, the program would have to come back every few milliseconds. So there are three small counters in the circuit. They work with slow beats that come from the long counter of the timer.</p>
+<ul>
+<li><strong>Loudness</strong>, 64 beats a second. After every so many beats <code>volume</code> goes up or down by one. This is called the <em>envelope</em>.</li>
+<li><strong>Length</strong>, 256 beats a second. After a given number of beats the voice stops by itself.</li>
+<li><strong>Sweep</strong>, 128 beats a second. After every so many beats the pitch changes: half, a quarter, or an eighth of <code>period</code> and so on is added to it or taken away. Only the first voice has this one.</li>
+</ul>
+
+
+<figure class="listing" id="lst-volume27"><figcaption><span><b>Listing 27.3</b> The loudness fades, or grows.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/27_square.rb#L83-L89">27_square.rb</a></figcaption><pre data-lang="ruby" data-start="83"><code>    volume_now = (volume_count == 1) &amp; (volume_pace != 0)
+    next_volume = mux(louder, mux(volume == 15, volume, volume + 1),
+                      mux(volume == 0, volume, volume - 1))
+    volume &lt;= mux(begins, start_volume,
+              mux(beat_volume &amp; volume_now, next_volume, volume))
+    volume_count &lt;= mux(begins | (beat_volume &amp; (volume_count == 1)),
+                        volume_pace, volume_count - beat_volume)</code></pre></figure>
+
+
+<p>The lab plays a note for each of them. For the first two it prints how loud it is over time, and for the sweep how high it is.</p>
+<pre data-lang="out"><code>quieter:  15 15 14 13 12 11 10  9  8  7  6  5  4  3  2  1
+for 1/8 s: 15 15 15 15 15 15 15 15 15  0  0  0  0  0  0  0  0
+sweeping: 280.4 349.0 479.9 812.1 2688.5 0 0 0</code></pre>
+<p>A shot, a jump, a coin: most of the effects in old games are one note with a sweep. When the new number would no longer fit into 11 bits, the voice is switched off.</p>
+<h2 id="five-registers"><span class="number">27.5</span> Five registers</h2>
+<div class="table-wrap" id="tab-square27"><table>
+<caption><b>Table 27.1</b> The registers of the first voice. The second one has the same from <code>FF16</code> on, without the sweep.</caption><thead>
+<tr>
+<th scope="col">Address</th>
+<th scope="col">Bits</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FF10</code></td>
+<td>6 to 4, 3, 2 to 0</td>
+<td>sweep: how often, up or down, by how much</td>
+</tr>
+<tr>
+<td><code>FF11</code></td>
+<td>7 to 6, 5 to 0</td>
+<td>shape, length (as 64 minus the number of beats)</td>
+</tr>
+<tr>
+<td><code>FF12</code></td>
+<td>7 to 4, 3, 2 to 0</td>
+<td>loudness at the beginning, up or down, how fast</td>
+</tr>
+<tr>
+<td><code>FF13</code></td>
+<td>7 to 0</td>
+<td>the lower eight bits of <code>period</code></td>
+</tr>
+<tr>
+<td><code>FF14</code></td>
+<td>7, 6, 2 to 0</td>
+<td>begin, use the length, the upper three bits of <code>period</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A 1 in bit 7 of the last one starts the note. In the circuit it’s <code>begins</code>, and it loads all the counters.</p>
+<h2 id="how-do-we-listen"><span class="number">27.6</span> How do we listen?</h2>
+<p>We don’t have a loudspeaker, but we have a file. <code>listen</code> runs the console and writes down the level every 128 ticks, 32,768 times a second. <code>write_wav</code> makes a sound file of it, that you can play on your computer.</p>
+<p><code>pitch</code> counts how often the level goes up through the middle, and <code>loudness</code> looks for the largest difference. That’s what the numbers above come from. If you want to <em>hear</em> a sound, you play it. If you want to know if it’s right, measure it.</p>
+<h2 id="exercises"><span class="number">27.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-27-1"><p><a href="#ex-27-1" class="exercise-number">27.1</a> Which <code>period</code> belongs to 262 waves a second? And what’s the lowest note that this voice can play?</p>
+</div><div class="exercise" id="ex-27-2"><p><a href="#ex-27-2" class="exercise-number">27.2</a> How long is a note with 16 in the lower bits of <code>FF11</code> and a 1 in bit 6 of <code>FF14</code>?</p>
+</div><div class="exercise" id="ex-27-3"><p><a href="#ex-27-3" class="exercise-number">27.3</a> What must be in <code>FF12</code> for a note that begins at 15 and is gone after a second?</p>
+</div><div class="exercise" id="ex-27-4"><p><a href="#ex-27-4" class="exercise-number">27.4</a> The step from one <code>period</code> to the next is small for low notes and large for high ones. How large is it at 4000 waves a second?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-27-5"><p><a href="#ex-27-5" class="exercise-number">27.5</a> Play a scale from A to A and measure each note. From one key of a piano to the next, black ones included, is a factor of ¹²√2, about 1.0595.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-27-6"><p><a href="#ex-27-6" class="exercise-number">27.6</a> On the Apple II a program could play any shape it liked, by clicking at the right moments. What can this voice not do? What’s the program free to do instead?</p>
+</div></div>

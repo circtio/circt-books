@@ -1,0 +1,108 @@
+<p>The picture is drawn by a rule for making a point hop about on a sheet of paper. It’s a simple rule, but it uses numbers like 0.25 and −1.5. Our processor has only whole numbers from 0 to 255. So before anything else, we need a way to write fractions.</p>
+<h2 id="counting-in-quarters"><span class="number">17.1</span> Counting in quarters</h2>
+<p>You can do it without any new hardware. You probably do it already, with money. A price of 3.45 is really a count of 345 cents. You add and subtract the cents as whole numbers, and put the point in when you write the price down.</p>
+<p>We’ll count in <em>quarters</em>. The byte 6 will stand for six quarters, which is 1.5. Negative numbers are in two’s complement, as in <a href="../../digital-logic/numbers-below-zero/">Chapter 9 of Volume 1</a>, so <code>FA</code>, which is −6, stands for −1.5.</p>
+<div class="table-wrap" id="tab-quarters"><table>
+<caption><b>Table 17.1</b> Some numbers, counted in quarters.</caption><thead>
+<tr>
+<th scope="col">Value</th>
+<th scope="col">Quarters</th>
+<th scope="col">Byte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.25</td>
+<td>1</td>
+<td><code>01</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>4</td>
+<td><code>04</code></td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>6</td>
+<td><code>06</code></td>
+</tr>
+<tr>
+<td>−0.25</td>
+<td>−1</td>
+<td><code>FF</code></td>
+</tr>
+<tr>
+<td>−2</td>
+<td>−8</td>
+<td><code>F8</code></td>
+</tr>
+<tr>
+<td>the largest, 31.75</td>
+<td>127</td>
+<td><code>7F</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>This is called a <em>fixed point</em> number, because the point is always in the same place. In binary, it’s just to the left of the last two bits: 6 is 000001.10. The processor doesn’t know that. Only we do.</p>
+<p>There’s nothing between two quarters. If you need 0.3, you have to put up with 0.25. With a finer unit, such as sixteenths, you’d get closer, but a byte would run out sooner: sixteenths go only up to 7.9. With a fixed number of bits you can have fine steps or a long range, but not both.</p>
+<h2 id="adding-and-multiplying"><span class="number">17.2</span> Adding and multiplying</h2>
+<p>Adding is easy. Two quarters plus three quarters is five quarters. The bytes just add.</p>
+<p>Multiplying needs one more step. What’s 1.5 × 2? In quarters it’s 6 × 8 = 48. But the right answer is 3, which is 12 quarters. We’re out by a factor of 4, because a quarter times a quarter is a <em>sixteenth</em>. So 48 is a count of sixteenths, and to get back to quarters we divide by 4.</p>
+<p>So after every multiplication, divide by 4. If the division leaves a remainder, it’s lost. 1 × 1 is 1, divided by 4 is 0: a quarter times a quarter is a sixteenth, and we can’t write sixteenths, so we get 0.</p>
+<h2 id="the-rule-for-hopping"><span class="number">17.3</span> The rule for hopping</h2>
+<p>Put a point on squared paper. Its position is two numbers: <em>x</em>, how far it is to the right of the middle, and <em>y</em>, how far up. Choose two more numbers, <em>cx</em> and <em>cy</em>, and keep them the same all the time. Now the point hops. Its new position is</p>
+<blockquote>
+<p>new <em>x</em> = <em>x</em> × <em>x</em> − <em>y</em> × <em>y</em> + <em>cx</em></p>
+<p>new <em>y</em> = 2 × <em>x</em> × <em>y</em> + <em>cy</em></p>
+</blockquote>
+<p>It starts in the middle, at 0, 0, and hops again and again by the same rule.</p>
+<p>For some choices of <em>cx</em> and <em>cy</em> the point stays near the middle for ever. For others it soon flies off, further with each hop. It’s known that once it’s more than 2 away from the middle, it’ll never come back. So we have a test: hop until the point is outside a circle of radius 2, or until we’ve lost patience. We’ll lose patience after twelve hops.</p>
+<div class="example" id="exa-hops"><p class="title"><b>Example 17.1</b> Five hops with a pencil</p>
+<p>Take <em>cx</em> = 0.5 and <em>cy</em> = 0. Since <em>cy</em> and <em>y</em> are both 0, <em>y</em> stays 0, and <em>x</em> goes</p>
+<p>0, then 0 × 0 + 0.5 = 0.5, then 0.25 + 0.5 = 0.75, then 0.5625 + 0.5 = 1.0625, then 1.1289 + 0.5 = 1.6289, then 2.6533 + 0.5 = 3.1533.</p>
+<p>After five hops it’s more than 2 from the middle.</p>
+<p>Now in quarters. <em>cx</em> is 2. The squares have to be divided by 4.</p>
+<p>0, then 0 + 2 = 2, then 4 ÷ 4 + 2 = 3, then 9 ÷ 4 + 2 = 4, then 16 ÷ 4 + 2 = 6, then 36 ÷ 4 + 2 = 11.</p>
+<p>Eleven quarters is 2.75, and that’s outside too, after five hops. We got 2.75 where the true answer is 3.15. Quarters are coarse. But we reached the same verdict.</p>
+</div>
+<h2 id="how-far-is-far"><span class="number">17.4</span> How far is far?</h2>
+<p>How do we know when the point is outside the circle? By Pythagoras, the square of its distance from the middle is <em>x</em>² + <em>y</em>². The point is outside if that’s more than 2², which is 4.</p>
+<p>There’s no need for a square root. And in our units, <em>x</em> × <em>x</em> comes out in sixteenths, and 4 is 64 sixteenths. So the test is</p>
+<blockquote>
+<p><em>x</em> × <em>x</em> + <em>y</em> × <em>y</em> &gt; 64</p>
+</blockquote>
+<p>with <em>x</em> and <em>y</em> in quarters, and no division.</p>
+<h2 id="in-ruby"><span class="number">17.5</span> In Ruby</h2>
+<p>Before we ask the processor to do any of this, we’ll write it in Ruby. Ruby’s numbers don’t overflow, and it’s much easier to see whether the rule is right. Later we can compare.</p>
+
+
+<figure class="listing" id="lst-quarter"><figcaption><span><b>Listing 17.1</b> Dividing by 4, towards zero.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/17_hops.rb#L4-L6">17_hops.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>def quarter(n)
+  n.negative? ? -(-n / 4) : n / 4
+end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-hop"><figcaption><span><b>Listing 17.2</b> One hop, and the test.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/17_hops.rb#L8-L13">17_hops.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>def hop(x, y, cx, cy)
+  [quarter(x * x - y * y) + cx, quarter(2 * x * y) + cy]
+end
+
+def far?(x, y)
+  x * x + y * y &gt; 64</code></pre></figure>
+
+
+<p>Why does <code>quarter</code> treat negative numbers separately? Because of our processor’s <code>DIV</code>. It knows nothing about signs. To divide −6 by 4 with it, you divide 6 by 4 and change the sign of the answer, which gives −1. Ruby by itself would give −2, because it always rounds down. Either would do for the picture, but the two programs have to agree, or there’s no point in comparing them.</p>
+<pre data-lang="out"><code>c=(-5,-4): 3 hops  (0,0) (-5,-4) (-3,6) (-11,-13)
+c=(1,1): 12 hops  (0,0) (1,1) (1,1) (1,1) (1,1) (1,1)
+c=(-8,0): 12 hops  (0,0) (-8,0) (8,0) (8,0) (8,0) (8,0)
+c=(2,0): 5 hops  (0,0) (2,0) (3,0) (4,0) (6,0) (11,0)</code></pre>
+<p>The last line is our example. Check the first one yourself with a pencil. It will turn up again in <a href="../a-mistake-nobody-could-see/">Chapter 21</a>.</p>
+<h2 id="exercises"><span class="number">17.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-17-1"><p><a href="#ex-17-1" class="exercise-number">17.1</a> Write 2.75, −0.5 and −8 in quarters, as bytes.</p>
+</div><div class="exercise" id="ex-17-2"><p><a href="#ex-17-2" class="exercise-number">17.2</a> What’s 2.5 × 1.5 in quarters? What do you get after dividing by 4? What’s the true answer?</p>
+</div><div class="exercise" id="ex-17-3"><p><a href="#ex-17-3" class="exercise-number">17.3</a> Check the hops for <em>c</em> = (−5, −4).</p>
+</div><div class="exercise" id="ex-17-4"><p><a href="#ex-17-4" class="exercise-number">17.4</a> What’s the largest <em>x</em> in quarters for which <em>x</em> × <em>x</em> fits in a byte?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-17-5"><p><a href="#ex-17-5" class="exercise-number">17.5</a> Change <code>17_hops.rb</code> so that it counts in sixteenths. (Which numbers have to change?) How far from the true 3.1533 is the fifth hop now?</p>
+</div><div class="exercise" id="ex-17-6"><p><a href="#ex-17-6" class="exercise-number">17.6</a> Make <code>quarter</code> round down as Ruby does, for negative numbers too. Try <em>cx</em> from −8 to 4 with <em>cy</em> from −5 to 5, which makes 143 pairs. For how many does the number of hops change?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-17-7"><p><a href="#ex-17-7" class="exercise-number">17.7</a><a href="#lst-quarter">Listing 17.1</a> throws the remainder away. How would you round to the <em>nearest</em> quarter, using only instructions that our processor has?</p>
+</div></div>

@@ -1,0 +1,125 @@
+<p>A sign with one line is fine for a shop window. We want 24 lines, and they should come from the RAM, so that a program can change them. The font and the shift register stay as they are. What’s new is the question of which box to read.</p>
+<h2 id="the-obvious-way"><span class="number">5.1</span> The obvious way</h2>
+<p>Let’s say that the text begins at <code>0400</code>, and that the lines follow one another. Then the letter in column <em>c</em> of line <em>r</em> is in box</p>
+<blockquote>
+<p><code>0400</code> + 40 × <em>r</em> + <em>c</em></p>
+</blockquote>
+<p>Multiplying by 40 isn’t hard. 40 is 32 + 8, so it takes two shifts and an adder, and another adder for the column. In 1977 that would have cost four or five chips, and the whole computer had about eighty.</p>
+<p>Wozniak looked for something cheaper, and so will we, though not for the same reason. The Apple II’s programs know where the lines are. If we put them anywhere else, none of those programs will work. So this chapter is about understanding somebody else’s bargain.</p>
+<h2 id="the-bargain"><span class="number">5.2</span> The bargain</h2>
+<p>Three lines of 40 letters make 120, which is nearly 128. And 128 is a round number: you get it by leaving seven bits free. So put three lines into each group of 128 boxes, and leave the last 8 boxes empty. Eight groups of three make 24 lines, and they fill 1024 boxes.</p>
+<p>Which three? If lines 0, 1 and 2 were in the first group, we’d have to divide the line number by 3 to find the group. That’s no better than before. But look at the line number in binary. It has five bits. The lowest three can choose one of eight groups, just as they are. The highest two are 00, 01 or 10, because there are only 24 lines, and they say which part of the group it is. So lines 0, 8 and 16 share a group, and so do 1, 9 and 17.</p>
+<blockquote>
+<p>box = <code>0400</code> + 128 × (lowest three bits) + 40 × (highest two bits) + column</p>
+</blockquote>
+
+
+<figure class="listing" id="lst-where5"><figcaption><span><b>Listing 5.1</b> The same in Ruby. <code>row % 8</code> is the lowest three bits, and <code>row / 8</code> the others.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/05_where.rb#L2-L4">05_where.rb</a></figcaption><pre data-lang="ruby" data-start="2"><code>def line_starts(first = 0x0400)
+  24.times.map { |row| first + row % 8 * 128 + row / 8 * 40 }
+end</code></pre></figure>
+
+
+<pre data-lang="out"><code>lines 0 to 7: 0400 0480 0500 0580 0600 0680 0700 0780
+lines 8 to 15: 0428 04A8 0528 05A8 0628 06A8 0728 07A8
+lines 16 to 23: 0450 04D0 0550 05D0 0650 06D0 0750 07D0
+64 boxes are left over, the first at 0478</code></pre>
+<p>For whoever writes a program this is a nuisance. When you go down one line, the address usually goes up by 128, but from line 7 to line 8 it falls by 856. Most programs keep a table with the 24 addresses, and ours will too.</p>
+<p>The 64 boxes that are left over are called <em>screen holes</em>. They’re on no line, so nothing that’s in them can be seen. In <a href="../the-slots/">Chapter 20</a> somebody will find a use for them.</p>
+<h2 id="doing-it-with-gates"><span class="number">5.3</span> Doing it with gates</h2>
+<p>40 times the highest two bits is 8 × 5 × <em>h</em>, and 5 × <em>h</em> is 4 × <em>h</em> + <em>h</em>. For numbers with two bits, 4 × <em>h</em> + <em>h</em> needs no adder. It’s just <em>h</em> written twice: if <em>h</em> is <code>10</code>, then 5 × <em>h</em> is <code>1010</code>. So the 40 × <em>h</em> is a matter of wiring, and the only sum that’s left is the one with the column.</p>
+
+
+<figure class="listing" id="lst-addr5"><figcaption><span><b>Listing 5.2</b> The address of a letter. <code>line[7..3]</code> is the line of text, and <code>line[2..0]</code> the row of dots in it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/05_screen.rb#L30-L34">05_screen.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>    # 128 times the lowest three bits of the row, plus 40 times the others
+    rows = cat(line[5..3], lit(0, width: 7))
+    band = cat(lit(0, width: 3), line[7..6], line[7..6], lit(0, width: 3))
+    here = rows + band + column
+    addr &lt;= cat(lit(1, width: 6), here[9..0])</code></pre></figure>
+
+
+<p><code>rows</code> has the lowest three bits at the place where a 1 counts 128. <code>band</code> has the highest two bits twice, and then three zeros, which multiply by 8. Then we add the column. <code>here</code> can’t be more than 1023, so ten bits are enough, and in front of them goes a 1 that stands for <code>0400</code>.</p>
+<div class="example" id="exa-addr5"><p class="title"><b>Example 5.1</b> Line 17, column 5</p>
+<p>17 is <code>10001</code>, so the lowest three bits are 001 and the highest two are <code>10</code>. <code>rows</code> is 128, and <code>band</code> is <code>1010000</code>, which is 80. The sum is 128 + 80 + 5 = 213, or <code>D5</code>, and the box is <code>04D5</code>. The table says that line 17 begins at <code>04D0</code>.</p>
+</div>
+<h2 id="when-to-read"><span class="number">5.4</span> When to read</h2>
+<p>The message in the last chapter was in a memory that answers at once. Our RAM is one that waits for the clock. That’s the kind we got to know in <a href="../../cpu8/a-slower-memory/">Chapter 16 of Volume 2</a>, and the reason is the same: large memories, on an FPGA or on a chip of their own, need a clock. You give it an address, and after the next rising edge it has the byte.</p>
+
+
+<figure class="listing" id="lst-ram5"><figcaption><span><b>Listing 5.3</b> 64K of RAM, for now.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/05_ram.rb#L3-L13">05_ram.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class Ram &lt; CIRCT::Component
+  include CIRCT::DSL::Memory
+  input :clk
+  input :we
+  input :addr, width: 16
+  input :din, width: 8
+  output :dout, width: 8
+  memory :bytes, depth: 65_536, width: 8
+  sync_write :bytes, clock: :clk, enable: :we, addr: :addr, data: :din
+  sync_read :dout, from: :bytes, clock: :clk, addr: :addr
+end</code></pre></figure>
+
+
+<p>We have fourteen ticks for each column, so there’s no hurry. Table 5.1 shows what happens in them.</p>
+<div class="table-wrap" id="tab-ticks5"><table>
+<caption><b>Table 5.1</b> One column.</caption><thead>
+<tr>
+<th scope="col">Tick</th>
+<th scope="col">What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>column</code> has just changed, and the address of the new letter is on its way to the RAM</td>
+</tr>
+<tr>
+<td>1</td>
+<td>the RAM shows the letter</td>
+</tr>
+<tr>
+<td>5</td>
+<td>at the end of this tick the letter goes into the register <code>byte</code></td>
+</tr>
+<tr>
+<td>6 to 13</td>
+<td>the font has time to find the row of dots</td>
+</tr>
+<tr>
+<td>13</td>
+<td>at the end of it, <code>last</code> loads the dots into the shift register</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Why do we take the letter in tick 5, when it’s been there since tick 1? We could take it earlier. What matters is that after tick 5 the screen doesn’t need the RAM any more, and that will be worth a lot in the next part.</p>
+
+
+<figure class="listing" id="lst-byte5"><figcaption><span><b>Listing 5.4</b> The registers of the screen.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/05_screen.rb#L43-L48">05_screen.rb</a></figcaption><pre data-lang="ruby" data-start="43"><code>    byte &lt;= mux(tick == 5, data_in, byte)
+    # Bit 7 says that the letter is light on dark.
+    seven = glyph[6..0] ^ (~byte[7]).replicate(7)
+    doubled = cat(*6.downto(0).flat_map { |i| [seven[i], seven[i]] })
+    dots &lt;= mux(last, doubled, dots &gt;&gt; 1)
+    showing &lt;= mux(last, visible, showing)</code></pre></figure>
+
+
+<h2 id="dark-letters-on-light"><span class="number">5.5</span> Dark letters on light</h2>
+<p>The font only uses six bits of the letter, so there are two left over. The Apple II uses them to say how the letter should look. If bit 7 is 1, it’s light on a dark background, as usual. If it’s 0, the letter is dark on light. That’s <code>.replicate(7)</code> in the listing: if bit 7 is 0, all seven dots are turned over with XOR.</p>
+<p>So a program that wants an ordinary <code>A</code> on the screen has to store <code>C1</code> and not <code>41</code>. It’s strange at first, but you get used to it: ordinary text has bit 7 set.</p>
+<p>What about bit 6? That’s for letters that flash. We’ll add it in <a href="../a-box-that-changes-when-you-look-at-it/">Chapter 12</a>.</p>
+<h2 id="a-page"><span class="number">5.6</span> A page</h2>
+<p>Let’s fill the 24 lines from Ruby and look at the result. <code>page_of</code> in <code>05_letters.rb</code> takes a list of lines and puts them where they belong. The machine in <code>05_page.rb</code> is only a <code>Scan</code>, a <code>Screen</code> and a <code>Ram</code>, with the wires between them.</p>
+<figure id="fig-page5"><img src="../images/05_page.png" alt="A page of text, with one line dark on light." style="width:74%" loading="lazy"><figcaption><b>Figure 5.1</b> A page of text, with one line dark on light.</figcaption></figure>
+<p>There’s another way to check it, which will be useful all through this book. The method <code>letters</code>, in the same file, goes through the television’s picture, cuts it up into fields of 7 × 8 dots, and compares each one with the drawings in the font. In other words, it reads the screen. It never looks into the RAM. If what it reads is what we wrote, then the address, the timing, the font, the shift register, the sync and the television are all right.</p>
+
+
+<figure class="listing" id="lst-read5"><figcaption><span><b>Listing 5.5</b> Read the screen, and compare it with what we wanted.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/05_page.rb#L53-L54">05_page.rb</a></figcaption><pre data-lang="ruby" data-start="53"><code>  puts desk.letters
+  raise 'something was misread' unless desk.letters == text</code></pre></figure>
+
+
+<h2 id="exercises"><span class="number">5.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-5-1"><p><a href="#ex-5-1" class="exercise-number">5.1</a> In which box is the letter in the last column of the last line? And the one in the middle of line 12, column 20?</p>
+</div><div class="exercise" id="ex-5-2"><p><a href="#ex-5-2" class="exercise-number">5.2</a> Which line and column does box <code>0633</code> belong to? And <code>067B</code>?</p>
+</div><div class="exercise" id="ex-5-3"><p><a href="#ex-5-3" class="exercise-number">5.3</a> Write down <code>rows</code>, <code>band</code> and <code>here</code> for line 23, column 39.</p>
+</div><div class="exercise" id="ex-5-4"><p><a href="#ex-5-4" class="exercise-number">5.4</a> How many bytes have to be stored to write <code>HELLO</code> in the ordinary way, and which?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-5-5"><p><a href="#ex-5-5" class="exercise-number">5.5</a> Make a <code>Screen</code> that has its lines one after the other, 40 × <em>r</em> + <em>c</em>. How many adders do you need? What does it show when the page is laid out in the Apple’s way?</p>
+</div><div class="exercise" id="ex-5-6"><p><a href="#ex-5-6" class="exercise-number">5.6</a> Take the letter in tick 0 instead of tick 5. What do you see, and why?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-5-7"><p><a href="#ex-5-7" class="exercise-number">5.7</a> If the television’s picture is right, <code>letters</code> finds the right text. Is it also true the other way round? Think of a mistake in the picture that <code>letters</code> wouldn’t notice.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-5-8"><p><a href="#ex-5-8" class="exercise-number">5.8</a> Give each line a color of its own, or rather its own brightness: a memory with 24 boxes that says, for each line of text, whether it’s shown normally, dark on light, or not at all.</p>
+</div></div>

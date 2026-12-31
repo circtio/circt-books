@@ -1,0 +1,83 @@
+<p>Processor, caches, arbiter and memory have been growing on a table. In this chapter we put them on a board, and decide who answers to which address.</p>
+<h2 id="the-map"><span class="number">21.1</span> The map</h2>
+<p>With 32 address wires there’s room for everything. Whoever builds a board can put the devices where they like, but there’s a custom, and we follow it. It’s the map of a machine that many people use to try out operating systems for RISC-V, called <code>virt</code>. It exists only as a program. If ours looks the same, an operating system won’t notice the difference.</p>
+<div class="table-wrap" id="tab-map21"><table>
+<caption><b>Table 21.1</b> The map of our board. The last three columns are for later chapters.</caption><thead>
+<tr>
+<th scope="col">Address</th>
+<td></td>
+<th scope="col">Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>00100000</code></td>
+<td>storing something here stops the machine</td>
+<td></td>
+</tr>
+<tr>
+<td><code>02000000</code></td>
+<td>timer</td>
+<td>25</td>
+</tr>
+<tr>
+<td><code>0c000000</code></td>
+<td>the box that collects interrupts</td>
+<td>31</td>
+</tr>
+<tr>
+<td><code>10000000</code></td>
+<td>serial port</td>
+<td>22</td>
+</tr>
+<tr>
+<td><code>10001000</code></td>
+<td>disk</td>
+<td>34</td>
+</tr>
+<tr>
+<td><code>80000000</code> to <code>87ffffff</code></td>
+<td>the large memory, 128 MB</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Everything that begins with a 1 in bit 31 is memory. Everything else is a device. That makes the decision a short one.</p>
+
+
+<figure class="listing" id="lst-device21"><figcaption><span><b>Listing 21.1</b> One bit decides where a load or a store goes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/21_processor.rb#L73-L79">21_processor.rb</a></figcaption><pre data-lang="ruby" data-start="73"><code>    d_cached &lt;= d_want &amp; d_addr[31]
+    device = d_want &amp; ~d_addr[31]
+    dev_want &lt;= device
+    dev_store &lt;= d_store
+    dev_at &lt;= d_real
+    dev_out &lt;= d_out
+    d_word &lt;= mux(device, dev_in, c_word)</code></pre></figure>
+
+
+<p>A device must never be in a cache. Think of a box that says if a key has been pressed. If the cache kept the answer, the program would read “no” forever. So everything from the devices goes past the caches, one word at a time, and is there in the same tick.</p>
+<p>From here on the processor with its caches is one component, and it has two connections. One goes to the large memory and carries 16 words at a time. The other goes to the devices.</p>
+<figure id="fig-board21"><svg viewBox="-46.0 -24.0 458.0 172.0" width="707" height="266" role="img" aria-label="The board. The processor has one door for the memory and one for the devices."><path d="M0.0,42.0 L0.0,0.0 L80.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M80.0,0.0 L74.5,2.4 L74.5,-2.4 z" fill="#1b1b1b"></path><path d="M42.0,62.0 L80.0,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M80.0,62.0 L74.5,64.4 L74.5,59.6 z" fill="#1b1b1b"></path><path d="M0.0,82.0 L0.0,124.0 L80.0,124.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M80.0,124.0 L74.5,126.4 L74.5,121.6 z" fill="#1b1b1b"></path><path d="M164.0,0.0 L244.0,0.0 L244.0,42.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M244.0,42.0 L241.6,36.5 L246.4,36.5 z" fill="#1b1b1b"></path><path d="M164.0,62.0 L202.0,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M202.0,62.0 L196.5,64.4 L196.5,59.6 z" fill="#1b1b1b"></path><path d="M286.0,62.0 L324.0,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M324.0,62.0 L318.5,64.4 L318.5,59.6 z" fill="#1b1b1b"></path><rect x="-42.0" y="42.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">core</tspan></text><rect x="80.0" y="-20.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="122.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">cache</tspan></text><text x="122.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">instructions</tspan></text><rect x="80.0" y="42.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="122.0" y="60.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">cache</tspan></text><text x="122.0" y="70.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">numbers</tspan></text><rect x="202.0" y="42.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="244.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">arbiter</tspan></text><rect x="324.0" y="42.0" width="84.0" height="40.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="366.0" y="60.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">DRAM</tspan></text><text x="366.0" y="70.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">128 MB</tspan></text><rect x="80.0" y="104.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="122.0" y="127.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">devices</tspan></text></svg><figcaption><b>Figure 21.1</b> The board. The processor has one door for the memory and one for the devices.</figcaption></figure>
+<h2 id="the-large-memory-in-the-simulator"><span class="number">21.2</span> The large memory in the simulator</h2>
+<p>128 MB in our simulator would be a long list. It brings one of its own, though, which was made for circt’s processors. We only have to use the same names for the pins, and then we get a memory, and in addition a very quick way to let the clock run without coming back to Ruby after each tick. From now on a new <code>Computer</code> runs about 300,000 ticks in a second.</p>
+
+
+<figure class="listing" id="lst-run21"><figcaption><span><b>Listing 21.2</b> A computer is a board with something in its memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/21_run.rb#L6-L10">21_run.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>  computer = Computer.new(Board, {0x8000_0000 =&gt; program(name, march: 'rv32im')})
+  computer.run
+  printf "%-22s %6d ticks, %5.2f for each instruction\n", computer.paper.lines.first.chomp,
+         computer.ticks, computer.ticks_each
+end</code></pre></figure>
+
+
+<p>The programs are the ones from <a href="../programs-from-a-compiler/">Chapter 10</a>, translated for <code>rv32im</code>.</p>
+<pre data-lang="out"><code>Hello from C              600 ticks,  2.69 for each instruction
+303 primes below 2000   32500 ticks,  1.16 for each instruction
+0 63773 0 mistakes      71500 ticks,  1.14 for each instruction
+136960                 154000 ticks, 10.41 for each instruction</code></pre>
+<p><code>hello</code> is the slowest of them, in a way. It’s so short that nearly every line that it needs is a miss. The others have the time to warm up.</p>
+<h2 id="exercises"><span class="number">21.3</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-21-1"><p><a href="#ex-21-1" class="exercise-number">21.1</a> How many address wires does the large memory need, if it’s asked by the word?</p>
+</div><div class="exercise" id="ex-21-2"><p><a href="#ex-21-2" class="exercise-number">21.2</a> What does a load from <code>90000000</code> do on this board? And from <code>10000100</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-21-3"><p><a href="#ex-21-3" class="exercise-number">21.3</a> Add a device at <code>10002000</code>: a register with 8 bits that can be written and read, with its outputs on pins of the board. Imagine a small lamp at each of them. Write a C program that lets a light run back and forth.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-21-4"><p><a href="#ex-21-4" class="exercise-number">21.4</a> Why is it practical if a store to a device doesn’t take effect before the instruction is in M? What would happen in X?</p>
+</div><div class="exercise" id="ex-21-5"><p><a href="#ex-21-5" class="exercise-number">21.5</a> What does the program see if it loads a word from a device and the device only has bytes? Look at how the serial port will be connected in the next chapter: its byte is put on all four lanes.</p>
+</div></div>

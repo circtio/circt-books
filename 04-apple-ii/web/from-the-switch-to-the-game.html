@@ -1,0 +1,102 @@
+<p>Let’s put the game on a disk, put the disk into the drive, and turn on the power. We don’t type anything and nothing is loaded into the RAM.</p>
+
+
+<figure class="listing" id="lst-disk27"><figcaption><span><b>Listing 27.1</b> Turn it on, and wait until there’s a ball.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/27_disk.rb#L8-L18">27_disk.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>  disk = starting_disk(game_bytes(speed: 40), place: 0x0c00)
+  desk = Desk.new(AppleII, {rom__bytes: WHOLE_BYTES, disk__program: boot_card,
+                            drive__surface: disk}, KEYS_UP)
+  # Only the power is turned on. Wait until there's a ball.
+  player = Player.new(desk)
+  pictures = 0
+  until player.ball &amp;&amp; desk.letters[21].include?('SCORE')
+    desk.pictures(1)
+    pictures += 1
+  end
+  puts "the game begins after #{(pictures / 59.92).round(2)} seconds"</code></pre></figure>
+
+
+<pre data-lang="out"><code>the game begins after 0.9 seconds</code></pre>
+<figure id="fig-disk27"><img src="../images/27_disk.png" alt="One second after that." style="width:74%" loading="lazy"><figcaption><b>Figure 27.1</b> One second after that.</figcaption></figure>
+<p>What happened in those 0.9 seconds? Go through it slowly. There’s something from every part of the book in it, and from the three volumes before it.</p>
+<div class="table-wrap" id="tab-story27"><table>
+<caption><b>Table 27.1</b> From the power switch to the first ball.</caption><thead>
+<tr>
+<td></td>
+<th scope="col">What happens</th>
+<th scope="col">Where we built it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>rst</code> puts every register into its first state. The counters of the screen begin at once, and there’s a picture, though it’s full of rubbish.</td>
+<td><a href="../../digital-logic/remembering-a-bit/">Volume 1, Chapter 12</a>; <a href="../how-a-television-draws/">Chapter 2</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>The processor fetches its first address from <code>FFFC</code>.</td>
+<td><a href="../../mos-6502/where-to-begin/">Volume 3, Chapter 18</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>The ROM sets up the hooks, wipes the screen and prints its name. The letters go through the font and the shift register.</td>
+<td>Chapters 4, 5, 8, 9</td>
+</tr>
+<tr>
+<td>4</td>
+<td>It finds the sign on the card in slot 6 and jumps to <code>C600</code>.</td>
+<td>Chapters 20, 25</td>
+</tr>
+<tr>
+<td>5</td>
+<td>The motor starts. The coils pull the arm to track 0.</td>
+<td><a href="../a-head-over-a-turning-disk/">Chapter 21</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>The card finds the ones and zeros by their timing, and falls into step on the self-sync bytes.</td>
+<td><a href="../where-does-a-byte-begin/">Chapter 22</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>The program catches a byte every 32 cycles, looks up its number, and puts the bits together.</td>
+<td>Chapters 23, 24</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Sector 0 is a loader. It fetches two more sectors with the game in them, and jumps to <code>0C00</code>.</td>
+<td><a href="../pulling-itself-up/">Chapter 25</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Touching three addresses changes the picture from text to blocks. The burst goes out, and the television turns on its colors.</td>
+<td>Chapters 14, 16, 17</td>
+</tr>
+<tr>
+<td>10</td>
+<td>The game draws the wall and serves the ball. The knob’s timer starts for the first time.</td>
+<td>Chapters 19, 26</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All the while, in every single cycle, the screen has had the RAM for seven ticks and the processor for the other seven.</p>
+<h2 id="how-much-hardware-is-it"><span class="number">27.1</span> How much hardware is it?</h2>
+<p>It’s worth counting what we’ve built. The processor is the one from <a href="../../mos-6502/">Volume 3</a>. Around it there are:</p>
+<ul>
+<li>three counters, an address with two adders, a font, and a shift register;</li>
+<li>a receiver with eleven bits, a table, and a letter that waits;</li>
+<li>four switches, one flip-flop for the loudspeaker, and two timers;</li>
+<li>a decoder for the slots, and a disk card with about sixty flip-flops.</li>
+</ul>
+<p>And three memories. Compared with the processor, it’s not much. Most of what we’d call “the Apple II” is in the programs, and in the agreements about which address does what.</p>
+<h2 id="when-it-doesnt-work"><span class="number">27.2</span> When it doesn’t work</h2>
+<p>It didn’t work the first time, of course. You’ll have the same experience when you change something, so here’s how we looked for the mistakes. The machine is too big for a waveform. A second has 14 million ticks.</p>
+<p>Work from the back. Is there a picture? If there is, then the clock, the counters and the RAM are fine. Does the text appear? Then the processor runs, and the ROM is all right. After that, ask what the program is <em>waiting</em> for. In a computer that has stopped, the processor is nearly always going round in a small loop. <code>desk.look(:cpu__pc_out)</code> a few times in a row tells you which one. If it’s between <code>C600</code> and <code>C6FF</code>, look at which half track the head is on, and which byte the card is showing.</p>
+<p>Then make it smaller. The trouble with the 84 ticks from <a href="../where-does-a-byte-begin/">Chapter 22</a> showed itself as a program that sometimes hung while it was being loaded. That’s no use to anybody. One sector, read over and over again, is better, and that’s how <code>24_read.rb</code> came about. Better still is a test with nothing but the card and a row of bits, where you can see each byte and for how long it’s there. That’s <code>22_bytes.rb</code>.</p>
+<h2 id="exercises"><span class="number">27.3</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-27-1"><p><a href="#ex-27-1" class="exercise-number">27.1</a> How many ticks are 0.9 seconds, and how many cycles? How many pictures did the television draw in that time?</p>
+</div><div class="exercise" id="ex-27-2"><p><a href="#ex-27-2" class="exercise-number">27.2</a> Which steps in <a href="#tab-story27">Table 27.1</a> would still work if the keyboard’s circuit were missing? And without the RAM?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-27-3"><p><a href="#ex-27-3" class="exercise-number">27.3</a> Find out when each step begins, by looking at the program counter, the motor, the half track and the switches.</p>
+</div><div class="exercise" id="ex-27-4"><p><a href="#ex-27-4" class="exercise-number">27.4</a> Change one bit on the disk, in the middle of the game’s first sector. What does the machine do? And in the sync bytes?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-27-5"><p><a href="#ex-27-5" class="exercise-number">27.5</a> Imagine that the power fails for an instant, but the RAM keeps its contents. What does a real Apple II do then? How could a program tell a reset from being switched on?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-27-6"><p><a href="#ex-27-6" class="exercise-number">27.6</a> Put two programs on the disk, and let the loader ask which one you want.</p>
+</div></div>

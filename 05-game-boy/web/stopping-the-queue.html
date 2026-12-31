@@ -1,0 +1,130 @@
+<p>In <a href="../a-queue-between-two-machines/">Chapter 5</a> we made a queue between the fetcher and the glass, and said that it’s good because each side can wait. Now somebody has to wait. An object begins in the middle of a line, and its dots aren’t there yet.</p>
+<h2 id="stop-fetch-go-on"><span class="number">23.1</span> Stop, fetch, go on</h2>
+<p>The dots of an object come from the same picture memory as the background. So there has to be a moment in which the fetcher steps aside. This is what happens when a slot has a hit:</p>
+<ol>
+<li>No dot leaves the queue. The glass waits.</li>
+<li>The fetcher finishes the tile that it’s working on.</li>
+<li>The object circuit gets the number and the looks from the memory of the objects, and two bytes from the picture memory.</li>
+<li>The dots of the object go into a queue of their own.</li>
+<li>Everything goes on.</li>
+</ol>
+<figure id="fig-stop23"><svg viewBox="0.0 0.0 407.0 79.0" width="705" height="137" role="img" aria-label="An object in the middle of a line. For a few ticks no dot is sent."><text x="60.9" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="83.0" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="105.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="127.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="149.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="171.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="193.7" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="215.8" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="238.0" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="260.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="282.2" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="304.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="326.5" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="348.7" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="370.8" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="392.9" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="42.8" y="27.0" text-anchor="end" font-size="8.5" class="mono">shift</text><path d="M49.8,18 H116.2 M116.2,18 V30 M116.2,30 H293.3 M293.3,30 V18 M293.3,18 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="42.8" y="48.0" text-anchor="end" font-size="8.5" class="mono">fetcher</text><path d="M49.8,45.0 L52.0,39 H158.3 L160.5,45.0 L158.3,51 H52.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="105.1" y="47.8" text-anchor="middle" font-size="8.0" class="mono">tile</text><path d="M160.5,45.0 L162.7,39 H335.4 L337.6,45.0 L335.4,51 H162.7 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="249.0" y="47.8" text-anchor="middle" font-size="8.0" class="mono">waits</text><path d="M337.6,45.0 L339.8,39 H401.8 L404.0,45.0 L401.8,51 H339.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="370.8" y="47.8" text-anchor="middle" font-size="8.0" class="mono">next tile</text><text x="42.8" y="69.0" text-anchor="end" font-size="8.5" class="mono">object</text><path d="M49.8,66.0 L52.0,60 H158.3 L160.5,66.0 L158.3,72 H52.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="105.1" y="68.8" text-anchor="middle" font-size="8.0" class="mono">-</text><path d="M160.5,66.0 L162.7,60 H202.6 L204.8,66.0 L202.6,72 H162.7 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="182.6" y="68.8" text-anchor="middle" font-size="8.0" class="mono">look</text><path d="M204.8,66.0 L207.0,60 H246.8 L249.0,66.0 L246.8,72 H207.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="226.9" y="68.8" text-anchor="middle" font-size="8.0" class="mono">low</text><path d="M249.0,66.0 L251.2,60 H291.1 L293.3,66.0 L291.1,72 H251.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="271.2" y="68.8" text-anchor="middle" font-size="8.0" class="mono">high</text><path d="M293.3,66.0 L295.5,60 H401.8 L404.0,66.0 L401.8,72 H295.5 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="348.7" y="68.8" text-anchor="middle" font-size="8.0" class="mono">-</text></svg><figcaption><b>Figure 23.1</b> An object in the middle of a line. For a few ticks no dot is sent.</figcaption></figure>
+
+
+<figure class="listing" id="lst-found23"><figcaption><span><b>Listing 23.1</b> When must we wait, and when may we fetch?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/23_screen.rb#L88-L91">23_screen.rb</a></figcaption><pre data-lang="ruby" data-start="88"><code>    found &lt;= drawing &amp; hit &amp; control[1] &amp; (drop == 0) &amp; ~enters_window
+    ready &lt;= (stage[2] &amp; (stage[0] | stage[1])) # 5 or 6
+    fetches &lt;= found &amp; ready &amp; (left != 0)
+    done &lt;= fetches &amp; (job == 5)</code></pre></figure>
+
+
+<p><code>found</code> stops the queue: <code>moves</code> is 0 as long as it’s 1. <code>ready</code> means that the fetcher has its tile and doesn’t need the memory. Then <code>job</code> counts six ticks, two for each question.</p>
+<p>The panel doesn’t mind. In <a href="../a-panel-made-of-glass/">Chapter 2</a> we saw that it takes a dot whenever <code>shift</code> is 1, however long that takes. With the television of the Apple II, this design would be impossible.</p>
+<h2 id="a-second-queue"><span class="number">23.2</span> A second queue</h2>
+<p>The object could be mixed into the queue of the background. But then we’d lose what was in it, and the program can ask for an object <em>behind</em> the background. So the dots are kept separately, in four shift registers with eight bits: low bits, high bits, which palette, and whether it’s behind.</p>
+
+
+<figure class="listing" id="lst-mix23"><figcaption><span><b>Listing 23.2</b> New dots only go where there’s nothing yet.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/23_screen.rb#L177-L182">23_screen.rb</a></figcaption><pre data-lang="ruby" data-start="177"><code>    taken = obj_queue_low | obj_queue_high
+    mix = lambda do |queue, fresh|
+      moved = mux(moves, queue &lt;&lt; 1, queue)
+      mux(begins, lit(0, width: 8),
+          mux(done, (queue &amp; taken) | (fresh &amp; ~taken), moved))
+    end</code></pre></figure>
+
+
+<p><code>taken</code> has a 1 in every place that already has a dot that isn’t 0. The dots of the new object fill in only the empty places. So if two objects overlap, the one that was fetched first is on top. That’s the one further to the left, and if both begin at the same column, it’s the one with the lower number.</p>
+<p>Nobody has written a rule about who’s on top. It’s the result of the order in which they’re fetched. But once the console was sold, games relied on it, and from then on it was a rule.</p>
+<p>An object in the mirror is simple. Its byte goes into the queue the other way around, which is eight crossed wires and a multiplexer. For one that’s upside down, the number of the row is flipped with XOR.</p>
+<h2 id="who-wins"><span class="number">23.3</span> Who wins?</h2>
+<p>At the end of the two queues there are two dots, and one of them goes to the glass.</p>
+
+
+<figure class="listing" id="lst-wins23"><figcaption><span><b>Listing 23.3</b> An object is seen if it has a dot here, and isn’t hidden behind the background.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/23_screen.rb#L124-L125">23_screen.rb</a></figcaption><pre data-lang="ruby" data-start="124"><code>    wins = (obj != 0) &amp; (~obj_behind[7] | (bg == 0))
+    dot &lt;= mux(wins, shade.(mux(obj_second[7], obp1, obp0), obj), shade.(bgp, bg))</code></pre></figure>
+
+
+<figure id="fig-bats23"><img src="../images/23_bats.png" alt="Five bats. One of them is behind the hill, and the light one on the left uses the second palette." style="width:70%" loading="lazy"><figcaption><b>Figure 23.2</b> Five bats. One of them is behind the hill, and the light one on the left uses the second palette.</figcaption></figure>
+<p>Of the bat behind the hill you can see only the tip of a wing. It’s there where the background has color 0, beside the slope on the right.</p>
+<h2 id="is-it-right"><span class="number">23.4</span> Is it right?</h2>
+<p>The picture looks right. But this circuit has a queue that stops, a window that empties it, dots that are thrown away, and objects that come in from the left. There are many ways in which those can meet at a bad moment.</p>
+<p>So we do what we did with the processor. A model in Ruby works out for each dot what color it should have. It’s slow, and it doesn’t have any queues. It just looks at the map, then at the objects, and decides.</p>
+
+
+<figure class="listing" id="lst-expected23"><figcaption><span><b>Listing 23.4</b> One dot, as you’d explain it to somebody.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/23_expected.rb#L43-L60">23_expected.rb</a></figcaption><pre data-lang="ruby" data-start="43"><code>  def color_with_objects(x, line, color, on_line, tall)
+    on_line = [] if @r[:control][1] == 0
+    on_line.each do |oy, ox, tile, looks|
+      column = x + 8 - ox
+      next unless (0..7).cover?(column)
+
+      row = line + 16 - oy
+      row = tall - 1 - row if looks[6] == 1
+      column = 7 - column if looks[5] == 1
+      tile &amp;= 0xfe if tall == 16
+      c = tile_color(16 * tile, row, column)
+      next if c == 0
+      break if looks[7] == 1 &amp;&amp; color != 0
+
+      return shade(looks[4] == 1 ? @r[:obp1] : @r[:obp0], c)
+    end
+    shade(@r[:bgp], color)
+  end</code></pre></figure>
+
+
+<p><code>next</code> tries the next object, and <code>break</code> stops looking. Then we make up scenes with random tiles, random objects, random registers, and compare all 23,040 dots.</p>
+<pre data-lang="out"><code>40 scenes compared</code></pre>
+<p>No scene is different. But would we notice? As in <a href="../against-the-model/">Chapter 16</a>, we take small pieces out of the circuit and run the scenes again.</p>
+<div class="table-wrap" id="tab-mistakes23"><table>
+<caption><b>Table 23.1</b> Six mistakes, planted on purpose.</caption><thead>
+<tr>
+<th scope="col">What’s wrong</th>
+<th scope="col">Scenes that notice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the background goes on while an object waits</td>
+<td>19 of 40</td>
+</tr>
+<tr>
+<td>the queue isn’t filled while an object waits</td>
+<td>12 of 40</td>
+</tr>
+<tr>
+<td>objects cover the ones before them</td>
+<td>16 of 40</td>
+</tr>
+<tr>
+<td>the window counts its rows in every line</td>
+<td>16 of 40</td>
+</tr>
+<tr>
+<td>the queue for the objects isn’t emptied before a line</td>
+<td>none</td>
+</tr>
+<tr>
+<td>an object may begin in the same tick as the window</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The first four are found at once. The other two aren’t found in any scene, and that needs an explanation. Either the test is blind in this place, or the piece that we took out wasn’t needed. Think about the fifth one. After a line, up to seven dots of an object may still be in the queue. But the next line begins with eight dots that aren’t shown, and by the time the first one is seen, the old ones are gone. So it’s harmless. The last one is harmless too: the object is fetched a little earlier, and the picture is the same.</p>
+<p>We leave both conditions in. They cost next to nothing, and it’s easier to be sure about a circuit in which such things can’t happen.</p>
+<h2 id="what-does-it-cost"><span class="number">23.5</span> What does it cost?</h2>
+<p>The lab measures how long a line takes.</p>
+<pre data-lang="out"><code>no objects: 174 ticks
+one apple at x = 0 to 7: +11, +10, +9, +8, +7, +6, +6, +6
+ten, side by side: +110
+ten, one on top of the other: +65</code></pre>
+<p>An object always takes the six ticks for its own fetching. How long it has to wait for the fetcher before that depends on where in a tile it begins. If it’s at the beginning of a tile, the fetcher has just started on the next one, and it takes another five ticks. If it’s at the end, the fetcher is done.</p>
+<p>So with ten objects a line can take 110 ticks more. The rest at the end of the line gets shorter by the same amount, and with it the time in which a program may write to the picture memory. Now you know why a line has 456 ticks, when 160 dots only need 160. All this waiting has to fit in.</p>
+<figure id="fig-apples23"><img src="../images/23_apples.png" alt="Twelve apples. In the lines where there are more than ten, the last ones are missing." style="width:70%" loading="lazy"><figcaption><b>Figure 23.3</b> Twelve apples. In the lines where there are more than ten, the last ones are missing.</figcaption></figure>
+<p>This picture shows the other limit. The apples are at slightly different heights. In the lines that are shared by eleven or twelve of them, the last two aren’t drawn.</p>
+<h2 id="exercises"><span class="number">23.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-23-1"><p><a href="#ex-23-1" class="exercise-number">23.1</a> The tile at the end of the queue has color 2, the object has color 0. What do you see? And with object color 3, bit 7 of the looks set?</p>
+</div><div class="exercise" id="ex-23-2"><p><a href="#ex-23-2" class="exercise-number">23.2</a> Work out how long a line takes with a window and ten objects side by side. How long is the rest?</p>
+</div><div class="exercise" id="ex-23-3"><p><a href="#ex-23-3" class="exercise-number">23.3</a> An object and the background both have dots everywhere. The object is behind. Where do you see it?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-23-4"><p><a href="#ex-23-4" class="exercise-number">23.4</a> Draw a figure of your own in one tile and show it four times: as it is, in the mirror, upside down, and both. Then put one behind the hill.</p>
+</div><div class="exercise" id="ex-23-5"><p><a href="#ex-23-5" class="exercise-number">23.5</a> Plant the mistakes from the table, and try one of your own.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-23-6"><p><a href="#ex-23-6" class="exercise-number">23.6</a> Two objects overlap. The left one is behind the background and the right one isn’t. What do you see where all three have a dot? Look at the listing with <code>break</code>.</p>
+</div><div class="exercise" id="ex-23-7"><p><a href="#ex-23-7" class="exercise-number">23.7</a> Some games made their figures flicker when there were many. Why, do you think?</p>
+</div><div class="exercise" id="ex-23-8"><p><a href="#ex-23-8" class="exercise-number">23.8</a> The queue stops for each object, one after another. How could the dots of all ten objects be ready before the line begins? What would that need?</p>
+</div></div>

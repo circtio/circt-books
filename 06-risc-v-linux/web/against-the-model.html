@@ -1,0 +1,71 @@
+<p>We have a processor and we have a model. Now we let them run the same programs and compare them after every instruction. The idea is the one from <a href="../../mos-6502/">Volume 3</a>, and the test will stay with us until the end of Part IV.</p>
+<h2 id="programs-that-make-no-sense"><span class="number">9.1</span> Programs that make no sense</h2>
+<p>A random program has to have everything in it that could go wrong, but it mustn’t run away. If a random jump goes to a random place, it’s over after three instructions.</p>
+<p>So the programs follow a few rules. Three registers are taken: <code>x30</code> always holds the address of the beginning, <code>x31</code> points at a few boxes, and <code>x29</code> counts rounds. All the others hold anything. Loads and stores use <code>x31</code> with a small distance. Branches and jumps only go forwards, by one to four instructions. At the end there’s a branch back to the beginning, and after two rounds the program stays where it is.</p>
+
+
+<figure class="listing" id="lst-one9"><figcaption><span><b>Listing 9.1</b> One instruction, with everything about it chosen at random except for what would lose us.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/09_random.rb#L53-L73">09_random.rb</a></figcaption><pre data-lang="ruby" data-start="53"><code>  def one(name)
+    ahead = 4 * @random.rand(1..4)
+    if SMALL.key?(name)
+      size = SMALL[name]
+      add(name, register, 31, size * @random.rand(-32 / size...32 / size))
+    elsif name == 'jalr'
+      to = 4 * @words.length + ahead + @random.rand(2)
+      add(name, register, 30, to) if to &lt; 2048
+    else
+      case CHART[name][0]
+      when :r then add(name, register, register, register)
+      when :shift then add(name, register, register, @random.rand(32))
+      when :i then add(name, register, register, pick([@random.rand(4096), 0, 1, 4095]))
+      when :u then add(name, register, @random.rand(1 &lt;&lt; 20))
+      when :b then add(name, register, pick([register, 0]), ahead)
+      when :j then add(name, register, ahead)
+      end
+    end
+  end
+end
+</code></pre></figure>
+
+
+<p>The numbers at the start are half ordinary ones and half from the list of awkward ones, for the same reason as in the test of the ALU.</p>
+<h2 id="side-by-side"><span class="number">9.2</span> Side by side</h2>
+
+
+<figure class="listing" id="lst-side9"><figcaption><span><b>Listing 9.2</b> After each instruction, all 32 registers have to agree, and the address too.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/09_random.rb#L76-L88">09_random.rb</a></figcaption><pre data-lang="ruby" data-start="76"><code>def side_by_side(bench, model, limit: 5000)
+  limit.times do |count|
+    at = model.pc
+    model.step
+    here, = bench.step
+    unless here == at &amp;&amp; bench.x == model.x
+      raise format('%s at %x, instruction %d', model.last, at, count)
+    end
+    return count + 1 if model.pc == at
+  end
+  raise 'it never ends'
+end
+</code></pre></figure>
+
+
+<p>A mistake is found at the instruction in which it does its first damage to a register. A wrong store shows up later, when somebody loads the box, and <code>same_boxes</code> looks at all the boxes at the end in case nobody did.</p>
+<pre data-lang="out"><code>34370 instructions, no difference
+37 kinds, the rarest: bne 423 times</code></pre>
+<p>The second line is there because of what we learned in <a href="../../game-boy/">Volume 5</a>. A test only finds what it tries, so we count.</p>
+<h2 id="would-it-find-anything"><span class="number">9.3</span> Would it find anything?</h2>
+<p>To know if a test is any good, we make mistakes on purpose. <code>change</code> is the function from <a href="../../apple-ii/">Volume 4</a> that takes a component and replaces a piece of its text. Here are nine mistakes that could easily happen.</p>
+<pre data-lang="out"><code>lui forgets to leave the register out   program 1: lui at 78, instruction 30
+sra doesn't keep the sign               program 2: srai at 14c, instruction 77
+slt is wrong if the signs differ        program 1: slt at 198, instruction 90
+x0 can be written                       program 1: sra at 3f8, instruction 213
+lb never has a sign                     program 2: lb at 4c8, instruction 273
+sh always goes to the lower half        program 1: lhu at 348, instruction 174
+jalr keeps bit 0                        program 1: sub at 190, instruction 88
+bgeu looks at the sign                  program 1: sub at 150, instruction 78
+a branch 4K back is wrong               not found</code></pre>
+<p>Eight are found within two programs. Look at the ninth. We’ve taken bit 11 of a branch’s distance from the wrong place, so branches that go further than 2K land somewhere else. Our programs are only 1300 bytes long, and no branch in them goes further than 16. The test can’t find it.</p>
+<p>It isn’t hard to add longer branches, and there’s an exercise for it. What matters is that we know. We’ve written a list of what could go wrong before we looked at the results, and the list showed us a hole.</p>
+<h2 id="exercises"><span class="number">9.4</span> Exercises</h2><div class="exercises"><h3>With the computer</h3><div class="exercise" id="ex-9-1"><p><a href="#ex-9-1" class="exercise-number">9.1</a> Find the ninth mistake. Make a program that has a few branches over more than 2K, in both directions, without losing its way.</p>
+</div><div class="exercise" id="ex-9-2"><p><a href="#ex-9-2" class="exercise-number">9.2</a> Think of three more mistakes, put them into <code>MISTAKES</code>, and see if they’re found. Try to find one that isn’t.</p>
+</div><div class="exercise" id="ex-9-3"><p><a href="#ex-9-3" class="exercise-number">9.3</a> How many programs does it take on average to find “sra doesn’t keep the sign” if the awkward numbers aren’t used?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-9-4"><p><a href="#ex-9-4" class="exercise-number">9.4</a> When circuit and model disagree, how do you find out which one is right? Name a case in which both could be wrong and agree.</p>
+</div><div class="exercise" id="ex-9-5"><p><a href="#ex-9-5" class="exercise-number">9.5</a> Why does <code>x30</code> have to be left alone? Which instruction needs it?</p>
+</div></div>

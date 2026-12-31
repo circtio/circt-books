@@ -1,0 +1,62 @@
+<p>The memory on our table has 16K. In this chapter we replace it by one that’s large and slow, and find out what that does to our programs.</p>
+<h2 id="why-large-means-slow"><span class="number">18.1</span> Why large means slow</h2>
+<p>A flip-flop for one bit takes a dozen gates or so. You’d never get a billion bits that way. The large memories in computers, called <em>DRAM</em>, keep each bit in a tiny container for electric charge, with a single switch in front of it. If it’s full, that’s a 1.</p>
+<p>There are three things about it that matter to us. The charge is so small that it takes a while to find out if there is any. The bits are arranged in long rows, and to read one bit the chip has to read the whole row. That’s the slow part, but once the row is there, its neighbors come quickly. And these chips aren’t made in the same factory as the processor, so they’re somewhere else on the board, at the other end of some long wires.</p>
+<p>(The D stands for <em>dynamic</em>. The charge leaks away, and each row has to be read and written again several times in a second. The chip on the other side of the wires takes care of that, and we don’t.)</p>
+<p>Our model of it is simple. You ask for a word, and six ticks go by. Then the word comes. If you’ve asked for several in a row, the others follow, one in each tick.</p>
+
+
+<figure class="listing" id="lst-dram18"><figcaption><span><b>Listing 18.1</b> A counter, and nothing else. It counts from the moment when somebody asks.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/18_dram.rb#L20-L29">18_dram.rb</a></figcaption><pre data-lang="ruby" data-start="20"><code>  wire :count, width: 5
+  behavior do
+    beat &lt;= ask &amp; (count &gt;= FINDING)
+    over &lt;= ask &amp; (count == cat(lit(0, width: 1), last) + FINDING)
+    chip_at &lt;= at + (count - FINDING)[3..0]
+    chip_write &lt;= beat &amp; write
+  end
+  sequential clock: :clk, reset: :rst, reset_values: {count: 0} do
+    count &lt;= mux(ask &amp; ~over, count + 1, lit(0, width: 5))
+  end</code></pre></figure>
+
+
+<p><code>beat</code> says that a word goes over in this tick, and <code>over</code> that it was the last one. <code>last</code> says how many words come after the first.</p>
+<figure id="fig-dram18"><svg viewBox="0.0 0.0 407.0 88.0" width="705" height="153" role="img" aria-label="Four words from the large memory. The first one takes a while."><text x="26.6" y="15.0" text-anchor="end" font-size="8.5" class="mono">ask</text><path d="M33.6,6 H370.3 M370.3,6 V18 M370.3,18 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="26.6" y="36.0" text-anchor="end" font-size="8.5" class="mono">beat</text><path d="M33.6,39 H235.6 M235.6,39 V27 M235.6,27 H370.3 M370.3,27 V39 M370.3,39 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="26.6" y="57.0" text-anchor="end" font-size="8.5" class="mono">word</text><path d="M33.6,54.0 L35.8,48 H233.4 L235.6,54.0 L233.4,60 H35.8 z" fill="#e4e4e4" stroke="#1b1b1b" stroke-width=".9"></path><path d="M235.6,54.0 L237.8,48 H267.1 L269.3,54.0 L267.1,60 H237.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="252.5" y="56.8" text-anchor="middle" font-size="8.0" class="mono">a</text><path d="M269.3,54.0 L271.5,48 H300.8 L303.0,54.0 L300.8,60 H271.5 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="286.1" y="56.8" text-anchor="middle" font-size="8.0" class="mono">a+1</text><path d="M303.0,54.0 L305.2,48 H334.5 L336.7,54.0 L334.5,60 H305.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="319.8" y="56.8" text-anchor="middle" font-size="8.0" class="mono">a+2</text><path d="M336.7,54.0 L338.9,48 H368.1 L370.3,54.0 L368.1,60 H338.9 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="353.5" y="56.8" text-anchor="middle" font-size="8.0" class="mono">a+3</text><path d="M370.3,54.0 L372.5,48 H401.8 L404.0,54.0 L401.8,60 H372.5 z" fill="#e4e4e4" stroke="#1b1b1b" stroke-width=".9"></path><text x="26.6" y="78.0" text-anchor="end" font-size="8.5" class="mono">over</text><path d="M33.6,81 H336.7 M336.7,81 V69 M336.7,69 H370.3 M370.3,69 V81 M370.3,81 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path></svg><figcaption><b>Figure 18.1</b> Four words from the large memory. The first one takes a while.</figcaption></figure>
+<p>Six ticks is friendly. In a fast computer of today it’s more like two or three hundred, since the processors have become so much quicker and the wires haven’t become shorter.</p>
+<h2 id="two-who-want-the-same-thing"><span class="number">18.2</span> Two who want the same thing</h2>
+<p>Until now the processor had two doors to the memory, one for instructions and one for numbers. The large memory has only one. So somebody must decide, and in <a href="../../game-boy/">Volume 5</a> we said that a real arbiter would come. Here it is.</p>
+
+
+<figure class="listing" id="lst-arbiter18"><figcaption><span><b>Listing 18.2</b> It remembers whether somebody has the memory at the moment, and who.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/18_arbiter.rb#L18-L25">18_arbiter.rb</a></figcaption><pre data-lang="ruby" data-start="18"><code>  behavior do
+    i_turn &lt;= busy &amp; ~who
+    d_turn &lt;= busy &amp; who
+  end
+  sequential clock: :clk, reset: :rst, reset_values: {busy: 0, who: 0} do
+    who &lt;= mux(busy, who, d_ask)
+    busy &lt;= mux(busy, ~over, d_ask | i_ask)
+  end</code></pre></figure>
+
+
+<p>Whoever has been given the memory keeps it until <code>over</code>. If both ask at the same time, the numbers go first. The instruction in M is older than the one that’s being fetched, and as long as M waits, the whole pipeline stands still, so there’d be nowhere to put a new instruction anyway.</p>
+<p>The rest is the pair of wires from <a href="../multiply-and-divide/">Chapter 16</a>. M asks with <code>d_want</code> and goes on when <code>d_ok</code> is 1. F has the same, with <code>f_ready</code>.</p>
+
+
+<figure class="listing" id="lst-want18"><figcaption><span><b>Listing 18.3</b> M wants something from the memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/18_core.rb#L143">18_core.rb</a></figcaption><pre data-lang="ruby" data-start="143"><code>    d_want &lt;= m_works &amp; (m_load | m_store)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-ready18"><figcaption><span><b>Listing 18.4</b> And here’s what it waits for now.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/18_core.rb#L166">18_core.rb</a></figcaption><pre data-lang="ruby" data-start="166"><code>    m_ready &lt;= (~maths_want | maths_ok) &amp; (~d_want | d_ok)</code></pre></figure>
+
+
+<p>F is allowed to be late without anybody else having to wait. If it has nothing, D gets a bubble.</p>
+<h2 id="how-bad-is-it"><span class="number">18.3</span> How bad is it?</h2>
+<pre data-lang="out"><code>primes  322900 ticks, 11.59 for each instruction
+sort    697700 ticks, 11.11 for each instruction
+matrix  332800 ticks, 22.61 for each instruction</code></pre>
+<p>Ten times slower. Each instruction has to be fetched, and that takes at least seven ticks and one to arrange it with the arbiter. All the care that we’ve put into the pipeline is lost. It’s now a machine that waits for its memory.</p>
+<p>Would a better memory help? A little. But there’s something better to do, and it comes from looking at what programs ask for.</p>
+<h2 id="exercises"><span class="number">18.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-18-1"><p><a href="#ex-18-1" class="exercise-number">18.1</a> How many ticks do 16 words take if you ask for each of them alone? And if you ask for all of them together?</p>
+</div><div class="exercise" id="ex-18-2"><p><a href="#ex-18-2" class="exercise-number">18.2</a> A processor with 3000 million ticks in a second has a memory that takes 80 ns. How many ticks is that? How many instructions could it have done?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-18-3"><p><a href="#ex-18-3" class="exercise-number">18.3</a> Change <code>FINDING</code> to 20 and to 1 and measure again. How many ticks does each instruction take?</p>
+</div><div class="exercise" id="ex-18-4"><p><a href="#ex-18-4" class="exercise-number">18.4</a> Let the instructions go first in the arbiter. Does it still work? What changes in the measurement?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-18-5"><p><a href="#ex-18-5" class="exercise-number">18.5</a> Could it happen with our arbiter that one of the two never gets its turn? What would you have to know about the pipeline to be sure?</p>
+</div></div>

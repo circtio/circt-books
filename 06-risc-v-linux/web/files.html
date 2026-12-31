@@ -1,0 +1,109 @@
+<p>The disk knows sectors with numbers. People and programs want files with names. In this chapter we watch what the kernel makes of the one for the other, and find out how it can write to the disk without ever leaving it in a mess.</p>
+<h2 id="the-map-of-the-disk"><span class="number">38.1</span> The map of the disk</h2>
+<p>xv6 calls two sectors a <em>block</em>, so that’s 1024 bytes, and the disk has 1000 of them. Block 1 says where everything is.</p>
+<pre data-lang="out"><code>{:magic=&gt;270544960, :size=&gt;1000, :blocks=&gt;954, :files=&gt;200, :log_length=&gt;30, :log=&gt;2, :files_at=&gt;32, :free_at=&gt;45}</code></pre>
+<div class="table-wrap" id="tab-disk38"><table>
+<caption><b>Table 38.1</b> What’s where on xv6’s disk.</caption><thead>
+<tr>
+<th scope="col">Blocks</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>empty</td>
+</tr>
+<tr>
+<td>1</td>
+<td>the map</td>
+</tr>
+<tr>
+<td>2–31</td>
+<td>the log</td>
+</tr>
+<tr>
+<td>32–44</td>
+<td>about the files</td>
+</tr>
+<tr>
+<td>45</td>
+<td>which blocks are free, one bit for each</td>
+</tr>
+<tr>
+<td>46–999</td>
+<td>what’s in the files</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For each file there’s an entry of 64 bytes in the blocks from 32 on. It says how long the file is, and in which blocks its contents are. The first twelve block numbers are in the entry itself. If the file is longer, the entry has the number of a block that’s full of numbers. You know the idea from <a href="../../apple-ii/">Volume 4</a>, and from <a href="../pages/">Chapter 28</a>.</p>
+<figure id="fig-file38"><svg viewBox="-52.0 -21.0 352.0 92.0" width="610" height="159" role="img" aria-label="How to get from a name to the bytes of a file."><path d="M48.0,0.0 L76.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M76.0,0.0 L70.5,2.4 L70.5,-2.4 z" fill="#1b1b1b"></path><path d="M172.0,0.0 L200.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M200.0,0.0 L194.5,2.4 L194.5,-2.4 z" fill="#1b1b1b"></path><path d="M124.0,17.0 L124.0,50.0 L200.0,50.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M200.0,50.0 L194.5,52.4 L194.5,47.6 z" fill="#1b1b1b"></path><rect x="-48.0" y="-17.0" width="96.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">directory</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">README is 2</tspan></text><rect x="76.0" y="-17.0" width="96.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="124.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">entry 2</tspan></text><text x="124.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">1982 bytes</tspan></text><rect x="200.0" y="-17.0" width="96.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="248.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">block 47</tspan></text><rect x="200.0" y="33.0" width="96.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="248.0" y="53.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">block 48</tspan></text></svg><figcaption><b>Figure 38.1</b> How to get from a name to the bytes of a file.</figcaption></figure>
+<p>The entry doesn’t have a name in it. Names are in <em>directories</em>, and a directory is a file like any other. In it are pairs: a name and the number of an entry. When you typed <code>ls</code>, the third column was this number.</p>
+<h2 id="watching-the-disk"><span class="number">38.2</span> Watching the disk</h2>
+<p>Our lab looks at the disk circuit. Whenever it has finished an order, it prints which block that was.</p>
+
+
+<figure class="listing" id="lst-watch38"><figcaption><span><b>Listing 38.1</b> <code>place</code> is where the circuit stands in its own memory, behind the last word.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/38_disk.rb#L33-L38">38_disk.rb</a></figcaption><pre data-lang="ruby" data-start="33"><code>      next if disk[:count] == count
+
+      # The order is done, and place is behind the last word of the block.
+      count = disk[:count]
+      block = disk[:place] / 256 - 1
+      puts format('  %s block %3d, %s', disk[:writes] == 1 ? 'writes' : 'reads ', block, what(block))</code></pre></figure>
+
+
+<p>Until the dollar sign appears, 29 blocks have been read. Then we count the words of a file.</p>
+<pre data-lang="out"><code>$ wc README
+  reads  block 414, data
+  reads  block 415, data
+  reads  block 416, data
+  reads  block 417, data
+  reads  block  47, data
+  reads  block  48, data
+43 286 1982 README</code></pre>
+<p>The first four belong to the program <code>wc</code>. <code>exec</code> fetches it. (The file is 21 K long, but most of that is for people who look for mistakes, and nobody loads it.) Then <code>wc</code> reads the file, which is 1982 bytes long and so takes two blocks.</p>
+<p>To find all that, the kernel had to look into the directory and at two entries. Where are they in this list? They aren’t there, since they were in the memory already. The kernel keeps the last 30 blocks. It’s a cache once more, this time in C, and what’s slow is the disk.</p>
+<h2 id="writing"><span class="number">38.3</span> Writing</h2>
+<pre data-lang="out"><code>$ echo hello &gt; new
+  writes block   3, the log
+  writes block   4, the log
+  writes block   5, the log
+  writes block   2, the list of the log
+  writes block  33, about the files
+  writes block  46, data
+  writes block  32, about the files
+  writes block   2, the list of the log
+  reads  block  70, data
+  ...</code></pre>
+<p>That’s a lot of writing for an empty file, because at this point <code>echo</code> hasn’t even started. The shell has only made the file <code>new</code>. Three blocks have to change for that. Block 33 gets the new entry. Block 46 is the directory, and there the name goes. And in block 32 is the entry of the directory itself.</p>
+<p>But all three are written twice, first into the log and then to where they belong. Why?</p>
+<h2 id="if-the-power-fails"><span class="number">38.4</span> If the power fails</h2>
+<p>Suppose the kernel wrote the three blocks directly, and somebody pulled the plug after the first. Then there’d be an entry that no name leads to. That’s harmless. Or the name is there and the entry isn’t, which is worse. Or a block that’s in use is marked as free, and later two files share it, and each destroys the other.</p>
+<p>You can’t write three blocks at the same time. There’ll always be a moment in between. So xv6 does it as follows.</p>
+<ol>
+<li>It writes the new blocks into the log. If the power fails now, nothing has happened yet, and the old blocks are all still there.</li>
+<li>It writes the list: “in the log there are three blocks, and they belong to 33, 46 and 32”. This is a <em>single</em> sector.</li>
+<li>It writes the blocks to where they belong.</li>
+<li>It clears the list.</li>
+</ol>
+<p>When xv6 starts, it looks at the list. If it’s empty, there’s nothing to do. If something is in it, the power failed during step 3, and it does step 3 again from the log. Doing it twice does no harm.</p>
+<p>So everything depends on one sector in step 2. Before it has been written, it’s as if none of the three had been changed, and afterwards as if all of them had been. It’s the same trick as in <a href="../all-at-once/">Chapter 32</a>. There, one instruction decided who had the lock.</p>
+<p>You can see all four steps in the output. Each group of writes that belongs together is a <em>transaction</em>.</p>
+<pre data-lang="out"><code>  reads  block  45, which blocks are free
+  reads  block 456, data
+  writes block   3, the log
+  writes block   4, the log
+  writes block   5, the log
+  writes block   2, the list of the log
+  writes block  45, which blocks are free
+  writes block 456, data
+  writes block  33, about the files
+  writes block   2, the list of the log</code></pre>
+<p>Here <code>echo</code> writes its word. Block 456 was free and is now marked as used, it gets the text, and the entry of the file gets the number of the block and the new length. The new line at the end is a second <code>write</code>, and so there’s a third transaction for a single byte.</p>
+<p>It costs twice as much as writing directly. Larger systems have found ways to make it cheaper, for example by collecting many small changes in one transaction. But the idea is in nearly all of them, and in databases too.</p>
+<h2 id="exercises"><span class="number">38.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-38-1"><p><a href="#ex-38-1" class="exercise-number">38.1</a> How long can a file be in xv6, with twelve numbers in the entry and 256 in one more block?</p>
+</div><div class="exercise" id="ex-38-2"><p><a href="#ex-38-2" class="exercise-number">38.2</a> The power fails after step 1 and before step 2. What’s in the log, and what does xv6 make of it at the next start? What if it fails in the middle of step 4?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-38-3"><p><a href="#ex-38-3" class="exercise-number">38.3</a> Pull the plug. Stop the lab at some point during <code>echo hello &gt; new</code>, take what’s on the disk, and start a new computer with it. Try several points and look with <code>ls</code> and <code>cat</code> at what’s there.</p>
+</div><div class="exercise" id="ex-38-4"><p><a href="#ex-38-4" class="exercise-number">38.4</a> Write a program in Ruby that reads <code>xv6_fs.img</code> and lists the files, without xv6.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-38-5"><p><a href="#ex-38-5" class="exercise-number">38.5</a> Step 2 only works if the disk really has written the log before the list. What if it does its orders in a different order, because that’s faster? What would the kernel have to be able to tell it?</p>
+</div></div>

@@ -1,0 +1,74 @@
+<p>You’ve built a processor. It obeys every instruction that CPU8 does, it’s been compared with it over thousands of programs, and it has drawn a picture. In this last chapter we’ll look at it critically. Where does it hurt? The places where programs were awkward to write are the places where the next processor should be better.</p>
+<h2 id="one-register-to-work-with"><span class="number">22.1</span> One register to work with</h2>
+<p>Everything has to go through A. To add two numbers and keep the answer, you load one, add the other and store the result, and most of the cycles go into moving things about. In the picture program, seven out of every ten instructions that are carried out are loads and stores.</p>
+<p>If there were a second register, the count in a loop could stay in it, and A would be free for the work. That’s why nearly every processor since has had more than one.</p>
+<h2 id="no-carry"><span class="number">22.2</span> No carry</h2>
+<p>Our sums stop at 255. If you want larger numbers, you have to use two bytes for each and pass the carry from the low half to the high half, as you do when you add on paper. In <a href="../../digital-logic/">Volume 1</a> the adder had a carry output. Our processor throws it away.</p>
+<p>The lab <code>22_wide.rb</code> adds two sixteen-bit numbers. After adding the low bytes, it has to find out whether there was a carry. It can be worked out from the leftmost bits of the two numbers and of the sum:</p>
+
+
+<figure class="listing" id="lst-carry"><figcaption><span><b>Listing 22.1</b> Finding a carry that has been lost.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/22_wide.rb#L30-L41">22_wide.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>          LDA a_lo         ; was there a carry between them?
+          AND b_lo
+          STA both
+          LDA a_lo
+          OR b_lo
+          STA some
+          LDA s_lo
+          NOT
+          AND some
+          OR both
+          AND top
+          JZ done</code></pre></figure>
+
+
+<p>Twelve instructions and 46 cycles, to get back a bit that was sitting on a wire at the time and wasn’t kept. The whole addition takes about 100 cycles. With a one-bit register for the carry, and an instruction that adds two numbers <em>and</em> the carry, it would take six instructions.</p>
+<p>The same flag would let you ask “is this less than that?”, which we could only do with tables. And, as we saw in the last chapter, it would have made a mistake easy to avoid.</p>
+<h2 id="pointers-are-hard-work"><span class="number">22.3</span> Pointers are hard work</h2>
+<p>To go through a list, we had to keep a pointer in two boxes, add one to the low half, test it, and perhaps add one to the high half. Then the processor read both boxes again to use them.</p>
+<p>What we’d like is a register that can be <em>added</em> to an address: “take the number at <code>0300</code> plus whatever is in this register”. Then to go through a list you’d just count the register up. A register that’s used like that is called an <em>index register</em>.</p>
+<h2 id="subroutines-in-one-page"><span class="number">22.4</span> Subroutines in one page</h2>
+<p>Calls reach only page 0, and save only one byte. So the larger the program, the less you can use them, and that’s the wrong way round. A return address ought to have as many bits as the PC.</p>
+<h2 id="deaf-while-its-working"><span class="number">22.5</span> Deaf while it’s working</h2>
+<p>In <a href="../the-scanner-comes-back/">Chapter 15</a> the processor asked the scanner over and over whether it had finished. If something happens in the outside world, such as a key being pressed, our processor won’t know until the program thinks to ask.</p>
+<p>It would be better if the device could tap the processor on the shoulder. The processor would finish the instruction it was on, put its place on the stack, run a special subroutine, and then go back to what it was doing as if nothing had happened. That’s called an <em>interrupt</em>. It needs a stack that programs and the processor can both rely on, and some way of saving A and <code>z</code>.</p>
+<h2 id="what-comes-next"><span class="number">22.6</span> What comes next</h2>
+<div class="table-wrap" id="tab-next"><table>
+<caption><b>Table 22.1</b> Five complaints, and what would put them right.</caption><thead>
+<tr>
+<th scope="col">What was awkward</th>
+<th scope="col">What we’d like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everything goes through A</td>
+<td>More registers</td>
+</tr>
+<tr>
+<td>Large numbers, comparisons</td>
+<td>A carry flag, and an add that uses it</td>
+</tr>
+<tr>
+<td>Going through a list</td>
+<td>Index registers</td>
+</tr>
+<tr>
+<td>Subroutines outside page 0</td>
+<td>Two-byte return addresses</td>
+</tr>
+<tr>
+<td>Waiting for a device</td>
+<td>Interrupts</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In 1975 a small company sold a processor that had all five, for twenty-five dollars. It was called the 6502, and it went into the Apple II, and close relatives of it into several other home computers and game machines. It wasn’t much bigger than what you’ve just built. It has the same accumulator, program counter, stack pointer and flags, and the same fetch, decode and execute.</p>
+<p>In <a href="../../mos-6502/">Volume 3</a> we’ll build one. You know how to build a processor now. What will be new is having to build one that already exists, and that has to run programs written by people who never thought of us.</p>
+<h2 id="exercises"><span class="number">22.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-22-1"><p><a href="#ex-22-1" class="exercise-number">22.1</a> Show that the test in <a href="#lst-carry">Listing 22.1</a> is right, by trying all eight combinations of the leftmost bits of the two numbers and the sum. Why can only some of them occur?</p>
+</div><div class="exercise" id="ex-22-2"><p><a href="#ex-22-2" class="exercise-number">22.2</a> How many different instructions, counting a short form and a long form as one, does our processor have?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-22-3"><p><a href="#ex-22-3" class="exercise-number">22.3</a> Write a sixteen-bit subtraction in the same style as <code>22_wide.rb</code>.</p>
+</div><div class="exercise" id="ex-22-4"><p><a href="#ex-22-4" class="exercise-number">22.4</a> Count the loads and stores in the picture program. What share of the instructions are they? And what share of the instructions that are <em>carried out</em>, while the first row is being drawn?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-22-5"><p><a href="#ex-22-5" class="exercise-number">22.5</a> Add an index register X to the processor, with three instructions: load X immediate, add 1 to X, and load A from an address plus X. Use opcodes that aren’t taken. Then rewrite the list program from <a href="../boxes-that-hold-addresses/">Chapter 11</a>, for lists of up to 256 bytes. How many cycles does each byte take?</p>
+</div><div class="exercise" id="ex-22-6"><p><a href="#ex-22-6" class="exercise-number">22.6</a> Design an instruction set of your own. Decide how many registers it has and how long the instructions are. Write the multiplying loop in it before you draw a single gate.</p>
+</div></div>

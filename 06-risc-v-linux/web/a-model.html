@@ -1,0 +1,93 @@
+<p>Before we build the circuit, we write a program that does the same thing. In <a href="../../mos-6502/">Volume 3</a> we called it a model, and it served us well: whenever circuit and model disagreed, one of them was wrong. This model will grow with the book. In <a href="../pages/">Chapter 28</a> it will know what a page is, long before there’s a circuit for it.</p>
+<h2 id="numbers-in-ruby"><span class="number">4.1</span> Numbers in Ruby</h2>
+<p>Ruby’s numbers have no fixed size, so we have to cut them to 32 bits ourselves. <code>&amp; ALL</code> does it. The other question is the sign. We keep everything in the registers as a number without a sign, and turn it into one with a sign only where it matters.</p>
+
+
+<figure class="listing" id="lst-signed4"><figcaption><span><b>Listing 4.1</b> <code>number[31]</code> is bit 31 of a number. <code>grow</code> does the same for a number with fewer bits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/04_model.rb#L5-L12">04_model.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code># A number of 32 bits, read as a number with a sign
+def signed(number) = number[31] == 1 ? number - (1 &lt;&lt; 32) : number
+
+# The lowest bits of a number, with the highest of them as the sign
+def grow(number, bits)
+  number &amp;= (1 &lt;&lt; bits) - 1
+  number[bits - 1] == 1 ? number - (1 &lt;&lt; bits) : number
+end</code></pre></figure>
+
+
+<h2 id="the-sums"><span class="number">4.2</span> The sums</h2>
+<p>Each sum is a small function with two numbers.</p>
+
+
+<figure class="listing" id="lst-sums4"><figcaption><span><b>Listing 4.2</b> What the instructions do, in a form that you can check line by line against the last chapter.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/04_model.rb#L40-L49">04_model.rb</a></figcaption><pre data-lang="ruby" data-start="40"><code>SUMS = {
+  'add' =&gt; -&gt;(a, b) { a + b },          'sub'  =&gt; -&gt;(a, b) { a - b },
+  'and' =&gt; -&gt;(a, b) { a &amp; b },          'or'   =&gt; -&gt;(a, b) { a | b },
+  'xor' =&gt; -&gt;(a, b) { a ^ b },          'sll'  =&gt; -&gt;(a, b) { a &lt;&lt; b % 32 },
+  'srl' =&gt; -&gt;(a, b) { a &gt;&gt; b % 32 },    'sra'  =&gt; -&gt;(a, b) { signed(a) &gt;&gt; b % 32 },
+  'slt' =&gt; -&gt;(a, b) { signed(a) &lt; signed(b) ? 1 : 0 },
+  'sltu' =&gt; -&gt;(a, b) { a &lt; b ? 1 : 0 }
+}
+%w[add and or xor sll srl sra slt].each { |name| SUMS["#{name}i"] = SUMS[name] }
+SUMS['sltiu'] = SUMS['sltu']</code></pre></figure>
+
+
+<p>Whatever’s too large is cut off later. <code>b % 32</code> in the shifts is there because only the lowest five bits of the distance count.</p>
+<h2 id="take-a-word-apart"><span class="number">4.3</span> Take a word apart</h2>
+<p><code>explain</code> turns a word back into a name, the numbers of three registers and the number in the instruction. It looks through the chart for a row that fits. That’s slow, so it remembers what it has explained already.</p>
+
+
+<figure class="listing" id="lst-explain4"><figcaption><span><b>Listing 4.3</b> <code>find</code> gives back the first row for which the block says yes. <code>||=</code> only calculates if there’s nothing there yet.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/04_model.rb#L71-L83">04_model.rb</a></figcaption><pre data-lang="ruby" data-start="71"><code>  def explain(word)
+    @known[word] ||= begin
+      op, f3, f7 = word &amp; 127, word[12, 3], word &gt;&gt; 25
+      name, (shape,) = CHART.find do |_, row|
+        case row[0]
+        when :u, :j then row[1] == op
+        when :r, :shift then row[1..3] == [op, f3, f7]
+        else row[1..2] == [op, f3]
+        end
+      end
+      [name, word[7, 5], word[15, 5], word[20, 5], number(shape, word)]
+    end
+  end</code></pre></figure>
+
+
+<h2 id="one-instruction"><span class="number">4.4</span> One instruction</h2>
+
+
+<figure class="listing" id="lst-step4"><figcaption><span><b>Listing 4.4</b> Fetch, explain, run, write. <code>d != 0</code> keeps <code>x0</code> at 0.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/04_model.rb#L99-L106">04_model.rb</a></figcaption><pre data-lang="ruby" data-start="99"><code>  # Do one instruction.
+  def step
+    @last, d, a, b, n = explain(@memory.read(@pc, 4))
+    @next = @pc + 4
+    result = run(@last, @x[a], @x[b], n)
+    @x[d] = result &amp; ALL if result &amp;&amp; d != 0
+    @pc = @next &amp; ALL
+  end</code></pre></figure>
+
+
+<p><code>run</code> looks up the name. If it’s a sum, it calls the function. If it’s a branch and its test comes out true, it changes <code>@next</code>. A load reads the memory and a store writes it. The few that are left are done one by one.</p>
+
+
+<figure class="listing" id="lst-others4"><figcaption><span><b>Listing 4.5</b> <code>jal</code> and <code>jalr</code> give back the address behind them, and that goes into the register <code>d</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/04_model.rb#L127-L142">04_model.rb</a></figcaption><pre data-lang="ruby" data-start="127"><code>  def others(name, a, n)
+    case name
+    when 'lui' then n
+    when 'auipc' then @pc + n
+    when 'jal'
+      back = @next
+      @next = @pc + n
+      back
+    when 'jalr'
+      back = @next
+      @next = (a + n) &amp; ~1
+      back
+    else raise "unknown instruction at #{@pc.to_s(16)}"
+    end
+  end
+end</code></pre></figure>
+
+
+<p>In the memory of the model, two addresses are special. What’s stored at <code>10000000</code> is written on a piece of paper, letter by letter, and a store at <code>100000</code> ends the program. The circuit will have the same.</p>
+<p>The whole model has 142 lines. The model of the 6502 had more than twice as many, although this processor is the larger one.</p>
+<h2 id="exercises"><span class="number">4.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-4-1"><p><a href="#ex-4-1" class="exercise-number">4.1</a> What does <code>grow(0xfff, 12)</code> give? And <code>grow(0x7ff, 12)</code>?</p>
+</div><div class="exercise" id="ex-4-2"><p><a href="#ex-4-2" class="exercise-number">4.2</a> Follow <code>step</code> for the word <code>00b50633</code> with 5 in <code>a0</code> and 7 in <code>a1</code>. What are <code>d</code>, <code>a</code>, <code>b</code> and <code>n</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-4-3"><p><a href="#ex-4-3" class="exercise-number">4.3</a> Write a program in assembly language that puts the first twenty Fibonacci numbers into the memory, each being the sum of the two before it. Run it on the model and look at the result.</p>
+</div><div class="exercise" id="ex-4-4"><p><a href="#ex-4-4" class="exercise-number">4.4</a> Take the <code>d != 0</code> out of <code>step</code>. Which program shows the difference? Which of the shortcuts don’t work any more?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-4-5"><p><a href="#ex-4-5" class="exercise-number">4.5</a> The model and the assembler use the same chart. If there’s a mistake in the chart, will the comparison with the circuit find it?</p>
+</div></div>

@@ -1,0 +1,123 @@
+<p>We can read a sector now, but only with a program that’s already in the memory. And where does that come from? It’s on the disk, of course. So the computer needs a program to be able to get a program. People compared it with somebody who pulls himself out of a swamp by his own bootstraps, and that’s why starting a computer is called <em>boot</em>.</p>
+<p>The way out is a program that’s always there because it’s in a ROM. It only has to be good enough to read one sector. That sector has a program in it, which can read the rest.</p>
+<h2 id="256-bytes"><span class="number">25.1</span> 256 bytes</h2>
+<p>The disk card has room for a ROM of 256 bytes, at <code>C600</code>. This is what has to fit into it:</p>
+<ol>
+<li>Find out which slot the card is in.</li>
+<li>Switch on the motor.</li>
+<li>Move the head to track 0.</li>
+<li>Make the table for the codes.</li>
+<li>Read sector 0 into the memory at <code>0800</code>.</li>
+<li>Jump there.</li>
+</ol>
+<p>We have 4 and 5 from the last chapter. They take up most of the room.</p>
+<p>Let’s look at the beginning, which looks odd.</p>
+
+
+<figure class="listing" id="lst-slot25"><figcaption><span><b>Listing 25.1</b> Which slot am I in?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/25_boot_rom.rb#L20-L33">25_boot_rom.rb</a></figcaption><pre data-lang="asm" data-start="20"><code>          LDX #$20         ; these three do nothing. They're a sign
+          LDY #$00         ; that this card can start the computer.
+          LDX #$03
+          JSR $FF58        ; there's an RTS. Where did we come from?
+          TSX
+          LDA $0100,X
+          STA READER+1
+          ASL A
+          ASL A
+          ASL A
+          ASL A
+          STA SLOT
+          TAX
+          LDA $C089,X      ; motor on</code></pre></figure>
+
+
+<p>The first three instructions do nothing useful. X and Y get other values soon after. But their bytes are <code>A2 20 A0 00 A2 03</code>, and the <code>20</code>, the <code>00</code> and the <code>03</code> are in boxes 1, 3 and 5. The program that runs after a reset looks at those boxes. If it finds the three numbers, there’s a card that can start the computer. If not, it’s a printer or an empty slot.</p>
+<p>Then there’s a <code>JSR</code> to an address in the main ROM where there’s nothing but an <code>RTS</code>. What’s that good for? <code>JSR</code> puts the address that it comes from on the stack, and <code>RTS</code> takes it off again, but it doesn’t wipe it out. So it’s still lying there, just above the top. <code>TSX</code> and <code>LDA $0100,X</code> fetch its high half, and that’s <code>C6</code>. After four <code>ASL</code>s, the <code>6</code> is on the left: <code>60</code>. That number plus <code>C080</code> is the first of the card’s sixteen boxes. So with <code>60</code> in X, <code>LDA $C089,X</code> switches the motor on, and the program doesn’t have to know which slot it’s in.</p>
+<p>At least that’s how it should be. Our program isn’t quite so free, because further down it calls parts of itself with <code>JSR</code>, and the <code>C6</code> is built into those. In another slot it would have to be assembled again. In the original there’s not one <code>JSR</code> to itself. It gets by with branches, which only say how far to jump.</p>
+
+
+<figure class="listing" id="lst-track0"><figcaption><span><b>Listing 25.2</b> Eighty steps outwards, wherever the head was.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/25_boot_rom.rb#L34-L45">25_boot_rom.rb</a></figcaption><pre data-lang="asm" data-start="34"><code>          LDY #80          ; 80 half tracks outwards, to the stop
+  STEP:   TYA
+          AND #3
+          ASL A
+          ORA SLOT
+          TAX
+          LDA $C081,X      ; a magnet on
+          LDA #$30
+          JSR WAIT
+          LDA $C080,X      ; and off
+          DEY
+          BPL STEP</code></pre></figure>
+
+
+<p><code>AND #3</code> and <code>ASL A</code> turn the number of the step into 0, 2, 4 or 6, and those are the places of the coils’ switches. <code>WAIT</code> is a routine in the ROM that does nothing for a certain time; with <code>30</code> it’s 6 ms.</p>
+<p>When we first wrote this ROM it had 293 bytes. It got down to 247 by making the table with a program, and by putting the loop that waits for a byte into a subroutine, wherever there was time for a <code>JSR</code>.</p>
+<h2 id="finding-the-disk"><span class="number">25.2</span> Finding the disk</h2>
+
+
+<figure class="listing" id="lst-look25"><figcaption><span><b>Listing 25.3</b> After a reset: is there a card in slot 6 that can start the computer?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/25_reset_rom.rb#L31-L40">25_reset_rom.rb</a></figcaption><pre data-lang="asm" data-start="31"><code>  LOOK:   LDA $C601        ; is it 20, 00, 03?
+          CMP #$20
+          BNE NODISK
+          LDA $C603
+          BNE NODISK
+          LDA $C605
+          CMP #$03
+          BNE NODISK
+          JMP $C600
+  NODISK: JMP MON</code></pre></figure>
+
+
+<p>If there’s none, we get the monitor. The original looks through all the slots, from 7 down to 1, and takes the first card that has the sign.</p>
+<h2 id="the-loader"><span class="number">25.3</span> The loader</h2>
+<p>Sector 0 now lies at <code>0800</code>, and the ROM jumps to <code>0801</code>. (The first byte says how many sectors to read. Ours is always 1.) There are 255 bytes there for a program that reads all the rest. It’s called a <em>loader</em>.</p>
+
+
+<figure class="listing" id="lst-loader25"><figcaption><span><b>Listing 25.4</b> Read one page after another, and then jump into the program.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/25_loader.rb#L15-L38">25_loader.rb</a></figcaption><pre data-lang="asm" data-start="15"><code>          .ORG $0801
+          LDA #0
+          STA HALF
+          LDA #&gt;PLACE
+          STA PTR+1
+          LDA #PAGES
+          STA LEFT
+  NEXT:   INC SECTOR
+          LDA SECTOR
+          CMP #16
+          BCC SAME
+          LDA #0           ; go to the next track
+          STA SECTOR
+          INC TRACK
+          JSR INWARDS
+          JSR INWARDS
+  SAME:   JSR CALL
+          INC PTR+1
+          DEC LEFT
+          BNE NEXT
+          LDX SLOT
+          LDA $C088,X      ; motor off
+          JMP ENTRY
+  CALL:   JMP (READER)</code></pre></figure>
+
+
+<p>It doesn’t have a reading routine of its own. The boot ROM has one, and it left its address behind in the boxes <code>2C</code> and <code>2D</code>. <code>CALL</code> jumps to it by way of this pointer. The words in capitals that aren’t labels, <code>PLACE</code>, <code>PAGES</code> and <code>ENTRY</code>, are filled in by Ruby when it makes the disk.</p>
+<p>After sector 15 the loader goes to the next track. That takes two half steps inwards.</p>
+<h2 id="the-order-on-the-track"><span class="number">25.4</span> The order on the track</h2>
+<p>So the sectors are read one after the other: 1, 2, 3. How would you lay them out on the track?</p>
+<p>One after the other, you’d say. Let’s see. Sector 1 has just gone past. Now the program has 256 bytes to put together, for which it needs about 30 cycles each. That’s 7700 cycles, or 7.5 ms. A sector takes 12 ms to go past, and it begins with its address and a gap. By the time that our program is ready, the beginning of sector 2 is long gone. It has to wait for a whole turn of the disk, 195 ms, until sector 2 comes back. Then it misses sector 3.</p>
+<p>So we put the sectors down so that there’s always another one between two that follow each other.</p>
+
+
+<figure class="listing" id="lst-order25"><figcaption><span><b>Listing 25.5</b> The order in which the sectors stand on the track.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/25_loader.rb#L54">25_loader.rb</a></figcaption><pre data-lang="ruby" data-start="54"><code>ORDER = [0, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15]</code></pre></figure>
+
+
+<p>After sector 1 comes 9, and while that goes past, the program has time for its work. Then comes 2. In two turns it has them all. This is known as <em>interleaving</em>.</p>
+<pre data-lang="out"><code>every other sector: ready after 1123 ms
+one after the other: ready after 3115 ms</code></pre>
+<p>Twelve pages take one second in the one case and three in the other, and it’s the same drive, the same circuit and the same program. All we’ve done is to write the sectors down in a different order. More than half of the 1.1 seconds go into pushing the head against the stop.</p>
+<h2 id="exercises"><span class="number">25.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-25-1"><p><a href="#ex-25-1" class="exercise-number">25.1</a> What’s in A after the <code>ASL</code>s if the card is in slot 5?</p>
+</div><div class="exercise" id="ex-25-2"><p><a href="#ex-25-2" class="exercise-number">25.2</a> The program needs 7.5 ms after each sector. What if it needed 15? Which order would you choose then, and how many turns would a track take?</p>
+</div><div class="exercise" id="ex-25-3"><p><a href="#ex-25-3" class="exercise-number">25.3</a> The loader says <code>BCC SAME</code> after <code>CMP #16</code>. What’s C if <code>SECTOR</code> is 15?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-25-4"><p><a href="#ex-25-4" class="exercise-number">25.4</a> Try the orders in which the next sector comes 2, 3, 4, 5 and 7 places later, and measure how long 48 pages take.</p>
+</div><div class="exercise" id="ex-25-5"><p><a href="#ex-25-5" class="exercise-number">25.5</a> What happens if there’s a card in slot 6 but the disk is empty, all zeros? What does the original do, and what would be better?</p>
+</div><div class="exercise" id="ex-25-6"><p><a href="#ex-25-6" class="exercise-number">25.6</a> Let the reset program look through all the slots from 7 down to 1.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-25-7"><p><a href="#ex-25-7" class="exercise-number">25.7</a> Our ROM moves the head 80 half steps, no matter what. Could it find out where it is by reading? When wouldn’t that work?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-25-8"><p><a href="#ex-25-8" class="exercise-number">25.8</a> A disk with one program on it is a waste. Design a table of contents: what has to be in it, where do you put it, and how do you find a free sector?</p>
+</div></div>

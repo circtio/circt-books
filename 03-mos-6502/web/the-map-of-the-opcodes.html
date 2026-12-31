@@ -1,0 +1,169 @@
+<p>Our first decoder looked at four bits. It worked because we’d laid out the opcodes so that the left half said what to do and the right half said which box. The 6502 has 151 opcodes that look, when you first see them, as if they’d been given out by lottery. <code>A9</code> is a load, <code>AA</code> copies A to X, <code>A8</code> copies it to Y and <code>AC</code> loads Y.</p>
+<p>You could make a table with 256 rows and put it in a memory. People do that, and it works. But in 1975 every transistor cost money, and the makers of the 6502 didn’t have room for such a table. They laid the opcodes out so that a small circuit could read them, and if you look at them in the right way, the lottery disappears.</p>
+<h2 id="three-fields"><span class="number">9.1</span> Three fields</h2>
+<p>Divide the eight bits like this:</p>
+<pre data-lang="out"><code>  7 6 5    4 3 2    1 0
+  a a a    b b b    c c</code></pre>
+<p>We’ll call the three parts <code>aaa</code>, <code>bbb</code> and <code>cc</code>, because that’s what everybody calls them. You saw it in <a href="../saying-where-the-number-is/#tab-lda">Table 2.1</a> for the loads. <code>bbb</code> was the addressing mode and <code>aaa</code> stayed the same.</p>
+<p><code>cc</code> divides the instructions into families.</p>
+<div class="table-wrap" id="tab-cc"><table>
+<caption><b>Table 9.1</b> The families, by the last two bits.</caption><thead>
+<tr>
+<th scope="col"><code>cc</code></th>
+<th scope="col">Family</th>
+<th scope="col"><code>aaa</code> from 0 to 7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01</code></td>
+<td>sums with A</td>
+<td><code>ORA</code>, <code>AND</code>, <code>EOR</code>, <code>ADC</code>, <code>STA</code>, <code>LDA</code>, <code>CMP</code>, <code>SBC</code></td>
+</tr>
+<tr>
+<td><code>10</code></td>
+<td>shifts and X</td>
+<td><code>ASL</code>, <code>ROL</code>, <code>LSR</code>, <code>ROR</code>, <code>STX</code>, <code>LDX</code>, <code>DEC</code>, <code>INC</code></td>
+</tr>
+<tr>
+<td><code>00</code></td>
+<td>the rest</td>
+<td>branches, <code>BIT</code>, <code>JMP</code>, Y, comparisons with X and Y</td>
+</tr>
+<tr>
+<td><code>11</code></td>
+<td>nothing</td>
+<td>not used</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Now look at the numbers that we gave to the ALU in <a href="../the-whole-alu/#tab-op">Table 8.1</a>. 0 is <code>ORA</code>, 1 is <code>AND</code>, 3 is <code>ADC</code>, 6 is <code>CMP</code>, 7 is <code>SBC</code>: it’s <code>aaa</code>. And 8 is <code>ASL</code>, 9 is <code>ROL</code>, 14 is <code>DEC</code>, 15 is <code>INC</code>: it’s <code>aaa</code> again, with 8 added. So for the first two families the ALU’s <code>op</code> is simply a bit that says “second family”, followed by <code>aaa</code>. There’s nothing to decode. The bits go straight in.</p>
+<p>That’s why the ALU’s table looked so odd, and it’s the sort of thing to look for when somebody hands you a set of codes. The code itself often says what to do, if you connect it to the right wires.</p>
+<h2 id="where-is-the-number"><span class="number">9.2</span> Where is the number?</h2>
+<p><code>bbb</code> gives the mode. It means nearly the same in all three families, and the exceptions are at 0, 2, 4 and 6.</p>
+<div class="table-wrap" id="tab-bbb"><table>
+<caption><b>Table 9.2</b> What <code>bbb</code> says.</caption><thead>
+<tr>
+<th scope="col"><code>bbb</code></th>
+<th scope="col">family <code>01</code></th>
+<th scope="col">the others</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>indirect X</td>
+<td>immediate</td>
+</tr>
+<tr>
+<td>1</td>
+<td>page zero</td>
+<td>page zero</td>
+</tr>
+<tr>
+<td>2</td>
+<td>immediate</td>
+<td>one byte only</td>
+</tr>
+<tr>
+<td>3</td>
+<td>absolute</td>
+<td>absolute</td>
+</tr>
+<tr>
+<td>4</td>
+<td>indirect Y</td>
+<td>branch, in family <code>00</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>page zero with an index</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>6</td>
+<td>absolute with Y</td>
+<td>one byte only</td>
+</tr>
+<tr>
+<td>7</td>
+<td>absolute with X</td>
+<td>the same</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In circt it’s one <code>case_select</code>.</p>
+
+
+<figure class="listing" id="lst-how"><figcaption><span><b>Listing 9.1</b> The addressing mode, from <code>bbb</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/09_decoder.rb#L33-L43">09_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="33"><code>    how = local(:how, case_select(bbb, {
+      0 =&gt; mux(main, POINT_X, IMMEDIATE),
+      1 =&gt; ZERO,
+      2 =&gt; mux(main, IMMEDIATE, IMPLIED),
+      3 =&gt; ABSOLUTE,
+      4 =&gt; mux(main, POINT_Y, mux(rest, RELATIVE, IMPLIED)),
+      5 =&gt; ZERO_I,
+      6 =&gt; mux(main, ABSOLUTE_I, IMPLIED),
+      7 =&gt; ABSOLUTE_I
+    }, default: IMPLIED), width: 4)
+    way &lt;= mux(code[1..0] == 3, IMPLIED, how)</code></pre></figure>
+
+
+<p>The nine names in capitals are numbers for the modes, from <code>IMPLIED</code>, which is 0, to <code>RELATIVE</code>. There are two kinds of page zero with an index and two of absolute with an index, one for X and one for Y. We treat them as the same mode, and use a separate wire, <code>by_y</code>, to say which register to add.</p>
+
+
+<figure class="listing" id="lst-byy"><figcaption><span><b>Listing 9.2</b> X or Y?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/09_decoder.rb#L44">09_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="44"><code>    by_y &lt;= (main &amp; ((bbb == 4) | (bbb == 6))) | (second &amp; (code[7..6] == 2))</code></pre></figure>
+
+
+<p>The second half of that line is for <code>LDX $20,Y</code> and <code>STX $20,Y</code>. It would make little sense to load X from a place that depends on X.</p>
+<h2 id="what-does-it-do-to-the-memory"><span class="number">9.3</span> What does it do to the memory?</h2>
+<p>An instruction can read a box, write one, or do both.</p>
+
+
+<figure class="listing" id="lst-boxed"><figcaption><span><b>Listing 9.3</b> Storing and changing.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/09_decoder.rb#L47-L49">09_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="47"><code>    boxed = local(:boxed, code[2] | (main &amp; (bbb != 2)), width: 1)
+    stores &lt;= boxed &amp; (aaa == 4)
+    changes &lt;= boxed &amp; second &amp; (code[7..6] != 2)</code></pre></figure>
+
+
+<p><code>boxed</code> is 1 if there’s a box at all, which you can tell from <code>bbb</code>. In every family, <code>aaa</code> = 4 is a store: <code>STA</code>, <code>STX</code>, <code>STY</code>. In the second family everything except <code>STX</code> and <code>LDX</code> reads a box, changes the number and writes it back.</p>
+<h2 id="the-odd-ones-out"><span class="number">9.4</span> The odd ones out</h2>
+<p>The third part of the decoder deals with one-byte instructions such as <code>TAX</code>. There’s little pattern here, so they’re recognized one by one: <code>tax = code == 0xAA</code>. There are ten of them, and a comparison with a constant is only a handful of gates.</p>
+<p>Then there’s what to do with the answer.</p>
+
+
+<figure class="listing" id="lst-to"><figcaption><span><b>Listing 9.4</b> Where the answer goes, and which flags change.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/09_decoder.rb#L75-L83">09_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="75"><code>    to_a &lt;= (main &amp; (aaa != 4) &amp; (aaa != 6)) | shifts_a | txa | tya | pla
+    to_x &lt;= loads_x | dex | inx | tsx
+    to_y &lt;= loads_y | dey | iny
+    to_s &lt;= (code == 0x9a)
+    compares = local(:compares, (main &amp; (aaa == 6)) | cpx | cpy, width: 1)
+    sets_nz &lt;= to_a | to_x | to_y | compares | bit | changes
+    adds = main &amp; (code[6..5] == 3)
+    sets_c &lt;= adds | compares | shifts_a | (changes &amp; ~code[7])
+    sets_v &lt;= adds | bit</code></pre></figure>
+
+
+<p>Read the first line aloud: the answer goes to A if it’s one of the first family but not a store or a comparison, or if it’s a shift of A, or a copy from X or Y, or a pull from the stack. Each line is a sentence like that. <code>sets_c</code> and <code>sets_v</code> are what the ALU was missing in the last chapter: which flags to keep.</p>
+
+
+<figure class="listing" id="lst-op"><figcaption><span><b>Listing 9.5</b> What the ALU does, and with what.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/09_decoder.rb#L86-L91">09_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="86"><code>    op &lt;= mux(matches, 6, mux(bit, 4,
+          mux(dex | dey, 14, mux(inx | iny, 15,
+          mux(txa | tya | tsx | loads_y | pla, 5, cat(second, aaa))))))
+    left &lt;= cat(cpy, cpx)
+    right &lt;= mux(shifts_a | tax | tay, 1, mux(txa | dex | inx, 2,
+             mux(tya | dey | iny, 3, mux(tsx, 4, 0))))</code></pre></figure>
+
+
+<p><code>cat(second, aaa)</code> at the end of the third line is the discovery that we made above. In front of it are the exceptions. <code>CPX</code> compares, though its <code>aaa</code> is 7. <code>DEX</code> goes down by one, though its <code>aaa</code> is 6 in a family where that means something else, and so on. <code>left</code> and <code>right</code> choose what the ALU gets: usually A and the number from memory, but <code>INX</code> needs X, and <code>TAX</code> needs A where the number usually goes.</p>
+<h2 id="did-we-get-it-right"><span class="number">9.5</span> Did we get it right?</h2>
+<p><code>09_table.rb</code> goes through the chart from <a href="../a-model-in-ruby/">Chapter 3</a>, gives each byte to the decoder, and checks <code>way</code>, <code>stores</code>, <code>changes</code> and <code>by_y</code> against the name and the mode in the chart.</p>
+<pre data-lang="out"><code>141 instructions, and the decoder finds the number in the right way for all of them</code></pre>
+<p>The other ten are the ones that use the stack and the two kinds of <code>JMP</code>. They have ways of their own, and the controller will recognize them itself.</p>
+<p>It doesn’t check <code>to_a</code>, <code>op</code> and the rest. We’ll find out about those as soon as there’s a processor around them. And what does the decoder say for the 105 bytes that have no meaning? For the family <code>11</code> it says <code>IMPLIED</code>, and then the answer to every other question is 0, so those will do nothing. The others get whatever the equations happen to give. Our model says that they do nothing at all, so here the two may differ. We’ll look at that in <a href="../a-second-opinion/">Chapter 22</a>.</p>
+<h2 id="exercises"><span class="number">9.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-9-1"><p><a href="#ex-9-1" class="exercise-number">9.1</a> Split <code>91</code>, <code>C6</code>, <code>E0</code> and <code>7D</code> into <code>aaa</code>, <code>bbb</code> and <code>cc</code>, and work out what they are.</p>
+</div><div class="exercise" id="ex-9-2"><p><a href="#ex-9-2" class="exercise-number">9.2</a> Which byte would <code>STA #$20</code> be, by this scheme? What do the equations for <code>boxed</code> and <code>stores</code> make of it?</p>
+</div><div class="exercise" id="ex-9-3"><p><a href="#ex-9-3" class="exercise-number">9.3</a> The branches are <code>10</code>, <code>30</code>, <code>50</code>, <code>70</code>, <code>90</code>, <code>B0</code>, <code>D0</code> and <code>F0</code>. What does bit 5 say? What do bits 7 and 6 say? (Use the chart and <a href="../which-is-bigger/#tab-branches">Table 5.2</a>.)</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-9-4"><p><a href="#ex-9-4" class="exercise-number">9.4</a> How many of the 105 unused bytes are in each family?</p>
+</div><div class="exercise" id="ex-9-5"><p><a href="#ex-9-5" class="exercise-number">9.5</a> Make the decoder in the other way, as a memory of 256 rows. Use Ruby to fill it from the chart, with the four outputs that <code>09_table.rb</code> checks. How many bits is that?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-9-6"><p><a href="#ex-9-6" class="exercise-number">9.6</a> A later version of the 6502 has <code>STZ</code>, which stores a zero. It’s <code>64</code> for page zero, <code>74</code> with X, <code>9C</code> for absolute and <code>9E</code> with X. Look at where those are on the map. What would you change in the decoder?</p>
+</div></div>

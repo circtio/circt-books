@@ -1,0 +1,83 @@
+<p>Registers come in pairs so that they can hold an address. In this chapter the pairs learn to move, to count and to add.</p>
+<h2 id="loading-a-pair"><span class="number">13.1</span> Loading a pair</h2>
+<p><code>LD BC,nn</code> has a number of 16 bits behind it, low byte first. The plan gets one byte into Z and the other into W, and in the last step both go into the pair at once. That’s what the column <code>whole</code> is for: <code>whole: :pair</code> means “take W and Z together, and put them into the pair that the code names”.</p>
+
+
+<figure class="listing" id="lst-pairs13"><figcaption><span><b>Listing 13.1</b> Three instructions for each of the four pairs.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/13_plans.rb#L4-L7">13_plans.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>  # LD pair,nn   INC pair   DEC pair   ADD HL,pair
+  PLANS[p * 16 + 0x01] = [operand(:z), operand(:w), finish(whole: :pair)]
+  PLANS[p * 16 + 0x03] = [{where: :pair, move: :up, save: :pair}, finish]
+  PLANS[p * 16 + 0x0b] = [{where: :pair, move: :down, save: :pair}, finish]</code></pre></figure>
+
+
+<p><code>INC BC</code> doesn’t go near the ALU. The pair is put on the address wires, the little adder makes the number after it, and the result is saved. The memory isn’t used in that cycle. That’s also the reason why <code>INC BC</code> can’t change the flags, since they come from the ALU. A curiosity of the language turns out to be a property of the circuit.</p>
+<p>Two bits of the code choose the pair: 0 is BC, 1 is DE, 2 is HL, and 3 is SP. With <code>PUSH</code> and <code>POP</code> number 3 means AF instead. Bit 7 of the code tells the two cases apart.</p>
+
+
+<figure class="listing" id="lst-pairhi13"><figcaption><span><b>Listing 13.2</b> The high byte of the pair.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L80-L82">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="80"><code>    pair_hi = local(:pair_hi, case_select(code[5..4], {
+      0 =&gt; b, 1 =&gt; d, 2 =&gt; h
+    }, default: mux(code[7], a, sp[15..8])), width: 8)</code></pre></figure>
+
+
+<h2 id="adding-pairs"><span class="number">13.2</span> Adding pairs</h2>
+<p><code>ADD HL,DE</code> has to add 16 bits, and our ALU has eight. So it’s done in two steps, first the low bytes, then the high bytes with the carry from before.</p>
+
+
+<figure class="listing" id="lst-addhl13"><figcaption><span><b>Listing 13.3</b> Sixteen bits in two steps.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/13_plans.rb#L8-L12">13_plans.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>  sum = {flags: NHC}
+  PLANS[p * 16 + 0x09] = [
+    {left: :l, right: :pair_lo, op: ADD, to: :l}.merge(sum),
+    finish({left: :h, right: :pair_hi, op: ADC, to: :h}.merge(sum))
+  ]</code></pre></figure>
+
+
+<p><code>ADC</code> in the second step uses the flag C, which the first step has just set. It’s the same trick that a program would use, only inside of a single instruction. The program sees C and H as they are after the second step, so H is the carry from bit 11 to bit 12. For addresses nobody needs it, but the real one does it like this, so ours does too.</p>
+<h2 id="pointers-that-move"><span class="number">13.3</span> Pointers that move</h2>
+
+
+<figure class="listing" id="lst-point13"><figcaption><span><b>Listing 13.4</b> <code>LD (BC),A</code>, <code>LD A,(DE)</code>, <code>LD (HL+),A</code> and so on.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/13_plans.rb#L16-L23">13_plans.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code># A and the box that a pair points at. With HL it can go on or back.
+{0x02 =&gt; {where: :pair}, 0x12 =&gt; {where: :pair},
+ 0x22 =&gt; {where: :hl, move: :up, save: :hl},
+ 0x32 =&gt; {where: :hl, move: :down, save: :hl}}.each do |code, where|
+  PLANS[code] = [put(:hl, :a, where), finish]
+  PLANS[code + 8] = [get(:hl, where), finish(to_a)]
+end
+</code></pre></figure>
+
+
+<p><code>LD A,(HL+)</code> reads the box while the little adder works out the address behind it, and saves it into HL. The two happen in the same cycle, so moving the pointer costs nothing. That’s why these instructions exist: the adder was idle anyway.</p>
+<h2 id="the-last-page-of-the-memory"><span class="number">13.4</span> The last page of the memory</h2>
+<p><code>LDH</code> is an instruction for one page only, <code>FF00</code> to <code>FFFF</code>. The code is followed by one byte, and the high byte is always <code>FF</code>. It’s shorter by a byte than an ordinary address, and quicker by a cycle. It reminds you of page zero in the 6502, only that this page is at the other end.</p>
+<p>What’s in that page? In the Game Boy all the devices are there, and 127 boxes of memory. The designers wanted the devices to be quick to reach. We’ll use <code>LDH</code> all the time.</p>
+<h2 id="a-copy"><span class="number">13.5</span> A copy</h2>
+
+
+<figure class="listing" id="lst-copy13"><figcaption><span><b>Listing 13.5</b> Two bytes from the program into the RAM. The second one doesn’t get further than A.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/13_copy.rb#L6-L11">13_copy.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>          LD HL,DATA
+          LD DE,$C000
+          LD A,(HL+)
+          LD (DE),A
+          INC DE
+          LD A,(HL+)</code></pre></figure>
+
+
+<pre data-lang="out"><code>instruction   bus               A  D  E  H  L  SP
+LD HL,nn      R 0000 21         00 00 00 00 00 0000
+              R 0001 0A
+              R 0002 00
+LD DE,nn      R 0003 11         00 00 00 00 0A 0000
+              R 0004 00
+              R 0005 C0
+LD A,(HL+)    R 0006 2A         00 C0 00 00 0A 0000
+              R 000A 11
+LD (DE),A     R 0007 12         11 C0 00 00 0B 0000
+              W C000 11
+INC DE        R 0008 13         11 C0 00 00 0B 0000
+              -
+LD A,(HL+)    R 0009 2A         11 C0 01 00 0B 0000
+              R 000B 22</code></pre>
+<p>The <code>-</code> is the cycle in which the memory isn’t used, while DE goes through the little adder. With the plans of this chapter, 190 of the 501 codes work.</p>
+<h2 id="exercises"><span class="number">13.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-13-1"><p><a href="#ex-13-1" class="exercise-number">13.1</a> HL is <code>1FFF</code> and BC is 1. What do HL, H and C become with <code>ADD HL,BC</code>? Work it out in the two steps.</p>
+</div><div class="exercise" id="ex-13-2"><p><a href="#ex-13-2" class="exercise-number">13.2</a> How many cycles does <code>LD A,($FF44)</code> take, and how many <code>LDH A,($44)</code>?</p>
+</div><div class="exercise" id="ex-13-3"><p><a href="#ex-13-3" class="exercise-number">13.3</a> Write the plan for <code>LD ($C000),A</code>, with a table like the ones in <a href="../a-plan-for-every-cycle/">Chapter 10</a>.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-13-4"><p><a href="#ex-13-4" class="exercise-number">13.4</a> The code <code>E3</code> isn’t used. Give it a plan: <code>LD (HL+),n</code> should write a number into the box at HL and move on. Teach the assembler too, and try it.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-13-5"><p><a href="#ex-13-5" class="exercise-number">13.5</a> There’s no <code>SUB HL,DE</code>. How would a program do it with the instructions that there are?</p>
+</div><div class="exercise" id="ex-13-6"><p><a href="#ex-13-6" class="exercise-number">13.6</a> The address goes through the adder in every fetch, to move PC. On a real chip this adder has 16 bits and has to be done within a cycle. How would you make its carry quick? (<a href="../../digital-logic/">Volume 1</a> had an idea about that.)</p>
+</div></div>

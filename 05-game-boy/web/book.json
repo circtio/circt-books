@@ -1,0 +1,1611 @@
+{
+ "number": 5,
+ "slug": "game-boy",
+ "title": "From the Apple II to a Game Boy",
+ "subtitle": "Tiles, figures, sound and a second processor: building a pocket console",
+ "pdf": "CIRCT-05-game-boy.pdf",
+ "source": "05-game-boy",
+ "edition": "<p>The labs in this book were run with Ruby 3.3.6 and firtool 1.143.0 on 64-bit Linux, against these source revisions.</p>\n<p><code>circt-workspace</code> 2955f0cee99118559d8b091dca342403f3cd1bb8<br>\n<code>circt-rb</code> 1c29acabbc1332e6102735008eb1dfbd899cdfc6<br>\n<code>circt-rb-examples</code> 88449f9de409c981f65048ed559c11bd273030cb</p>\n<p>Program listings quoted from the CIRCT project are used under the MIT License. The full notice is in the file <code>LICENSES/circt-MIT.txt</code> that accompanies the book.</p>\n<p>The circuits here are simulated designs. Nothing in the text is a measurement of a physical chip unless it says so.</p>",
+ "parts": [
+  {
+   "number": "I",
+   "title": "Pictures from pieces",
+   "text": "<p>We begin with the picture, because everything else in this machine is there to serve it. In these seven chapters we build the circuit that draws a landscape, first in a rigid way and then with a queue, which is a new idea and the most useful one in this part.</p>"
+  },
+  {
+   "number": "II",
+   "title": "The processor",
+   "text": "<p>The processor of the Game Boy is an 8-bit processor like the 6502, but it comes from another family. We’ll learn its instructions, and then build it with a method that we haven’t tried yet: each instruction gets a small plan, and the circuit does what the plan says.</p>"
+  },
+  {
+   "number": "III",
+   "title": "The machine",
+   "text": "<p>Now the processor and the screen come onto one board. The program comes from a cartridge, and the picture tells the program when it’s time to do something.</p>"
+  },
+  {
+   "number": "IV",
+   "title": "Moving figures",
+   "text": "<p>A background can only move as a whole. The figures in a game move by themselves, each in its own direction. In this part they get a circuit of their own, and it has to work together with the queue from Part I.</p>"
+  },
+  {
+   "number": "V",
+   "title": "Time and sound",
+   "text": "<p>A game needs a clock that ticks at the same speed whatever the program is doing. Once we have one, we can also make sounds, because a sound is nothing but something that happens at the right times.</p>"
+  },
+  {
+   "number": "VI",
+   "title": "Putting it to work",
+   "text": "<p>The hardware is complete. We write a game for it, look at everything that happens between the switch and the first picture, and let somebody else’s programs examine us. Then we add what a later model had: colors, and twice the speed.</p>"
+  }
+ ],
+ "pages": [
+  {
+   "slug": "preface",
+   "kind": "front",
+   "number": "",
+   "title": "Preface",
+   "part": 0,
+   "sections": [
+    {
+     "id": "how-the-book-goes",
+     "number": "",
+     "title": "How the book goes"
+    },
+    {
+     "id": "what-you-need-to-know",
+     "number": "",
+     "title": "What you need to know"
+    }
+   ],
+   "summary": "The Apple II could draw a picture, but it couldn’t do much with it."
+  },
+  {
+   "slug": "a-machine-for-moving-pictures",
+   "kind": "chapter",
+   "number": "1",
+   "title": "A Machine for Moving Pictures",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-price-of-moving",
+     "number": "1.1",
+     "title": "The price of moving"
+    },
+    {
+     "id": "shapes",
+     "number": "1.2",
+     "title": "Shapes"
+    },
+    {
+     "id": "not-moving-at-all",
+     "number": "1.3",
+     "title": "Not moving at all"
+    },
+    {
+     "id": "the-parts-of-a-game-boy",
+     "number": "1.4",
+     "title": "The parts of a Game Boy"
+    },
+    {
+     "id": "exercises",
+     "number": "1.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "At the end of Volume 4 we asked what the Apple II can’t do."
+  },
+  {
+   "slug": "a-panel-made-of-glass",
+   "kind": "chapter",
+   "number": "2",
+   "title": "A Panel Made of Glass",
+   "part": 1,
+   "sections": [
+    {
+     "id": "four-wires",
+     "number": "2.1",
+     "title": "Four wires"
+    },
+    {
+     "id": "a-panel-in-circt",
+     "number": "2.2",
+     "title": "A panel in circt"
+    },
+    {
+     "id": "counting-ticks-and-lines",
+     "number": "2.3",
+     "title": "Counting ticks and lines"
+    },
+    {
+     "id": "stripes",
+     "number": "2.4",
+     "title": "Stripes"
+    },
+    {
+     "id": "exercises",
+     "number": "2.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The Apple II sent its picture over one wire to a television, and we built a television to see it."
+  },
+  {
+   "slug": "eight-by-eight",
+   "kind": "chapter",
+   "number": "3",
+   "title": "Eight by Eight",
+   "part": 1,
+   "sections": [
+    {
+     "id": "two-bits-for-each-dot",
+     "number": "3.1",
+     "title": "Two bits for each dot"
+    },
+    {
+     "id": "drawing-with-a-typewriter",
+     "number": "3.2",
+     "title": "Drawing with a typewriter"
+    },
+    {
+     "id": "a-shade-isnt-a-color-yet",
+     "number": "3.3",
+     "title": "A shade isn’t a color yet"
+    },
+    {
+     "id": "exercises",
+     "number": "3.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Before we can put a picture together from tiles, we have to agree on how a tile is written down."
+  },
+  {
+   "slug": "a-map-of-tiles",
+   "kind": "chapter",
+   "number": "4",
+   "title": "A Map of Tiles",
+   "part": 1,
+   "sections": [
+    {
+     "id": "whats-in-the-memory",
+     "number": "4.1",
+     "title": "What’s in the memory"
+    },
+    {
+     "id": "three-questions-for-each-tile",
+     "number": "4.2",
+     "title": "Three questions for each tile"
+    },
+    {
+     "id": "eight-ticks-for-a-tile",
+     "number": "4.3",
+     "title": "Eight ticks for a tile"
+    },
+    {
+     "id": "a-landscape",
+     "number": "4.4",
+     "title": "A landscape"
+    },
+    {
+     "id": "exercises",
+     "number": "4.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We have tiles and a panel. In this chapter we connect them, with a map that says which tile goes where."
+  },
+  {
+   "slug": "a-queue-between-two-machines",
+   "kind": "chapter",
+   "number": "5",
+   "title": "A Queue Between Two Machines",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-baker-and-the-shop",
+     "number": "5.1",
+     "title": "The baker and the shop"
+    },
+    {
+     "id": "our-queue",
+     "number": "5.2",
+     "title": "Our queue"
+    },
+    {
+     "id": "the-fetcher",
+     "number": "5.3",
+     "title": "The fetcher"
+    },
+    {
+     "id": "watching-them",
+     "number": "5.4",
+     "title": "Watching them"
+    },
+    {
+     "id": "exercises",
+     "number": "5.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The circuit from the last chapter works by the clock. In tick 3 of every eight it puts the low byte away, and in tick 7 it fills the shift registers."
+  },
+  {
+   "slug": "larger-than-the-screen",
+   "kind": "chapter",
+   "number": "6",
+   "title": "Larger Than the Screen",
+   "part": 1,
+   "sections": [
+    {
+     "id": "down-is-easy",
+     "number": "6.1",
+     "title": "Down is easy"
+    },
+    {
+     "id": "to-the-right-by-eights",
+     "number": "6.2",
+     "title": "To the right, by eights"
+    },
+    {
+     "id": "and-the-rest",
+     "number": "6.3",
+     "title": "And the rest"
+    },
+    {
+     "id": "is-it-right-everywhere",
+     "number": "6.4",
+     "title": "Is it right everywhere?"
+    },
+    {
+     "id": "exercises",
+     "number": "6.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The map has 32 columns and 32 rows of tiles, 256 dots each way, and the glass shows 160 by 144 of them. In this chapter the glass may be anywhere on the map."
+  },
+  {
+   "slug": "a-window-on-top",
+   "kind": "chapter",
+   "number": "7",
+   "title": "A Window on Top",
+   "part": 1,
+   "sections": [
+    {
+     "id": "a-second-map",
+     "number": "7.1",
+     "title": "A second map"
+    },
+    {
+     "id": "changing-over-in-the-middle-of-a-line",
+     "number": "7.2",
+     "title": "Changing over in the middle of a line"
+    },
+    {
+     "id": "eight-dots-to-the-left-of-the-glass",
+     "number": "7.3",
+     "title": "Eight dots to the left of the glass"
+    },
+    {
+     "id": "the-score",
+     "number": "7.4",
+     "title": "The score"
+    },
+    {
+     "id": "exercises",
+     "number": "7.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Many games have a line at the edge of the screen with the score, and it stays where it is while the landscape moves."
+  },
+  {
+   "slug": "a-cousin-from-another-family",
+   "kind": "chapter",
+   "number": "8",
+   "title": "A Cousin from Another Family",
+   "part": 2,
+   "sections": [
+    {
+     "id": "registers-instead-of-page-zero",
+     "number": "8.1",
+     "title": "Registers instead of page zero"
+    },
+    {
+     "id": "the-words",
+     "number": "8.2",
+     "title": "The words"
+    },
+    {
+     "id": "the-same-job-twice",
+     "number": "8.3",
+     "title": "The same job twice"
+    },
+    {
+     "id": "the-flags",
+     "number": "8.4",
+     "title": "The flags"
+    },
+    {
+     "id": "an-assembler",
+     "number": "8.5",
+     "title": "An assembler"
+    },
+    {
+     "id": "exercises",
+     "number": "8.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In 1974 Intel brought out a processor called the 8080. Some of its designers then left and made a better one that understood the same instructions, the Z80."
+  },
+  {
+   "slug": "256-codes-in-a-square",
+   "kind": "chapter",
+   "number": "9",
+   "title": "256 Codes in a Square",
+   "part": 2,
+   "sections": [
+    {
+     "id": "three-digits",
+     "number": "9.1",
+     "title": "Three digits"
+    },
+    {
+     "id": "the-other-two-quarters",
+     "number": "9.2",
+     "title": "The other two quarters"
+    },
+    {
+     "id": "a-second-page",
+     "number": "9.3",
+     "title": "A second page"
+    },
+    {
+     "id": "the-whole-chart",
+     "number": "9.4",
+     "title": "The whole chart"
+    },
+    {
+     "id": "a-model",
+     "number": "9.5",
+     "title": "A model"
+    },
+    {
+     "id": "exercises",
+     "number": "9.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The 6502 has 151 instructions, and we typed them into a chart. The SM83 has 500. Nobody wants to type 500 lines, and it isn’t necessary."
+  },
+  {
+   "slug": "a-plan-for-every-cycle",
+   "kind": "chapter",
+   "number": "10",
+   "title": "A Plan for Every Cycle",
+   "part": 2,
+   "sections": [
+    {
+     "id": "writing-down-what-happens",
+     "number": "10.1",
+     "title": "Writing down what happens"
+    },
+    {
+     "id": "the-columns",
+     "number": "10.2",
+     "title": "The columns"
+    },
+    {
+     "id": "writing-plans",
+     "number": "10.3",
+     "title": "Writing plans"
+    },
+    {
+     "id": "into-the-rom",
+     "number": "10.4",
+     "title": "Into the ROM"
+    },
+    {
+     "id": "which-way-is-better",
+     "number": "10.5",
+     "title": "Which way is better?"
+    },
+    {
+     "id": "exercises",
+     "number": "10.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In Volume 3 our 6502 had a state for each step of each addressing mode, and equations that said what to do in it."
+  },
+  {
+   "slug": "sums-halves-and-tens",
+   "kind": "chapter",
+   "number": "11",
+   "title": "Sums, Halves and Tens",
+   "part": 2,
+   "sections": [
+    {
+     "id": "a-row-of-numbers",
+     "number": "11.1",
+     "title": "A row of numbers"
+    },
+    {
+     "id": "two-halves",
+     "number": "11.2",
+     "title": "Two halves"
+    },
+    {
+     "id": "counting-in-tens",
+     "number": "11.3",
+     "title": "Counting in tens"
+    },
+    {
+     "id": "the-rest",
+     "number": "11.4",
+     "title": "The rest"
+    },
+    {
+     "id": "a-test",
+     "number": "11.5",
+     "title": "A test"
+    },
+    {
+     "id": "exercises",
+     "number": "11.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The ALU of this processor has to do 26 things. Most of them you know from earlier volumes, and we’ll go through those quickly. Two of them are new."
+  },
+  {
+   "slug": "the-first-instructions-run",
+   "kind": "chapter",
+   "number": "12",
+   "title": "The First Instructions Run",
+   "part": 2,
+   "sections": [
+    {
+     "id": "reading-a-step",
+     "number": "12.1",
+     "title": "Reading a step"
+    },
+    {
+     "id": "the-address",
+     "number": "12.2",
+     "title": "The address"
+    },
+    {
+     "id": "the-alus-inputs",
+     "number": "12.3",
+     "title": "The ALU’s inputs"
+    },
+    {
+     "id": "when-does-a-cycle-end",
+     "number": "12.4",
+     "title": "When does a cycle end?"
+    },
+    {
+     "id": "the-first-plans",
+     "number": "12.5",
+     "title": "The first plans"
+    },
+    {
+     "id": "running",
+     "number": "12.6",
+     "title": "Running"
+    },
+    {
+     "id": "exercises",
+     "number": "12.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We have the ALU and the ROM for the plans. What’s missing is the rest of the processor: the registers, and the multiplexers that do what the plan says."
+  },
+  {
+   "slug": "numbers-with-sixteen-bits",
+   "kind": "chapter",
+   "number": "13",
+   "title": "Numbers with Sixteen Bits",
+   "part": 2,
+   "sections": [
+    {
+     "id": "loading-a-pair",
+     "number": "13.1",
+     "title": "Loading a pair"
+    },
+    {
+     "id": "adding-pairs",
+     "number": "13.2",
+     "title": "Adding pairs"
+    },
+    {
+     "id": "pointers-that-move",
+     "number": "13.3",
+     "title": "Pointers that move"
+    },
+    {
+     "id": "the-last-page-of-the-memory",
+     "number": "13.4",
+     "title": "The last page of the memory"
+    },
+    {
+     "id": "a-copy",
+     "number": "13.5",
+     "title": "A copy"
+    },
+    {
+     "id": "exercises",
+     "number": "13.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Registers come in pairs so that they can hold an address. In this chapter the pairs learn to move, to count and to add."
+  },
+  {
+   "slug": "jumping-and-coming-back",
+   "kind": "chapter",
+   "number": "14",
+   "title": "Jumping and Coming Back",
+   "part": 2,
+   "sections": [
+    {
+     "id": "three-ways-to-jump",
+     "number": "14.1",
+     "title": "Three ways to jump"
+    },
+    {
+     "id": "conditions",
+     "number": "14.2",
+     "title": "Conditions"
+    },
+    {
+     "id": "the-stack",
+     "number": "14.3",
+     "title": "The stack"
+    },
+    {
+     "id": "a-call-in-slow-motion",
+     "number": "14.4",
+     "title": "A call in slow motion"
+    },
+    {
+     "id": "beside-the-stack",
+     "number": "14.5",
+     "title": "Beside the stack"
+    },
+    {
+     "id": "exercises",
+     "number": "14.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A processor that can only go straight on isn’t much good. Now we add the jumps, and with them the stack."
+  },
+  {
+   "slug": "the-second-page",
+   "kind": "chapter",
+   "number": "15",
+   "title": "The Second Page",
+   "part": 2,
+   "sections": [
+    {
+     "id": "turning-the-page",
+     "number": "15.1",
+     "title": "Turning the page"
+    },
+    {
+     "id": "256-plans",
+     "number": "15.2",
+     "title": "256 plans"
+    },
+    {
+     "id": "the-short-ones",
+     "number": "15.3",
+     "title": "The short ones"
+    },
+    {
+     "id": "a-multiplication",
+     "number": "15.4",
+     "title": "A multiplication"
+    },
+    {
+     "id": "exercises",
+     "number": "15.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "CB turns a page. In this chapter we write the plans for the 256 codes behind it. It’s the shortest chapter of this part, because of the order in the chart."
+  },
+  {
+   "slug": "against-the-model",
+   "kind": "chapter",
+   "number": "16",
+   "title": "Against the Model",
+   "part": 2,
+   "sections": [
+    {
+     "id": "rubbish-as-a-program",
+     "number": "16.1",
+     "title": "Rubbish as a program"
+    },
+    {
+     "id": "can-it-find-anything",
+     "number": "16.2",
+     "title": "Can it find anything?"
+    },
+    {
+     "id": "what-it-doesnt-tell-us",
+     "number": "16.3",
+     "title": "What it doesn’t tell us"
+    },
+    {
+     "id": "exercises",
+     "number": "16.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The processor is almost complete. Is it right? We’ve run a few small programs and looked at them."
+  },
+  {
+   "slug": "from-power-to-a-picture",
+   "kind": "chapter",
+   "number": "17",
+   "title": "From Power to a Picture",
+   "part": 3,
+   "sections": [
+    {
+     "id": "who-lives-where",
+     "number": "17.1",
+     "title": "Who lives where"
+    },
+    {
+     "id": "two-who-want-the-same-memory",
+     "number": "17.2",
+     "title": "Two who want the same memory"
+    },
+    {
+     "id": "the-registers-of-the-picture",
+     "number": "17.3",
+     "title": "The registers of the picture"
+    },
+    {
+     "id": "what-happens-first",
+     "number": "17.4",
+     "title": "What happens first?"
+    },
+    {
+     "id": "our-own-boot-program",
+     "number": "17.5",
+     "title": "Our own boot program"
+    },
+    {
+     "id": "the-cartridge-has-its-turn",
+     "number": "17.6",
+     "title": "The cartridge has its turn"
+    },
+    {
+     "id": "exercises",
+     "number": "17.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We have a circuit that draws pictures and a processor. They’ve never met."
+  },
+  {
+   "slug": "a-window-into-a-larger-rom",
+   "kind": "chapter",
+   "number": "18",
+   "title": "A Window into a Larger ROM",
+   "part": 3,
+   "sections": [
+    {
+     "id": "turning-pages",
+     "number": "18.1",
+     "title": "Turning pages"
+    },
+    {
+     "id": "writing-to-a-rom",
+     "number": "18.2",
+     "title": "Writing to a ROM"
+    },
+    {
+     "id": "a-memory-that-survives",
+     "number": "18.3",
+     "title": "A memory that survives"
+    },
+    {
+     "id": "all-the-pages",
+     "number": "18.4",
+     "title": "All the pages"
+    },
+    {
+     "id": "living-with-banks",
+     "number": "18.5",
+     "title": "Living with banks"
+    },
+    {
+     "id": "exercises",
+     "number": "18.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A game with 32K soon has no room left. The pictures, the maps and the music take up a lot. Later games had a megabyte, 32 times as much."
+  },
+  {
+   "slug": "asleep-until-something-happens",
+   "kind": "chapter",
+   "number": "19",
+   "title": "Asleep Until Something Happens",
+   "part": 3,
+   "sections": [
+    {
+     "id": "five-things-that-can-interrupt",
+     "number": "19.1",
+     "title": "Five things that can interrupt"
+    },
+    {
+     "id": "between-two-instructions",
+     "number": "19.2",
+     "title": "Between two instructions"
+    },
+    {
+     "id": "a-strange-delay",
+     "number": "19.3",
+     "title": "A strange delay"
+    },
+    {
+     "id": "halt",
+     "number": "19.4",
+     "title": "HALT"
+    },
+    {
+     "id": "counting-pictures",
+     "number": "19.5",
+     "title": "Counting pictures"
+    },
+    {
+     "id": "exercises",
+     "number": "19.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In Chapter 17 the program asked the screen thousands of times whether the picture was finished."
+  },
+  {
+   "slug": "the-picture-can-be-interrupted-too",
+   "kind": "chapter",
+   "number": "20",
+   "title": "The Picture Can Be Interrupted Too",
+   "part": 3,
+   "sections": [
+    {
+     "id": "four-phases",
+     "number": "20.1",
+     "title": "Four phases"
+    },
+    {
+     "id": "being-woken-by-a-line",
+     "number": "20.2",
+     "title": "Being woken by a line"
+    },
+    {
+     "id": "clouds-and-ground",
+     "number": "20.3",
+     "title": "Clouds and ground"
+    },
+    {
+     "id": "what-happens-if-you-dont-wait",
+     "number": "20.4",
+     "title": "What happens if you don’t wait"
+    },
+    {
+     "id": "exercises",
+     "number": "20.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The picture is drawn line by line, and it takes a sixtieth of a second. That’s a long time for a processor."
+  },
+  {
+   "slug": "eight-buttons-six-wires",
+   "kind": "chapter",
+   "number": "21",
+   "title": "Eight Buttons, Six Wires",
+   "part": 3,
+   "sections": [
+    {
+     "id": "rows-and-columns",
+     "number": "21.1",
+     "title": "Rows and columns"
+    },
+    {
+     "id": "reading-them",
+     "number": "21.2",
+     "title": "Reading them"
+    },
+    {
+     "id": "a-press-is-a-change",
+     "number": "21.3",
+     "title": "A press is a change"
+    },
+    {
+     "id": "the-console-so-far",
+     "number": "21.4",
+     "title": "The console so far"
+    },
+    {
+     "id": "exercises",
+     "number": "21.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A keyboard like the one on the Apple II has a chip that says which key was pressed. The Game Boy has eight buttons, and it does without a chip."
+  },
+  {
+   "slug": "forty-small-figures",
+   "kind": "chapter",
+   "number": "22",
+   "title": "Forty Small Figures",
+   "part": 4,
+   "sections": [
+    {
+     "id": "four-bytes",
+     "number": "22.1",
+     "title": "Four bytes"
+    },
+    {
+     "id": "ten-in-a-line",
+     "number": "22.2",
+     "title": "Ten in a line"
+    },
+    {
+     "id": "a-place-to-remember-one",
+     "number": "22.3",
+     "title": "A place to remember one"
+    },
+    {
+     "id": "finding-them",
+     "number": "22.4",
+     "title": "Finding them"
+    },
+    {
+     "id": "right-or-not",
+     "number": "22.5",
+     "title": "Right or not?"
+    },
+    {
+     "id": "exercises",
+     "number": "22.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A bat flies across the landscape."
+  },
+  {
+   "slug": "stopping-the-queue",
+   "kind": "chapter",
+   "number": "23",
+   "title": "Stopping the Queue",
+   "part": 4,
+   "sections": [
+    {
+     "id": "stop-fetch-go-on",
+     "number": "23.1",
+     "title": "Stop, fetch, go on"
+    },
+    {
+     "id": "a-second-queue",
+     "number": "23.2",
+     "title": "A second queue"
+    },
+    {
+     "id": "who-wins",
+     "number": "23.3",
+     "title": "Who wins?"
+    },
+    {
+     "id": "is-it-right",
+     "number": "23.4",
+     "title": "Is it right?"
+    },
+    {
+     "id": "what-does-it-cost",
+     "number": "23.5",
+     "title": "What does it cost?"
+    },
+    {
+     "id": "exercises",
+     "number": "23.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In Chapter 5 we made a queue between the fetcher and the glass, and said that it’s good because each side can wait. Now somebody has to wait."
+  },
+  {
+   "slug": "a-machine-that-copies",
+   "kind": "chapter",
+   "number": "24",
+   "title": "A Machine That Copies",
+   "part": 4,
+   "sections": [
+    {
+     "id": "160-bytes-in-one-go",
+     "number": "24.1",
+     "title": "160 bytes in one go"
+    },
+    {
+     "id": "who-has-the-bus",
+     "number": "24.2",
+     "title": "Who has the bus?"
+    },
+    {
+     "id": "a-bat-that-flies",
+     "number": "24.3",
+     "title": "A bat that flies"
+    },
+    {
+     "id": "doing-without-the-processor",
+     "number": "24.4",
+     "title": "Doing without the processor"
+    },
+    {
+     "id": "exercises",
+     "number": "24.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The memory of the objects is like the picture memory: while the circuit needs it, the program can’t get in."
+  },
+  {
+   "slug": "a-clock-for-the-program",
+   "kind": "chapter",
+   "number": "25",
+   "title": "A Clock for the Program",
+   "part": 5,
+   "sections": [
+    {
+     "id": "two-counters",
+     "number": "25.1",
+     "title": "Two counters"
+    },
+    {
+     "id": "listening-to-a-bit",
+     "number": "25.2",
+     "title": "Listening to a bit"
+    },
+    {
+     "id": "a-side-effect",
+     "number": "25.3",
+     "title": "A side effect"
+    },
+    {
+     "id": "exercises",
+     "number": "25.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "If a game counts its pictures, it knows how much time has gone by, as long as every picture is finished in time. For music that isn’t good enough."
+  },
+  {
+   "slug": "two-consoles-and-a-cable",
+   "kind": "chapter",
+   "number": "26",
+   "title": "Two Consoles and a Cable",
+   "part": 5,
+   "sections": [
+    {
+     "id": "one-bit-at-a-time",
+     "number": "26.1",
+     "title": "One bit at a time"
+    },
+    {
+     "id": "who-gives-the-clock",
+     "number": "26.2",
+     "title": "Who gives the clock?"
+    },
+    {
+     "id": "trying-it",
+     "number": "26.3",
+     "title": "Trying it"
+    },
+    {
+     "id": "what-goes-wrong-in-practice",
+     "number": "26.4",
+     "title": "What goes wrong in practice"
+    },
+    {
+     "id": "exercises",
+     "number": "26.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "On the side of the Game Boy there’s a socket. With a cable you could connect two of them and play against each other."
+  },
+  {
+   "slug": "a-voice-that-jumps",
+   "kind": "chapter",
+   "number": "27",
+   "title": "A Voice That Jumps",
+   "part": 5,
+   "sections": [
+    {
+     "id": "what-a-note-is",
+     "number": "27.1",
+     "title": "What a note is"
+    },
+    {
+     "id": "the-pitch",
+     "number": "27.2",
+     "title": "The pitch"
+    },
+    {
+     "id": "the-shape",
+     "number": "27.3",
+     "title": "The shape"
+    },
+    {
+     "id": "three-helpers",
+     "number": "27.4",
+     "title": "Three helpers"
+    },
+    {
+     "id": "five-registers",
+     "number": "27.5",
+     "title": "Five registers"
+    },
+    {
+     "id": "how-do-we-listen",
+     "number": "27.6",
+     "title": "How do we listen?"
+    },
+    {
+     "id": "exercises",
+     "number": "27.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The speaker of the Apple II clicked when the program touched an address, and to make a note the program had to do this hundreds of times a second and couldn’t do anything else."
+  },
+  {
+   "slug": "any-shape-and-none",
+   "kind": "chapter",
+   "number": "28",
+   "title": "Any Shape, and None",
+   "part": 5,
+   "sections": [
+    {
+     "id": "thirty-two-numbers",
+     "number": "28.1",
+     "title": "Thirty-two numbers"
+    },
+    {
+     "id": "noise",
+     "number": "28.2",
+     "title": "Noise"
+    },
+    {
+     "id": "how-fast",
+     "number": "28.3",
+     "title": "How fast?"
+    },
+    {
+     "id": "exercises",
+     "number": "28.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Two of the four voices make square waves. The third plays a shape that the program has drawn itself. And the fourth makes no note at all. It hisses."
+  },
+  {
+   "slug": "four-voices-together",
+   "kind": "chapter",
+   "number": "29",
+   "title": "Four Voices Together",
+   "part": 5,
+   "sections": [
+    {
+     "id": "one-circuit-48-addresses",
+     "number": "29.1",
+     "title": "One circuit, 48 addresses"
+    },
+    {
+     "id": "the-beats",
+     "number": "29.2",
+     "title": "The beats"
+    },
+    {
+     "id": "adding-up",
+     "number": "29.3",
+     "title": "Adding up"
+    },
+    {
+     "id": "the-finished-board",
+     "number": "29.4",
+     "title": "The finished board"
+    },
+    {
+     "id": "a-tune",
+     "number": "29.5",
+     "title": "A tune"
+    },
+    {
+     "id": "exercises",
+     "number": "29.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We have four voices. In this chapter they get a mixer and two loudspeakers, and with that the hardware of the console is complete."
+  },
+  {
+   "slug": "night-wings",
+   "kind": "chapter",
+   "number": "30",
+   "title": "Night Wings",
+   "part": 6,
+   "sections": [
+    {
+     "id": "three-states",
+     "number": "30.1",
+     "title": "Three states"
+    },
+    {
+     "id": "what-can-wait-and-what-cant",
+     "number": "30.2",
+     "title": "What can wait, and what can’t"
+    },
+    {
+     "id": "falling",
+     "number": "30.3",
+     "title": "Falling"
+    },
+    {
+     "id": "a-cave-without-an-end",
+     "number": "30.4",
+     "title": "A cave without an end"
+    },
+    {
+     "id": "points",
+     "number": "30.5",
+     "title": "Points"
+    },
+    {
+     "id": "remembering-the-best",
+     "number": "30.6",
+     "title": "Remembering the best"
+    },
+    {
+     "id": "banks-and-music",
+     "number": "30.7",
+     "title": "Banks and music"
+    },
+    {
+     "id": "does-it-work",
+     "number": "30.8",
+     "title": "Does it work?"
+    },
+    {
+     "id": "exercises",
+     "number": "30.9",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Every part has been tried on its own. Now we want something that uses all of them."
+  },
+  {
+   "slug": "from-the-switch-to-the-game",
+   "kind": "chapter",
+   "number": "31",
+   "title": "From the Switch to the Game",
+   "part": 6,
+   "sections": [
+    {
+     "id": "a-twelfth-of-a-second",
+     "number": "31.1",
+     "title": "A twelfth of a second"
+    },
+    {
+     "id": "where-does-the-time-go",
+     "number": "31.2",
+     "title": "Where does the time go?"
+    },
+    {
+     "id": "what-does-it-cost",
+     "number": "31.3",
+     "title": "What does it cost?"
+    },
+    {
+     "id": "how-would-you-find-a-mistake",
+     "number": "31.4",
+     "title": "How would you find a mistake?"
+    },
+    {
+     "id": "exercises",
+     "number": "31.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We’ve been inside of all the parts. In this chapter we take a step back and watch the whole thing for a moment."
+  },
+  {
+   "slug": "ask-a-stranger",
+   "kind": "chapter",
+   "number": "32",
+   "title": "Ask a Stranger",
+   "part": 6,
+   "sections": [
+    {
+     "id": "a-test-from-outside",
+     "number": "32.1",
+     "title": "A test from outside"
+    },
+    {
+     "id": "what-it-found",
+     "number": "32.2",
+     "title": "What it found"
+    },
+    {
+     "id": "a-second-console",
+     "number": "32.3",
+     "title": "A second console"
+    },
+    {
+     "id": "what-we-can-say-now",
+     "number": "32.4",
+     "title": "What we can say now"
+    },
+    {
+     "id": "exercises",
+     "number": "32.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We’ve written the processor and the model, and they agree. We’ve written the screen and the program that says what should be on it, and they agree too."
+  },
+  {
+   "slug": "colors",
+   "kind": "chapter",
+   "number": "33",
+   "title": "Colors",
+   "part": 6,
+   "sections": [
+    {
+     "id": "32-768-of-them",
+     "number": "33.1",
+     "title": "32,768 of them"
+    },
+    {
+     "id": "which-palette",
+     "number": "33.2",
+     "title": "Which palette?"
+    },
+    {
+     "id": "a-landscape",
+     "number": "33.3",
+     "title": "A landscape"
+    },
+    {
+     "id": "the-game-at-night",
+     "number": "33.4",
+     "title": "The game at night"
+    },
+    {
+     "id": "what-weve-left-out",
+     "number": "33.5",
+     "title": "What we’ve left out"
+    },
+    {
+     "id": "exercises",
+     "number": "33.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In 1998 a new model came out, the Game Boy Color. It could play all the old games, and new ones with colors."
+  },
+  {
+   "slug": "twice-as-fast",
+   "kind": "chapter",
+   "number": "34",
+   "title": "Twice as Fast",
+   "part": 6,
+   "sections": [
+    {
+     "id": "two-ticks-for-a-cycle",
+     "number": "34.1",
+     "title": "Two ticks for a cycle"
+    },
+    {
+     "id": "how-to-switch-over",
+     "number": "34.2",
+     "title": "How to switch over"
+    },
+    {
+     "id": "something-to-stop-the-processor",
+     "number": "34.3",
+     "title": "Something to stop the processor"
+    },
+    {
+     "id": "a-little-after-each-line",
+     "number": "34.4",
+     "title": "A little after each line"
+    },
+    {
+     "id": "who-may-use-the-bus",
+     "number": "34.5",
+     "title": "Who may use the bus?"
+    },
+    {
+     "id": "exercises",
+     "number": "34.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The new model had something else that programmers had been waiting for: a processor that could run at twice the speed."
+  },
+  {
+   "slug": "what-it-cant-do",
+   "kind": "chapter",
+   "number": "35",
+   "title": "What It Can’t Do",
+   "part": 6,
+   "sections": [
+    {
+     "id": "what-weve-left-out",
+     "number": "35.1",
+     "title": "What we’ve left out"
+    },
+    {
+     "id": "what-the-design-cant-do",
+     "number": "35.2",
+     "title": "What the design can’t do"
+    },
+    {
+     "id": "the-way-there",
+     "number": "35.3",
+     "title": "The way there"
+    },
+    {
+     "id": "what-youve-learned-here",
+     "number": "35.4",
+     "title": "What you’ve learned here"
+    },
+    {
+     "id": "exercises",
+     "number": "35.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "This is a complete console. It starts, it reads a cartridge, it plays, and it passes a test that was made for the real one."
+  },
+  {
+   "slug": "setup",
+   "kind": "appendix",
+   "number": "A",
+   "title": "Setup",
+   "part": 0,
+   "sections": [
+    {
+     "id": "running-a-lab",
+     "number": "A.1",
+     "title": "Running a lab"
+    },
+    {
+     "id": "the-console-in-stages",
+     "number": "A.2",
+     "title": "The console in stages"
+    },
+    {
+     "id": "how-long-things-take",
+     "number": "A.3",
+     "title": "How long things take"
+    },
+    {
+     "id": "what-you-should-see",
+     "number": "A.4",
+     "title": "What you should see"
+    }
+   ],
+   "summary": "If you’ve done Volume 4, everything is installed already. Otherwise see the Setup appendix of Volume 1."
+  },
+  {
+   "slug": "answers-to-selected-exercises",
+   "kind": "appendix",
+   "number": "B",
+   "title": "Answers to Selected Exercises",
+   "part": 0,
+   "sections": [
+    {
+     "id": "chapter-1",
+     "number": "B.1",
+     "title": "Chapter 1"
+    },
+    {
+     "id": "chapter-2",
+     "number": "B.2",
+     "title": "Chapter 2"
+    },
+    {
+     "id": "chapter-3",
+     "number": "B.3",
+     "title": "Chapter 3"
+    },
+    {
+     "id": "chapter-4",
+     "number": "B.4",
+     "title": "Chapter 4"
+    },
+    {
+     "id": "chapter-5",
+     "number": "B.5",
+     "title": "Chapter 5"
+    },
+    {
+     "id": "chapter-6",
+     "number": "B.6",
+     "title": "Chapter 6"
+    },
+    {
+     "id": "chapter-7",
+     "number": "B.7",
+     "title": "Chapter 7"
+    },
+    {
+     "id": "chapter-8",
+     "number": "B.8",
+     "title": "Chapter 8"
+    },
+    {
+     "id": "chapter-9",
+     "number": "B.9",
+     "title": "Chapter 9"
+    },
+    {
+     "id": "chapter-10",
+     "number": "B.10",
+     "title": "Chapter 10"
+    },
+    {
+     "id": "chapter-11",
+     "number": "B.11",
+     "title": "Chapter 11"
+    },
+    {
+     "id": "chapter-12",
+     "number": "B.12",
+     "title": "Chapter 12"
+    },
+    {
+     "id": "chapter-13",
+     "number": "B.13",
+     "title": "Chapter 13"
+    },
+    {
+     "id": "chapter-14",
+     "number": "B.14",
+     "title": "Chapter 14"
+    },
+    {
+     "id": "chapter-15",
+     "number": "B.15",
+     "title": "Chapter 15"
+    },
+    {
+     "id": "chapter-16",
+     "number": "B.16",
+     "title": "Chapter 16"
+    },
+    {
+     "id": "chapter-17",
+     "number": "B.17",
+     "title": "Chapter 17"
+    },
+    {
+     "id": "chapter-18",
+     "number": "B.18",
+     "title": "Chapter 18"
+    },
+    {
+     "id": "chapter-19",
+     "number": "B.19",
+     "title": "Chapter 19"
+    },
+    {
+     "id": "chapter-20",
+     "number": "B.20",
+     "title": "Chapter 20"
+    },
+    {
+     "id": "chapter-21",
+     "number": "B.21",
+     "title": "Chapter 21"
+    },
+    {
+     "id": "chapter-22",
+     "number": "B.22",
+     "title": "Chapter 22"
+    },
+    {
+     "id": "chapter-23",
+     "number": "B.23",
+     "title": "Chapter 23"
+    },
+    {
+     "id": "chapter-24",
+     "number": "B.24",
+     "title": "Chapter 24"
+    },
+    {
+     "id": "chapter-25",
+     "number": "B.25",
+     "title": "Chapter 25"
+    },
+    {
+     "id": "chapter-26",
+     "number": "B.26",
+     "title": "Chapter 26"
+    },
+    {
+     "id": "chapter-27",
+     "number": "B.27",
+     "title": "Chapter 27"
+    },
+    {
+     "id": "chapter-28",
+     "number": "B.28",
+     "title": "Chapter 28"
+    },
+    {
+     "id": "chapter-29",
+     "number": "B.29",
+     "title": "Chapter 29"
+    },
+    {
+     "id": "chapter-30",
+     "number": "B.30",
+     "title": "Chapter 30"
+    },
+    {
+     "id": "chapter-31",
+     "number": "B.31",
+     "title": "Chapter 31"
+    },
+    {
+     "id": "chapter-32",
+     "number": "B.32",
+     "title": "Chapter 32"
+    },
+    {
+     "id": "chapter-33",
+     "number": "B.33",
+     "title": "Chapter 33"
+    },
+    {
+     "id": "chapter-34",
+     "number": "B.34",
+     "title": "Chapter 34"
+    }
+   ],
+   "summary": "Try the exercise first. Every program and circuit here has been run, and the files are in 05-game-boy/exercises. They have more in them than we can print."
+  },
+  {
+   "slug": "port-reference",
+   "kind": "appendix",
+   "number": "C",
+   "title": "Port Reference",
+   "part": 0,
+   "sections": [],
+   "summary": "These are the pins of the machines that we built in this book. The tables are generated by wiring.rb, which reads the declarations from the labs."
+  },
+  {
+   "slug": "lab-files",
+   "kind": "appendix",
+   "number": "D",
+   "title": "Lab Files",
+   "part": 0,
+   "sections": [],
+   "summary": ""
+  }
+ ]
+}

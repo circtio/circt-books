@@ -1,0 +1,114 @@
+<p>In <a href="../../cpu8/">Volume 2</a> our stack grew downwards from box <code>00FF</code>, and it held nothing but return addresses. The 6502 has its stack in page one, from box <code>01FF</code> down to <code>0100</code>. S holds the low half of the address, and the high half is always <code>01</code>.</p>
+<p>The page is fixed. A program can choose where in it the stack begins, by setting S, but it can’t have the stack anywhere else, and it can’t be longer than 256 bytes. In 1975 a whole computer often had only a few thousand bytes, so that was generous.</p>
+<h2 id="pushing-and-pulling"><span class="number">16.1</span> Pushing and pulling</h2>
+<div class="table-wrap" id="tab-stack"><table>
+<caption><b>Table 16.1</b> Four instructions for the stack.</caption><thead>
+<tr>
+<th scope="col">Name</th>
+<th scope="col">What it does</th>
+<th scope="col">Cycles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PHA</code></td>
+<td>push A</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>PLA</code></td>
+<td>pull a byte into A, and set N and Z</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>PHP</code></td>
+<td>push P</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>PLP</code></td>
+<td>pull a byte into P</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Taking something off is called <em>pulling</em> on this processor, and it’s the same as popping.</p>
+<p>They’re useful when a subroutine needs A for its own work: push it at the beginning and pull it at the end, and whoever called will find A as it was. There are none for X and Y. To save X, copy it to A first, with <code>TXA</code> and <code>PHA</code>.</p>
+<p>S isn’t set by the program at the start, unless the program does it. Nearly every program begins with these two:</p>
+<pre data-lang="out"><code>        LDX #$FF
+        TXS</code></pre>
+<p><code>TXS</code> copies X to S. (<code>TSX</code> goes the other way and sets the flags. <code>TXS</code> doesn’t, and it’s the only copy that doesn’t.)</p>
+<h2 id="why-pulling-takes-longer"><span class="number">16.2</span> Why pulling takes longer</h2>
+<p>S points to the next <em>free</em> box. To push, write to that box, and then take one from S. The address is ready in S.</p>
+<p>To pull, S must go up first, and only then does it point to the byte that we want. That takes a cycle, and in that cycle the processor reads the box that S points at now, which is of no use to anyone.</p>
+<ol>
+<li>Fetch the opcode.</li>
+<li>Read the next byte, and throw it away.</li>
+<li>Read the box that S points to, throw that away as well, and add 1 to S.</li>
+<li>Read the byte.</li>
+</ol>
+<p>Push needs only three. Two of a pull’s four reads are for nothing.</p>
+<h2 id="in-circt"><span class="number">16.3</span> In circt</h2>
+
+
+<figure class="listing" id="lst-stacked"><figcaption><span><b>Listing 16.1</b> The address of the top of the stack.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/16_cpu.rb#L144">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="144"><code>    stacked &lt;= cat(lit(1, width: 8), s)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-special"><figcaption><span><b>Listing 16.2</b> These instructions take another way after <code>SECOND</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/16_cpu.rb#L121-L123">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="121"><code>    special = mux(pushes_a, PUSH_A,
+              mux(pushes_p, PUSH_P,
+              mux(pulls_a | pulls_p, PULL, go_on)))</code></pre></figure>
+
+
+<p>The decoder says that <code>PHA</code> is implied, like <code>TAX</code>. So we have to recognize these four by their opcodes, and send them off to states of their own: <code>PUSH_A</code>, <code>PUSH_P</code>, <code>PULL</code>, and then <code>PULL_A</code> or <code>PULL_P</code>.</p>
+
+
+<figure class="listing" id="lst-s16"><figcaption><span><b>Listing 16.3</b> S counts up and down.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/16_cpu.rb#L216-L218">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="216"><code>    up = (state == PULL)
+    down = (state == PUSH_A) | (state == PUSH_P)
+    s &lt;= mux(fetching &amp; to_s, x, mux(up, s + 1, mux(down, s - 1, s)))</code></pre></figure>
+
+
+<p><code>PLA</code> is finished in the ordinary way. The byte is in <code>data</code>, the ALU passes it through, and in the next fetch it goes into A and sets N and Z. The decoder was told about that already.</p>
+<p>Pushing A needs no choice of number, since <code>data_out</code> is A unless some state wants something else. For <code>PHP</code> we have to put the byte together.</p>
+
+
+<figure class="listing" id="lst-php"><figcaption><span><b>Listing 16.4</b> P as a byte.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/16_cpu.rb#L160">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="160"><code>      PUSH_P =&gt; cat(n, v, lit(3, width: 2), d, i, z, c)</code></pre></figure>
+
+
+<p>This is <a href="../the-whole-alu/#tab-p">Table 8.3</a>. The two bits in the middle, 5 and 4, are both written as 1. There are no registers behind them.</p>
+<p><code>PLP</code> does the opposite, and there are only six registers to put anything in. Bits 5 and 4 of the byte are ignored.</p>
+
+
+<figure class="listing" id="lst-plp"><figcaption><span><b>Listing 16.5</b> Every flag can come from the stack.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/16_cpu.rb#L222-L224">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="222"><code>    whole = state == PULL_P
+    n &lt;= mux(whole, data_in[7], mux(fetching &amp; sets_nz, alu_n, n))
+    z &lt;= mux(whole, data_in[1], mux(fetching &amp; sets_nz, alu_z, z))</code></pre></figure>
+
+
+<h2 id="saving-the-flags"><span class="number">16.4</span> Saving the flags</h2>
+<pre data-lang="out"><code>  6 *  R 0205 48     A=00 X=FF Y=00 S=FF P=A4
+  7    R 0206 08     A=81 X=FF Y=00 S=FF P=A4
+  8    W 01FF 81     A=81 X=FF Y=00 S=FF P=A4
+  9 *  R 0206 08     A=81 X=FF Y=00 S=FE P=A4
+ 10    R 0207 A9     A=81 X=FF Y=00 S=FE P=A4
+ 11    W 01FE B4     A=81 X=FF Y=00 S=FE P=A4
+ 12 *  R 0207 A9     A=81 X=FF Y=00 S=FD P=A4
+ 13    R 0208 00     A=81 X=FF Y=00 S=FD P=A4
+ 14 *  R 0209 28     A=81 X=FF Y=00 S=FD P=A4
+ 15    R 020A 68     A=00 X=FF Y=00 S=FD P=26
+ 16    R 01FD 00     A=00 X=FF Y=00 S=FD P=26
+ 17    R 01FE B4     A=00 X=FF Y=00 S=FE P=26
+ 18 *  R 020A 68     A=00 X=FF Y=00 S=FE P=A4</code></pre>
+<p>The program pushes A, which is <code>81</code>, and P. In between P is <code>A4</code>, but the byte that’s written in cycle 11 is <code>B4</code>, because of the B that’s always written as 1. Then <code>LDA #0</code> changes A and the flags, so P is <code>26</code>. <code>PLP</code> brings <code>A4</code> back.</p>
+<p>In cycle 16 you can see the useless read, at <code>01FD</code>, where there’s nothing.</p>
+<p>The random test has to be a little careful from now on, since a random program pushes and pulls without any plan. S goes round and round in page one, and nobody minds. That’s another thing the real one does without complaint. Our processor in <a href="../../cpu8/">Volume 2</a> stopped when the stack was empty. This one just goes on, from <code>0100</code> to <code>01FF</code>.</p>
+<pre data-lang="out"><code>chapter 16: 147 instructions, 47387 cycles, no difference</code></pre>
+<h2 id="exercises"><span class="number">16.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-16-1"><p><a href="#ex-16-1" class="exercise-number">16.1</a> S is <code>F0</code>. Which boxes are written by two <code>PHA</code>s, and what is S afterwards?</p>
+</div><div class="exercise" id="ex-16-2"><p><a href="#ex-16-2" class="exercise-number">16.2</a> A program does <code>LDA #$FF</code>, <code>PHA</code>, <code>PLP</code>. What are the six flags now? What will <code>PHP</code> write?</p>
+</div><div class="exercise" id="ex-16-3"><p><a href="#ex-16-3" class="exercise-number">16.3</a> Write the instructions that save A, X and Y on the stack, and the ones that bring them back. In which order?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-16-4"><p><a href="#ex-16-4" class="exercise-number">16.4</a> Exchange A and X without using a box outside page one.</p>
+</div><div class="exercise" id="ex-16-5"><p><a href="#ex-16-5" class="exercise-number">16.5</a> Turn a list of up to 100 bytes round, by pushing all of it and then pulling it.</p>
+</div><div class="exercise" id="ex-16-6"><p><a href="#ex-16-6" class="exercise-number">16.6</a> How does a program find out what’s in P? Write one that puts the D flag, as 0 or 1, in box <code>40</code>.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-16-7"><p><a href="#ex-16-7" class="exercise-number">16.7</a> Could <code>PLA</code> be done in three cycles, if the address pins showed S + 1? What would you need? Why would you not want to do it?</p>
+</div></div>

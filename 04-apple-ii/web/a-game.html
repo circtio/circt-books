@@ -1,0 +1,175 @@
+<p>Every part of the computer has been tested on its own. A game needs all of them at the same time: the screen, the knob, the loudspeaker, and a processor that gets everything done before the picture goes stale. Steve Wozniak said that he put colors, sound and the paddles into the Apple II because he wanted to be able to write a certain game for it. So it seems right that we should write one of that kind too.</p>
+<p>There’s a wall at the top, a ball that bounces off it and knocks out bricks, and a bat at the bottom, which you move with the knob. If the ball gets past the bat, it’s lost. You have three.</p>
+<h2 id="whats-on-the-screen"><span class="number">26.1</span> What’s on the screen</h2>
+<p>We’ll use the blocks from <a href="../large-colored-blocks/">Chapter 17</a>, 40 in a row and 40 rows high, with four lines of text below.</p>
+<div class="table-wrap" id="tab-game26"><table>
+<caption><b>Table 26.1</b> The field.</caption><thead>
+<tr>
+<th scope="col">Rows</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4 to 9</td>
+<td>the wall, a color for each row; a brick is two blocks wide</td>
+</tr>
+<tr>
+<td>10 to 37</td>
+<td>the ball</td>
+</tr>
+<tr>
+<td>38</td>
+<td>the bat, five blocks wide</td>
+</tr>
+<tr>
+<td>39</td>
+<td>if the ball gets here, it’s lost</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Where are the bricks kept? One could have a list with a box for each brick. But they’re already in the memory, because they’re on the screen. So the program asks the <em>screen</em> what’s in the way of the ball. If the block is black, there’s nothing.</p>
+
+
+<figure class="listing" id="lst-blocks26"><figcaption><span><b>Listing 26.1</b> <code>SET</code> gives a block a color, and <code>GET</code> tells what color it has.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/26_game.rb#L92-L123">26_game.rb</a></figcaption><pre data-lang="asm" data-start="92"><code>  LOOKUP: LDA ROW
+          LSR A
+          JSR FIND
+          LDY COL
+          LDA ROW
+          LSR A            ; is it the lower half of a letter?
+          LDA (BASE),Y
+          RTS
+  SET:    JSR LOOKUP
+          BCS SETLOW
+          AND #$F0
+          ORA COLOR
+          STA (BASE),Y
+          RTS
+  SETLOW: AND #$0F
+          STA (BASE),Y
+          LDA COLOR
+          ASL A
+          ASL A
+          ASL A
+          ASL A
+          ORA (BASE),Y
+          STA (BASE),Y
+          RTS
+  GET:    JSR LOOKUP
+          BCC GETUP
+          LSR A
+          LSR A
+          LSR A
+          LSR A
+  GETUP:  AND #$0F
+          RTS</code></pre></figure>
+
+
+<p><code>LOOKUP</code> is where the two rows in each byte are taken apart. <code>LSR A</code> divides the row by two, which gives the line of text for <code>FIND</code>, and the second <code>LSR A</code> is there only for what it leaves in C: is it the upper or the lower half? <code>LDA (BASE),Y</code> doesn’t touch C, so whoever called can still ask.</p>
+<h2 id="one-turn"><span class="number">26.2</span> One turn</h2>
+
+
+<figure class="listing" id="lst-turn26"><figcaption><span><b>Listing 26.2</b> This is the whole game, over and over again.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/26_game.rb#L62-L73">26_game.rb</a></figcaption><pre data-lang="asm" data-start="62"><code>  TURN:   JSR MOVEBAT
+          LDA #0           ; take the ball away
+          JSR BALL
+          JSR FLY
+          LDA #15          ; and put it down in its new place
+          JSR BALL
+          LDA Y
+          CMP #39
+          BEQ LOST
+          LDA SPEED
+          JSR WAIT
+          JMP TURN</code></pre></figure>
+
+
+<p>Take the ball away, work out where it goes, and put it down again. Between the two calls of <code>BALL</code> there’s a moment without a ball. If the spot comes by just then, the ball is missing in one picture. We counted, and it happens in about one picture out of twenty-five. With what you know from <a href="../switches-that-are-addresses/">Chapter 14</a>, you could mend that.</p>
+<p><code>WAIT</code> gives us the speed. The best thing would be to do one turn for each picture, exactly, but the Apple II can’t tell us when a picture begins.</p>
+<h2 id="flying-and-bouncing"><span class="number">26.3</span> Flying and bouncing</h2>
+<p>The ball has a place, <code>X</code> and <code>Y</code>, and a direction, <code>DX</code> and <code>DY</code>. Each of the two is 1 or −1. One turn adds the direction to the place.</p>
+
+
+<figure class="listing" id="lst-fly26"><figcaption><span><b>Listing 26.3</b> One step, and the walls.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/26_game.rb#L140-L163">26_game.rb</a></figcaption><pre data-lang="asm" data-start="140"><code>  FLY:    LDA X            ; one step to the side
+          CLC
+          ADC DX
+          CMP #40          ; that's also true for FF
+          BCC INSIDE
+          JSR TURNX
+          LDA X
+          CLC
+          ADC DX
+  INSIDE: STA X
+          STA COL
+          LDA Y            ; and one up or down
+          CLC
+          ADC DY
+          BPL BELOW
+          JSR TURNY
+          LDA #1
+  BELOW:  STA Y
+          STA ROW
+          JSR GET
+          BEQ FREE         ; there's nothing there
+          LDA Y
+          CMP #38
+          BEQ ONBAT</code></pre></figure>
+
+
+<p>At the left edge, <code>X</code> goes from 0 to −1, which is <code>FF</code>. At the right edge it goes from 39 to 40. <code>CMP #40</code> catches both, since <code>FF</code> counts as 255 here. Then the direction is turned round.</p>
+<p>If there’s something in the new place, it can only be a brick or the bat, and which of the two depends on the row.</p>
+
+
+<figure class="listing" id="lst-brick26"><figcaption><span><b>Listing 26.4</b> A brick goes away, and there’s one more point.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/26_game.rb#L164-L180">26_game.rb</a></figcaption><pre data-lang="asm" data-start="164"><code>          LDA #0           ; it's a brick, two blocks wide
+          STA COLOR
+          LDA COL
+          AND #$FE
+          STA COL
+          JSR SET
+          INC COL
+          JSR SET
+          SED
+          LDA SCORE
+          CLC
+          ADC #1
+          STA SCORE
+          CLD
+          JSR TELL
+          LDA #30
+          JMP AWAY</code></pre></figure>
+
+
+<p><code>AND #$FE</code> makes an even number of the column, and that’s where a brick begins. The points are counted in decimal, as in <a href="../../mos-6502/counting-in-tens/">Volume 3, Chapter 7</a>, so that <code>PRBYTE</code> can show them as they are.</p>
+<p>The bat sends the ball left or right depending on where it’s been hit. That’s the only thing that gives the player any say in the matter. With the middle, the ball keeps its direction.</p>
+<h2 id="who-plays"><span class="number">26.4</span> Who plays?</h2>
+<p>The game takes 465 bytes. We could type them into the monitor. The lab puts them straight into the RAM, types <code>C00G</code>, and then there has to be a player.</p>
+<p>The player is a little Ruby class, and it’s treated fairly. It sees only what’s on the television and it can only turn the knob. So it looks for a white block in the picture and turns the knob until the bat is under it.</p>
+
+
+<figure class="listing" id="lst-player26"><figcaption><span><b>Listing 26.5</b> The player. <code>ball</code> searches the picture.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/26_play.rb#L29-L38">26_play.rb</a></figcaption><pre data-lang="ruby" data-start="29"><code>  # Turn the knob so that the middle of the bat is under the ball.
+  def turn
+    column, row = ball
+    return unless column
+
+    @path &lt;&lt; [column, row]
+    place = (column - 2).clamp(0, 34)
+    knob = (0..255).find { |value| value / 8 + value / 64 &gt;= place }
+    @desk.set(:knob0, knob + 1)
+  end</code></pre></figure>
+
+
+<figure id="fig-play26"><img src="../images/26_play.png" alt="After 110 pictures. Two bricks are gone." style="width:74%" loading="lazy"><figcaption><b>Figure 26.1</b> After 110 pictures. Two bricks are gone.</figcaption></figure>
+<pre data-lang="out"><code>the ball was seen in 94 pictures
+lowest row 37
+  SCORE 02   BALLS 03</code></pre>
+<p>In the other 16 pictures the ball was up among the bricks, or the game hadn’t quite begun. It was in row 37 and came back up, and there are still three balls. So the bat was where it should be. To get that far, the knob’s timer had to be read, the blocks had to be drawn and read back, the sum had to come out in decimal, and the picture had to be good enough for somebody to play by it.</p>
+<p>As tests go, it’s a loose one. If the score were wrong by one, we wouldn’t know unless we counted the bricks. But there’s hardly a part of the machine that it leaves out, and that’s something our careful tests of single parts can’t say.</p>
+<h2 id="exercises"><span class="number">26.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-26-1"><p><a href="#ex-26-1" class="exercise-number">26.1</a> How many bricks are there? What does the program do when the last one is gone?</p>
+</div><div class="exercise" id="ex-26-2"><p><a href="#ex-26-2" class="exercise-number">26.2</a> What do <code>LSR A</code>, <code>LSR A</code>, <code>LSR A</code> and the few instructions after them make of a knob at 255? And at 100?</p>
+</div><div class="exercise" id="ex-26-3"><p><a href="#ex-26-3" class="exercise-number">26.3</a> The ball moves up into a brick. Go through <code>FLY</code> and write down <code>X</code>, <code>Y</code> and <code>DY</code> before and after.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-26-4"><p><a href="#ex-26-4" class="exercise-number">26.4</a> Build a new wall when the old one is gone, and make the ball a bit faster.</p>
+</div><div class="exercise" id="ex-26-5"><p><a href="#ex-26-5" class="exercise-number">26.5</a> Get rid of the missing ball. There are two ways: draw the new ball before you take the old one away, or wait with <code>C019</code> from <a href="../switches-that-are-addresses/#ex-14-4">Exercise 14.4</a>. Try one of them, and count again.</p>
+</div><div class="exercise" id="ex-26-6"><p><a href="#ex-26-6" class="exercise-number">26.6</a> Make it a game for two, with a bat at the top as well and no wall.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-26-7"><p><a href="#ex-26-7" class="exercise-number">26.7</a> The Ruby player hardly ever misses. What would you have to do to make it play like a person?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-26-8"><p><a href="#ex-26-8" class="exercise-number">26.8</a> Suppose that you could add one thing to the hardware for this game. What would it be, and how much work would it save the processor in each turn? Write your idea down and keep it until <a href="../../game-boy/">Volume 5</a>.</p>
+</div></div>

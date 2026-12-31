@@ -1,0 +1,165 @@
+<p>There are two addressing modes left, and one jump. They all read an address out of the memory, and then use it.</p>
+<h2 id="two-more-bytes-to-read"><span class="number">15.1</span> Two more bytes to read</h2>
+<p><code>LDA ($20),Y</code> has to read box <code>20</code> and box <code>21</code>, put them together and add Y. So there are two new states, <code>POINT_LO</code> and <code>POINT_HI</code>, one for each half of the pointer.</p>
+<div class="table-wrap" id="tab-point"><table>
+<caption><b>Table 15.1</b> The two kinds of pointer, cycle by cycle.</caption><thead>
+<tr>
+<th scope="col">Cycle</th>
+<th scope="col"><code>LDA ($20),Y</code></th>
+<th scope="col"><code>LDA ($20,X)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>fetch the opcode</td>
+<td>fetch the opcode</td>
+</tr>
+<tr>
+<td>2</td>
+<td>read <code>20</code></td>
+<td>read <code>20</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>read box <code>20</code></td>
+<td>read box <code>20</code>, and add X</td>
+</tr>
+<tr>
+<td>4</td>
+<td>read box <code>21</code>; add Y to the low half</td>
+<td>read box <code>20</code> + X</td>
+</tr>
+<tr>
+<td>5</td>
+<td>read; is it the right page?</td>
+<td>read box <code>21</code> + X</td>
+</tr>
+<tr>
+<td>6</td>
+<td>if not, read again</td>
+<td>read the number</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On the left you’ll recognize the guess from <a href="../guessing-the-page/">Chapter 12</a>. In cycle 4 the high half of the pointer is coming in, and Y is added to the low half meanwhile. So it takes five cycles, or six over the edge of a page. On the right there’s nothing to guess, because X has been added before.</p>
+<p>We have most of this already. <code>INDEX</code> adds an index in page zero, and <code>GUESS</code> deals with the page.</p>
+
+
+<figure class="listing" id="lst-idx15"><figcaption><span><b>Listing 15.1</b> With a pointer, the sum in page zero isn’t the end.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/15_cpu.rb#L117">15_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="117"><code>      INDEX =&gt; mux(way == POINT_X, POINT_LO, act),</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-next15"><figcaption><span><b>Listing 15.2</b> Following a pointer.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/15_cpu.rb#L123-L124">15_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="123"><code>      POINT_LO =&gt; POINT_HI,
+      POINT_HI =&gt; mux(way == POINT_Y, GUESS, act),</code></pre></figure>
+
+
+<p>Where does the low half of the pointer go while the high half is being read? <code>lo</code> is still busy: it has to say that the high half is in box <code>21</code>. But <code>data</code> takes everything that comes in, so it has it.</p>
+
+
+<figure class="listing" id="lst-lohi15"><figcaption><span><b>Listing 15.3</b> The address registers, for the last time.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/15_cpu.rb#L177-L188">15_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="177"><code>    lo &lt;= case_select(state, {
+      SECOND =&gt; data_in,
+      THIRD =&gt; mux(way == ABSOLUTE_I, near[7..0], lo),
+      INDEX =&gt; near[7..0],
+      POINT_LO =&gt; lo + 1, JUMP_LO =&gt; lo + 1,
+      POINT_HI =&gt; mux(way == POINT_Y, near[7..0], data)
+    }, default: lo)
+    hi &lt;= case_select(state, {
+      SECOND =&gt; lit(0, width: 8), THIRD =&gt; data_in,
+      GUESS =&gt; hi + crossed,
+      POINT_HI =&gt; data_in
+    }, default: hi)</code></pre></figure>
+
+
+<p>In <code>POINT_LO</code>, <code>lo</code> goes up by one, for the second box. In <code>POINT_HI</code> the whole pointer is there: the low half in <code>data</code> and the high half on the pins. It moves into <code>hi</code> and <code>lo</code>, with Y added if it’s the kind on the left.</p>
+
+
+<figure class="listing" id="lst-base"><figcaption><span><b>Listing 15.4</b> The index adder has a second customer.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/15_cpu.rb#L92-L93">15_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="92"><code>    base = mux(state == POINT_HI, data, lo)
+    near &lt;= cat(lit(0, width: 1), base) + cat(lit(0, width: 1), index)</code></pre></figure>
+
+
+<p>In <code>POINT_LO</code>, <code>lo</code> + 1 is a sum of eight bits. If the pointer is in box <code>FF</code>, its second half comes from box <code>00</code>. Page zero goes round here too.</p>
+<h2 id="an-example"><span class="number">15.2</span> An example</h2>
+<pre data-lang="out"><code>  2 *  R 0202 B1     A=00 X=00 Y=00 S=FD P=24
+  3    R 0203 20     A=00 X=00 Y=02 S=FD P=24
+  4    R 0020 FE     A=00 X=00 Y=02 S=FD P=24
+  5    R 0021 02     A=00 X=00 Y=02 S=FD P=24
+  6    R 0200 A0     A=00 X=00 Y=02 S=FD P=24
+  7    R 0300 55     A=00 X=00 Y=02 S=FD P=24
+  8 *  R 0204 A2     A=00 X=00 Y=02 S=FD P=24</code></pre>
+<p>The pointer is <code>02FE</code> and Y is 2, so the number is in box <code>0300</code>. It guesses <code>0200</code> in cycle 6, and gets it right in cycle 7.</p>
+<h2 id="a-jump-through-a-pointer"><span class="number">15.3</span> A jump through a pointer</h2>
+<p><code>JMP ($1234)</code> reads an address from boxes <code>1234</code> and <code>1235</code>, and goes there. Again two bytes, so there are two states, <code>JUMP_LO</code> and <code>JUMP_HI</code>. They do the same as the last two, with an address that can be anywhere.</p>
+<p>And here is the 6502’s most famous mistake. What should <code>JMP ($12FF)</code> do? The low half of the pointer is in box <code>12FF</code>. The high half is in the next box, and that’s <code>1300</code>.</p>
+<p>But the processor adds the 1 with its 8-bit adder, to the low half only. <code>FF</code> + 1 is <code>00</code>, the carry gets lost, and it reads box <code>1200</code>.</p>
+<pre data-lang="out"><code>  0 *  R 0200 6C     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 FF     A=00 X=00 Y=00 S=FD P=24
+  2    R 0202 12     A=00 X=00 Y=00 S=FD P=24
+  3    R 12FF 23     A=00 X=00 Y=00 S=FD P=24
+  4    R 1200 81     A=00 X=00 Y=00 S=FD P=24
+  5 *  R 8123 EA     A=00 X=00 Y=00 S=FD P=24</code></pre>
+<p>The same thing happens in page zero, but there everybody thinks of it as a feature.</p>
+<p>The makers didn’t mend it, at least not until the 65C02 came out years later, and it was written up in books as something to look out for: never put the pointer of a <code>JMP ( )</code> in the last box of a page. In our circuit it comes out by itself, because <code>JUMP_LO</code> uses the same <code>lo + 1</code> as <code>POINT_LO</code>. If we’d used a 16-bit adder because we had one, the processor would have been better and we’d have been wrong.</p>
+<p>Does it matter? You’d think that no program could <em>depend</em> on such a thing. In <a href="../a-strangers-program/">Chapter 27</a> we’ll run one that shouldn’t, and trips over it.</p>
+<h2 id="finished-except-for-the-stack"><span class="number">15.4</span> Finished, except for the stack</h2>
+<pre data-lang="out"><code>chapter 15: 143 instructions, 46888 cycles, no difference</code></pre>
+<p>We have 143 of the 151 instructions. The eight that are left all use the stack.</p>
+<p>This would be a good time to read <code>15_cpu.rb</code> from beginning to end. It’s 210 lines. The state machine is now this:</p>
+<div class="table-wrap" id="tab-paths"><table>
+<caption><b>Table 15.2</b> The way through the states, for each mode.</caption><thead>
+<tr>
+<th scope="col">Mode</th>
+<th scope="col">States after <code>FETCH</code> and <code>SECOND</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>immediate, implied</td>
+<td>none</td>
+</tr>
+<tr>
+<td>page zero</td>
+<td>act</td>
+</tr>
+<tr>
+<td>page zero, indexed</td>
+<td><code>INDEX</code>, act</td>
+</tr>
+<tr>
+<td>absolute</td>
+<td><code>THIRD</code>, act</td>
+</tr>
+<tr>
+<td>absolute, indexed</td>
+<td><code>THIRD</code>, <code>GUESS</code>, act</td>
+</tr>
+<tr>
+<td>indirect X</td>
+<td><code>INDEX</code>, <code>POINT_LO</code>, <code>POINT_HI</code>, act</td>
+</tr>
+<tr>
+<td>indirect Y</td>
+<td><code>POINT_LO</code>, <code>POINT_HI</code>, <code>GUESS</code>, act</td>
+</tr>
+<tr>
+<td>branch</td>
+<td><code>HOP</code>, <code>FIX</code> if it’s taken</td>
+</tr>
+<tr>
+<td><code>JMP</code></td>
+<td><code>THIRD</code>, and for the kind with a pointer <code>JUMP_LO</code>, <code>JUMP_HI</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><em>Act</em> is <code>READ</code>, or <code>WRITE</code>, or <code>READ</code> followed by <code>CHANGE</code> and <code>BACK</code>. After a guess that was right, a read isn’t needed any more.</p>
+<p>Any mode can go with any act. That’s the reason why so few states are enough for so many instructions: the ways of finding the number and the things to do with it don’t know about each other.</p>
+<h2 id="exercises"><span class="number">15.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-15-1"><p><a href="#ex-15-1" class="exercise-number">15.1</a> How many cycles does <code>STA ($20),Y</code> take? And <code>EOR ($20,X)</code>?</p>
+</div><div class="exercise" id="ex-15-2"><p><a href="#ex-15-2" class="exercise-number">15.2</a> Which boxes does <code>LDA ($FF),Y</code> read, if Y is 0?</p>
+</div><div class="exercise" id="ex-15-3"><p><a href="#ex-15-3" class="exercise-number">15.3</a> Follow <code>LDA ($20),Y</code> through <a href="#lst-lohi15">Listing 15.3</a>, and write down <code>lo</code>, <code>hi</code>, <code>data</code> and <code>crossed</code> after each cycle. Use the numbers from the example.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-15-4"><p><a href="#ex-15-4" class="exercise-number">15.4</a> Write a program that copies a piece of memory of up to 256 bytes, from and to addresses that are given by two pointers. Then extend it to any length.</p>
+</div><div class="exercise" id="ex-15-5"><p><a href="#ex-15-5" class="exercise-number">15.5</a> Mend the famous mistake. How many lines do you have to change? What does <code>10_random.rb</code> say afterwards? (It may well say nothing. Why?)</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-15-6"><p><a href="#ex-15-6" class="exercise-number">15.6</a> Suppose you’re writing an assembler. Should it warn you about <code>JMP ($12FF)</code>?</p>
+</div></div>

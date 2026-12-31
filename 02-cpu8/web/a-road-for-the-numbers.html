@@ -1,0 +1,87 @@
+<p>We’re going to build the processor in three pieces and test each one before going on. The first piece is where the numbers go: the accumulator, the ALU and the wires between them. It won’t know anything about instructions. It will do what a few control signals tell it to, and for now the testbench will work the controls.</p>
+<p>In <a href="../../digital-logic/">Volume 1</a> we called the part of a machine that the numbers travel along its <em>datapath</em>.</p>
+<h2 id="what-has-to-be-possible"><span class="number">2.1</span> What has to be possible</h2>
+<p>Go through the instructions in <a href="../orders-with-an-if/#tab-first">Table 1.2</a> and ask what each does to the total.</p>
+<ul>
+<li>A load replaces the total with the number from the box.</li>
+<li>An add replaces it with the total plus that number.</li>
+<li>A subtract replaces it with the total minus that number.</li>
+<li>A store leaves it alone. So do jumps and stops.</li>
+</ul>
+<p>So we need an ALU that can add and subtract, and a register for the total. For a load we also need a way round the ALU, because the old total has to be ignored.</p>
+<figure id="fig-path"><svg viewBox="-20.0 -53.5 487.5 141.0" width="707" height="205" role="img" aria-label="The datapath. The dashed lines are controls."><path d="M16.0,58.0 L37.6,58.0 L37.6,19.6 L77.6,19.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M77.6,19.6 L72.1,22.0 L72.1,17.2 z" fill="#1b1b1b"></path><path d="M16.0,58.0 L212.2,57.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M212.2,57.5 L206.7,60.0 L206.7,55.1 z" fill="#1b1b1b"></path><path d="M155.6,11.6 L183.9,11.6 L183.9,31.5 L212.2,31.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M212.2,31.5 L206.7,33.9 L206.7,29.1 z" fill="#1b1b1b"></path><path d="M254.2,43.5 L310.8,43.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M310.8,43.5 L305.3,45.9 L305.3,41.1 z" fill="#1b1b1b"></path><path d="M388.8,43.5 L437.5,43.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M437.5,43.5 L432.0,45.9 L432.0,41.1 z" fill="#1b1b1b"></path><path d="M349.8,61.5 L349.8,83.5 L116.6,83.5 L116.6,29.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M116.6,29.6 L119.0,35.1 L114.2,35.1 z" fill="#1b1b1b"></path><path d="M116.6,-37.5 L116.6,-6.4" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M116.6,-6.4 L114.2,-11.9 L119.0,-11.9 z" fill="#1b1b1b"></path><path d="M233.2,-17.2 L233.2,17.5" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M233.2,17.5 L230.8,12.0 L235.6,12.0 z" fill="#1b1b1b"></path><path d="M349.8,-17.2 L349.8,25.5" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M349.8,25.5 L347.4,20.0 L352.2,20.0 z" fill="#1b1b1b"></path><text x="0.0" y="61.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">data</tspan></text><rect x="77.6" y="-6.4" width="78.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="116.6" y="14.7" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ALU</tspan></text><rect x="212.2" y="17.5" width="42.0" height="52.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="233.2" y="46.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><rect x="310.8" y="25.5" width="78.0" height="36.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M315.8,61.5 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="349.8" y="46.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Accumulator</tspan></text><text x="450.5" y="46.6" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">acc</tspan></text><text x="116.6" y="-40.4" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">job</tspan></text><text x="233.2" y="-20.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">loads</tspan></text><text x="349.8" y="-20.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">write_a</tspan></text><text x="169.8" y="7.6" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">sum</tspan></text><text x="282.5" y="39.5" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">result</tspan></text><text x="233.2" y="79.5" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">acc</tspan></text></svg><figcaption><b>Figure 2.1</b> The datapath. The dashed lines are controls.</figcaption></figure>
+<p>Three controls work it.</p>
+<ul>
+<li><code>job</code> tells the ALU what to do: 0 for add and 1 for subtract. Those are the library ALU’s own numbers, from <a href="../../digital-logic/one-box-many-jobs/">Chapter 11 of Volume 1</a>.</li>
+<li><code>loads</code> chooses between the ALU’s answer and the number that came in.</li>
+<li><code>write_a</code> says whether the accumulator should change at all. For a store it must not.</li>
+</ul>
+<p>Look at the loop on the right. The accumulator’s output goes back into the ALU, and the ALU’s answer comes round to the accumulator’s input. That’s the same loop as in the running total of <a href="../../digital-logic/">Volume 1</a>. It’s safe because the register looks at its input only at a clock edge.</p>
+<h2 id="remembering-whether-it-was-zero"><span class="number">2.2</span> Remembering whether it was zero</h2>
+<p>There’s one more thing to keep. The conditional jump wants to know whether the total was 0.</p>
+<p>The library’s ALU has a <code>zero</code> output, but it’s of no use to us here. It tells us whether the ALU’s answer is 0 <em>now</em>, and it changes whenever the ALU’s inputs do. By the time a jump comes along, the ALU will be looking at something else. We need to write the answer down when the total changes, and keep it until the next time. So we need a one-bit register. We’ll call it <code>z</code>.</p>
+<p>And a load goes round the ALU, so the ALU doesn’t know about it. If you load a 0, <code>z</code> should become 1. That means we have to test what comes <em>out</em> of the multiplexer, not what comes out of the ALU.</p>
+<h2 id="in-circt"><span class="number">2.3</span> In circt</h2>
+
+
+<figure class="listing" id="lst-path-pins"><figcaption><span><b>Listing 2.1</b> The pins of the datapath, and two wires inside it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/02_path.rb#L8-L15">02_path.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>  input :data, width: 8
+  input :job, width: 4
+  input :loads
+  input :write_a
+  output :acc, width: 8
+  output :z
+  wire :sum, width: 8
+  wire :result, width: 8</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-path"><figcaption><span><b>Listing 2.2</b> The datapath itself.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/02_path.rb#L17-L25">02_path.rb</a></figcaption><pre data-lang="ruby" data-start="17"><code>  instance :alu, H::ALU
+  port :acc =&gt; [:alu, :a]
+  port :data =&gt; [:alu, :b]
+  port :job =&gt; [:alu, :op]
+  port [:alu, :result] =&gt; :sum
+
+  behavior do
+    result &lt;= mux(loads, data, sum)
+  end</code></pre></figure>
+
+
+<p>Everything here is familiar from <a href="../../digital-logic/">Volume 1</a>, but this is the first time we’ve had all of it in one component: an instance, a <code>behavior</code> block and a <code>sequential</code> block. Follow <a href="#fig-path">Figure 2.1</a> through the code. <code>sum</code> comes out of the ALU. The <code>behavior</code> block is the multiplexer. The <code>sequential</code> block has the two registers.</p>
+<p>Both registers have the same shape: “if <code>write_a</code> is 1, take the new value; otherwise stay as you are”. And both look at <code>result</code>. Since they change at the same edge and look at the same wires, <code>z</code> always tells the truth about <code>acc</code>.</p>
+<h2 id="working-it-by-hand"><span class="number">2.4</span> Working it by hand</h2>
+<p>The testbench plays the part of the processor. Each row has the four inputs, then what <code>acc</code> and <code>z</code> should be after the edge.</p>
+
+
+<figure class="listing" id="lst-path-tb"><figcaption><span><b>Listing 2.3</b> Seven steps, with the controls worked by hand.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/02_path.rb#L38-L50">02_path.rb</a></figcaption><pre data-lang="ruby" data-start="38"><code>    [0xf8, 0, 1, 1, 0xf8, 0],
+    [0x19, 0, 0, 1, 0x11, 0],
+    [0x19, 0, 0, 0, 0x11, 0],
+    [0x11, 1, 0, 1, 0x00, 1],
+    [0x05, 0, 1, 0, 0x00, 1],
+    [0x05, 0, 1, 1, 0x05, 0],
+    [0x00, 0, 1, 1, 0x00, 1]
+  ].each do |data, job, loads, write_a, acc, z|
+    edge(path, data: data, job: job, loads: loads, write_a: write_a)
+    printf "%02X %d %d %d -&gt; %02X %d\n",
+           data, job, loads, write_a, *read(path, :acc, :z)
+    check(path, acc: acc, z: z)
+  end</code></pre></figure>
+
+
+<pre data-lang="out"><code>F8 0 1 1 -&gt; F8 0
+19 0 0 1 -&gt; 11 0
+19 0 0 0 -&gt; 11 0
+11 1 0 1 -&gt; 00 1
+05 0 1 0 -&gt; 00 1
+05 0 1 1 -&gt; 05 0
+00 0 1 1 -&gt; 00 1</code></pre>
+<p>The first two rows load <code>F8</code> and add <code>19</code>, which gives <code>11</code>, as it has done since <a href="../../digital-logic/adding-up-a-list/">Chapter 1 of Volume 1</a>. In the third row, <code>19</code> is still there and the ALU is still adding, so <code>result</code> is <code>2A</code>. But <code>write_a</code> is 0, so nothing is kept.</p>
+<p>In the fourth row we subtract <code>11</code> from <code>11</code>. The total is 0 and <code>z</code> becomes 1. The fifth row offers a 5 and doesn’t write it, and <code>z</code> stays at 1. In the sixth row the 5 is loaded, and <code>z</code> goes back to 0. In the last we load a 0, and <code>z</code> becomes 1 again, although the ALU, which is adding 0 to 5, has an answer that isn’t 0.</p>
+<p>Rows three and five may look like a waste of time, because nothing happens in them. They’re the most useful rows here. A datapath that <em>always</em> wrote its result would pass all the others.</p>
+<h2 id="exercises"><span class="number">2.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-2-1"><p><a href="#ex-2-1" class="exercise-number">2.1</a> The accumulator holds <code>40</code>. Work out <code>sum</code>, <code>result</code>, and <code>acc</code> and <code>z</code> after the edge, for <code>data</code> = <code>C0</code>, <code>job</code> = 0, <code>loads</code> = 0 and <code>write_a</code> = 1.</p>
+</div><div class="exercise" id="ex-2-2"><p><a href="#ex-2-2" class="exercise-number">2.2</a> Suppose the test for zero looked at <code>sum</code> when it should look at <code>result</code>. Which rows of the output above would be wrong?</p>
+</div><div class="exercise" id="ex-2-3"><p><a href="#ex-2-3" class="exercise-number">2.3</a> Is there any setting of the controls that puts 0 in the accumulator, whatever it held before, if you may also choose <code>data</code>? Find two.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-2-4"><p><a href="#ex-2-4" class="exercise-number">2.4</a> Make the mistake in Exercise 2 and run <code>02_path.rb</code>. Which row does it stop at?</p>
+</div><div class="exercise" id="ex-2-5"><p><a href="#ex-2-5" class="exercise-number">2.5</a> Change <code>mux(write_a, result, acc)</code> to just <code>result</code>. Which row fails first?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-2-6"><p><a href="#ex-2-6" class="exercise-number">2.6</a> Some processors have two accumulators, A and B, and an instruction can name either. Draw the datapath for one. Which new controls does it need? How many flip-flops do you need for <code>z</code>?</p>
+</div></div>

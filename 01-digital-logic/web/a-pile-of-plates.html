@@ -1,0 +1,124 @@
+<p>Here’s a problem that turns up in programs. Suppose there’s a piece of work that you need in several places, such as adding up a list. You don’t want to write it out every time. So you write it once, and wherever you need it, you jump to it. A piece of a program used in this way is called a <em>subroutine</em>.</p>
+<p>But when it’s finished, where should it jump back to? It has been used from several places. So before jumping, you write down the address to come back to.</p>
+<p>Now suppose that the subroutine itself uses <em>another</em> subroutine. There are now two addresses to come back to. The second subroutine will finish first, so its address is needed first. And if that one uses a third, there’ll be three. The addresses are always needed in the opposite order to that in which they were written down.</p>
+<p>It’s like a pile of plates. You put plates on the top, and you take them off the top. The last one on is the first one off. A memory that works in this way is called a <em>stack</em>. Putting something on it is called a <em>push</em> and taking something off is called a <em>pop</em>.</p>
+<h2 id="a-pointer-to-the-top"><span class="number">18.1</span> A pointer to the top</h2>
+<p>You don’t need a special memory. You need an ordinary RAM and a register that remembers how high the pile is. It’s called the <em>stack pointer</em>, or SP. A <em>pointer</em> is a register that holds an address.</p>
+<p>We’ll use eight boxes, numbered 0 to 7, and we’ll start at box 7 and work <em>down</em>. (It would work just as well the other way up. Going down is a very old custom.) SP will hold the address of the next free box.</p>
+<ul>
+<li>To push, write the byte in the box that SP points at, and then take 1 from SP.</li>
+<li>To pop, add 1 to SP. That’s the box with the last byte in it. Read it.</li>
+</ul>
+<div class="table-wrap" id="tab-stack"><table>
+<caption><b>Table 18.1</b> Two pushes and two pops.</caption><thead>
+<tr>
+<th scope="col">Action</th>
+<th scope="col">SP before</th>
+<th scope="col">In the memory</th>
+<th scope="col">SP after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>push <code>10</code></td>
+<td>7</td>
+<td>write <code>10</code> in box 7</td>
+<td>6</td>
+</tr>
+<tr>
+<td>push <code>20</code></td>
+<td>6</td>
+<td>write <code>20</code> in box 6</td>
+<td>5</td>
+</tr>
+<tr>
+<td>pop</td>
+<td>5</td>
+<td>read <code>20</code> from box 6</td>
+<td>6</td>
+</tr>
+<tr>
+<td>pop</td>
+<td>6</td>
+<td>read <code>10</code> from box 7</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The bytes come out in the opposite order. Notice also that popping doesn’t rub anything out. The <code>20</code> is still in box 6. But SP says that box 6 is free, so the next push will write over it.</p>
+<h2 id="too-many-and-too-few"><span class="number">18.2</span> Too many and too few</h2>
+<p>The library has a stack pointer that can go down and up. It also has outputs called <code>empty</code>, which is 1 when SP is at the top box, and <code>full</code>, which is 1 when SP is 0.</p>
+
+
+<figure class="listing" id="lst-sp"><figcaption><span><b>Listing 18.1</b> The library’s stack pointer.</span><span class="file">sequential/stack_pointer.rb</span></figcaption><pre data-lang="ruby" data-start="25"><code># Sequential block for stack pointer
+# Push decrements, pop increments (6502-style stack)
+sequential clock: :clk, reset: :rst, reset_values: { q: :initial_rhdl } do
+  # Priority: push &gt; pop
+  sp_dec = q - lit(1, width: q.width)
+  sp_inc = q + lit(1, width: q.width)
+  q &lt;= mux(push, sp_dec, mux(pop, sp_inc, q))
+end
+
+# Combinational outputs for empty/full flags
+behavior do
+  empty &lt;= (q == lit(param(:initial_rhdl), width: q.width))
+  full &lt;= (q == lit(0, width: q.width))
+end</code></pre></figure>
+
+
+<p>(<code>:initial_rhdl</code> is a parameter. It’s the address of the top box, where SP starts. The note in the listing mentions the 6502, a famous old processor whose stack works like this one. We’ll build a 6502 in <a href="../../mos-6502/">Volume 3</a>.)</p>
+<p>With SP going from 7 (empty) to 0 (full), our stack can hold seven bytes. Box 0 is never used. It seems a waste, but count the possibilities. A stack in eight boxes could have 0, 1, 2 and so on up to 8 bytes on it. That’s nine different situations, and a three-bit pointer can only tell eight apart.</p>
+<p>What if you pop when the stack is empty? The library’s pointer simply goes from 7 round to 0. A moment ago it said that the stack was empty. Now it says that it’s full, and the next byte you read will be rubbish. So whoever uses the pointer has to make sure that this never happens. In our stack we’ll refuse to push when it’s full and to pop when it’s empty.</p>
+
+
+<figure class="listing" id="lst-stack"><figcaption><span><b>Listing 18.2</b> Checking before doing.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/18_stack.rb#L33-L41">18_stack.rb</a></figcaption><pre data-lang="ruby" data-start="33"><code>  behavior do
+    storing &lt;= push &amp; ~pop &amp; ~full &amp; ~rst
+    taking &lt;= pop &amp; ~push &amp; ~empty &amp; ~rst
+    addr = local(:wide_sp, cat(lit(0, width: 5), p), width: 8)
+    index &lt;= mux(storing, addr, addr + lit(1, width: 8))
+    sp &lt;= p
+    put &lt;= storing
+    got &lt;= taking
+  end</code></pre></figure>
+
+
+<p><code>push</code> and <code>pop</code> are what we’ve been asked to do, and <code>storing</code> and <code>taking</code> are what we’ll really do. Line 34 agrees to push if we’ve been asked to, and we haven’t also been asked to pop, and there’s room, and we aren’t being reset.</p>
+<p><code>storing</code> goes to the stack pointer, so that it moves. It also goes to the RAM’s write enable. That’s easy to forget. If we only stopped the pointer, a push on to a full stack would still write into box 0.</p>
+<p>Line 37 chooses the address: SP for a push, SP + 1 for a pop. The outputs <code>put</code> and <code>got</code> tell the caller whether the request was accepted. There’s <em>always</em> some byte on <code>top</code>, even when the stack is empty, so without <code>got</code> nobody could tell whether it meant anything. You’ve seen this before. It’s the reason for <code>valid</code>.</p>
+<h2 id="trying-to-break-it"><span class="number">18.3</span> Trying to break it</h2>
+
+
+<figure class="listing" id="lst-stack-tb"><figcaption><span><b>Listing 18.3</b> Popping when empty, pushing when full.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/18_stack.rb#L47-L61">18_stack.rb</a></figcaption><pre data-lang="ruby" data-start="47"><code>edge(u, rst: 0, pop: 1) { check(u, got: 0) }
+edge(u, push: 1, pop: 1) { check(u, put: 0, got: 0) }
+1.upto(7) do |i|
+  edge(u, push: 1, pop: 0, byte: 10 * i) { check(u, put: 1, sp: 8 - i) }
+end
+edge(u, byte: 99) { check(u, sp: 0, put: 0) }
+popped = []
+7.downto(1) do |i|
+  edge(u, push: 0, pop: 1) do
+    check(u, got: 1, top: 10 * i)
+    popped &lt;&lt; u.get_output(:top)
+  end
+end
+check(u, sp: 7, got: 0)
+p popped</code></pre></figure>
+
+
+<p>The test pops an empty stack, then asks for a push and a pop at once. Both should be refused. Then it pushes seven bytes, tries an eighth, and pops them all.</p>
+<div class="note"><p class="title">Ruby: counting up and down</p>
+<p><code>1.upto(7)</code> counts 1, 2, … 7, and <code>7.downto(1)</code> counts 7, 6, … 1.</p>
+</div>
+<pre data-lang="out"><code>[70, 60, 50, 40, 30, 20, 10]</code></pre>
+<p>The byte is read in the block, before the edge. After the edge SP has moved and <code>top</code> shows the <em>next</em> one down, so we’d have got 60, 50, 40 and so on, and missed the 70.</p>
+<p>At the end, the lab tries out the library’s pointer by itself, and confirms that it does wrap at both ends if you don’t stop it.</p>
+<h2 id="exercises"><span class="number">18.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-18-1"><p><a href="#ex-18-1" class="exercise-number">18.1</a> Starting with an empty stack: push A, push B, pop, push C, push D, pop, pop, pop. In what order do they come off?</p>
+</div><div class="exercise" id="ex-18-2"><p><a href="#ex-18-2" class="exercise-number">18.2</a> Work out (3 + 4) × (2 + 5) with a stack. Push numbers, and let “add” mean “pop two, add them, push the answer”. How high does the pile get?</p>
+</div><div class="exercise" id="ex-18-3"><p><a href="#ex-18-3" class="exercise-number">18.3</a> Suppose that SP pointed at the <em>last byte pushed</em> and not at the next free box. Write the rules for push and pop. What would SP have to be when the stack is empty?</p>
+</div><div class="exercise" id="ex-18-4"><p><a href="#ex-18-4" class="exercise-number">18.4</a> Write a rule that gives the number of bytes on our stack, if you know SP.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-18-5"><p><a href="#ex-18-5" class="exercise-number">18.5</a> Remove <code>&amp; ~full</code> from line 34. Which check fails? What has been damaged?</p>
+</div><div class="exercise" id="ex-18-6"><p><a href="#ex-18-6" class="exercise-number">18.6</a> Write a test that pushes and pops at random a thousand times, and keeps a Ruby list alongside to say what should come off. (<code>rand(2)</code> gives 0 or 1 at random. <code>list.pop</code> takes the last item off a list.)</p>
+</div><h3>To design</h3><div class="exercise" id="ex-18-7"><p><a href="#ex-18-7" class="exercise-number">18.7</a> Change the stack so that it can hold eight bytes. SP will need another bit.</p>
+</div><div class="exercise" id="ex-18-8"><p><a href="#ex-18-8" class="exercise-number">18.8</a> A <em>queue</em> is like the line at a bus stop: first in, first out. Make one with eight boxes and <em>two</em> pointers, one that says where the next byte goes in and one that says where the next one comes out. Both go round and round. When the two pointers are equal, is the queue empty or full? How will you tell?</p>
+</div></div>

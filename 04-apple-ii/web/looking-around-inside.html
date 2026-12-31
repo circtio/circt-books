@@ -1,0 +1,147 @@
+<p>With a screen, a keyboard and a routine that reads lines, we can write the program that every small computer of the 1970s had in its ROM. It lets you look into any box, change it, and start a program. It’s called a <em>monitor</em>. (That has nothing to do with the screen, which people also call a monitor.)</p>
+<p>Our Ruby programs could do all that from outside. The monitor does it from inside, and for that it has to be able to read what a person types.</p>
+<h2 id="the-commands"><span class="number">13.1</span> The commands</h2>
+<div class="table-wrap" id="tab-cmd13"><table>
+<caption><b>Table 13.1</b> What you can type after the star.</caption><thead>
+<tr>
+<th scope="col">You type</th>
+<th scope="col">What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>300</code></td>
+<td>shows what’s in box <code>0300</code></td>
+</tr>
+<tr>
+<td><code>300.30F</code></td>
+<td>shows the boxes from <code>0300</code> to <code>030F</code></td>
+</tr>
+<tr>
+<td><code>300:A9 C8 20</code></td>
+<td>puts three bytes into <code>0300</code>, <code>0301</code> and <code>0302</code></td>
+</tr>
+<tr>
+<td><code>300G</code></td>
+<td>does a <code>JSR</code> to <code>0300</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>That’s the language of the Apple II’s own monitor, or the part of it that we need.</p>
+<p>Look at what the four have in common. There’s always a number in hexadecimal, and then a letter that says what to do with it: a full stop, a colon, a <code>G</code>, a space, or the end of the line. So the program is a loop: read a number, look at the letter behind it, and do something.</p>
+<h2 id="reading-a-number"><span class="number">13.2</span> Reading a number</h2>
+
+
+<figure class="listing" id="lst-number13"><figcaption><span><b>Listing 13.1</b> Read digits until there’s something that isn’t one.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/13_monitor_rom.rb#L18-L41">13_monitor_rom.rb</a></figcaption><pre data-lang="asm" data-start="18"><code>  NUMBER: LDA #0
+          STA LAST
+          STA LAST+1
+          STA DIGITS
+  DIGIT:  LDA LINE,Y
+          INY
+          EOR #$B0         ; B0 to B9 become 0 to 9
+          CMP #10
+          BCC GOOD
+          ADC #$88         ; and C1 to C6 become FA to FF
+          CMP #$FA
+          BCC ENDING
+  GOOD:   ASL A
+          ASL A
+          ASL A
+          ASL A
+          LDX #4           ; push four bits into LAST from the right
+  PUSH:   ASL A
+          ROL LAST
+          ROL LAST+1
+          DEX
+          BNE PUSH
+          INC DIGITS
+          BNE DIGIT</code></pre></figure>
+
+
+<p><code>LAST</code> is a pair of boxes that begins at 0. Each new digit is pushed into it from the right, and the others move over by four bits. If you type more than four digits, the first ones fall out on the left.</p>
+<p>How do we know whether a letter is a digit? The line is full of codes with bit 7 set, so <code>0</code> to <code>9</code> are <code>B0</code> to <code>B9</code>. XOR with <code>B0</code> turns them into 0 to 9. A to F are <code>C1</code> to <code>C6</code>, and the same XOR makes <code>71</code> to <code>76</code> of them. Now <code>ADC #$88</code> is reached only if the comparison left C at 1, so it adds <code>89</code>, and that makes <code>FA</code> to <code>FF</code>. Their right halves are A to F, just what we need. Everything else ends up below <code>FA</code>.</p>
+<p>You don’t have to think of such things yourself. This trick is from the monitor that Wozniak wrote for his first computer. It fitted, with everything, into 256 bytes, and people still study it.</p>
+<p><code>GOOD</code> moves the digit to the left half of A. After that, <code>ASL A</code> pushes one bit at a time into C, and the two <code>ROL</code>s pick it up. Four rounds, and the digit is in.</p>
+<h2 id="doing-something-with-it"><span class="number">13.3</span> Doing something with it</h2>
+
+
+<figure class="listing" id="lst-ending13"><figcaption><span><b>Listing 13.2</b> What stands behind the number?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/13_monitor_rom.rb#L43-L69">13_monitor_rom.rb</a></figcaption><pre data-lang="asm" data-start="43"><code>  ENDING: LDA LINE-1,Y     ; what stands after the number?
+          CMP #$C7         ; G
+          BEQ GO
+          CMP #$BA         ; :
+          BEQ COLON
+          CMP #$AE         ; .
+          BEQ DOT
+          LDA DIGITS       ; a space or the end, but was there a number?
+          BEQ NEXT1
+          LDX MODE
+          BEQ ONE
+          DEX
+          BEQ MANY
+          LDA LAST         ; it's a number to be stored
+          LDX #0
+          STA (STORE,X)
+          INC STORE
+          BNE NEXT1
+          INC STORE+1
+  NEXT1:  LDA LINE-1,Y
+          CMP #$8D
+          BNE NUMBER
+          BEQ MON
+
+  GO:     JSR JUMP
+          JMP MON
+  JUMP:   JMP (LAST)</code></pre></figure>
+
+
+<p><code>MODE</code> is what came <em>before</em> the number: 0 for nothing, 1 for a full stop, 2 for a colon. After a colon, all the numbers that follow go into one box after another, until the end of the line.</p>
+<p>The rest is a matter of printing. <code>PRBYTE</code> shows a byte as two digits, and it works the other way round from the reading.</p>
+
+
+<figure class="listing" id="lst-prbyte13"><figcaption><span><b>Listing 13.3</b> From a byte to two letters.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/13_monitor_rom.rb#L124-L136">13_monitor_rom.rb</a></figcaption><pre data-lang="asm" data-start="124"><code>          .ORG $FDDA       ; this runs into COUT, which is at FDED
+  PRBYTE: PHA              ; print A as two digits
+          LSR A
+          LSR A
+          LSR A
+          LSR A
+          JSR PRHEX
+          PLA
+          AND #$0F
+  PRHEX:  ORA #$B0
+          CMP #$BA
+          BCC COUT
+          ADC #6           ; A comes seven places after 9</code></pre></figure>
+
+
+<p><code>PRBYTE</code> calls <code>PRHEX</code> for the left half and then runs into it for the right half. <code>PRHEX</code> ends with a letter in A and runs into <code>COUT</code>, which stands right behind it in the ROM. Two calls and two returns are saved by putting things in the right order. That’s also why this piece has to begin at <code>FDDA</code>: it’s exactly 19 bytes long.</p>
+<div class="note"><p class="title">Nothing behind the comparison</p>
+<p><code>ADC #6</code> adds 7, because C is 1 when <code>CMP</code> has found that A is at least <code>BA</code>. It saves a <code>CLC</code>. Once you know it, you’ll find it everywhere in old programs.</p>
+</div>
+<h2 id="a-program-typed-by-hand"><span class="number">13.4</span> A program typed by hand</h2>
+<pre data-lang="out"><code>*300:A9 C8 20 ED FD A9 C9 4C ED FD
+
+*300.309
+
+0300- A9 C8 20 ED FD A9 C9 4C
+0308- ED FD
+*300G
+HI
+*FDED
+
+FDED- 6C
+*</code></pre>
+<p>The first line puts ten bytes into page 3. The second one looks at them. The third starts the program, which is <code>LDA #$C8</code>, <code>JSR $FDED</code>, <code>LDA #$C9</code>, <code>JMP $FDED</code>. It prints an <code>H</code> and an <code>I</code>. <code>COUT</code>’s own <code>RTS</code> brings us back to the monitor. The last line looks at the first box of <code>COUT</code>: it’s <code>6C</code>, the <code>JMP ( )</code>.</p>
+<p>So here we have a computer that you can program with nothing but the computer. Nobody has to compile anything, and there’s no Ruby in it. In 1976, many people had less than this. They set switches for every bit and pressed a button to store the byte.</p>
+<figure id="fig-monitor13"><img src="../images/13_monitor.png" alt="The same on the screen, with the cursor behind the star." style="width:74%" loading="lazy"><figcaption><b>Figure 13.1</b> The same on the screen, with the cursor behind the star.</figcaption></figure>
+<h2 id="one-rom"><span class="number">13.5</span> One ROM</h2>
+<p>The pieces are in three files, <code>09_screen_rom.rb</code>, <code>12_keys_rom.rb</code> and <code>13_monitor_rom.rb</code>, because we wrote them in three chapters. In the ROM they sit side by side. About 530 of the 12,288 bytes are used. In the Apple II, the rest was filled by a BASIC, a language that nearly everybody could learn in an afternoon, and it’s the reason why so many people did.</p>
+<h2 id="exercises"><span class="number">13.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-13-1"><p><a href="#ex-13-1" class="exercise-number">13.1</a> What does <code>XOR $B0</code> and then <code>ADC #$88</code> with C at 1 make of the letter <code>G</code>, which is <code>C7</code>? And of a space, <code>A0</code>?</p>
+</div><div class="exercise" id="ex-13-2"><p><a href="#ex-13-2" class="exercise-number">13.2</a> What does the monitor do if you type <code>12345</code>? And if you only press Return?</p>
+</div><div class="exercise" id="ex-13-3"><p><a href="#ex-13-3" class="exercise-number">13.3</a> What do you have to type to clear the screen?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-13-4"><p><a href="#ex-13-4" class="exercise-number">13.4</a> Type a program into the monitor that prints the letters from A to Z.</p>
+</div><div class="exercise" id="ex-13-5"><p><a href="#ex-13-5" class="exercise-number">13.5</a> Let the monitor show the letters that belong to the bytes, behind the eight numbers.</p>
+</div><div class="exercise" id="ex-13-6"><p><a href="#ex-13-6" class="exercise-number">13.6</a> Add a command <code>M</code> that copies a piece of memory: <code>400&lt;300.30FM</code>, as in the original. You’ll need a new mode for <code>&lt;</code>.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-13-7"><p><a href="#ex-13-7" class="exercise-number">13.7</a> If you type <code>300G</code> and the program there has a mistake, the computer may stop answering. What could we have in hardware that brings us back? What would be lost, and what would still be there?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-13-8"><p><a href="#ex-13-8" class="exercise-number">13.8</a> The original could also show a program as instructions, with their names. How much memory would the names need? Think about how to get 56 names of three letters into as few bytes as you can.</p>
+</div></div>

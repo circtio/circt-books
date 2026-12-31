@@ -1,0 +1,133 @@
+<p>In <a href="../from-power-to-a-picture/">Chapter 17</a> the program asked the screen thousands of times whether the picture was finished. It worked, but the processor did nothing else, and a processor that asks uses as much power as one that works. This machine runs on four small batteries. In this chapter it learns to sleep, and to be woken.</p>
+<h2 id="five-things-that-can-interrupt"><span class="number">19.1</span> Five things that can interrupt</h2>
+<p>You know interrupts from <a href="../../mos-6502/">Volume 3</a>. A device pulls a wire, and the processor saves its place and goes to a handler. The 6502 had one wire for all, and the handler had to find out who it was. Here there are five wires, and each has a handler at an address of its own.</p>
+<div class="table-wrap" id="tab-irq19"><table>
+<caption><b>Table 19.1</b> The five.</caption><thead>
+<tr>
+<th scope="col">Bit</th>
+<th scope="col">Address</th>
+<th scope="col">Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0040</code></td>
+<td>the picture is finished</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0048</code></td>
+<td>something about the line, which you can choose (<a href="../the-picture-can-be-interrupted-too/">Chapter 20</a>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0050</code></td>
+<td>the timer (<a href="../a-clock-for-the-program/">Chapter 25</a>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0058</code></td>
+<td>the cable (<a href="../two-consoles-and-a-cable/">Chapter 26</a>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0060</code></td>
+<td>a button has been pressed (<a href="../eight-buttons-six-wires/">Chapter 21</a>)</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+
+<figure class="listing" id="lst-both19"><figcaption><span><b>Listing 19.1</b> Who has asked and is allowed to? The lowest number goes first.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/19_interrupts.rb#L24-L28">19_interrupts.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>    both &lt;= asked &amp; allowed[4..0]
+    irq &lt;= (both != 0)
+    vector &lt;= mux(both[0], lit(0, width: 3), mux(both[1], lit(1, width: 3),
+              mux(both[2], lit(2, width: 3), mux(both[3], lit(3, width: 3),
+              lit(4, width: 3)))))</code></pre></figure>
+
+
+<p>There are two registers. In <code>asked</code>, at <code>FF0F</code>, a bit is set when something happens, and it stays set until the processor has dealt with it. With <code>allowed</code>, at <code>FFFF</code>, the program says which of them it wants to know about. A program can write to both. If you write a 1 into <code>asked</code>, you’ve asked for an interrupt yourself.</p>
+<p><code>vector</code> is the number of the first one, and the address of the handler is <code>0040</code> plus 8 times that number. There are eight boxes for each, just enough for a jump to somewhere else.</p>
+<h2 id="between-two-instructions"><span class="number">19.2</span> Between two instructions</h2>
+<p>Then the processor has a switch of its own for all of them. <code>EI</code> puts it on and <code>DI</code> puts it off. It’s called <code>ime</code> in the circuit (interrupt master enable).</p>
+<p>An interrupt can come only between two instructions. In our processor that’s the moment when a plan ends and the next code is fetched.</p>
+
+
+<figure class="listing" id="lst-ask19"><figcaption><span><b>Listing 19.2</b> Shall we do an interrupt instead of the next instruction?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L126-L127">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="126"><code>    ask &lt;= fetching &amp; ime &amp; irq &amp; (extra != number(:extra, :disable)) &amp;
+           (extra != number(:extra, :prefix))</code></pre></figure>
+
+
+<p>If <code>ask</code> is 1, we let the fetch happen but throw away what comes back. In its place we put a code of our own into the register: <code>D3</code>. It’s one of the eleven that aren’t used, and we give it a plan.</p>
+
+
+<figure class="listing" id="lst-d319"><figcaption><span><b>Listing 19.3</b> An interrupt is an instruction that nobody has written.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/19_plans.rb#L10-L12">19_plans.rb</a></figcaption><pre data-lang="ruby" data-start="10"><code>PLANS[0xd3] = [{}, {where: :sp, move: :down, save: :sp},
+               put(:sp, :pc_hi, move: :down, save: :sp),
+               put(:sp, :pc_lo, whole: :fixed), finish]</code></pre></figure>
+
+
+<p>Do you recognize it? It’s a <code>CALL</code>, without getting the address from the program. <code>whole: :fixed</code> puts the address of the handler into PC. And because PC hasn’t moved on in the fetch that we threw away, the address on the stack is just the right one to come back to.</p>
+<p>(If a program really contains a <code>D3</code>, it’s replaced by another code that isn’t used. So nobody can start this plan from outside.)</p>
+<p>The second line of <code>ask</code> takes care of two cases. After <code>CB</code> we have to wait for the rest of the instruction. And <code>DI</code> counts at once, even if something has asked during <code>DI</code> itself.</p>
+<h2 id="a-strange-delay"><span class="number">19.3</span> A strange delay</h2>
+<p><code>EI</code> has a peculiarity, and all the books about this processor mention it. The instruction after <code>EI</code> is always done before an interrupt can come. We didn’t plan for that. Let’s see what ours does. In the lab an interrupt has been waiting for a long time when the program says <code>EI</code>.</p>
+<pre data-lang="out"><code>0000  LD SP,nn       R0000 R0001 R0002
+0003  EI             R0003
+0004  INC B          R0004
+0005  (interrupted)  R0005 - - WCFFF WCFFE
+0040  RETI           R0040 RCFFE RCFFF -
+0005  INC C          R0005
+0006  INC D          R0006</code></pre>
+<p><code>INC B</code> is done, then the interrupt comes. Ours has the peculiarity too, and nobody told it to! <code>EI</code> sets the flip-flop <code>ime</code> at the end of its only cycle. In this cycle the next instruction is already being fetched, and <code>ime</code> was still 0 when that was decided. So one more gets through. It follows from the overlap, and probably that’s how it came about in the original.</p>
+<p>It’s useful, by the way. A handler can end with <code>EI</code> and <code>RET</code>, and nobody can interrupt between the two. For the common case there’s one instruction that does both, <code>RETI</code>.</p>
+<p>In the trace you see the five cycles of an interrupt: a fetch that’s thrown away, a quiet one, one to move SP, and two writes. Then the handler begins.</p>
+<h2 id="halt"><span class="number">19.4</span> HALT</h2>
+
+
+<figure class="listing" id="lst-halt19"><figcaption><span><b>Listing 19.4</b> <code>HALT</code> and <code>STOP</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/19_plans.rb#L5-L6">19_plans.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>PLANS[0x76] = [{extra: :sleep}, finish]
+PLANS[0x10] = [operand(:z), {extra: :stop}, finish]</code></pre></figure>
+
+
+<p><code>HALT</code> is a plan with a step that isn’t left. The condition is in the processor: as long as <code>extra</code> says <code>sleep</code> and nobody has asked, <code>stays</code> is 1, and the counter for the steps doesn’t count.</p>
+
+
+<figure class="listing" id="lst-stays19"><figcaption><span><b>Listing 19.5</b> Waiting for an interrupt, or for a button.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L128-L130">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="128"><code>    asleep = local(:asleep, (extra == number(:extra, :sleep)) &amp; ~irq, width: 1)
+    halted = local(:halted, (extra == number(:extra, :stop)) &amp; ~wake, width: 1)
+    stays &lt;= asleep | halted</code></pre></figure>
+
+
+<p><code>irq</code> is 1 if something has asked that’s allowed. <code>ime</code> isn’t part of it. So a program can do <code>DI</code> and then <code>HALT</code>. It wakes up when something happens and goes on with the next instruction, without a handler.</p>
+<p><code>STOP</code> is a deeper sleep. The real machine even stops its clock, and only a button can wake it. Ours just waits.</p>
+<h2 id="counting-pictures"><span class="number">19.5</span> Counting pictures</h2>
+<p>Here’s a program that does as little as possible. It wakes up at the end of each picture, adds 1 to a box, and goes back to sleep.</p>
+
+
+<figure class="listing" id="lst-sleep19"><figcaption><span><b>Listing 19.6</b> The main program.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/19_ticker.rb#L17-L19">19_ticker.rb</a></figcaption><pre data-lang="asm" data-start="17"><code>  SLEEP:  HALT
+          NOP
+          JR SLEEP</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-done19"><figcaption><span><b>Listing 19.7</b> The handler.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/19_ticker.rb#L21-L26">19_ticker.rb</a></figcaption><pre data-lang="asm" data-start="21"><code>  DONE:   PUSH AF
+          LD A,($C000)
+          INC A
+          LD ($C000),A
+          POP AF
+          RETI</code></pre></figure>
+
+
+<p><code>PUSH AF</code> and <code>POP AF</code> are important. An interrupt can come anywhere, and the main program may just be in the middle of a sum. What a handler changes, it must put back. (The <code>NOP</code> after <code>HALT</code> isn’t necessary here. In the real processor there’s a mistake that shows up in rare cases after a <code>HALT</code>, and people got into the habit of putting a <code>NOP</code> there.)</p>
+<pre data-lang="out"><code>in the two pictures after that it writes 6 and 7
+5 cycles from line 144 to address 0040
+asleep in 17522 of 17556 cycles</code></pre>
+<p>The last line is the point of this chapter. The processor works for 34 cycles and sleeps for the rest, 99.8 percent of the time. If it had to ask again and again, it would work all the time to find out the same thing.</p>
+<p>(The lab uses the board from <a href="../eight-buttons-six-wires/">Chapter 21</a>, which has the next two chapters in it already.)</p>
+<h2 id="exercises"><span class="number">19.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-19-1"><p><a href="#ex-19-1" class="exercise-number">19.1</a><code>allowed</code> is <code>05</code> and <code>asked</code> becomes <code>06</code>. Which handler is called? What’s in <code>asked</code> afterwards?</p>
+</div><div class="exercise" id="ex-19-2"><p><a href="#ex-19-2" class="exercise-number">19.2</a> How many cycles does it take from the event to the first instruction of the handler, if the processor was asleep, and what’s the longest time if it wasn’t? The longest instruction has 6 cycles.</p>
+</div><div class="exercise" id="ex-19-3"><p><a href="#ex-19-3" class="exercise-number">19.3</a> Draw the stack during an interrupt that comes while a subroutine is running.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-19-4"><p><a href="#ex-19-4" class="exercise-number">19.4</a> Leave out <code>PUSH AF</code> and <code>POP AF</code> in a handler that changes A, and let the main program count. How often does it go wrong?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-19-5"><p><a href="#ex-19-5" class="exercise-number">19.5</a> While a handler is running, <code>ime</code> is 0. What happens if the timer asks in the meantime? What if it asks twice?</p>
+</div><div class="exercise" id="ex-19-6"><p><a href="#ex-19-6" class="exercise-number">19.6</a> On the 6502 the handler had to find out who had asked. Here every device has a handler. When is the old way better?</p>
+</div><div class="exercise" id="ex-19-7"><p><a href="#ex-19-7" class="exercise-number">19.7</a> How long would the batteries last if programs slept half of the time? Which things in a console need power even when the processor sleeps?</p>
+</div></div>

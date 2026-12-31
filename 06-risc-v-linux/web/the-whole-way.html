@@ -1,0 +1,89 @@
+<p><a href="../../digital-logic/">Volume 1</a> began with a sheet of paper, a finger and a list of three numbers to add up. Let’s go once more from there to here, now that we know every step.</p>
+<h2 id="down-through-the-layers"><span class="number">43.1</span> Down through the layers</h2>
+<p>Take the command <code>echo $((6*7))</code> in the shell of Linux, and ask what’s under it, and what’s under that.</p>
+<div class="table-wrap" id="tab-layers43"><table>
+<caption><b>Table 43.1</b> From the answer 42 down to the switches.</caption><thead>
+<tr>
+<th scope="col">Layer</th>
+<th scope="col">What it’s made of</th>
+<th scope="col">Where we met it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a program</td>
+<td>instructions, and system calls</td>
+<td><a href="../asking-the-kernel/">Chapter 37</a></td>
+</tr>
+<tr>
+<td>the operating system</td>
+<td>processes, files, drivers</td>
+<td>Chapters 24 to 42</td>
+</tr>
+<tr>
+<td>modes, traps and pages</td>
+<td>control registers, a TLB, a walker</td>
+<td>Chapters 24 to 29</td>
+</tr>
+<tr>
+<td>caches</td>
+<td>small memories, tags, a machine with a few states</td>
+<td>Chapters 19 and 20</td>
+</tr>
+<tr>
+<td>a pipeline</td>
+<td>five stages with registers between them</td>
+<td><a href="../five-stages/">Chapter 12</a></td>
+</tr>
+<tr>
+<td>instructions</td>
+<td>fields in a number, a decoder</td>
+<td>Volumes 2 and 3</td>
+</tr>
+<tr>
+<td>a processor</td>
+<td>registers, an ALU, a controller</td>
+<td><a href="../../digital-logic/">Volume 1</a>, Chapters 19 and 23; <a href="../../cpu8/">Volume 2</a></td>
+</tr>
+<tr>
+<td>registers and counters</td>
+<td>flip-flops and a clock</td>
+<td><a href="../../digital-logic/">Volume 1</a></td>
+</tr>
+<tr>
+<td>adders and multiplexers</td>
+<td>gates</td>
+<td><a href="../../digital-logic/">Volume 1</a></td>
+</tr>
+<tr>
+<td>gates</td>
+<td>switches</td>
+<td><a href="../../digital-logic/adding-up-a-list/">Volume 1, Chapter 1</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each line is explained by the one below it, and you can forget about that one while you work. Whoever writes a program doesn’t think of tags in a cache, and when we designed the cache, we didn’t think of gates. This is the most important idea in the whole of computer design, and it’s the reason why something with billions of parts can be made by people at all.</p>
+<p>But you can only forget about a layer as long as it keeps its promise. <code>box = box + 1</code> looked like one step, and an interrupt went through the middle of it. A memory looked like a row of boxes, and then it mattered in what order you went through them. The interesting mistakes have always been where a layer showed through the one above. If you know what’s under it, you find them.</p>
+<h2 id="ideas-that-came-back"><span class="number">43.2</span> Ideas that came back</h2>
+<p>Some things we’ve built more than once, under different names.</p>
+<p><em>Remember what you’ve just used.</em> The cache, the TLB, the table of branches, and the blocks that xv6 keeps in its memory.</p>
+<p><em>Put a queue between two who work at different speeds.</em> The dots of the Game Boy, the letters of the serial port, the orders for the disk.</p>
+<p><em>Guess, and be able to take it back.</em> The branch that may not jump, the page that isn’t there yet, the log of a file system.</p>
+<p><em>Look it up in a table.</em> Truth tables in <a href="../../digital-logic/">Volume 1</a>, microcode, palettes, the map of tiles, tables of pages.</p>
+<p><em>Write a model, and compare.</em> Since <a href="../../mos-6502/">Volume 3</a> it’s been with us in every book, and there wasn’t one in which it didn’t find something that we’d have sworn was right.</p>
+<p>If you see a machine that you don’t know, look for these first. You’ll find most of them.</p>
+<h2 id="what-a-real-one-has-more-of"><span class="number">43.3</span> What a real one has more of</h2>
+<p>Our processor does a little less than one instruction in each tick. A fast one of today does four or six. It fetches several at once, finds out which of them don’t depend on each other, and does those in any order as soon as their numbers are there. In the end it puts the results in order again, so that a trap still comes at the exact place. It has a few hundred instructions in the works at a time, and guesses more than ten branches ahead.</p>
+<p>There are several of them on one chip, and their caches have to agree. There are units that do the same sum with sixteen numbers at once, others that calculate with a point, and large ones for pictures that hardly do anything but multiply.</p>
+<p>And a real chip has to be manufactured. After the design comes the question of where on the silicon each gate goes, how the wires between them run, how the clock reaches every flip-flop at the same moment, and how all this keeps cool. We’ve left that out completely. Many books begin there.</p>
+<h2 id="what-now"><span class="number">43.4</span> What now?</h2>
+<p>You could put this processor into an FPGA. The large memory needs a controller for the chip on your board, and the rest is what you have here.</p>
+<p>You could make it better. Two instructions at a time. A faster multiplier. A TLB that knows which process an entry belongs to. You’ve got a test that tells you within a minute if you’ve broken something, and you’ve got two operating systems that tell you if it was worth it.</p>
+<p>You could read xv6 from beginning to end. There’s a book for it, and after what you’ve done here you won’t find it hard. Then change something: a system call of your own, or a scheduler that’s fairer.</p>
+<p>Or you build something that nobody has built. The machines in these books have all existed before, or something very much like them. That made it easier, since there was somebody to compare with. But nothing in the way that we’ve worked depends on it. You write down what it should do. You make a model. You draw the circuit in pieces that you can check on their own, and you test it with cases that you wouldn’t have thought of. Then you measure, and look where the time goes.</p>
+<p>It can start with a sheet of paper and three numbers.</p>
+<h2 id="exercises"><span class="number">43.5</span> Exercises</h2><div class="exercises"><h3>To think about</h3><div class="exercise" id="ex-43-1"><p><a href="#ex-43-1" class="exercise-number">43.1</a> Take one tick in the middle of <code>echo $((6*7))</code> and name five circuits that are doing something useful in it. In which volume did you build each of them for the first time?</p>
+</div><div class="exercise" id="ex-43-2"><p><a href="#ex-43-2" class="exercise-number">43.2</a> Which chapter of the six volumes would you explain to a friend first? Which one would you have to skip, and what would they miss?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-43-3"><p><a href="#ex-43-3" class="exercise-number">43.3</a> Make a plan for a machine of your own. What’s it for? How many instructions does it have to do in a second, how much memory does it need, who does it talk to? Which parts can you take from these books, and which are new?</p>
+</div></div>

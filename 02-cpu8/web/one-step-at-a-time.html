@@ -1,0 +1,115 @@
+<p>We have a datapath, and a decoder to work its controls. Why not connect one to the other and be done?</p>
+<p>Because the memory can show only one box at a time. To carry out <code>3B</code> the machine has to read the box where the instruction is, and then box B. That’s two readings, so it takes at least two clock cycles. Something has to know which of them we’re in.</p>
+<p>In this chapter we’ll build the controller, which is a finite state machine like the ones in Chapters 14 and 19 of <a href="../../digital-logic/">Volume 1</a>.</p>
+<h2 id="the-steps"><span class="number">4.1</span> The steps</h2>
+<p>In <a href="../orders-with-an-if/">Chapter 1</a> you did five things for each instruction. We’ll give the machine a state for each thing that needs a clock cycle, and use the names and numbers that CPU8 uses.</p>
+<div class="table-wrap" id="tab-steps"><table>
+<caption><b>Table 4.1</b> The states.</caption><thead>
+<tr>
+<th scope="col">Number</th>
+<th scope="col">Name</th>
+<th scope="col">What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>00</code></td>
+<td>start</td>
+<td>Nothing. We’ve just been reset</td>
+</tr>
+<tr>
+<td><code>01</code></td>
+<td>fetch</td>
+<td>Read the box that the PC points at. Keep the byte in the instruction register. Move the PC on</td>
+</tr>
+<tr>
+<td><code>02</code></td>
+<td>decode</td>
+<td>The decoder looks at the byte</td>
+</tr>
+<tr>
+<td><code>05</code></td>
+<td>read</td>
+<td>Read the box that the instruction names. Keep the number in the data register</td>
+</tr>
+<tr>
+<td><code>06</code></td>
+<td>execute</td>
+<td>Change the accumulator</td>
+</tr>
+<tr>
+<td><code>07</code></td>
+<td>write</td>
+<td>Write the accumulator in the box that the instruction names</td>
+</tr>
+<tr>
+<td><code>FF</code></td>
+<td>halt</td>
+<td>Stay here</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>(There are gaps in the numbers. We’ll fill them in later.)</p>
+<p>Not every instruction needs every step. A load, an add or a subtract has to read a number and then use it. A store has to write one. An instruction that does nothing passes through execute without doing anything there.</p>
+<figure id="fig-states"><svg viewBox="-35.0 -91.5 501.2 184.9" width="707" height="261" role="img" aria-label="The way through the states."><path d="M31.0,0.0 L67.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M67.0,0.0 L61.5,2.4 L61.5,-2.4 z" fill="#1b1b1b"></path><path d="M129.0,0.0 L174.8,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M174.8,0.0 L169.3,2.4 L169.3,-2.4 z" fill="#1b1b1b"></path><path d="M236.8,0.0 L259.0,0.0 L259.0,-46.5 L292.4,-46.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M292.4,-46.5 L286.9,-44.1 L286.9,-48.9 z" fill="#1b1b1b"></path><path d="M236.8,0.0 L259.0,0.0 L259.0,21.7 L292.4,21.7" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M292.4,21.7 L286.9,24.1 L286.9,19.3 z" fill="#1b1b1b"></path><path d="M236.8,0.0 L259.0,0.0 L259.0,74.4 L292.4,74.4" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M292.4,74.4 L286.9,76.8 L286.9,72.0 z" fill="#1b1b1b"></path><path d="M354.4,-46.5 L400.2,-46.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M400.2,-46.5 L394.7,-44.1 L394.7,-48.9 z" fill="#1b1b1b"></path><path d="M431.2,-61.5 L431.2,-75.5 L98.0,-75.5 L98.0,-15.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M98.0,-15.0 L95.6,-20.5 L100.4,-20.5 z" fill="#1b1b1b"></path><path d="M354.4,21.7 L368.4,21.7 L368.4,50.7 L84.0,50.7 L84.0,15.0 L98.0,15.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M98.0,15.0 L92.5,17.4 L92.5,12.6 z" fill="#1b1b1b"></path><rect x="-31.0" y="-15.0" width="62.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">start</tspan></text><rect x="67.0" y="-15.0" width="62.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="98.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">fetch</tspan></text><rect x="174.8" y="-15.0" width="62.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="205.8" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">decode</tspan></text><rect x="292.4" y="-61.5" width="62.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="323.4" y="-43.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">read</tspan></text><rect x="400.2" y="-61.5" width="62.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="431.2" y="-43.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">execute</tspan></text><rect x="292.4" y="6.7" width="62.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="323.4" y="24.8" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">write</tspan></text><rect x="292.4" y="59.4" width="62.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="323.4" y="77.5" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">halt</tspan></text><text x="275.7" y="-36.5" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">reads</tspan></text><text x="275.7" y="17.7" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">stores</tspan></text><text x="275.7" y="70.4" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">stops</tspan></text><text x="264.6" y="-79.5" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">next instruction</tspan></text></svg><figcaption><b>Figure 4.1</b> The way through the states.</figcaption></figure>
+<h2 id="in-circt"><span class="number">4.2</span> In circt</h2>
+<p>First we give the numbers names, so that the program can be read.</p>
+
+
+<figure class="listing" id="lst-names"><figcaption><span><b>Listing 4.1</b> Names for the states.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/04_control.rb#L3-L8">04_control.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>FETCH = 0x01
+DECODE = 0x02
+READ = 0x05
+EXECUTE = 0x06
+WRITE = 0x07
+HALT = 0xff</code></pre></figure>
+
+
+<p>A word in capital letters is Ruby’s way of naming a number that won’t change. From now on <code>FETCH</code> means 1.</p>
+<p>The controller has three inputs, <code>reads</code>, <code>stores</code> and <code>stops</code>, all from the decoder. Here’s what it does with them.</p>
+
+
+<figure class="listing" id="lst-next"><figcaption><span><b>Listing 4.2</b> What’s next.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/04_control.rb#L35-L42">04_control.rb</a></figcaption><pre data-lang="ruby" data-start="35"><code>  sequential clock: :clk, reset: :rst, reset_values: {state: 0} do
+    state &lt;= case_select(state, {
+      FETCH =&gt; DECODE,
+      DECODE =&gt; mux(stops, HALT, mux(stores, WRITE, mux(reads, READ, EXECUTE))),
+      READ =&gt; EXECUTE,
+      HALT =&gt; HALT
+    }, default: FETCH)
+  end</code></pre></figure>
+
+
+<p>It’s a table again, and you can check it against <a href="#fig-states">Figure 4.1</a>. On the left is the state we’re in, and on the right the one that comes next. From decode there’s a choice. Read the <code>mux</code> inside a <code>mux</code> from left to right, as we did in <a href="../../digital-logic/">Volume 1</a>: if it’s a stop, halt. Otherwise, if it’s a store, write. Otherwise, if it needs a number, read. Otherwise, execute.</p>
+<p>Fetch is the default. That takes care of start, execute and write, which all go back to fetch. It also means that if the state register should somehow find itself holding a number that isn’t a state, the machine goes back to fetching instructions and doesn’t wander off for ever.</p>
+<p>Halt goes to halt. The only way out is a reset.</p>
+
+
+<figure class="listing" id="lst-now"><figcaption><span><b>Listing 4.3</b> What is.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/04_control.rb#L26-L33">04_control.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code>  behavior do
+    keep_ir &lt;= (state == FETCH)
+    keep_data &lt;= (state == READ)
+    write_a &lt;= (state == EXECUTE) &amp; reads
+    mem_read &lt;= (state == FETCH) | (state == READ)
+    mem_write &lt;= (state == WRITE)
+    halted &lt;= (state == HALT)
+  end</code></pre></figure>
+
+
+<p>The outputs depend on the state. <code>keep_ir</code> tells the instruction register to take the byte that has come from the memory, and <code>keep_data</code> tells the data register to do so. Each is 1 in one state only. The accumulator may be written in execute, but only if the instruction is one of those that read a number. A do-nothing instruction goes through execute too, and must leave the accumulator alone.</p>
+<h2 id="four-kinds-of-instruction"><span class="number">4.3</span> Four kinds of instruction</h2>
+<p>The lab tries one instruction of each kind and prints the states it goes through, from one fetch to the next.</p>
+<pre data-lang="out"><code>load, add, subtract: 1 2 5 6
+store: 1 2 7
+stop: 1 2 FF FF FF FF
+nothing: 1 2 6</code></pre>
+<p>A load takes four cycles, a store takes three and an instruction that does nothing takes three. You can now work out how long a program will take before you run it. The program from <a href="../../digital-logic/">Volume 1</a> has a load, two adds, a store and a stop: 4 + 4 + 4 + 3 + 2 = 17, and one more for start, which makes 18.</p>
+<h2 id="is-decode-necessary"><span class="number">4.4</span> Is decode necessary?</h2>
+<p>Nothing gets written down in decode. The machine just looks at the byte. Couldn’t we go straight from fetch to read?</p>
+<p>We could, if the decoder looked at the byte as it came out of the memory. But then in a single cycle the signal would have to go through the memory, then through the decoder, and then to the state register. The longest path between two registers sets the speed of the clock (<a href="../../digital-logic/remembering-a-bit/">Volume 1, Chapter 12</a>), and that would be a long one. With a decode step, the byte is caught in the instruction register and the decoder has a whole cycle to itself.</p>
+<p>So we have a choice between fewer cycles and shorter ones. CPU8’s designers chose shorter ones. So will we, because we want to compare our machine with theirs cycle by cycle.</p>
+<h2 id="exercises"><span class="number">4.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-4-1"><p><a href="#ex-4-1" class="exercise-number">4.1</a> How many cycles does each of these take, from start to halt? <code>1A 2B F0</code>. <code>1A 3A 3A 3A 2B F0</code>. <code>00 00 00 F0</code>.</p>
+</div><div class="exercise" id="ex-4-2"><p><a href="#ex-4-2" class="exercise-number">4.2</a> In which states is the memory being read? In which is it neither read nor written?</p>
+</div><div class="exercise" id="ex-4-3"><p><a href="#ex-4-3" class="exercise-number">4.3</a> Draw <a href="#fig-states">Figure 4.1</a> for a machine without a decode state. What’s the shortest instruction now?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-4-4"><p><a href="#ex-4-4" class="exercise-number">4.4</a> In <a href="#lst-next">Listing 4.2</a>, swap <code>stores</code> and <code>reads</code>, and also <code>WRITE</code> and <code>READ</code>, so that reads are tested first. Does the lab print anything different? Why, or why not? (Remember what the last test in <a href="../reading-an-instruction/">Chapter 3</a> made sure of.)</p>
+</div><div class="exercise" id="ex-4-5"><p><a href="#ex-4-5" class="exercise-number">4.5</a> Change the default to <code>HALT</code>. What’s the first thing that goes wrong?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-4-6"><p><a href="#ex-4-6" class="exercise-number">4.6</a> Give the controller an input called <code>step_mode</code> and another called <code>press</code>. When <code>step_mode</code> is 1, the machine should wait before each fetch until <code>press</code> is 1. It would be handy for watching a program one instruction at a time. How will you stop one press from being counted many times? (<a href="../../digital-logic/">Volume 1</a> had an exercise about a push button.)</p>
+</div></div>

@@ -1,0 +1,74 @@
+<p>The picture is drawn line by line, and it takes a sixtieth of a second. That’s a long time for a processor. It could change something while the drawing is going on, so that the upper part of the screen looks different from the lower part. All it needs to know is where the drawing has got to.</p>
+<h2 id="four-phases"><span class="number">20.1</span> Four phases</h2>
+<p>A line has 456 ticks. The first 80 are reserved for looking for the figures on this line, and we’ll build that in Part IV. Then comes the drawing, which takes at least 174, and then a rest until the line is over. After line 143 there are ten lines in which nothing is drawn. Each of these phases has a number, called the mode.</p>
+<figure id="fig-modes20"><svg viewBox="0.0 0.0 376.6 37.0" width="653" height="64" role="img" aria-label="A line of the picture. Drawing takes longer if there’s a window or if there are figures, and the rest gets shorter."><text x="50.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="84.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="118.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">80</text><text x="152.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="186.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="220.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">254</text><text x="254.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="288.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="322.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">.</text><text x="356.6" y="8" text-anchor="middle" font-size="7.5" fill="#555">456</text><text x="26.6" y="27.0" text-anchor="end" font-size="8.5" class="mono">mode</text><path d="M33.6,24.0 L35.8,18 H99.4 L101.6,24.0 L99.4,30 H35.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="67.6" y="26.8" text-anchor="middle" font-size="8.0" class="mono">2: looking</text><path d="M101.6,24.0 L103.8,18 H201.4 L203.6,24.0 L201.4,30 H103.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="152.6" y="26.8" text-anchor="middle" font-size="8.0" class="mono">3: drawing</text><path d="M203.6,24.0 L205.8,18 H371.4 L373.6,24.0 L371.4,30 H205.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="288.6" y="26.8" text-anchor="middle" font-size="8.0" class="mono">0: rest</text></svg><figcaption><b>Figure 20.1</b> A line of the picture. Drawing takes longer if there’s a window or if there are figures, and the rest gets shorter.</figcaption></figure>
+
+
+<figure class="listing" id="lst-mode20"><figcaption><span><b>Listing 20.1</b> Which phase is it?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/20_video.rb#L33-L35">20_video.rb</a></figcaption><pre data-lang="ruby" data-start="33"><code>    mode &lt;= mux(~control[7], lit(0, width: 2),
+            mux(line &gt;= 144, lit(1, width: 2),
+            mux(tick &lt; 80, lit(2, width: 2), drawing.replicate(2))))</code></pre></figure>
+
+
+<p>A program can read the mode in the lower two bits of <code>FF41</code>. In mode 3 the picture memory is taken. In modes 0, 1 and 2 it’s free.</p>
+<h2 id="being-woken-by-a-line"><span class="number">20.2</span> Being woken by a line</h2>
+<p>You don’t want to ask for the mode all the time either. So there are four switches in the same register, bits 3 to 6, and each allows one reason for an interrupt: the beginning of mode 0, of mode 1, of mode 2, and one more. The last one is the best. There’s a register <code>compare</code> at <code>FF45</code>. If the number of the line is the same as in this register, there’s an event.</p>
+
+
+<figure class="listing" id="lst-any20"><figcaption><span><b>Listing 20.2</b> Four reasons, combined.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/20_video.rb#L43-L44">20_video.rb</a></figcaption><pre data-lang="ruby" data-start="43"><code>    any &lt;= control[7] &amp; ((choice[3] &amp; same) | (choice[2] &amp; (mode == 2)) |
+                         (choice[1] &amp; (mode == 1)) | (choice[0] &amp; (mode == 0)))</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-edge20"><figcaption><span><b>Listing 20.3</b> An event is the moment in which something <em>becomes</em> true.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/20_video.rb#L45-L46">20_video.rb</a></figcaption><pre data-lang="ruby" data-start="45"><code>    picture_done &lt;= over &amp; ~over_before
+    line_event &lt;= any &amp; ~any_before</code></pre></figure>
+
+
+<p><code>any</code> is 1 during a whole line, and <code>asked</code> should get only one event from it. So we remember the value from the tick before and compare, as we did with buttons in <a href="../../digital-logic/">Volume 1</a>. All four reasons go through the same gate. If one of them follows directly on another, <code>any</code> doesn’t go back to 0 in between, and the second one is lost. The real console behaves the same.</p>
+<h2 id="clouds-and-ground"><span class="number">20.3</span> Clouds and ground</h2>
+<p>If you look out of the window of a train, the trees near the track rush by, and the hills in the distance hardly move. In a picture it looks like depth if you do the same: scroll the upper part slowly and the lower part quickly. We have only one <code>scx</code>. But we can change it in the middle of the picture.</p>
+<p>The program needs two interrupts. The first is at the end of the picture, and it sets <code>scx</code> for the upper part of the next one. The second is in line 47, where the sky ends, and it sets it for the ground.</p>
+
+
+<figure class="listing" id="lst-split20"><figcaption><span><b>Listing 20.4</b> <code>C000</code> counts how far the ground has moved. The clouds move at a quarter of that.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/20_split.rb#L32-L49">20_split.rb</a></figcaption><pre data-lang="asm" data-start="32"><code>  DONE:   PUSH AF          ; the picture is over
+          LD A,($C000)
+          ADD A,2
+          LD ($C000),A
+          SRL A
+          SRL A
+          LDH ($43),A      ; for the upper part of the next one
+          POP AF
+          RETI
+
+  LINE:   PUSH AF          ; line 47 has begun
+          LD A,($C000)
+          LDH ($43),A
+          POP AF
+          RETI
+END
+
+if $PROGRAM_NAME == __FILE__</code></pre></figure>
+
+
+<figure id="fig-split20"><img src="../images/20_split.png" alt="After 30 pictures. The ground has moved four times as far as the clouds." style="width:70%" loading="lazy"><figcaption><b>Figure 20.2</b> After 30 pictures. The ground has moved four times as far as the clouds.</figcaption></figure>
+<p>The circuit doesn’t know anything about this. It uses whatever is in <code>scx</code> when it begins a line. Almost every game with a landscape did this kind of thing, and some of them changed <code>scx</code> in every line. In the exercises you’ll do that as well.</p>
+<h2 id="what-happens-if-you-dont-wait"><span class="number">20.4</span> What happens if you don’t wait</h2>
+<p>Let’s see what the rule about the picture memory means. This program fills the map with a black tile, as quickly as it can, without looking whether the memory is free.</p>
+
+
+<figure class="listing" id="lst-lock20"><figcaption><span><b>Listing 20.5</b> The inner loop.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/20_lock.rb#L15-L17">20_lock.rb</a></figcaption><pre data-lang="asm" data-start="15"><code>  NEXT:   LD (HL+),A
+          DEC B
+          JR NZ,NEXT</code></pre></figure>
+
+
+<figure id="fig-lock20"><img src="../images/20_lock.png" alt="Some of the writes were lost." style="width:60%" loading="lazy"><figcaption><b>Figure 20.3</b> Some of the writes were lost.</figcaption></figure>
+<p>The white tiles are those that were written while a line was being drawn. The processor hasn’t noticed. As far as it’s concerned, it has written 512 bytes.</p>
+<p>It’s one of the most common mistakes in programs for this machine. Either you wait for the end of the picture, or you ask before every single write whether the memory is free.</p>
+<p>How much time is there? The ten lines last 4560 ticks, or 1140 cycles. An ordinary loop that copies a byte takes about 7 cycles for each, so you can change some 160 tiles between two pictures. That’s why the landscape has to be prepared column by column while you walk, and can’t be painted all at once. (There’s a short cut when a whole screen has to change: you switch the picture off with bit 7 of <code>control</code>. The glass goes blank and the memory is free for as long as you like.)</p>
+<h2 id="exercises"><span class="number">20.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-20-1"><p><a href="#ex-20-1" class="exercise-number">20.1</a> In which mode is the machine in line 100 at tick 60, in line 100 at tick 300, and in line 150 at tick 100?</p>
+</div><div class="exercise" id="ex-20-2"><p><a href="#ex-20-2" class="exercise-number">20.2</a> The handler for line 47 does <code>JP</code> (4 cycles), <code>PUSH AF</code> (4), <code>LD A,($C000)</code> (4) and <code>LDH ($43),A</code> (3), and it takes 5 cycles to get there. Drawing begins at tick 80. Is the change still in time for line 47?</p>
+</div><div class="exercise" id="ex-20-3"><p><a href="#ex-20-3" class="exercise-number">20.3</a> Which value goes into <code>FF41</code> to be woken at the end of the drawing in every line? How many interrupts is that for each picture?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-20-4"><p><a href="#ex-20-4" class="exercise-number">20.4</a> Repeat the wave from <a href="../larger-than-the-screen/">Chapter 6</a> (it was done with Ruby’s help there) with a program. Take an interrupt in every line, and a table with 256 positions.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-20-5"><p><a href="#ex-20-5" class="exercise-number">20.5</a> Suppose you want a status bar at the <em>top</em> of the screen. The window can’t do it, as you’ve seen in <a href="../a-window-on-top/">Chapter 7</a>. How would you do it now?</p>
+</div><div class="exercise" id="ex-20-6"><p><a href="#ex-20-6" class="exercise-number">20.6</a> The processor could use <code>line</code> to divide the picture into two halves without any interrupt. What would the program look like, and why is it worse?</p>
+</div></div>

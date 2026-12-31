@@ -1,0 +1,534 @@
+<p>Try the exercise first. Every program and circuit here has been run, and the files are in <code>03-mos-6502/exercises</code>.</p>
+<p>Two small tools in that folder are used all over. <code>on_model.rb</code> has a <code>def</code> that runs a program on the model until it jumps to itself, and gives back the model and the number of cycles. <code>change.rb</code>, as in <a href="../../cpu8/">Volume 2</a>, takes one of the lab files, swaps a few pieces of text for others, and gives you the new component. In a listing that uses it you’ll see pairs of texts: the old one, and the new one to put in its place.</p>
+<h2 id="chapter-1"><span class="number">B.1</span> Chapter 1</h2>
+<p><strong>1.</strong> <code>2B</code>. The first addition leaves C at 1, and the second one adds it. <strong>2.</strong> <code>A5 0E</code>, <code>65 0F</code>, <code>85 10</code>. <strong>3.</strong> <code>4C 34 12</code>. <code>4C 00 C0</code> jumps to <code>C000</code>. <strong>4.</strong> It’s between <code>80</code> and <code>FF</code>. No: a zero has a 0 as its leftmost bit. (<code>BIT</code> can set both, as you’ll see in <a href="../one-bit-at-a-time-again/">Chapter 6</a>.) <strong>5.</strong> 24 cycles, five more: a <code>CLC</code> and an <code>ADC</code>. <strong>6.</strong> Z is 1 and N is 0. <strong>7.</strong> One byte and two cycles for every addition that doesn’t need the carry. The cost is another opcode, or rather eight of them, one for each addressing mode, and there was no room for them on the map.</p>
+<h2 id="chapter-2"><span class="number">B.2</span> Chapter 2</h2>
+<p><strong>1.</strong> <code>0035</code>, <code>0003</code>, <code>1324</code>, <code>0305</code>. <strong>2.</strong> <code>LDA ($40),Y</code> takes the pointer <code>0280</code> and adds 7, so it’s <code>0287</code>. <code>LDA ($40,X)</code> takes the pointer from boxes <code>42</code> and <code>43</code>, which is <code>0300</code>.</p>
+<p><strong><a href="../saying-where-the-number-is/#ex-2-3">Exercise 2.3</a></strong> The next instruction is at <code>0212</code>, and <code>F6</code> is −10. So it goes to <code>0208</code>. To jump to itself it has to go back two, and that’s <code>FE</code>.</p>
+<p><strong>4.</strong> <code>61</code>, <code>65</code>, <code>69</code>, <code>6D</code>, <code>71</code>, <code>75</code>, <code>79</code>, <code>7D</code>. <strong>5.</strong> It would store A into the program, right after its own opcode. The code would have been <code>89</code>. <strong>6.</strong> <code>LDA $20,X</code> reads box <code>10</code>, since it goes round in page zero. <code>LDA $0320,X</code> reads <code>0410</code>, outside the boxes that were filled, and gets 0 after five cycles. <code>LDA ($20,X)</code> finds a pointer of <code>0000</code> in boxes <code>10</code> and <code>11</code>.</p>
+<p><strong><a href="../saying-where-the-number-is/#ex-2-7">Exercise 2.7</a></strong> See <a href="../a-model-in-ruby/">Chapter 3</a>, Exercise 4.</p>
+<h2 id="chapter-3"><span class="number">B.3</span> Chapter 3</h2>
+<p><strong>1.</strong> <code>R 0200 A5</code>, <code>R 0201 20</code>, <code>R 0020 07</code>. <strong>2.</strong> Page zero with Y. Only <code>LDX</code> and <code>STX</code> have it. <strong>3.</strong> It would compare before counting, so it would go round once more, and add whatever is in box <code>0301</code>.</p>
+<p><strong>4.</strong> Here’s the one that begins with the last byte.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/03_programs.rb#L19-L24">03_programs.rb</a></figcaption><pre data-lang="asm" data-start="19"><code>          LDX #9
+  NEXT:   LDA $0320,X
+          STA $0400,X
+          DEX
+          BPL NEXT
+  STOP:   JMP STOP</code></pre></figure>
+
+
+<p>It takes 144 cycles, and the other one takes 164. Counting down to zero is quicker, because <code>DEX</code> sets the flags and there’s no need for a <code>CPX</code>.</p>
+<p><strong><a href="../a-model-in-ruby/#ex-3-5">Exercise 3.5</a></strong> Seven cycles, for <code>BRK</code> and for the six that change a box with absolute addressing and X.</p>
+<p><strong><a href="../a-model-in-ruby/#ex-3-6">Exercise 3.6</a></strong> Keep the largest so far in A.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/03_programs.rb#L31-L38">03_programs.rb</a></figcaption><pre data-lang="asm" data-start="31"><code>          LDA $0320
+          LDX #1
+  NEXT:   CMP $0320,X
+          BCS KEEP
+          LDA $0320,X
+  KEEP:   INX
+          CPX #16
+          BNE NEXT</code></pre></figure>
+
+
+<p><strong>7.</strong> A keyboard that takes a key away as soon as you’ve read it. A useless read would swallow a letter.</p>
+<h2 id="chapter-4"><span class="number">B.4</span> Chapter 4</h2>
+<p><strong>1.</strong> <code>C8</code> + <code>FF</code> = <code>1C7</code>: write <code>C7</code>, C is 1. <code>12</code> + <code>00</code> + 1 = <code>13</code>, C is 0. The sum is <code>13C7</code>. <strong>2.</strong> <code>00</code> − <code>01</code> = <code>FF</code>, with C = 0. <code>04</code> − <code>00</code> − 1 = <code>03</code>, with C = 1. <strong>3.</strong> If C is 1, nothing is wrong. If it’s 0, the answer is one too small. It depends on what the program did before, perhaps long before.</p>
+<p><strong><a href="../keeping-the-carry/#ex-4-4">Exercise 4.4</a></strong> The counting must leave C alone. <code>INX</code>, <code>DEX</code>, <code>INY</code> and <code>DEY</code> do, and <code>CPX</code> doesn’t. So count one register up for the address and another one down to zero.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/04_programs.rb#L5-L14">04_programs.rb</a></figcaption><pre data-lang="asm" data-start="5"><code>          CLC
+          LDX #0
+          LDY #4
+  NEXT:   LDA $20,X
+          ADC $24,X
+          STA $28,X
+          INX
+          DEY
+          BNE NEXT
+  STOP:   JMP STOP</code></pre></figure>
+
+
+<p><strong><a href="../keeping-the-carry/#ex-4-5">Exercise 4.5</a></strong> Take it away from zero.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/04_programs.rb#L31-L37">04_programs.rb</a></figcaption><pre data-lang="asm" data-start="31"><code>          SEC
+          LDA #0
+          SBC $20
+          STA $20
+          LDA #0
+          SBC $21
+          STA $21</code></pre></figure>
+
+
+<h2 id="chapter-5"><span class="number">B.5</span> Chapter 5</h2>
+<p><strong>1.</strong> <code>40</code>: N 0, Z 1, C 1. <code>3F</code>: N 1, Z 0, C 0. <code>41</code>: N 0, Z 0, C 1. <code>C0</code>: N 1, Z 0, C 1. <strong>2.</strong> From <code>80</code> up. And the same for the second: <code>CMP #$00</code> makes N the leftmost bit of A. <strong>3.</strong> <code>7F</code> − <code>FF</code> is 127 + 1 = 128, which doesn’t fit, so V is 1. <code>80</code> − <code>80</code> is 0, and V is 0. <code>00</code> − <code>80</code> is 0 + 128 = 128, and V is 1.</p>
+<p><strong><a href="../which-is-bigger/#ex-5-4">Exercise 5.4</a></strong> Subtract <code>30</code>. The digits are now 0 to 9. Everything that was below <code>30</code> has gone round and is large, so a single comparison will do.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/05_programs.rb#L5-L12">05_programs.rb</a></figcaption><pre data-lang="asm" data-start="5"><code>          LDX #1
+          LDA $20
+          SEC
+          SBC #$30         ; a digit is now 0 to 9, and all else is more
+          CMP #10
+          BCC YES
+          DEX
+  YES:    STX $40</code></pre></figure>
+
+
+<p><strong><a href="../which-is-bigger/#ex-5-5">Exercise 5.5</a></strong> The signed comparison from the chapter, in a loop. All of it is in <code>05_programs.rb</code>.</p>
+<p><strong><a href="../which-is-bigger/#ex-5-6">Exercise 5.6</a></strong> It should go if C is 1 and Z is 0. That’s one inverter and one AND gate.</p>
+<h2 id="chapter-6"><span class="number">B.6</span> Chapter 6</h2>
+<p><strong>1.</strong> <code>ASL</code>: <code>02</code>, C = 1. <code>LSR</code>: <code>40</code>, C = 1. <code>ROL</code>: <code>03</code>, C = 1. <code>ROR</code>: <code>C0</code>, C = 1. <strong>2.</strong> <code>CMP #$80</code>.</p>
+<p><strong><a href="../one-bit-at-a-time-again/#ex-6-4">Exercise 6.4</a></strong> Twice the number, plus eight times the number.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/06_programs.rb#L5-L10">06_programs.rb</a></figcaption><pre data-lang="asm" data-start="5"><code>          ASL A            ; twice the number
+          STA $40
+          ASL A
+          ASL A            ; eight times
+          CLC
+          ADC $40</code></pre></figure>
+
+
+<p><strong><a href="../one-bit-at-a-time-again/#ex-6-5">Exercise 6.5</a></strong> The byte that’s being divided is emptied from the left, and the answer is put in from the right.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/06_programs.rb#L23-L32">06_programs.rb</a></figcaption><pre data-lang="asm" data-start="23"><code>          LDA #0           ; what's left over so far
+          LDX #8
+  NEXT:   ASL NUMBER       ; its leftmost bit goes into C
+          ROL A            ; and from there into A
+          CMP DIVISOR
+          BCC SMALL
+          SBC DIVISOR      ; C is 1 already
+          INC NUMBER       ; a 1 in the answer
+  SMALL:  DEX
+          BNE NEXT</code></pre></figure>
+
+
+<p>Between 150 and 192 cycles. It works for divisors up to 127. For larger ones the byte in A can need nine bits, and you’d have to look at C after the <code>ROL</code> as well.</p>
+<p><strong><a href="../one-bit-at-a-time-again/#ex-6-6">Exercise 6.6</a></strong> Shift right, and count when C is 1. Stop when nothing is left.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/06_programs.rb#L47-L54">06_programs.rb</a></figcaption><pre data-lang="asm" data-start="47"><code>          LDX #0
+          CMP #0
+          BEQ STOP
+  NEXT:   LSR A
+          BCC NONE
+          INX
+  NONE:   CMP #0
+          BNE NEXT</code></pre></figure>
+
+
+<p>10 cycles for <code>00</code> and 96 for <code>FF</code>.</p>
+<p><strong>7.</strong> <code>ROR</code> can be put together from a <code>LSR</code> that comes after you’ve looked at C. If it’s 1, add <code>80</code> afterwards. Or turn the whole program round, and shift the total to the left, beginning with the leftmost bit of the number.</p>
+<h2 id="chapter-7"><span class="number">B.7</span> Chapter 7</h2>
+<p><strong>1.</strong> 8 + 7 = 15, so 5 and carry 1. 5 + 6 + 1 = 12, so 2 and carry 1. <code>25</code>, C = 1. <strong>2.</strong> 2 − 7 needs a borrow: 12 − 7 = 5. 4 − 1 − 1 = 2. <code>25</code>, C = 1. <strong>3.</strong> 65,535 and 9,999. <strong>4.</strong> <code>16</code>.</p>
+<p><strong><a href="../counting-in-tens/#ex-7-5">Exercise 7.5</a></strong> <code>DEC</code> always counts in binary, whatever D says. <code>SBC #1</code> with D set does what you want, and each round needs its own <code>SEC</code>.</p>
+<p><strong><a href="../counting-in-tens/#ex-7-6">Exercise 7.6</a></strong> The new bit comes in through the carry.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/07_programs.rb#L28-L36">07_programs.rb</a></figcaption><pre data-lang="asm" data-start="28"><code>  NEXT:   ASL NUMBER       ; the next bit goes into C
+          LDA TENS
+          ADC TENS         ; twice the total, and the bit
+          STA TENS
+          LDA TENS+1
+          ADC TENS+1
+          STA TENS+1
+          DEX
+          BNE NEXT</code></pre></figure>
+
+
+<p>240 cycles for each byte, whatever is in it.</p>
+<p><strong><a href="../counting-in-tens/#ex-7-7">Exercise 7.7</a></strong> Taking away a digit is the same as adding nine minus the digit, and one more. That one is the carry.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/07_tens.rb#L12-L16">07_tens.rb</a></figcaption><pre data-lang="ruby" data-start="12"><code>    # Taking away 7 is the same as adding 9 - 7, and one more.
+    nines_low = 9 - m[3..0]
+    nines_high = 9 - m[7..4]
+    low = local(:low, mux(subtract, nines_low[3..0], m[3..0]), width: 4)
+    high = local(:high, mux(subtract, nines_high[3..0], m[7..4]), width: 4)</code></pre></figure>
+
+
+<p>The rest is as it was. All 40,000 cases are right.</p>
+<h2 id="chapter-8"><span class="number">B.8</span> Chapter 8</h2>
+<p><strong>1.</strong> <code>13</code>, <code>10</code> + <code>FC</code> + 0 = <code>0C</code> (it’s one less than <code>0D</code>, because C is 0), <code>0D</code>, <code>04</code> and <code>02</code>. <strong>2.</strong> <code>0010 0000</code> and N, Z and C: <code>A3</code>. <code>A9</code> is <code>1010 1001</code>: N, D and C are set. <strong>3.</strong> It should answer the same question whatever happened before. If it used C, 5 compared with 5 would sometimes not be equal.</p>
+<p><strong><a href="../the-whole-alu/#ex-8-4">Exercise 8.4</a></strong> The lab <code>08_break.rb</code> tries four. <code>units &gt; 10</code> is found in the tens, after some 600,000 cases that have nothing to do with it, and there it takes only 11. The order of the tests decides how long you wait.</p>
+<p><strong><a href="../the-whole-alu/#ex-8-5">Exercise 8.5</a></strong> In the ALU, take <code>z</code> and <code>top</code> from <code>result</code> when <code>d</code> is 1 and it’s adding or subtracting. In the model, call <code>seen(@a)</code> at the end of both <code>def</code>s.</p>
+<p><strong><a href="../the-whole-alu/#ex-8-6">Exercise 8.6</a></strong> One way: add <code>66</code> to <code>a</code> first, then add <code>m</code> and the carry. Each digit that should carry now does. Afterwards, take 6 away from the digits that didn’t. You need to see the carry out of the lower half, in the middle of the adder. It saves nothing in our circuit unless the chip is short of room, since the corrections need adders of their own.</p>
+<p><strong>7.</strong> Those where D is 1 and the ALU isn’t adding or subtracting, those where C is 1 and the <code>op</code> doesn’t use it, those with the two numbers for <code>op</code> that aren’t used, and most values of A for shifts and loads. The circuit <em>shouldn’t</em> look at those inputs. Whether it does is a question that the test leaves open.</p>
+<h2 id="chapter-9"><span class="number">B.9</span> Chapter 9</h2>
+<p><strong>1.</strong> <code>91</code>: <code>100 100 01</code>, <code>STA ( ),Y</code>. <code>C6</code>: <code>110 001 10</code>, <code>DEC</code> in page zero. <code>E0</code>: <code>111 000 00</code>, <code>CPX #</code>. <code>7D</code>: <code>011 111 01</code>, <code>ADC</code> absolute with X. <strong>2.</strong> <code>89</code>. <code>boxed</code> is 0 because <code>bbb</code> is 2 in family <code>01</code>, so nothing is stored. It would do nothing in two cycles. <strong>3.</strong> Bit 5 is the value that the flag must have. Bits 7 and 6 choose the flag: N, V, C, Z.</p>
+<p><strong><a href="../the-map-of-the-opcodes/#ex-9-4">Exercise 9.4</a></strong> 18 in family <code>00</code>, 1 in <code>01</code>, 22 in <code>10</code> and all 64 in <code>11</code>. The one in the first family is <code>89</code>.</p>
+<p><strong><a href="../the-map-of-the-opcodes/#ex-9-5">Exercise 9.5</a></strong> 256 rows of 7 bits, which is 1,792 bits. The file <code>09_table.rb</code> in the folder of exercises makes the table and compares it with the gates.</p>
+<p><strong><a href="../the-map-of-the-opcodes/#ex-9-6">Exercise 9.6</a></strong> <code>64</code> is <code>011 001 00</code> and <code>74</code> is <code>011 101 00</code>, so they’re in family <code>00</code> with <code>aaa</code> = 3, where there was nothing but <code>JMP</code> and <code>RTI</code>. But <code>9C</code> and <code>9E</code> are somewhere else, since those with <code>aaa</code> = 3 were taken by the jumps. It’s no longer a pattern, so <code>stores</code> needs four comparisons with a constant.</p>
+<h2 id="chapter-10"><span class="number">B.10</span> Chapter 10</h2>
+<p><strong>1.</strong> <code>CLC</code> is fetched in cycle 0 and C changes at the end of cycle 2, while <code>ADC</code> is being fetched. The ALU uses it in cycle 4. <strong>2.</strong> The ALU is free in the second cycle, because the instruction before has finished with it. The branches could use it, or the sum for an index. <strong>3.</strong> The line for <code>onwards</code>: <code>single</code> is 1 for <code>TAX</code>, so the PC doesn’t move.</p>
+<p><strong><a href="../two-cycles/#ex-10-4">Exercise 10.4</a></strong> It says <code>["LSR", :acc] at 0205</code>. The registers are compared one cycle after an instruction <em>begins</em>, and at that moment they show what the instruction before has done. So the culprit is the one before the one that’s named, and that was an <code>INX</code>.</p>
+<p><strong>5.</strong> 0 is <code>BRK</code>, and its overlap does nothing in this version. Later it would do harm. A <code>NOP</code> has no overlap that matters, in any version.</p>
+<p><strong><a href="../two-cycles/#ex-10-6">Exercise 10.6</a></strong> The critical path would go from the memory’s output through the decoder and the ALU to A, all in one cycle. The clock would have to be about half as fast, and every instruction would pay for it.</p>
+<h2 id="chapter-11"><span class="number">B.11</span> Chapter 11</h2>
+<p><strong>1.</strong> Five. <a href="../written-twice/">Chapter 14</a> explains the fifth. <strong>2.</strong> In cycle 7: <code>code</code> is <code>65</code>, <code>lo</code> is <code>0B</code>, <code>hi</code> is <code>00</code>, and <code>data</code> still has <code>0B</code>, which came in at the end of cycle 6. In cycle 8, <code>data</code> is <code>19</code>. <strong>3.</strong> <code>hi</code> would still hold the high half of the last absolute address. In this program that’s the <code>03</code> of <code>0300</code>, and the store after it would go to <code>030D</code>.</p>
+<p><strong><a href="../to-the-memory-and-back/#ex-11-4">Exercise 11.4</a></strong> 12 cycles.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/11_swap.rb#L5-L8">11_swap.rb</a></figcaption><pre data-lang="asm" data-start="5"><code>          LDX $20
+          LDY $21
+          STX $21
+          STY $20</code></pre></figure>
+
+
+<p><strong>5.</strong> <code>11_run.rb</code> notices, because of the store. So does the random test, at once.</p>
+<p><strong><a href="../to-the-memory-and-back/#ex-11-6">Exercise 11.6</a></strong> It could, but only after reading the high half, and by then the cycle is over.</p>
+<h2 id="chapter-12"><span class="number">B.12</span> Chapter 12</h2>
+<p><strong>1.</strong> <code>12F0</code> + <code>0F</code> is <code>12FF</code>: four cycles, one read. <code>12F0</code> + <code>10</code> is <code>1300</code>: five, and it reads <code>1200</code> first. <code>LDX $FE,Y</code> takes four, and reads <code>FE</code> and then <code>02</code>. <strong>2.</strong> <code>0380</code> + 100 goes up to <code>03E3</code>, so none do. If it began at <code>03A0</code>, those with X from 96 up would. <strong>3.</strong> Never, since the low half is 0.</p>
+<p><strong><a href="../guessing-the-page/#ex-12-4">Exercise 12.4</a></strong> With <code>FETCH</code> the sum uses the byte from the wrong page, which is the program’s own first opcode, <code>A2</code>. <code>80</code> + <code>A2</code> leaves <code>22</code>, where it should have been <code>2A</code>. With <code>READ</code> the answer is right, and every indexed load takes five cycles. The adding program would need 51.</p>
+<p><strong><a href="../guessing-the-page/#ex-12-5">Exercise 12.5</a></strong> 2,566 cycles, or ten for each box: <code>STA</code> 5, <code>INX</code> 2 and <code>BNE</code> 3. With two stores in each round, 128 rounds are enough, and it takes 1,926.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/12_guess.rb#L38-L41">12_guess.rb</a></figcaption><pre data-lang="asm" data-start="38"><code>  NEXT:   STA $0400,X
+          STA $0480,X
+          INX
+          BPL NEXT</code></pre></figure>
+
+
+<p><strong><a href="../guessing-the-page/#ex-12-6">Exercise 12.6</a></strong> <code>03</code> only comes in at the end of the third cycle, and the address has to be on the pins in the fourth. To add 1 to it, the adder would have to work before the address goes out, in the same cycle. It could be done, at the price of a slower clock, and the PC does nearly the same.</p>
+<h2 id="chapter-13"><span class="number">B.13</span> Chapter 13</h2>
+<p><strong>1.</strong> The next instruction is at <code>0242</code>. <code>10</code>: <code>0252</code>, three cycles. <code>80</code> is −128: <code>01C2</code>, four. <code>BD</code> is −67: <code>01FF</code>, four. <code>BE</code> is −66: <code>0200</code>, three. <strong>2.</strong> <code>F0</code> + <code>20</code> has a carry and the byte is positive: wrong page. <code>10</code> + <code>E0</code> has no carry and the byte is negative: wrong page. <code>10</code> + <code>F8</code> has a carry and the byte is negative: the right one. <strong>3.</strong> 2 + 255 × 5 + 4 = 1,281. The first <code>DEY</code> makes 255 out of 0, so there are 256 rounds.</p>
+<p><strong><a href="../two-cycles-three-or-four/#ex-13-4">Exercise 13.4</a></strong> Let the inner loop count from <em>n</em> and the outer one from <em>m</em>. With a <code>NOP</code>, a round of the outer loop takes 5<em>n</em> + 8 cycles, and the whole takes 1 + <em>m</em> × (5<em>n</em> + 8). So you want two numbers that multiply to 99,999, and 123 × 813 does. <em>n</em> is 161.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/13_wait.rb#L5-L11">13_wait.rb</a></figcaption><pre data-lang="asm" data-start="5"><code>          LDY #123         ; 2
+  OUTER:  LDX #161         ; 2
+  INNER:  DEX              ; 2
+          BNE INNER        ; 3, or 2 the last time
+          NOP              ; 2
+          DEY              ; 2
+          BNE OUTER        ; 3, or 2 the last time</code></pre></figure>
+
+
+<p><strong><a href="../two-cycles-three-or-four/#ex-13-6">Exercise 13.6</a></strong> Turn the question round, and branch over a jump: <code>BNE *+5</code>, <code>JMP $0800</code>.</p>
+<p><strong><a href="../two-cycles-three-or-four/#ex-13-7">Exercise 13.7</a></strong> The index is added in <code>THIRD</code>, <code>INDEX</code> or <code>POINT_HI</code>, and the branch in <code>HOP</code>, so those two never want the adder together. The PC counts in <code>FETCH</code>, <code>SECOND</code> and <code>THIRD</code>, and clashes with the index in <code>THIRD</code>. The real chip has a separate counter for the PC and uses the ALU for the other two.</p>
+<h2 id="chapter-14"><span class="number">B.14</span> Chapter 14</h2>
+<p><strong>1.</strong> <code>ASL $20,X</code> takes six: opcode, <code>20</code>, box <code>20</code>, box <code>20</code> + X, the old number, the new number. <code>ROR $0320</code> takes six. <code>LSR A</code> takes two. <strong>2.</strong> N is 0 and Z is 1. Then the box holds 0, and another <code>DEC</code> makes it <code>FF</code>: N is 1, Z is 0. <strong>3.</strong> The high half has to change if the low half was 0 <em>before</em>: <code>LDA $40</code>, <code>BNE LOW</code>, <code>DEC $41</code>, and then <code>LOW: DEC $40</code>.</p>
+<p><strong><a href="../written-twice/#ex-14-4">Exercise 14.4</a></strong> Begin with the high part: <code>LSR $22</code>, <code>ROR $21</code>, <code>ROR $20</code>.</p>
+<p><strong><a href="../written-twice/#ex-14-5">Exercise 14.5</a></strong> <code>LSR</code> takes a bit out of a row and <code>ROL</code> puts it in a column.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/14_programs.rb#L15-L27">14_programs.rb</a></figcaption><pre data-lang="asm" data-start="15"><code>          LDX #7
+  ROW:    LDY #0
+  ONE:    LSR $20,X        ; bit 0 first
+          TYA
+          STX $40          ; keep X for a moment
+          TAX
+          ROL $30,X        ; into the box for that bit
+          LDX $40
+          INY
+          CPY #8
+          BNE ONE
+          DEX
+          BPL ROW</code></pre></figure>
+
+
+<p>It takes 1,908 cycles, or about 30 for each bit.</p>
+<p><strong><a href="../written-twice/#ex-14-6">Exercise 14.6</a></strong> Leave <code>CHANGE</code> out of <code>writing</code>. But then <code>data</code> would take in the byte that comes back, so it has to be told to stand still in <code>CHANGE</code>. The random test finds the difference at once, because there’s an <code>R</code> in the log where the model has a <code>W</code>.</p>
+<h2 id="chapter-15"><span class="number">B.15</span> Chapter 15</h2>
+<p><strong>1.</strong> Six, always. And six. <strong>2.</strong> <code>FF</code>, <code>00</code>, and then the address that it found there. <strong>3.</strong> After cycle 2: <code>lo</code> = <code>20</code>, <code>hi</code> = <code>00</code>. After 3: <code>lo</code> = <code>21</code>, <code>data</code> = <code>FE</code>. After 4: <code>lo</code> = <code>00</code>, <code>hi</code> = <code>02</code>, <code>crossed</code> = 1. After 5: <code>hi</code> = <code>03</code>. After 6: <code>data</code> = <code>55</code>.</p>
+<p><strong><a href="../pointers-and-a-famous-mistake/#ex-15-4">Exercise 15.4</a></strong> Copy whole pages first, and then what’s left over.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/15_copy.rb#L8-L24">15_copy.rb</a></figcaption><pre data-lang="asm" data-start="8"><code>          LDY #0
+          LDX COUNT+1      ; whole pages first
+          BEQ REST
+  PAGE:   LDA (FROM),Y
+          STA (TO),Y
+          INY
+          BNE PAGE
+          INC FROM+1
+          INC TO+1
+          DEX
+          BNE PAGE
+  REST:   CPY COUNT        ; and then what's left
+          BEQ STOP
+          LDA (FROM),Y
+          STA (TO),Y
+          INY
+          BNE REST</code></pre></figure>
+
+
+<p>1,000 bytes take 17,705 cycles.</p>
+<p><strong><a href="../pointers-and-a-famous-mistake/#ex-15-5">Exercise 15.5</a></strong> One line: in <code>JUMP_HI</code>, add 256 to the address if <code>lo</code> has become 0.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/15_mended.rb#L4">15_mended.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>  ['JUMP_LO =&gt; box, JUMP_HI =&gt; box', 'JUMP_LO =&gt; box, JUMP_HI =&gt; box + mux(lo == 0, 256, 0)']</code></pre></figure>
+
+
+<p><code>10_random.rb</code> still says that there’s no difference, because in its memories there’s practically never a <code>6C</code> with an <code>FF</code> after it. <a href="../looking-for-trouble/">Chapter 21</a> deals with that.</p>
+<p><strong>6.</strong> It should. Good ones do.</p>
+<h2 id="chapter-16"><span class="number">B.16</span> Chapter 16</h2>
+<p><strong>1.</strong> <code>01F0</code> and <code>01EF</code>. S is <code>EE</code>. <strong>2.</strong> All six are 1. <code>PHP</code> writes <code>FF</code>. <strong>3.</strong> <code>PHA</code>, <code>TXA</code>, <code>PHA</code>, <code>TYA</code>, <code>PHA</code>, and then <code>PLA</code>, <code>TAY</code>, <code>PLA</code>, <code>TAX</code>, <code>PLA</code>. It has to be the opposite order.</p>
+<p><strong><a href="../page-one/#ex-16-4">Exercise 16.4</a></strong> Push A, and then exchange X with the box on the top of the stack. <code>TSX</code> tells you where that is.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/16_programs.rb#L5-L12">16_programs.rb</a></figcaption><pre data-lang="asm" data-start="5"><code>          PHA
+          TXA
+          TSX
+          LDY $0101,X      ; what was in A
+          STA $0101,X
+          TYA
+          TAX              ; X has it now
+          PLA</code></pre></figure>
+
+
+<p><strong><a href="../page-one/#ex-16-5">Exercise 16.5</a></strong> Two loops, one with <code>PHA</code> and one with <code>PLA</code>. They’re in the same file.</p>
+<p><strong>6.</strong> Push it and pull it into A.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/16_programs.rb#L41-L46">16_programs.rb</a></figcaption><pre data-lang="asm" data-start="41"><code>          PHP
+          PLA
+          AND #$08
+          BEQ NO
+          LDA #1
+  NO:     STA $40</code></pre></figure>
+
+
+<p><strong><a href="../page-one/#ex-16-7">Exercise 16.7</a></strong> The third cycle would need an adder between S and the address pins, or a second register that always holds S + 1. The answer would come a cycle sooner. You wouldn’t want it because it wouldn’t be a 6502.</p>
+<h2 id="chapter-17"><span class="number">B.17</span> Chapter 17</h2>
+<p><strong>1.</strong> <code>13</code> in <code>01FF</code> and <code>00</code> in <code>01FE</code>. The last byte of the <code>JSR</code> is at <code>1300</code>. <strong>2.</strong> 128 calls fill the page exactly. The 129th writes over the first. <strong>3.</strong> Nine: 6 + 6 cycles for the <code>JSR</code> and its <code>RTS</code>, against 3 for the <code>JMP</code>.</p>
+<p><strong><a href="../one-less/#ex-17-4">Exercise 17.4</a></strong> The address on the stack is one less than the first letter’s. So start with Y = 1. And at the end, the address of the 0 is one less than that of the next instruction, which is just what <code>RTS</code> wants.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/17_programs.rb#L12-L31">17_programs.rb</a></figcaption><pre data-lang="asm" data-start="12"><code>  PRINT:  PLA              ; one less than the address of the text
+          STA WHERE
+          PLA
+          STA WHERE+1
+          LDY #1
+  NEXT:   LDA (WHERE),Y
+          BEQ DONE
+          STA $D000
+          INY
+          BNE NEXT
+  DONE:   TYA              ; the address of the 0 is just right for RTS
+          CLC
+          ADC WHERE
+          TAY
+          LDA WHERE+1
+          ADC #0
+          PHA
+          TYA
+          PHA
+          RTS</code></pre></figure>
+
+
+<p><strong><a href="../one-less/#ex-17-5">Exercise 17.5</a></strong> Yes.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/17_programs.rb#L45-L55">17_programs.rb</a></figcaption><pre data-lang="asm" data-start="45"><code>  SUM:    CMP #1
+          BEQ DONE
+          PHA              ; keep n
+          SEC
+          SBC #1
+          JSR SUM          ; 1 + 2 + ... + (n - 1)
+          STA $20
+          PLA
+          CLC
+          ADC $20
+  DONE:   RTS</code></pre></figure>
+
+
+<p>It fits in a byte up to <em>n</em> = 22, which gives 253. Each call uses three bytes, two for the address and one for <em>n</em>, and with <em>n</em> = 22 the stack goes down to <code>01BF</code>.</p>
+<p><strong><a href="../one-less/#ex-17-6">Exercise 17.6</a></strong> The addresses in the table have to be one less than the real ones.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/17_programs.rb#L69-L75">17_programs.rb</a></figcaption><pre data-lang="asm" data-start="69"><code>  CHOOSE: ASL A
+          TAX
+          LDA TABLE+1,X
+          PHA
+          LDA TABLE,X
+          PHA
+          RTS</code></pre></figure>
+
+
+<h2 id="chapter-18"><span class="number">B.18</span> Chapter 18</h2>
+<p><strong>1.</strong> <code>00</code> and <code>C0</code>. <strong>2.</strong> <code>E000</code>. <strong>3.</strong> It would jump to <code>0000</code> and find a <code>00</code> there, which is <code>BRK</code>. That goes to the address in <code>FFFE</code>, which is <code>0000</code> again. It goes round for ever, pushing three bytes each time.</p>
+<p><strong>4.</strong> All the registers go to their reset values. The memory keeps everything. On the real chip, A, X and Y would keep theirs too.</p>
+<p><strong><a href="../where-to-begin/#ex-18-5">Exercise 18.5</a></strong> With a short program: <code>LDX #</code>, <code>TXS</code>, <code>LDA #</code>, <code>PHA</code>, <code>PLP</code> sets S and the flags, and three loads set A, X and Y. The lab for <a href="../a-second-opinion/">Chapter 22</a> does it like that.</p>
+<p><strong><a href="../where-to-begin/#ex-18-6">Exercise 18.6</a></strong> Begin in <code>FETCH</code> with <code>ask</code> set to 1. Then it goes by itself through <code>SECOND</code>, <code>PUSH_HI</code>, <code>PUSH_LO</code>, <code>PUSH_P</code> and the two vector states. S begins at 0. Only <code>writing</code> must be 0 while <code>booting</code> is 1.</p>
+<h2 id="chapter-19"><span class="number">B.19</span> Chapter 19</h2>
+<p><strong>1.</strong> The road that pushes the PC was there already, for <code>JSR</code>, and P was added at the end of it. What was pushed last has to be pulled first. <strong>2.</strong> The PC moves on by two, so <code>03</code>, <code>02</code> and P, which is <code>32</code>: Z, and the two bits that are always written as 1 here. <code>RTI</code> goes to <code>0302</code>. <strong>3.</strong> 47 of every 1,000 cycles, or 4.7%.</p>
+<p><strong><a href="../a-tap-on-the-shoulder/#ex-19-4">Exercise 19.4</a></strong> Without the instructions that save X, 42 of the 53 moments give a wrong answer. At the other 11 the handler comes before X has been set, or when it isn’t needed any more.</p>
+<p><strong><a href="../a-tap-on-the-shoulder/#ex-19-5">Exercise 19.5</a></strong> <code>TSX</code>, and then the old P is at <code>0103,X</code> if two registers have been pushed, and the address is in the two boxes after it. The service number is in the box just in front of that address.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/19_service.rb#L17-L35">19_service.rb</a></figcaption><pre data-lang="asm" data-start="17"><code>  SERVE:  PHA
+          TXA
+          PHA
+          TSX
+          LDA $0104,X      ; the address that RTI will go to
+          SEC
+          SBC #1           ; the byte is just in front of it
+          STA WHERE
+          LDA $0105,X
+          SBC #0
+          STA WHERE+1
+          LDX #0
+          LDA (WHERE,X)
+          TAX
+          INC $40,X        ; box 41 counts service 1, box 42 service 2
+          PLA
+          TAX
+          PLA
+          RTI</code></pre></figure>
+
+
+<p><strong>6.</strong> It lets a more urgent device interrupt a handler that takes a long time. But the first device must have been told to let go before the <code>CLI</code>, or it will interrupt its own handler over and over. <strong>7.</strong> It has to ask each device in turn. If both rang, it serves one, and after the <code>RTI</code> the pin is still down and the handler is called again.</p>
+<h2 id="chapter-20"><span class="number">B.20</span> Chapter 20</h2>
+<p><strong>1.</strong> It goes to 1 at the edge after <code>falls</code> and stays there for about four cycles, until the edge at the end of <code>VECTOR_LO</code>. <strong>2.</strong> It would find rising edges. <strong>3.</strong> Yes. If it makes sure that the pin never goes up again, there won’t be another falling edge. The device has to be told to let go before it can ring again.</p>
+<p><strong><a href="../a-bell-that-cant-be-ignored/#ex-20-4">Exercise 20.4</a></strong> Two programs that add to the same number, at all 51 moments that were tried:</p>
+<pre data-lang="out"><code>should be 2: {2=&gt;46, 1=&gt;5}</code></pre>
+<p>At five of them, the NMI comes after the first handler has read the number and before it has written it back, and one of the two additions is lost. (<code>20_both.rb</code>)</p>
+<p><strong>5.</strong> No, if the processor isn’t at the right point. It looks at <code>ask</code> only when it fetches, so a request of one cycle is seen only if it happens to come two cycles before a fetch. A device with a level has to hold it.</p>
+<p><strong><a href="../a-bell-that-cant-be-ignored/#ex-20-6">Exercise 20.6</a></strong> The line for <code>by_nmi</code>. Let it also take <code>nmi_waiting</code> in the states <code>PUSH_HI</code>, <code>PUSH_LO</code> and <code>PUSH_P</code>.</p>
+<p><strong><a href="../a-bell-that-cant-be-ignored/#ex-20-7">Exercise 20.7</a></strong> One press gives a dozen interrupts. Look at the button only every hundredth of a second, with a counter and a register. If it’s down twice in a row, it’s down.</p>
+<h2 id="chapter-21"><span class="number">B.21</span> Chapter 21</h2>
+<p><strong>1.</strong> The low half of the address is an opcode, and X can be anything, so on average it’s about half of the time. It isn’t rare at all. <strong>2.</strong> Two of the 151 opcodes change D directly, one each way, and <code>PLP</code> and <code>RTI</code> bring it from the stack. So it’s set about half of the time.</p>
+<p><strong><a href="../looking-for-trouble/#ex-21-4">Exercise 21.4</a></strong> Out of 60 programs, this is how many caught each mistake.</p>
+<pre data-lang="out"><code>branch goes on from the wrong page: 41 of 60
+index always assumed to stay in the page: 57 of 60
+JMP ($xxFF) gets the right box: 0 of 60
+PLA leaves Z alone: 1 of 60
+PHP pushes B as 0: 48 of 60
+RTS forgets the last step: 39 of 60
+CPY changes the carry only: 26 of 60
+(zp),Y goes round in page zero: 50 of 60</code></pre>
+<p>So for most of them one or two programs are enough. With 25 programs you’d catch the <code>PLA</code> about one time in three, and we were unlucky. A random test that has passed once hasn’t proved much about rare things.</p>
+<p><strong><a href="../looking-for-trouble/#ex-21-6">Exercise 21.6</a></strong> An interrupt is let in at a fetch if the pin was 0 two cycles before the fetch began, and I was 0 one cycle before. Keep the pin’s last few values in a list.</p>
+<h2 id="chapter-22"><span class="number">B.22</span> Chapter 22</h2>
+<p><strong>1.</strong> The one at <code>7C</code>, which is <code>77</code> + <code>05</code>. <strong>2.</strong> It has the whole address ready after one cycle, and has nothing to do in the other but wait.</p>
+<p><strong><a href="../a-second-opinion/#ex-22-3">Exercise 22.3</a></strong> With 200 trials each:</p>
+<pre data-lang="out"><code>BPL: 57 of 200
+BMI: 34 of 200
+BVC: 41 of 200
+BVS: 37 of 200
+BCC: 55 of 200
+BCS: 46 of 200
+BNE: 81 of 200
+BEQ: 0 of 200</code></pre>
+<p><code>BPL</code> and <code>BCC</code> were chance. But there’s a reason for the last two. The instruction just before the branch loads a random number into Y, and that sets Z to 0 nearly always. So <code>BNE</code> is always taken and <code>BEQ</code> never. For the others the flag is 1 half of the time. If a branch isn’t taken there’s nothing to see. It’s a gap in the test, and you’d have to fill it with a zero.</p>
+<p><strong><a href="../a-second-opinion/#ex-22-4">Exercise 22.4</a></strong> No. The decoder says <code>IMPLIED</code> for the whole family <code>11</code>. <code>22_lax.rb</code> changes four lines in the decoder. The new instructions count as members of the first family, and their answer goes to X as well.</p>
+<p><strong><a href="../a-second-opinion/#ex-22-5">Exercise 22.5</a></strong> They all come back, after two to five cycles.</p>
+<pre data-lang="out"><code>cycles: {2=&gt;87, 3=&gt;3, 4=&gt;13, 5=&gt;2}</code></pre>
+<p><strong>6.</strong> The smallest program that shows it, what you expected and why, what came out instead, and in which cycle.</p>
+<h2 id="chapter-23"><span class="number">B.23</span> Chapter 23</h2>
+<p><strong>1.</strong> <code>INC $40</code> has three reads and two writes, so 3 × 3 + 2 = 11. <code>NOP</code> takes 6. <strong>2.</strong> Three: an interrupt and <code>BRK</code>. Two: <code>JSR</code>, and all that change a box.</p>
+<p><strong><a href="../holding-still/#ex-23-3">Exercise 23.3</a></strong> <code>23_programs.rb</code> has a bench that pulls <code>ready</code> down at random before a read. 20 programs of 1,500 cycles have the same log with it and without.</p>
+<p><strong><a href="../holding-still/#ex-23-4">Exercise 23.4</a></strong> Count the fetches from that address.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/23_programs.rb#L25-L32">23_programs.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>def reach(bench, address, times)
+  loop do
+    times -= 1 if bench.sync? &amp;&amp; bench.pc == address
+    return if times == 0
+
+    bench.cycle
+  end
+end</code></pre></figure>
+
+
+<p><strong><a href="../holding-still/#ex-23-5">Exercise 23.5</a></strong> The instructions at <code>0205</code>, <code>0214</code>, <code>0217</code> and <code>020C</code>. They’re the four <code>JSR</code>s.</p>
+<p><strong><a href="../holding-still/#ex-23-6">Exercise 23.6</a></strong> <code>ready</code> doesn’t work during a write, and it’s a write that you want to stop. So <code>ready</code> comes too late, and the box is changed. You could use <code>enable</code>, which stops everything. Or you could let the watchpoint hold back the memory’s write signal and pull <code>ready</code> down, and then the processor will stop at its next read.</p>
+<p><strong><a href="../holding-still/#ex-23-7">Exercise 23.7</a></strong> Let <code>ready</code> be 0 while <code>sync</code> is 1, except for one cycle after the button has been pressed. You need an edge detector for the button, and the circuit from <a href="../a-bell-that-cant-be-ignored/#ex-20-7">Exercise 20.7</a>.</p>
+<h2 id="chapter-24"><span class="number">B.24</span> Chapter 24</h2>
+<p><strong>1.</strong> RAM: <code>1234</code> and <code>7FFF</code>. The screen: <code>D000</code>. Nothing: <code>8000</code>, <code>D001</code> and <code>DFFF</code>. <strong>2.</strong> 46 with the seven for getting there, so 4.6%. <strong>3.</strong> The timer would go on asking, and the handler would be called again after every instruction of the main program, or nearly. The clock would run very fast.</p>
+<p><strong><a href="../a-computer-with-a-clock/#ex-24-4">Exercise 24.4</a></strong> With a period of a thousand it never happens, because the program always reads the two boxes shortly after the bell. Between 100 and 400 cycles, two periods go wrong. This is what 122 gives:</p>
+<pre data-lang="out"><code>00:58 00:00 01:02 01:03 01:05 01:07</code></pre>
+<p>(It misses some seconds, since printing takes longer than that.) <code>00:00</code> ought to be <code>01:00</code>. With <code>SEI</code> and <code>CLI</code>, all 301 periods are right. Note how rare it is. You could test the clock for a week and be sure that it’s correct.</p>
+<p><strong><a href="../a-computer-with-a-clock/#ex-24-5">Exercise 24.5</a></strong> The handler has to clear three boxes and set <code>CHANGED</code>. <code>SEI</code> doesn’t shut out an NMI, so the critical section isn’t safe from it. The main program could read the time twice, and start again if the two aren’t the same.</p>
+<p><strong><a href="../a-computer-with-a-clock/#ex-24-6">Exercise 24.6</a></strong> <code>24_hours.rb</code> does this and the last one.</p>
+<pre data-lang="out"><code>00:59:58 00:59:59 01:00:00 01:00:01 01:00:02 00:00:00 00:00:01</code></pre>
+<p><strong><a href="../a-computer-with-a-clock/#ex-24-7">Exercise 24.7</a></strong> If reading clears it, a useless read can lose a key. Put it at an address that no list with an index will come near, or let the program clear the bit with a write, as we did with the timer. The Apple II uses a second address for it.</p>
+<h2 id="chapter-25"><span class="number">B.25</span> Chapter 25</h2>
+<p><strong>1.</strong> Round 1 swaps 8 and 7, and then 9 and 7: 7 9 8. Round 2 swaps 9 and 8. Round 3 swaps nothing. Three rounds, three swaps. <strong>2.</strong> 2 + 2 for <code>LDY</code> and <code>LDX</code>. Three pairs of 4 + 4 + 3 + 2 + 3 = 16, and a last one of 15. Then 2 + 2 for <code>TYA</code> and <code>BNE</code>, and 3 for the <code>JMP</code>: 4 + 48 + 15 + 4 + 3 = 74. <strong>3.</strong> The stores with an index would take five cycles. The loads and compares would still take four. Across the end of a page, those with X large enough would take five as well.</p>
+<p><strong><a href="../sorting-and-knowing-how-long/#ex-25-4">Exercise 25.4</a></strong></p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/25_programs.rb#L9-L25">25_programs.rb</a></figcaption><pre data-lang="asm" data-start="9"><code>          LDX #1
+  NEXT:   STX PLACE
+          LDA LIST,X       ; the number that we're placing
+          STA NUMBER
+  MOVE:   LDA LIST-1,X
+          CMP NUMBER
+          BCC HERE
+          BEQ HERE
+          STA LIST,X       ; larger: move it up
+          DEX
+          BNE MOVE
+  HERE:   LDA NUMBER
+          STA LIST,X
+          LDX PLACE
+          INX
+          CPX #5
+          BNE NEXT</code></pre></figure>
+
+
+<pre data-lang="out"><code>bubble: 74 to 582, 371 on average
+insertion: 152 to 308, 237 on average
+shorter rounds: 103 to 494, 359 on average</code></pre>
+<p>The insertion sort is much better in the worst case and on average, and slower for a list that’s in order already.</p>
+<p><strong><a href="../sorting-and-knowing-how-long/#ex-25-5">Exercise 25.5</a></strong> The third line above. The <code>CPX</code> costs two cycles for each pair, so most of what you gain is lost again. The worst case is 15% better and the average hardly changes. Such things are easy to find out when you can count cycles, and hard to guess.</p>
+<p><strong>7.</strong> It would notice if the two disagreed on <em>time</em>, because the processor doesn’t look at the prediction. If both the program and the prediction left out the test for equal numbers, they’d agree, and so would the sorting, until a list came with two equal numbers in it.</p>
+<h2 id="chapter-26"><span class="number">B.26</span> Chapter 26</h2>
+<p><strong>1.</strong> <code>3 4 5 PLUS TIMES</code> needs three. <code>1 2 PLUS 3 4 PLUS TIMES</code> needs three as well. <strong>2.</strong> The stack in page zero has 64, 6 and 6. The one in page one has two places: where to go on in <code>SUMSQ</code>, and where to go on in the main list. (While it’s in <code>SQUARE</code>, <code>IP</code> itself says where it is in there.) <strong>3.</strong> 38.</p>
+<p><strong><a href="../programs-made-of-addresses/#ex-26-4">Exercise 26.4</a></strong> <code>OVER</code> can be made with a stack of places and more words, but it’s simpler in instructions: <code>LDA 1,X</code>, <code>DEX</code>, <code>STA 0,X</code>.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/26_words.rb#L4-L13">26_words.rb</a></figcaption><pre data-lang="asm" data-start="4"><code>  SWAP:   .WORD *+2
+          LDA 0,X
+          LDY 1,X
+          STA 1,X
+          STY 0,X
+          JMP NEXT
+
+  DROP:   .WORD *+2
+          INX
+          JMP NEXT</code></pre></figure>
+
+
+<p><strong><a href="../programs-made-of-addresses/#ex-26-5">Exercise 26.5</a></strong> <code>UNTIL</code> changes <code>IP</code>. If the number is 0, it reads the new <code>IP</code> out of the list, and otherwise it goes past it.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/exercises/26_words.rb#L15-L29">26_words.rb</a></figcaption><pre data-lang="asm" data-start="15"><code>  UNTIL:  .WORD *+2        ; take the top one; if it's 0, go back
+          INX
+          LDA $FF,X        ; where the top one was
+          BEQ AGAIN
+          JSR ALONG        ; not 0: go past the address
+          JMP NEXT
+  AGAIN:  LDY #1
+          LDA (IP),Y
+          PHA
+          DEY
+          LDA (IP),Y
+          STA IP
+          PLA
+          STA IP+1
+          JMP NEXT</code></pre></figure>
+
+
+<p><strong><a href="../programs-made-of-addresses/#ex-26-6">Exercise 26.6</a></strong> It would read the address at <code>IP</code>, add 2 to <code>IP</code>, and jump through the address. That’s four reads of two pointers and one of the opcode, so at least five or six cycles in place of 38, if <code>IP</code> were a real register of 16 bits. Processors have been built for FORTH that do it in one.</p>
+<h2 id="chapter-27"><span class="number">B.27</span> Chapter 27</h2>
+<p><strong>1.</strong> <code>6C FF 07</code>. It reads those three, and then boxes <code>07FF</code> and <code>0700</code>. <strong>2.</strong> Each has a chance of 255 in 256 of being safe. For 200 words that’s about 46%. So it goes wrong more often than not.</p>
+<p><strong><a href="../a-strangers-program/#ex-27-3">Exercise 27.3</a></strong> Typed at the keyboard, and what FORTH says:</p>
+<pre data-lang="out"><code>: SQUARES 11 1 DO I DUP * . LOOP ; OK
+SQUARES 1 4 9 16 25 36 49 64 81 100 OK
+: SUM 0 11 1 DO I DUP * + LOOP . ; OK
+SUM 385 OK</code></pre>
+<p><code>DO</code> begins a loop. It takes the first number and the one <em>after</em> the last. <code>I</code> is the count.</p>
+<p><strong><a href="../a-strangers-program/#ex-27-5">Exercise 27.5</a></strong> Yes. It says 5 at once. On a better processor, nobody would ever have found out that anything was wrong with the program.</p>
+<p><strong><a href="../a-strangers-program/#ex-27-6">Exercise 27.6</a></strong> In a loop that does some multiplying, 23% of the cycles are spent in <code>NEXT</code>.</p>
+<h2 id="chapter-28"><span class="number">B.28</span> Chapter 28</h2>
+<p><strong>1.</strong> Only one can use the memory at a time, and <code>ready</code> lets you hold the other. But it doesn’t let go of the wires while it’s waiting: its address is still on the pins. You need a multiplexer outside, as in <a href="../../cpu8/the-scanner-comes-back/">Chapter 15 of Volume 2</a>.</p>
+<p><strong><a href="../what-a-computer-still-needs/#ex-28-4">Exercise 28.4</a></strong> The new pushes and pulls need <code>data_out</code> to choose between three registers, and <code>to_x</code> and <code>to_y</code> in the decoder. <code>BRA</code> is a branch whose <code>take</code> is always 1. <code>INC A</code> and <code>DEC A</code> need <code>right</code> to choose A. The state machine hardly changes, since all of these take ways that are there already.</p>

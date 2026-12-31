@@ -1,0 +1,247 @@
+<p>Everything that the 6502 does with numbers is on the table now. There’s adding and subtracting with a carry, comparing, tens, three kinds of logic, four shifts, adding and taking away one, <code>BIT</code>, and passing a number through unchanged. In this chapter we’ll put it in one box and test it until there’s nothing left to try.</p>
+<h2 id="the-controls"><span class="number">8.1</span> The controls</h2>
+<div class="table-wrap" id="tab-op"><table>
+<caption><b>Table 8.1</b> What the ALU does.</caption><thead>
+<tr>
+<th scope="col"><code>op</code></th>
+<th scope="col">Does</th>
+<th scope="col">For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>A or M, bit by bit</td>
+<td><code>ORA</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>A and M, bit by bit</td>
+<td><code>AND</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>A xor M, bit by bit</td>
+<td><code>EOR</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>a + m + c</code></td>
+<td><code>ADC</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>like 1, but only for the flags</td>
+<td><code>BIT</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>m</code></td>
+<td><code>LDA</code>, <code>LDX</code>, <code>LDY</code> and copying registers</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>a - m</code> for the flags</td>
+<td><code>CMP</code>, <code>CPX</code>, <code>CPY</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>a - m - (1 - c)</code></td>
+<td><code>SBC</code></td>
+</tr>
+<tr>
+<td>8, 9</td>
+<td><code>m</code> shifted left</td>
+<td><code>ASL</code>, <code>ROL</code></td>
+</tr>
+<tr>
+<td>10, 11</td>
+<td><code>m</code> shifted right</td>
+<td><code>LSR</code>, <code>ROR</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>m - 1</code></td>
+<td><code>DEC</code>, <code>DEX</code>, <code>DEY</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>m + 1</code></td>
+<td><code>INC</code>, <code>INX</code>, <code>INY</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The order looks odd, and there’s a reason for it that will come out in the next chapter. 12 and 13 aren’t used.</p>
+<h2 id="one-adder"><span class="number">8.2</span> One adder</h2>
+<p>Adding, subtracting, comparing, and adding or taking away one: that’s five jobs for an adder. We only want one of them, so the inputs of the adder have to be chosen.</p>
+
+
+<figure class="listing" id="lst-one"><figcaption><span><b>Listing 8.1</b> Five jobs for one adder.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/08_alu.rb#L26-L30">08_alu.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code>    left = local(:left, mux(up, lit(0, width: 8),
+                            mux(down, lit(0xff, width: 8), a)), width: 8)
+    right = local(:right, mux(subtracts | compares, ~m, m), width: 8)
+    first = local(:first, mux(adds | subtracts, c, compares | up), width: 1)
+    sum = local(:sum, wide.(left) + wide.(right) + first, width: 9)</code></pre></figure>
+
+
+<div class="table-wrap" id="tab-adder"><table>
+<caption><b>Table 8.2</b> What goes into the adder.</caption><thead>
+<tr>
+<th scope="col">Job</th>
+<th scope="col"><code>left</code></th>
+<th scope="col"><code>right</code></th>
+<th scope="col"><code>first</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>add</td>
+<td><code>a</code></td>
+<td><code>m</code></td>
+<td>C</td>
+</tr>
+<tr>
+<td>subtract</td>
+<td><code>a</code></td>
+<td><code>~m</code></td>
+<td>C</td>
+</tr>
+<tr>
+<td>compare</td>
+<td><code>a</code></td>
+<td><code>~m</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>up by one</td>
+<td>0</td>
+<td><code>m</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>down by one</td>
+<td><code>FF</code></td>
+<td><code>m</code></td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>FF</code> is −1, so adding it takes one away. This is the same way of thinking as in <a href="../../digital-logic/one-box-many-jobs/">Chapter 11 of Volume 1</a>, where a multiplexer in front of an adder did the work of two adders.</p>
+<p>(<code>wide</code> is a small helper at the top of the block. <code>proc { |number| ... }</code> makes something that can be used like a <code>def</code>, but is kept in a variable, and you call it with a dot and brackets: <code>wide.(left)</code>. This one puts a 0 in front of a number, to make room for the carry. It’s only a way of saving ourselves some typing. In the circuit there’s no such thing.)</p>
+<p>Below it is the adder in tens from the last chapter, and a subtractor in tens that works in the same way. They’re extra hardware that hangs beside the main adder.</p>
+<h2 id="choosing-the-answer"><span class="number">8.3</span> Choosing the answer</h2>
+
+
+<figure class="listing" id="lst-answer"><figcaption><span><b>Listing 8.2</b> The result and the flags.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/08_alu.rb#L46-L65">08_alu.rb</a></figcaption><pre data-lang="ruby" data-start="46"><code>    answer = local(:answer, case_select(op, {
+      0 =&gt; a | m, 1 =&gt; a &amp; m, 2 =&gt; a ^ m, 3 =&gt; sum[7..0],
+      4 =&gt; a &amp; m, 5 =&gt; m, 6 =&gt; sum[7..0], 7 =&gt; sum[7..0],
+      8 =&gt; cat(m[6..0], lit(0, width: 1)), 9 =&gt; cat(m[6..0], c),
+      10 =&gt; cat(lit(0, width: 1), m[7..1]), 11 =&gt; cat(c, m[7..1]),
+      12 =&gt; m, 13 =&gt; m, 14 =&gt; sum[7..0], 15 =&gt; sum[7..0]
+    }, default: m), width: 8)
+
+    result &lt;= mux(d &amp; adds, cat(high, low),
+              mux(d &amp; subtracts, cat(less_high, less_low), answer))
+    z &lt;= (answer == 0)
+    top = local(:top, mux(d &amp; adds, tens[3], answer[7]), width: 1)
+    n &lt;= mux(tests, m[7], top)
+    v &lt;= mux(tests, m[6], (left[7] ^ top) &amp; (right[7] ^ top))
+    carry &lt;= case_select(op, {
+      3 =&gt; mux(d, above, sum[8]), 6 =&gt; sum[8], 7 =&gt; sum[8],
+      8 =&gt; m[7], 9 =&gt; m[7], 10 =&gt; m[0], 11 =&gt; m[0]
+    }, default: c)
+  end
+end</code></pre></figure>
+
+
+<p><code>answer</code> is the ordinary answer for each <code>op</code>. If D is set and we’re adding or subtracting, <code>result</code> comes from the circuits for tens, and otherwise it’s <code>answer</code>.</p>
+<p>Now the flags. Z always comes from <code>answer</code>, even in tens, which is the odd corner from the last chapter. N is the leftmost bit of the answer, except in tens, where it comes from the middle of the sum, and except for <code>BIT</code>. V compares the signs of what went into the adder with the sign of what came out. C comes from the adder, from the adder in tens or from the bit that a shift pushed out. For everything else it’s just what it was before.</p>
+<p>The ALU works out all four flags for every <code>op</code>. It doesn’t know that <code>LDA</code> leaves C alone or that <code>INC</code> leaves V alone. Someone else will have to decide which flags to <em>keep</em>. In our processor it was <code>write_z</code> that did that, and here there will be a few more wires of that kind.</p>
+<h2 id="trying-everything"><span class="number">8.4</span> Trying everything</h2>
+<p>The ALU has two bytes and a carry coming in, so for <code>ADC</code> there are 2 × 256 × 256 = 131,072 cases. With the second simulator that takes a few seconds. So let’s not choose test cases. Let’s do them all.</p>
+
+
+<figure class="listing" id="lst-fast"><figcaption><span><b>Listing 8.3</b> Preparing a component for the second simulator.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/08_fast.rb#L4-L9">08_fast.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>def with_simulator(type)
+  design = CIRCT.compile(type, frontend: :ruby)
+  Dir.mktmpdir do |dir|
+    CIRCT::Session.open(design, backend: :jit, cache: dir) { |s| yield s }
+  end
+end</code></pre></figure>
+
+
+<p>This is what we did in <a href="../../digital-logic/towards-a-real-chip/">Chapter 22 of Volume 1</a> and <a href="../../cpu8/two-processors-one-answer/">Chapter 13 of Volume 2</a>, wrapped up in a <code>def</code>. You give it a component, and the block gets a simulator <code>s</code>, with <code>poke</code> and <code>peek</code>.</p>
+<p>What are the right answers? The model knows. For each case the lab puts A, C and D into a model, asks it to <code>use</code> a number, and then looks at its registers. The circuit does it with bits, the model does it with ordinary numbers, and they have to agree.</p>
+
+
+<figure class="listing" id="lst-sweep"><figcaption><span><b>Listing 8.4</b> Every case, circuit against model.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/08_sweep.rb#L28-L40">08_sweep.rb</a></figcaption><pre data-lang="ruby" data-start="28"><code>def sweep(s, model, name, d)
+  s.poke(:op, NUMBERS[name]).poke(:d, d)
+  list = cases(name)
+  list.each do |c, a, m|
+    s.poke(:c, c).poke(:a, a).poke(:m, m).evaluate
+    want = expected(model, name, a, m, c, d)
+    got = [s.peek(:result), s.peek(:n), s.peek(:v), s.peek(:z), s.peek(:carry)]
+    got[0] = nil if want[0].nil?
+    got[2] = want[2] unless %w[ADC SBC BIT].include?(name)
+    raise "#{name} #{[a, m, c, d]}: #{got}, not #{want}" if got != want
+  end
+  list.length
+end</code></pre></figure>
+
+
+<pre data-lang="out"><code>ORA  65536 cases
+AND  65536 cases
+EOR  65536 cases
+ADC 131072 cases
+BIT  65536 cases
+LDA    256 cases
+CMP  65536 cases
+SBC 131072 cases
+ASL    512 cases
+...
+INC    512 cases
+ADC in tens 131072 cases
+SBC in tens 131072 cases</code></pre>
+<p>It’s about 855,000 cases, and takes about a minute. There isn’t one where they differ. When that’s done, there is nothing about this ALU that we don’t know. You can’t often say that about a piece of hardware. It’s possible here because there are only 17 bits of input that matter at any one time.</p>
+<p>(It wasn’t so the first time we ran it. <code>49</code> + <code>50</code> + 1 came out as <code>10</code> in tens. The six had been added in a sum that was one bit too wide, inside a <code>cat</code>, and everything to its left had moved over by one.)</p>
+<h2 id="the-flags-in-a-byte"><span class="number">8.5</span> The flags in a byte</h2>
+<p>There’s one thing left to settle about P. When a program saves the flags on the stack, all six go in one byte. Here’s where they are.</p>
+<div class="table-wrap" id="tab-p"><table>
+<caption><b>Table 8.3</b> The status register as a byte.</caption><thead>
+<tr>
+<th scope="col">Bit</th>
+<th scope="col">7</th>
+<th scope="col">6</th>
+<th scope="col">5</th>
+<th scope="col">4</th>
+<th scope="col">3</th>
+<th scope="col">2</th>
+<th scope="col">1</th>
+<th scope="col">0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td>N</td>
+<td>V</td>
+<td>1</td>
+<td>B</td>
+<td>D</td>
+<td>I</td>
+<td>Z</td>
+<td>C</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Six flags and eight bits, so two are left over. Bit 5 is always 1. Bit 4 is called B, and it isn’t a flag at all. There’s no register for it in the chip. It’s only a mark that’s put in the byte when it’s written to the stack, and it says <em>why</em> it was written. We’ll come to that in <a href="../a-tap-on-the-shoulder/">Chapter 19</a>.</p>
+<p>So if you see P = <code>24</code> in a listing, it’s <code>0010 0100</code>: bit 5, which is always there, and I.</p>
+<h2 id="exercises"><span class="number">8.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-8-1"><p><a href="#ex-8-1" class="exercise-number">8.1</a> For each row of <a href="#tab-adder">Table 8.2</a>, work out the sum if A is <code>10</code>, M is <code>03</code> and C is 0.</p>
+</div><div class="exercise" id="ex-8-2"><p><a href="#ex-8-2" class="exercise-number">8.2</a> Write P as a byte if N, Z and C are 1 and the others are 0. What does P = <code>A9</code> say?</p>
+</div><div class="exercise" id="ex-8-3"><p><a href="#ex-8-3" class="exercise-number">8.3</a> Why does <code>CMP</code> need <code>first</code> to be 1 whatever C is?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-8-4"><p><a href="#ex-8-4" class="exercise-number">8.4</a> Make a mistake in <code>Alu65</code>, for example <code>units &gt; 10</code>. How many cases does the sweep go through before it finds out? Try three other mistakes.</p>
+</div><div class="exercise" id="ex-8-5"><p><a href="#ex-8-5" class="exercise-number">8.5</a> In the 65C02, a later version of the chip, Z and N are right after a sum in tens. Change the ALU so that they are, and change the model to match.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-8-6"><p><a href="#ex-8-6" class="exercise-number">8.6</a> Can the sum in tens be done by the main adder, with a correction afterwards? The trouble is the carry between the digits. Sketch a circuit, and say how many adders it saves.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-8-7"><p><a href="#ex-8-7" class="exercise-number">8.7</a> The ALU has 2 + 8 + 8 + 4 = 22 bits of input, and so about four million possible inputs. We tried 855,000. Which did we leave out, and why is that all right? Is it?</p>
+</div></div>

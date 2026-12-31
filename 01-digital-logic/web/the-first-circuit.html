@@ -1,0 +1,169 @@
+<p>In <a href="../adding-up-a-list/">Chapter 1</a> we listed what our machine needs: a memory, an adder, somewhere to keep the total, and so on. We’ll begin with something smaller than any of them, a circuit that makes one decision. It will let us meet the idea of a circuit, and the language we’ll use to describe one, without having too much to think about at once.</p>
+<h2 id="wires-and-gates"><span class="number">3.1</span> Wires and gates</h2>
+<p>Inside a chip, bits travel on wires. A wire that is at a high voltage stands for 1, and one at a low voltage stands for 0. That’s all we’ll need to know about voltage. A bit that’s being carried on a wire, and may change as time goes by, is called a <em>signal</em>, and we give each signal a name.</p>
+<p>A wire can’t be empty. It’s always at some voltage, so it always says 0 or 1, even when nobody has anything to say. Remember this, because it’s the reason for the circuit we’re about to build.</p>
+<p>A <em>gate</em> is a small circuit that takes one or more signals in and gives one signal out. The value of the output is decided by the values of the inputs. If an input changes, the output changes to suit, almost at once.</p>
+<p>The gate we’ll use first is called <em>AND</em>. It has two inputs, and its output is 1 when both of them are 1. In the other three cases it’s 0.</p>
+<h2 id="is-there-a-byte-to-add"><span class="number">3.2</span> Is there a byte to add?</h2>
+<p>Go back to the pencil and paper, and imagine that you’re working with a helper. The helper looks in the boxes and calls out the numbers, and you do the adding. The helper isn’t always quick. Sometimes the box is hard to open. And you aren’t always quick either. Sometimes you’re still adding when the helper is ready with the next number.</p>
+<p>You both agree on some signals. The helper holds up a card saying “I have a number for you”. You hold up a card saying “I’m ready for a number”. A number changes hands only when <em>both</em> cards are up. If only the helper’s card is up, the helper waits. If only yours is, you wait.</p>
+<p>In our machine, the memory is the helper. It will tell us with a signal called <code>valid</code> that it has a byte for us. The machine will have a signal called <code>ready</code> that says it can accept one. And we need a third signal, <code>take</code>, that says a byte is being taken. <code>take</code> should be 1 when <code>valid</code> and <code>ready</code> are both 1, and that’s what an AND gate does.</p>
+<p>Why bother with the signal at all? Because of what we said about wires. The eight wires that bring us the byte always carry <em>some</em> number. If the memory isn’t ready, it may be the last byte again, or half of one byte and half of another. Without a signal to tell us whether to believe it, we’d add it to the total.</p>
+<figure id="fig-and"><svg viewBox="-30.8 -18.0 146.8 35.0" width="254" height="61" role="img" aria-label="An AND gate. The inputs are on the left and the output on the right."><path d="M0.0,-7.0 L34.0,-7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M0.0,7.0 L34.0,7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M61.0,0.0 L90.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="-4.0" y="-4.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">valid</tspan></text><text x="-4.0" y="10.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">ready</tspan></text><path d="M34.0,-13.0 H48.0 A13,13 0 0 1 48.0,13.0 H34.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><text x="94.0" y="3.0" text-anchor="start" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">take</tspan></text></svg><figcaption><b>Figure 3.1</b> An AND gate. The inputs are on the left and the output on the right.</figcaption></figure>
+<p><a href="#fig-and">Figure 3.1</a> shows the symbol for an AND gate. Everyone who draws circuits uses it.</p>
+<h2 id="describing-it"><span class="number">3.3</span> Describing it</h2>
+<p>Circuits today are rarely drawn. They’re written, in a language made for the purpose, and a program reads the description. The language we’ll use is part of a project called <em>circt</em>.</p>
+<p>Here is the description of our circuit. In circt a circuit is called a <em>component</em>.</p>
+
+
+<figure class="listing" id="lst-first"><figcaption><span><b>Listing 3.1</b> Our first component.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/03_first.rb#L3-L11">03_first.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class Accept &lt; CIRCT::Component
+  input :valid
+  input :ready
+  output :take
+
+  behavior do
+    take &lt;= valid &amp; ready
+  end
+end</code></pre></figure>
+
+
+<p>Let’s take it a line at a time.</p>
+<ul>
+<li>Line 3 says that we’re describing a component and that we’ll call it <code>Accept</code>. The description goes on until the last <code>end</code>, on line 11.</li>
+<li>Lines 4 and 5 say that it has two inputs, named <code>valid</code> and <code>ready</code>. When a name is being announced, it’s written with a colon in front.</li>
+<li>Line 6 says that it has one output, <code>take</code>. The inputs and outputs of a component are called its <em>ports</em>.</li>
+<li>Lines 8 and 10 are the beginning and end of the part that says what the component does.</li>
+<li>Line 9 does the work. The sign <code>&amp;</code> stands for an AND gate. <code>valid &amp; ready</code> is an AND gate with those two signals as its inputs. The arrow <code>&lt;=</code> means “is driven by”, so the whole line says “the output <code>take</code> is driven by the AND of <code>valid</code> and <code>ready</code>”.</li>
+</ul>
+<p>Line 9 looks like an instruction, but it isn’t one. It doesn’t mean “work out the answer now”. It says how the wires are connected. Once the circuit has been built, <code>take</code> follows <code>valid</code> and <code>ready</code> all the time, whether or not anybody is looking.</p>
+<h2 id="trying-it-out"><span class="number">3.4</span> Trying it out</h2>
+<p>We’re not going to make a chip. We’re going to use a program that works out what the circuit would do. A program like that is called a <em>simulator</em>, and running it is called <em>simulation</em>. Engineers do this too, for months, before anyone pays for a real chip.</p>
+<p>The rest of the file builds one of our components in the simulator, sets its inputs and looks at its output.</p>
+
+
+<figure class="listing" id="lst-first-try"><figcaption><span><b>Listing 3.2</b> Setting the inputs and reading the output.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/03_first.rb#L13-L22">03_first.rb</a></figcaption><pre data-lang="ruby" data-start="13"><code>gate = Accept.new
+
+gate.set_input(:valid, 1)
+gate.set_input(:ready, 1)
+gate.propagate
+puts gate.get_output(:take)
+
+gate.set_input(:ready, 0)
+gate.propagate
+puts gate.get_output(:take)</code></pre></figure>
+
+
+<p>Line 13 makes a component of the kind we described and calls it <code>gate</code>. You can have a description without having the thing, just as you can have a plan of a house without the house; <code>.new</code> is what builds it. Lines 15 and 16 put a 1 on each input. Line 17 tells the simulator to work out what follows, which is called letting the change <em>propagate</em>. In line 18, <code>get_output</code> reads the output, and <code>puts</code> shows it on the screen. Then we put 0 on <code>ready</code> and look again.</p>
+<p>Before you can run this, your computer needs some software, and <a href="../setting-up/#setup">Appendix A</a> explains what to do. When you’ve finished there, type this:</p>
+<pre data-lang="sh"><code>bundle exec ruby "$BOOK/03_first.rb"</code></pre>
+<p>You should see</p>
+<pre data-lang="out"><code>1
+0</code></pre>
+<p>The first line is <code>take</code> when both inputs are 1. The second is <code>take</code> when <code>ready</code> has gone to 0. You have built a circuit and it works.</p>
+<div class="note"><p class="title">Ruby: what's in a program</p>
+<p>The file is a <em>program</em>: a list of instructions for the computer, in the language called Ruby. Ruby starts at the top and works down.</p>
+<p>The first line of the file, <code>require 'circt/components'</code>, tells Ruby to load circt. Without it, Ruby wouldn’t know what a component is.</p>
+<p><code>gate.set_input(:valid, 1)</code> asks the thing called <code>gate</code> to do something. The part after the dot says what, and the parts in brackets say the details. Things that can be asked for in this way are called <em>methods</em>.</p>
+</div>
+<h2 id="trying-everything"><span class="number">3.5</span> Trying everything</h2>
+<p>Two tests aren’t enough. What if the output were simply a copy of <code>ready</code>? Then we’d have seen the same 1 and 0. There are four possible settings of two inputs, and it’s no trouble to try them all.</p>
+<p>We could copy those three lines four times. It’s better to make a list and let Ruby go through it.</p>
+
+
+<figure class="listing" id="lst-accept"><figcaption><span><b>Listing 3.3</b> Trying all four settings.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/03_accept.rb#L13-L29">03_accept.rb</a></figcaption><pre data-lang="ruby" data-start="13"><code>if $PROGRAM_NAME == __FILE__
+  gate = Accept.new
+  rows = [
+    [0, 0, 0],
+    [0, 1, 0],
+    [1, 0, 0],
+    [1, 1, 1]
+  ]
+  rows.each do |valid, ready, expected|
+    gate.set_input(:valid, valid)
+    gate.set_input(:ready, ready)
+    gate.propagate
+    take = gate.get_output(:take)
+    puts "#{valid} #{ready} -&gt; #{take}"
+    raise "take should be #{expected}" unless take == expected
+  end
+end</code></pre></figure>
+
+
+<p>Lines 15 to 20 make the list. Each row has the two inputs and then the output that we expect. Line 21 says “take each row in turn, call its three numbers <code>valid</code>, <code>ready</code> and <code>expected</code>, and do what follows, down to the matching <code>end</code>”.</p>
+<p>Line 26 shows the result. Text between double quotes is shown as it stands, except that where Ruby finds <code>#{...}</code> it puts in the value of whatever is inside.</p>
+<p>Line 27 is the actual test. <code>==</code> asks whether two things are equal, and <code>raise</code> stops the program with a message. So this line says “stop and complain, unless <code>take</code> is what we expected”.</p>
+<div class="table-wrap" id="tab-and"><table>
+<caption><b>Table 3.1</b> What the program prints, and what it means.</caption><thead>
+<tr>
+<th scope="col">Printed</th>
+<th scope="col">In words</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0 0 -&gt; 0</code></td>
+<td>Nothing offered, not ready</td>
+</tr>
+<tr>
+<td><code>0 1 -&gt; 0</code></td>
+<td>We’re ready, but nothing is offered</td>
+</tr>
+<tr>
+<td><code>1 0 -&gt; 0</code></td>
+<td>A byte is offered, but we aren’t ready</td>
+</tr>
+<tr>
+<td><code>1 1 -&gt; 1</code></td>
+<td>Offered and ready, so take it</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A program that sets a circuit’s inputs and checks its outputs is called a <em>testbench</em>.</p>
+<div class="note"><p class="title">Ruby: running a file, or borrowing from it</p>
+<p>The testbench sits between <code>if $PROGRAM_NAME == __FILE__</code> and the last <code>end</code>. This means “do the following only if this is the file that was run”. In later chapters, other files will borrow the <code>Accept</code> component from this one, and we won’t want the test to run each time.</p>
+</div>
+<h2 id="breaking-it-on-purpose"><span class="number">3.6</span> Breaking it on purpose</h2>
+<p>How do you know that a test would notice a mistake? You make one and see. Change the <code>&amp;</code> in line 9 of <code>03_accept.rb</code> to <code>|</code>, which is a different kind of gate, and run it again. (Always change one thing at a time, and change it back afterwards.) The program now prints something like this:</p>
+<pre data-lang="out"><code>0 0 -&gt; 0
+0 1 -&gt; 1
+03_accept.rb:27: take should be 0 (RuntimeError)</code></pre>
+<p>The message gives the file and the line, 27, where the program stopped. The last thing it printed tells us which case went wrong: <code>ready</code> is 1, <code>valid</code> is 0, and the circuit says “take it” when nothing is being offered. In the finished machine that mistake would add rubbish to the total every time the memory was slow. Finding it there would be hard work. Here it has taken a minute.</p>
+<p>That’s why we’ll test each part before we use it to build something bigger.</p>
+<h2 id="exercises"><span class="number">3.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-3-1"><p><a href="#ex-3-1" class="exercise-number">3.1</a> The table shows the two cards over five moments. At which moments is a byte taken? Who is waiting at each of the others?</p>
+<table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>valid</code></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>ready</code></td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div><div class="exercise" id="ex-3-2"><p><a href="#ex-3-2" class="exercise-number">3.2</a> An AND gate with <em>three</em> inputs gives 1 when all three are 1. How many settings do its inputs have? For how many of them is the output 1? Draw how to make one from two ordinary AND gates.</p>
+</div><div class="exercise" id="ex-3-3"><p><a href="#ex-3-3" class="exercise-number">3.3</a> In <a href="#lst-accept">Listing 3.3</a>, suppose the last row of the list were left out. Describe a wrong circuit that would pass the test.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-3-4"><p><a href="#ex-3-4" class="exercise-number">3.4</a> In <a href="#lst-first-try">Listing 3.2</a>, remove line 16, so that nobody ever sets <code>ready</code> to 1. What does the program print now? What does that tell you about an input that nobody has set?</p>
+</div><div class="exercise" id="ex-3-5"><p><a href="#ex-3-5" class="exercise-number">3.5</a> Change <code>:ready</code> to <code>:raedy</code> in line 16 of <code>03_first.rb</code>. What does the program print? Does it tell you about the spelling? We’ll do something about this in the next chapter.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-3-6"><p><a href="#ex-3-6" class="exercise-number">3.6</a> Write a component called <code>Accept3</code> with a third input, <code>powered</code>, so that a byte is taken only when all three inputs are 1. Write a testbench with a row for every setting.</p>
+</div></div>

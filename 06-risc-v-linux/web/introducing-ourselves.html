@@ -1,0 +1,92 @@
+<p>xv6 knows our board, or rather, it knows the machine that ours looks like. The addresses are written in its source. Linux runs on thousands of different boards and can’t know them all. In this chapter we write the two things that it needs before it can start: a description of the board, and a small program in M that helps it.</p>
+<h2 id="a-tree-of-devices"><span class="number">41.1</span> A tree of devices</h2>
+<p>The description is called a <em>device tree</em>. It’s a list of things, each with a name and some properties, and things can be inside of other things. In Ruby that’s a hash with hashes in it, so that’s how we write it down.</p>
+
+
+<figure class="listing" id="lst-mem41"><figcaption><span><b>Listing 41.1</b> There’s memory at <code>80000000</code>. <code>reg</code> says where something is and how large.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/41_tree.rb#L10">41_tree.rb</a></figcaption><pre data-lang="ruby" data-start="10"><code>    'memory@80000000' =&gt; {'device_type' =&gt; 'memory', 'reg' =&gt; [0x8000_0000, memory]},</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-serial41"><figcaption><span><b>Listing 41.2</b> The serial port. It’s compatible with a chip called 16550, its interrupts go to the thing with number 2, and there it’s number 10.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/41_tree.rb#L32-L33">41_tree.rb</a></figcaption><pre data-lang="ruby" data-start="32"><code>      'serial@10000000' =&gt; {'compatible' =&gt; 'ns16550a', 'reg' =&gt; [0x1000_0000, 0x100],
+                            'clock-frequency' =&gt; 1_843_200, 'interrupt-parent' =&gt; 2, 'interrupts' =&gt; 10}</code></pre></figure>
+
+
+<p><code>compatible</code> is the most important word. Linux has thousands of drivers, which are the parts that know how to use a device, and each has a list of the names that it feels responsible for. So this one line brings the right driver together with the right address. <code>phandle</code> is a number that others use to refer to a thing, and number 2 is the PLIC.</p>
+<p>The tree also has the text that’s handed to the kernel, such as where to print, and the place where the first files are.</p>
+<p>Our <code>Tree</code> turns the hash into a row of bytes. The format is simple: a 1 opens a branch, a 3 is a property with its length, a 2 closes the branch. The numbers have their highest byte first, for once.</p>
+
+
+<figure class="listing" id="lst-branch41"><figcaption><span><b>Listing 41.3</b> A branch calls itself for each branch in it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/41_tree.rb#L55-L62">41_tree.rb</a></figcaption><pre data-lang="ruby" data-start="55"><code>  def branch(name, things)
+    words(1)
+    fill("#{name}\0")
+    things.each do |key, value|
+      value.is_a?(Hash) ? branch(key, value) : property(key, value)
+    end
+    words(2)
+  end</code></pre></figure>
+
+
+<p>The disk isn’t in our tree. This Linux brings its files along in the memory, so it doesn’t need one.</p>
+<h2 id="someone-below"><span class="number">41.2</span> Someone below</h2>
+<p>In <a href="../three-modes/">Chapter 27</a> we asked why there are three modes. Here’s the answer at work. Linux runs in S. If it wants to set the timer, it doesn’t store something at <code>02004000</code>, since on another board that could be anything. It does an <code>ecall</code>, and a program in M does it. This program comes with the board and is called <em>firmware</em>.</p>
+<p>It’s a system call one floor further down. The numbers are fixed in a document, so that every Linux gets along with every firmware.</p>
+
+
+<figure class="listing" id="lst-asked41"><figcaption><span><b>Listing 41.4</b> What Linux can ask us for. There isn’t much.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/firmware.c#L27-L41">programs/firmware.c</a></figcaption><pre data-lang="c" data-start="27"><code>static void asked(unsigned *x) {
+  unsigned which = x[17], function = x[16], a = x[10], b = x[11];
+  x[10] = 0;                           // 0 means that it went well
+  x[11] = 0;                           // and this is the answer
+  if (which == BASE &amp;&amp; function == 0) x[11] = 2;            // our version
+  else if (which == BASE &amp;&amp; function == 3)                  // do you have ...?
+    x[11] = a == BASE || a == TIMER || a == FENCES || a == RESET;
+  else if (which == BASE) x[11] = 0;
+  else if (which == TIMER || which == OLD_TIMER) set_alarm(a, b);
+  else if (which == FENCES) __asm__ volatile("fence.i\n sfence.vma");
+  else if (which == OLD_PUT) put(a);
+  else if (which == OLD_GET) x[10] = -1;
+  else if (which == RESET || which == OLD_OFF) off();
+  else x[10] = NOT_THERE;
+}</code></pre></figure>
+
+
+<figure id="fig-floors41"><svg viewBox="-69.0 -20.0 248.2 208.0" width="430" height="361" role="img" aria-label="Who asks whom. Each floor is called with an ecall and goes back with a return."><path d="M0.0,16.0 L0.0,40.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,40.0 L-2.4,34.5 L2.4,34.5 z" fill="#1b1b1b"></path><path d="M0.0,72.0 L0.0,96.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,96.0 L-2.4,90.5 L2.4,90.5 z" fill="#1b1b1b"></path><path d="M0.0,128.0 L0.0,152.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,152.0 L-2.4,146.5 L2.4,146.5 z" fill="#1b1b1b"></path><path d="M65.0,56.0 L99.0,56.0 L99.0,168.0 L65.0,168.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M65.0,168.0 L70.5,165.6 L70.5,170.4 z" fill="#1b1b1b"></path><rect x="-65.0" y="-16.0" width="130.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">shell</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">mode U</tspan></text><rect x="-65.0" y="40.0" width="130.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="54.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Linux</tspan></text><text x="0.0" y="64.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">mode S</tspan></text><rect x="-65.0" y="96.0" width="130.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="110.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">firmware</tspan></text><text x="0.0" y="120.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">mode M</tspan></text><rect x="-65.0" y="152.0" width="130.0" height="32.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="171.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">the board</tspan></text><text x="4.0" y="31.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">system calls</tspan></text><text x="4.0" y="87.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">timer, switching off</tspan></text><text x="103.0" y="115.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">serial port, PLIC</tspan></text></svg><figcaption><b>Figure 41.1</b> Who asks whom. Each floor is called with an <code>ecall</code> and goes back with a return.</figcaption></figure>
+<p>The timer goes the same way back. It interrupts M, and M rings for S, as in our kernel of <a href="../three-modes/">Chapter 27</a>.</p>
+
+
+<figure class="listing" id="lst-alarm41"><figcaption><span><b>Listing 41.5</b> The alarm has two halves. We’ve learned from <a href="../the-timer/">Chapter 25</a>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/firmware.c#L13-L19">programs/firmware.c</a></figcaption><pre data-lang="c" data-start="13"><code>static void set_alarm(unsigned low, unsigned high) {
+  ALARM_HIGH = 0xffffffff;             // so that it can't ring in between
+  ALARM = low;
+  ALARM_HIGH = high;
+  CLEAR(mip, 0x20);
+  SET(mie, 0x80);
+}</code></pre></figure>
+
+
+<h2 id="instructions-that-we-dont-have"><span class="number">41.3</span> Instructions that we don’t have</h2>
+<p>There’s one more thing for the firmware to do, and it’s a trick worth knowing.</p>
+<p>The programs of this Linux were made for a processor that can also calculate with numbers that have a point, like 3.14, and that has 32 more registers for them. Ours can’t. The programs that we’ll start never calculate with such numbers. But the compiler has put a few instructions into them that save these registers and fetch them back, and for us those instructions don’t exist.</p>
+<p>So there’s a trap with cause 2. Linux would stop the program. But the trap comes to our firmware first, and that looks at the instruction. If it’s one of the four that load or store such a register, it does by hand what the instruction should have done, and goes back behind it. The program doesn’t notice. It only takes a little longer.</p>
+
+
+<figure class="listing" id="lst-pretend41"><figcaption><span><b>Listing 41.6</b> Loading and storing registers that exist only in the firmware’s memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/firmware.c#L81-L88">programs/firmware.c</a></figcaption><pre data-lang="c" data-start="81"><code>  if (op == 0x07 &amp;&amp; (kind == 2 || kind == 3)) {             // flw, fld
+    unsigned at = x[a] + ((int)word &gt;&gt; 20);
+    with_point[d][0] = look(at);
+    with_point[d][1] = kind == 3 ? look(at + 4) : 0xffffffff;
+  } else if (op == 0x27 &amp;&amp; (kind == 2 || kind == 3)) {      // fsw, fsd
+    unsigned at = x[a] + (((int)word &gt;&gt; 25) &lt;&lt; 5) + d;
+    leave(at, with_point[b][0]);
+    if (kind == 3) leave(at + 4, with_point[b][1]);</code></pre></figure>
+
+
+<p>If it’s something else, the firmware gives the trap to Linux, exactly as if it had gone there directly.</p>
+<p>You can use this for everything that’s rare. A processor without a multiplier can run programs that multiply, with a firmware like ours. It’s an old idea. In the 1960s there were large and small computers of the same family with the same instructions, and in the small ones some of them were done by a program.</p>
+<div class="note"><p class="title">Whose eyes?</p>
+<p>To look at the instruction, the firmware has to read the memory at the program’s PC. But that’s a virtual address, and M has no pages. For this there’s a bit in <code>mstatus</code> with the name <code>MPRV</code>. While it’s set, loads and stores in M are done as if the mode were the one that was interrupted, with its table of pages. <code>look</code> sets it, loads one word, and clears it again.</p>
+</div>
+<h2 id="exercises"><span class="number">41.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-41-1"><p><a href="#ex-41-1" class="exercise-number">41.1</a> Write the entry for our timer in the tree. Compare it with <code>41_tree.rb</code>. What do the four numbers in <code>interrupts-extended</code> mean?</p>
+</div><div class="exercise" id="ex-41-2"><p><a href="#ex-41-2" class="exercise-number">41.2</a> In <code>set_alarm</code>, why is <code>ffffffff</code> written to the upper half first?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-41-3"><p><a href="#ex-41-3" class="exercise-number">41.3</a> Print the tree as bytes and find the text <code>ns16550a</code> in it. Which numbers stand in front of it?</p>
+</div><div class="exercise" id="ex-41-4"><p><a href="#ex-41-4" class="exercise-number">41.4</a> Let the firmware pretend <code>mul</code>. Then run a program for <code>rv32im</code> on a processor whose decoder doesn’t know it. How much slower is it than the subroutine?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-41-5"><p><a href="#ex-41-5" class="exercise-number">41.5</a> A firmware can see and change everything, and the operating system can’t notice. Why might that worry somebody?</p>
+</div></div>

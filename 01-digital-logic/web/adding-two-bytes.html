@@ -1,0 +1,158 @@
+<p>We have a circuit that adds one column. A byte has eight columns, so eight of those in a row should add two bytes. In this chapter we’ll build that, and see what it does with the sum that wraps.</p>
+<h2 id="eight-columns-in-a-row"><span class="number">8.1</span> Eight columns in a row</h2>
+<p>Number the columns from 0, on the right. The carry out of column 0 goes into column 1, the carry out of column 1 goes into column 2, and so on along the row.</p>
+<figure id="fig-ripple"><svg viewBox="-17.0 -57.6 435.8 115.2" width="707" height="187" role="img" aria-label="An adder for two bytes. As on paper, the rightmost column is done first."><path d="M394.8,0.0 L360.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M360.2,0.0 L365.7,-2.4 L365.7,2.4 z" fill="#1b1b1b"></path><path d="M302.2,0.0 L272.8,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M272.8,0.0 L278.3,-2.4 L278.3,2.4 z" fill="#1b1b1b"></path><path d="M214.8,0.0 L176.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M176.0,0.0 L181.5,-2.4 L181.5,2.4 z" fill="#1b1b1b"></path><path d="M146.0,0.0 L107.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M107.2,0.0 L112.7,-2.4 L112.7,2.4 z" fill="#1b1b1b"></path><path d="M49.2,0.0 L13.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M13.0,0.0 L18.5,-2.4 L18.5,2.4 z" fill="#1b1b1b"></path><path d="M78.2,-41.6 L78.2,-17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M78.2,-17.0 L75.8,-22.5 L80.6,-22.5 z" fill="#1b1b1b"></path><path d="M243.8,-41.6 L243.8,-17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M243.8,-17.0 L241.4,-22.5 L246.2,-22.5 z" fill="#1b1b1b"></path><path d="M331.2,-41.6 L331.2,-17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M331.2,-17.0 L328.8,-22.5 L333.6,-22.5 z" fill="#1b1b1b"></path><path d="M78.2,17.0 L78.2,41.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M78.2,41.6 L75.8,36.1 L80.6,36.1 z" fill="#1b1b1b"></path><path d="M243.8,17.0 L243.8,41.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M243.8,41.6 L241.4,36.1 L246.2,36.1 z" fill="#1b1b1b"></path><path d="M331.2,17.0 L331.2,41.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M331.2,41.6 L328.8,36.1 L333.6,36.1 z" fill="#1b1b1b"></path><text x="0.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">cout</tspan></text><rect x="49.2" y="-17.0" width="58.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="78.2" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Column 7</tspan></text><text x="161.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">···</tspan></text><rect x="214.8" y="-17.0" width="58.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="243.8" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Column 1</tspan></text><rect x="302.2" y="-17.0" width="58.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="331.2" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Column 0</tspan></text><text x="404.8" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">cin</tspan></text><text x="78.2" y="-44.5" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">a[7] b[7]</tspan></text><text x="243.8" y="-44.5" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">a[1] b[1]</tspan></text><text x="331.2" y="-44.5" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">a[0] b[0]</tspan></text><text x="78.2" y="50.7" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">sum[7]</tspan></text><text x="243.8" y="50.7" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">sum[1]</tspan></text><text x="331.2" y="50.7" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">sum[0]</tspan></text><text x="287.5" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">c1</tspan></text><text x="195.4" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">c2</tspan></text><text x="126.6" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">c7</tspan></text><text x="31.1" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">c8</tspan></text></svg><figcaption><b>Figure 8.1</b> An adder for two bytes. As on paper, the rightmost column is done first.</figcaption></figure>
+<p>On paper, column 0 has no carry coming in. Here we’ve given it one anyway, as an input called <code>cin</code>. Usually we’ll set it to 0. It will come in useful in <a href="../taking-away/">Chapter 10</a>.</p>
+<p>The carry out of column 7 is the ninth bit of the answer, the one that’s worth 256. It leaves the adder as <code>cout</code>.</p>
+<h2 id="letting-ruby-do-the-typing"><span class="number">8.2</span> Letting Ruby do the typing</h2>
+<p>Eight full adders, each with five connections, is a lot to type, and it would be easy to make a slip in the sixth. The columns are all alike, so we’ll let a loop write them.</p>
+
+
+<figure class="listing" id="lst-ripple"><figcaption><span><b>Listing 8.1</b> Eight full adders, placed by a loop.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/08_ripple.rb#L3-L23">08_ripple.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class ByteAdder &lt; CIRCT::Component
+  input :a, width: 8
+  input :b, width: 8
+  input :cin
+  output :sum, width: 8
+  output :cout
+  output :carries, width: 8
+
+  8.times do |i|
+    stage = :"f#{i}"
+    instance stage, H::FullAdder
+    wire :"a#{i}"
+    wire :"b#{i}"
+    wire :"s#{i}"
+    wire :"c#{i + 1}"
+    port :"a#{i}" =&gt; [stage, :a]
+    port :"b#{i}" =&gt; [stage, :b]
+    port (i.zero? ? :cin : :"c#{i}") =&gt; [stage, :cin]
+    port [stage, :sum] =&gt; :"s#{i}"
+    port [stage, :cout] =&gt; :"c#{i + 1}"
+  end</code></pre></figure>
+
+
+<p>The loop counts <code>i</code> from 0 to 7. <code>:"a#{i}"</code> puts the number into a name, giving <code>a0</code>, <code>a1</code> and so on, in the same way that <code>#{...}</code> put numbers into text when we were printing. So each time round, line 13 places a full adder with a new name, <code>f0</code> to <code>f7</code>.</p>
+<p>A <em>wire</em> is a signal inside the component, which can’t be seen from outside. Each column needs four of its own: its two input bits, its sum and its carry. Lines 14 to 17 announce them.</p>
+<p>Line 20 deals with the one column that’s different. Column 0 takes its carry from <code>cin</code>, and each of the others takes it from its neighbour.</p>
+<div class="note"><p class="title">Ruby: a question in a line</p>
+<p><code>question ? this : that</code> means “if the answer to the question is yes, then <code>this</code>, otherwise <code>that</code>”. So <code>(i.zero? ? :cin : :"c#{i}")</code> is <code>:cin</code> when <code>i</code> is 0, and otherwise <code>:c1</code>, <code>:c2</code> and so on. The first question mark is part of the name <code>zero?</code>, which asks whether a number is 0.</p>
+</div>
+<p>It’s worth stopping to think about what this loop does. It looks like the loops in our tests, which do one thing after another. But this one runs while the circuit is being <em>built</em>. By the time it has finished there are eight full adders, all there at once and all working at once. The circuit doesn’t go round a loop. It’s a row of parts, and the loop was only a quick way of drawing it.</p>
+<p>That leaves the job of splitting the two input buses into single wires, and gathering the sums and the carries.</p>
+
+
+<figure class="listing" id="lst-ripple2"><figcaption><span><b>Listing 8.2</b> Splitting the inputs and collecting the outputs.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/08_ripple.rb#L24-L33">08_ripple.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>  behavior do
+    8.times do |i|
+      public_send(:"a#{i}") &lt;= a[i]
+      public_send(:"b#{i}") &lt;= b[i]
+    end
+    sum &lt;= cat(s7, s6, s5, s4, s3, s2, s1, s0)
+    carries &lt;= cat(c8, c7, c6, c5, c4, c3, c2, c1)
+    cout &lt;= c8
+  end
+end</code></pre></figure>
+
+
+<p>For <code>i</code> = 3, line 26 says the same as <code>a3 &lt;= a[3]</code>. (<code>public_send</code> is needed because the name has been made up by the program.) Line 30 brings out all eight carries on a bus called <code>carries</code>. The finished machine won’t need them, but we’ll be glad of them in a moment.</p>
+<h2 id="watching-the-carries-go-by"><span class="number">8.3</span> Watching the carries go by</h2>
+<p>The end of the file does three additions and prints the carries.</p>
+<pre data-lang="out"><code>F8+19 = 11  c8..c1 11111000
+11+19 = 2A  c8..c1 00010001
+FF+01 = 00  c8..c1 11111111</code></pre>
+<p>These are our sums from <a href="../adding-up-a-list/">Chapter 1</a>. <code>F8</code> + <code>19</code> gives <code>11</code> with a carry out at the top, and <code>11</code> + <code>19</code> gives <code>2A</code> without.</p>
+<p>Let’s follow the first one through the circuit. In any column, one of three things happens to a carry.</p>
+<ul>
+<li>If both bits are 1, the column <em>makes</em> a carry, whatever comes in. (1 + 1 is already 10.)</li>
+<li>If one of them is 1, the column <em>passes on</em> whatever carry comes in.</li>
+<li>If both are 0, the column <em>stops</em> the carry.</li>
+</ul>
+<pre data-lang="out"><code>column     7 6 5 4 3 2 1 0
+F8         1 1 1 1 1 0 0 0
+19         0 0 0 1 1 0 0 1
+           pass    make  stop  pass
+           7,6,5   4,3   2,1   0</code></pre>
+<p>Column 0 would pass on a carry, but none comes in. Column 3 makes one. Column 4 makes another. Columns 5, 6 and 7 pass it on, and it comes out at the top.</p>
+<p>In <code>FF</code> + <code>01</code>, column 0 makes a carry and <em>all</em> the others pass it on. The carry runs through the whole length of the adder, like a ripple across a pond. An adder built this way is called a <em>ripple carry adder</em>.</p>
+<h2 id="gates-take-time"><span class="number">8.4</span> Gates take time</h2>
+<p>Up to now we’ve said that a gate’s output changes “almost at once”. It’s time to be more careful. In a real chip each gate takes a tiny amount of time to respond, perhaps a hundredth of a billionth of a second. That’s the gate’s <em>delay</em>.</p>
+<p>The delays add up. Column 7 can’t be sure of its answer until the carry has come through all the columns before it. While you wait, the output of the adder is unsettled, and may show several wrong answers on the way to the right one. How long you have to wait depends on the numbers. For <code>FF</code> + <code>01</code> it’s as long as it can ever be.</p>
+<p>The slowest route through a circuit is called its <em>critical path</em>. Whoever uses the circuit has to allow time for it, because they can’t know in advance whether today’s numbers will need it. Our simulator doesn’t show any of this. It gives us the answer after everything has settled. But in <a href="../remembering-a-bit/">Chapter 12</a>, when we start to use a clock, we’ll have to ask how long to leave between one tick and the next, and this is what decides it.</p>
+<h2 id="testing"><span class="number">8.5</span> Testing</h2>
+<p>There are 256 × 256 × 2 = 131,072 different things you could ask this adder to do. That’s rather a lot for our simulator. So we choose nine values that are likely to be troublesome, and try every pair of them, with <code>cin</code> at 0 and at 1.</p>
+
+
+<figure class="listing" id="lst-ripple-tb"><figcaption><span><b>Listing 8.3</b> Checking the sum, and each of the eight carries.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/08_ripple.rb#L38-L59">08_ripple.rb</a></figcaption><pre data-lang="ruby" data-start="38"><code>  values = [0, 1, 0x11, 0x19, 0x7f, 0x80, 0xf8, 0xfe, 0xff]
+  values.each do |a|
+    values.each do |b|
+      [0, 1].each do |c|
+        total = a + b + c
+        [chain, library].each do |unit|
+          drive(unit, a: a, b: b, cin: c)
+          check(unit, sum: total % 256, cout: total / 256)
+        end
+        expected = 0
+        8.times do |i|
+          size = 2**(i + 1)
+          part = a % size + b % size + c
+          expected += 2**i if part &gt;= size
+        end
+        check(chain, carries: expected)
+      end
+    end
+  end
+  [[0xf8, 0x19], [0x11, 0x19], [0xff, 1]].each do |a, b|
+    drive(chain, a: a, b: b, cin: 0)
+    printf "%02X+%02X = %02X  c8..c1 %08b\n", a, b, *read(chain, :sum, :carries)</code></pre></figure>
+
+
+<p><code>total</code> is the true sum, worked out by Ruby. The byte that should come out is <code>total % 256</code>, and the carry is <code>total / 256</code>, which will be 0 or 1.</p>
+<p>Lines 49 to 54 predict the carries. How can we tell whether column 3 should produce a carry? Take the parts of the two numbers in columns 0 to 3 and forget about the rest. Add them. If the answer doesn’t fit in four bits, there’s a carry. <code>a % 16</code> gives just the part in the lowest four columns, and in general <code>a % 2**(i + 1)</code> gives the part up to column <code>i</code>.</p>
+<div class="note"><p class="title">Ruby: adding to a variable, and `if` at the end</p>
+<p><code>expected += 2**i</code> means “add 2<sup>i</sup> to <code>expected</code>”. Writing <code>if</code> at the end of a line means “do this only if”. The two together set bit <code>i</code> of <code>expected</code> when there should be a carry.</p>
+<p><code>printf</code> prints numbers in a chosen layout. <code>%02X</code> means a hex number with two digits, and <code>%08b</code> a binary number with eight.</p>
+</div>
+<p>If the sum is wrong you know that the adder is broken. If you can also see which carry is the first to go wrong, you know which column to look at.</p>
+<h2 id="the-plus-sign"><span class="number">8.6</span> The plus sign</h2>
+<p>We’ve built an adder from nothing. You won’t be surprised to hear that circt has a sign for it. You can write <code>a + b</code> in a <code>behavior</code> block, and an adder will be put there for you. Now that you know what’s in it, we can use it.</p>
+<p>There’s one thing you have to look after yourself, which is the width. Two eight-bit numbers can have a nine-bit sum.</p>
+
+
+<figure class="listing" id="lst-inc"><figcaption><span><b>Listing 8.4</b> Adding one to a byte.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/08_increment.rb#L3-L13">08_increment.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class NextByte &lt; CIRCT::Component
+  input :data, width: 8
+  output :wrapped, width: 8
+  output :full, width: 9
+
+  behavior do
+    n = local(:n, data + lit(1, width: 8), width: 9)
+    wrapped &lt;= n[7..0]
+    full &lt;= n
+  end
+end</code></pre></figure>
+
+
+<p>Line 9 has several things to notice. <code>lit(1, width: 8)</code> is the constant 1 on eight wires. <code>local</code>, which we met in <a href="../more-gates/">Chapter 4</a>, gives the sum a name and a width of 9, so there’s room for the carry. Then line 10 takes the eight bits on the right, giving a result that wraps, and line 11 gives all nine.</p>
+<pre data-lang="out"><code>255 + 1: full 256, wrapped 0</code></pre>
+<p>Both of these answers are right. <code>full</code> answers the question “what’s the sum?” and <code>wrapped</code> answers “what’s the sum in a byte?” It’s up to you to know which question you’re asking. If you forget to decide, the narrowest bus along the way will decide for you.</p>
+<p>The library also has a ready-made adder with a <code>cin</code>, a <code>cout</code> and any width you like. It’s called <code>RippleCarryAdder</code>, and our test above checked it alongside our own. Here’s how it adds:</p>
+
+
+<figure class="listing" id="lst-libadd"><figcaption><span><b>Listing 8.5</b> The library’s adder.</span><span class="file">arithmetic/ripple_carry_adder.rb</span></figcaption><pre data-lang="ruby" data-start="16"><code>behavior do
+  bits = port_width(:a)
+  result = local(:result, a + b + cin, width: bits + 1)
+  sum &lt;= result[(bits - 1)..0]
+  cout &lt;= result[bits]
+</code></pre></figure>
+
+
+<p>It uses the plus sign. We’ll use this one from now on, since it’s shorter to say. Ours has done its job, which was to show that there’s nothing mysterious inside.</p>
+<h2 id="exercises"><span class="number">8.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-8-1"><p><a href="#ex-8-1" class="exercise-number">8.1</a> Add <code>5B</code> and <code>A7</code> in binary. For each column, say whether it makes a carry, passes one on or stops it. Which of the carries are 1?</p>
+</div><div class="exercise" id="ex-8-2"><p><a href="#ex-8-2" class="exercise-number">8.2</a> Find two bytes for which every column passes a carry on. What’s their sum when <code>cin</code> is 0? When it’s 1?</p>
+</div><div class="exercise" id="ex-8-3"><p><a href="#ex-8-3" class="exercise-number">8.3</a> Suppose each full adder takes 2 units of time to produce its carry. How long might you have to wait for the carry out of an 8-bit adder? Out of a 64-bit adder?</p>
+</div><div class="exercise" id="ex-8-4"><p><a href="#ex-8-4" class="exercise-number">8.4</a> You want to add up four bytes and not lose anything. How many bits does the total need?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-8-5"><p><a href="#ex-8-5" class="exercise-number">8.5</a> Make a mistake on purpose. In line 20 of <a href="#lst-ripple">Listing 8.1</a>, connect column 5 to <code>:c4</code> in place of <code>:c5</code>. You could write <code>(i == 5 ? :c4 : ...)</code>. Which of the three printed sums still come out right? Does the test catch it?</p>
+</div><div class="exercise" id="ex-8-6"><p><a href="#ex-8-6" class="exercise-number">8.6</a> In <a href="#lst-inc">Listing 8.4</a>, change the width on line 9 from 9 to 8. What does <code>full</code> give for 255 now?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-8-7"><p><a href="#ex-8-7" class="exercise-number">8.7</a> Make a component that adds <em>three</em> bytes and gives an answer wide enough for any of them. Test it with the nine values from <a href="#lst-ripple-tb">Listing 8.3</a>.</p>
+</div><div class="exercise" id="ex-8-8"><p><a href="#ex-8-8" class="exercise-number">8.8</a> An adder that doesn’t ripple. For four columns, let <code>m0</code> to <code>m3</code> be 1 when a column makes a carry, and <code>p0</code> to <code>p3</code> when it passes one on. The carry out of column 1 is 1 if column 1 makes one, or column 0 makes one and column 1 passes it on, or <code>cin</code> is 1 and both pass it on:</p>
+<pre data-lang="out"><code>c2 = m1 | (p1 &amp; m0) | (p1 &amp; p0 &amp; cin)</code></pre>
+<p>Write the expressions for <code>c1</code>, <code>c3</code> and <code>c4</code> in the same way. Build a four-bit adder that uses them, and test all 512 cases. How many gates does a signal have to go through now to reach <code>c4</code>, if you allow gates with several inputs? This is called <em>carry lookahead</em>.</p>
+</div></div>

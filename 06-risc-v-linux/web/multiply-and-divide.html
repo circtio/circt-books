@@ -1,0 +1,123 @@
+<p>For a multiplication our programs call a subroutine that goes around once for every bit. In this chapter the processor learns to do it in a single instruction. We don’t even need anything new. In <a href="../../mos-6502/">Volume 3</a> we multiplied and divided by hand with shifts, and we promised a circuit for it.</p>
+<h2 id="eight-new-instructions"><span class="number">16.1</span> Eight new instructions</h2>
+<p>The extension of RISC-V for multiplying is called m, so our processor becomes an <code>rv32im</code>. The instructions have the r shape with the same <code>op</code> as <code>add</code>, and <code>f7</code> is 1.</p>
+<div class="table-wrap" id="tab-mul16"><table>
+<caption><b>Table 16.1</b> The m extension.</caption><thead>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mul</code></td>
+<td>the lower 32 bits of the product</td>
+</tr>
+<tr>
+<td><code>mulh</code>, <code>mulhu</code>, <code>mulhsu</code></td>
+<td>the upper 32 bits: both with a sign, both without, only the first one with a sign</td>
+</tr>
+<tr>
+<td><code>div</code>, <code>divu</code></td>
+<td>the quotient, with and without a sign</td>
+</tr>
+<tr>
+<td><code>rem</code>, <code>remu</code></td>
+<td>the remainder</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The product of two numbers with 32 bits has 64, and one register can’t hold it. If you want all of it, you use two instructions.</p>
+<p>What happens if you divide by 0? In RISC-V nothing dramatic does. The quotient is all ones and the remainder is the number itself.</p>
+<h2 id="one-bit-in-each-tick"><span class="number">16.2</span> One bit in each tick</h2>
+<p>Let’s multiply 1011 by 0110 on paper, in binary. For each 1 in the second number we write down the first, moved to the right place, and at the end we add everything up. The circuit adds as it goes. And instead of moving the first number to the left, it moves the sum to the right.</p>
+<p>It needs a register for the sum, <code>high</code>, and one for the second number, <code>low</code>. In each tick it looks at the lowest bit of <code>low</code>. If it’s 1, it adds. Then both registers move one place to the right, as if they were one. <code>low</code> gives up a bit that has been used, and the free place takes the lowest bit of the sum. After 32 ticks the whole product is in the two registers.</p>
+
+
+<figure class="listing" id="lst-mul16"><figcaption><span><b>Listing 16.1</b> One step of a multiplication.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/16_muldiv.rb#L41-L42">16_muldiv.rb</a></figcaption><pre data-lang="ruby" data-start="41"><code>    # Multiply: add if the lowest bit is 1, then everything moves right.
+    sum = high + mux(low[0], cat(zero, other), lit(0, width: 33))</code></pre></figure>
+
+
+<p>Dividing goes the other way. The number that we divide moves to the left, out of <code>low</code> and into <code>high</code>. As soon as what’s in <code>high</code> is large enough, we subtract, and the quotient gets a 1. It’s long division as you learned it at school, and in binary there’s nothing to guess: it either fits once or it doesn’t.</p>
+
+
+<figure class="listing" id="lst-div16"><figcaption><span><b>Listing 16.2</b> One step of a division.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/16_muldiv.rb#L43-L46">16_muldiv.rb</a></figcaption><pre data-lang="ruby" data-start="43"><code>    # Divide: everything moves left, then subtract if there's enough.
+    moved = cat(high[31..0], low[31])
+    enough = moved &gt;= cat(zero, other)
+    left_over = mux(enough, moved - cat(zero, other), moved)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-steps16"><figcaption><span><b>Listing 16.3</b> Both use the same registers, so one circuit does both.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/16_muldiv.rb#L48-L54">16_muldiv.rb</a></figcaption><pre data-lang="ruby" data-start="48"><code>    busy &lt;= starts | runs
+    count &lt;= mux(runs, count + 1, lit(0, width: 6))
+    high &lt;= mux(starts, lit(0, width: 33),
+            mux(runs, mux(dividing, left_over, cat(zero, sum[32..1])), high))
+    low &lt;= mux(starts, mux(minus_a, ~a + 1, a),
+           mux(runs, mux(dividing, cat(low[30..0], enough), cat(sum[0], low[31..1])), low))
+    other &lt;= mux(starts, mux(minus_b, ~b + 1, b), other)</code></pre></figure>
+
+
+<p>Signs are taken care of before and after. Negative numbers are turned into positive ones at the start, and we remember whether the result has to be turned over at the end.</p>
+<h2 id="everybody-waits"><span class="number">16.3</span> Everybody waits</h2>
+<p>The instruction sits in M while this goes on, for 33 ticks. What do the others do? Those behind it can’t move forward, since M is taken. So we need a wire that stops the whole pipeline.</p>
+<p>We’ve had <code>waits</code>, which stopped F and D. The new one is called <code>go</code>, and it’s 1 if everybody may move on.</p>
+
+
+<figure class="listing" id="lst-go16"><figcaption><span><b>Listing 16.4</b> M is ready if it has nothing to calculate or the result is there.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/16_core.rb#L158-L162">16_core.rb</a></figcaption><pre data-lang="ruby" data-start="158"><code>    # ---- Does everybody have to wait?
+    m_f3 &lt;= f3
+    maths_want &lt;= m_works &amp; m_maths
+    m_ready &lt;= ~maths_want | maths_ok
+    go &lt;= ~m_valid | m_ready</code></pre></figure>
+
+
+<p>And each register between two stages only takes a new value if <code>go</code> is 1. Writing that down for thirty registers would be tiresome and somebody would forget one. So we have a lambda for it.</p>
+
+
+<figure class="listing" id="lst-moves16"><figcaption><span><b>Listing 16.5</b> <code>move</code> takes a condition and a list of registers with their new values.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/16_core.rb#L173-L178">16_core.rb</a></figcaption><pre data-lang="ruby" data-start="173"><code>    # If a stage may go on, its registers take the new values.
+    move = lambda do |may, news|
+      news.each do |name, new|
+        reg = send(name)
+        reg &lt;= mux(may, new, reg)
+      end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-w16"><figcaption><span><b>Listing 16.6</b> W is allowed to go on, but gets a bubble as long as M isn’t ready.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/16_core.rb#L193-L194">16_core.rb</a></figcaption><pre data-lang="ruby" data-start="193"><code>    move.(go, w_writes: ready &amp; m_writes, w_rd: m_inst[11..7], w_value: m_value)
+    done &lt;= ready</code></pre></figure>
+
+
+<p>This pair of wires, <em>I have something for you</em> and <em>I can take it</em>, will turn up in every chapter of the next part. A memory that makes us wait uses exactly the same <code>go</code>.</p>
+<h2 id="is-it-worth-it"><span class="number">16.4</span> Is it worth it?</h2>
+<p><code>matrix</code> multiplies two tables of 16 by 16 numbers. For each of the 256 results, 16 products are added.</p>
+
+
+<figure class="listing" id="lst-matrix16"><figcaption><span><b>Listing 16.7</b> Filling the tables. <code>a[row][column]</code> is a table of tables, as in Ruby.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/matrix.c#L7-L11">programs/matrix.c</a></figcaption><pre data-lang="c" data-start="7"><code>  for (int row = 0; row &lt; SIZE; row++)
+    for (int column = 0; column &lt; SIZE; column++) {
+      a[row][column] = row + column;
+      b[row][column] = row + 3 * column;
+    }</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-inner16"><figcaption><span><b>Listing 16.8</b> Row by column.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/matrix.c#L14-L16">programs/matrix.c</a></figcaption><pre data-lang="c" data-start="14"><code>      int sum = 0;
+      for (int i = 0; i &lt; SIZE; i++) sum += a[row][i] * b[i][column];
+      c[row][column] = sum;</code></pre></figure>
+
+
+<pre data-lang="out"><code>rv32i  result 136960, 167909 instructions, 184900 ticks
+rv32im result 136960,  14777 instructions, 152400 ticks</code></pre>
+<p>We’ve saved nine tenths of the instructions, but only a sixth of the ticks. Most of the time everybody stands around and waits for the multiplier. The subroutine that it replaces wasn’t bad, because it stops as soon as only zeros are left, and the numbers here are small.</p>
+<p>One could do much better. A tree of adders, built like the one in <a href="../the-longest-path/">Chapter 11</a>, adds up 32 numbers at once and takes one or two ticks. It needs about a thousand adders for single bits. Real processors have it, because multiplications are everywhere in pictures and sound. We leave it at one bit in each tick, because an operating system hardly ever multiplies.</p>
+<p>The test with random programs passes, with half of the programs full of multiplications and divisions.</p>
+<pre data-lang="out"><code>36538 instructions, no difference
+11.99 ticks for each</code></pre>
+<h2 id="exercises"><span class="number">16.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-16-1"><p><a href="#ex-16-1" class="exercise-number">16.1</a> Multiply 1011 by 0110 the way the circuit does it. Write down <code>high</code> and <code>low</code>, four bits each, after every tick.</p>
+</div><div class="exercise" id="ex-16-2"><p><a href="#ex-16-2" class="exercise-number">16.2</a> What do <code>div</code> and <code>rem</code> give for −7 and 2? What does Ruby say to <code>-7 / 2</code> and <code>-7 % 2</code>? Why does the model need <code>quotient</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-16-3"><p><a href="#ex-16-3" class="exercise-number">16.3</a> Let the multiplication stop as soon as only zeros are left in the part of <code>low</code> that hasn’t been used yet. Be careful: the result has to be moved to its place at the end. What does it do for <code>matrix</code>?</p>
+</div><div class="exercise" id="ex-16-4"><p><a href="#ex-16-4" class="exercise-number">16.4</a> Build a multiplier for 8 by 8 bits out of adders alone, which gives its answer in the same tick. Add the eight numbers in a tree.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-16-5"><p><a href="#ex-16-5" class="exercise-number">16.5</a><code>X</code> could go on working while M multiplies, as long as nobody needs the result. What would you have to change? What becomes difficult?</p>
+</div></div>

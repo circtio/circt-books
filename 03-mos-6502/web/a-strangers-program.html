@@ -1,0 +1,73 @@
+<p>Every program that has run on our processor was written by us, for us. The real test of a 6502 is a program by somebody who had a real one in front of them and has never heard of ours.</p>
+<h2 id="forth"><span class="number">27.1</span> FORTH</h2>
+<p>In the 1970s, a language called FORTH was popular on small computers. It’s what we built in the last chapter: a stack of numbers, and words made of words. But it’s a complete one. It reads what you type. It has a dictionary of words, and you can add your own. Most of FORTH is written in FORTH, as lists of addresses, and only the innermost words are in the machine’s own instructions.</p>
+<p>A group of enthusiasts in California, the FORTH Interest Group, wrote versions of it for all the common processors and gave them away. The one for the 6502 was written by W. F. Ragsdale. A copy comes with circt’s examples: nearly 4,000 lines of assembly language, about 6,000 bytes when it’s assembled. (It’s “through the courtesy of the FORTH Interest Group”, as its first lines ask us to say.)</p>
+<p>It uses <code>ADC</code> with all kinds of numbers, shifts, pointers, both stacks, and nearly all the addressing modes. It has hundreds of words that depend on one another. If one instruction in the processor went wrong in one case, something in there would probably fall over.</p>
+<h2 id="what-it-needs-from-us"><span class="number">27.2</span> What it needs from us</h2>
+<p>It has to be told four things: where the memory ends, how to print a letter, how to wait for a key, and what to do when it’s finished. The rest is its own business.</p>
+
+
+<figure class="listing" id="lst-terminal"><figcaption><span><b>Listing 27.1</b> Printing a letter and waiting for a key.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/27_forth.rb#L14-L29">27_forth.rb</a></figcaption><pre data-lang="asm" data-start="14"><code>  OUT:    BIT $D001        ; wait until the last letter has been taken
+          BMI OUT
+          STA $D000
+          LDA #$80
+          STA $D001
+          RTS
+          .ORG $F010
+  IN:     LDA $D002        ; wait for a key
+          BEQ IN
+          PHA
+          LDA #0
+          STA $D002
+          PLA
+          RTS
+          .ORG $F020
+  OVER:   JMP OVER</code></pre></figure>
+
+
+<p>Here’s <code>BIT</code>, testing one bit of a device while A holds the letter that’s to be printed. At <code>D001</code>, the leftmost bit says that the last letter hasn’t been collected yet, and at <code>D002</code> there’s a key or a 0. Our Ruby program plays the part of the person at the keyboard. It puts letters in one box and takes them from another.</p>
+<p>Assembling it is a test of our assembler too. We compared the result with that of a well-known assembler that other people use for the 6502, and all 6,111 bytes were the same.</p>
+<p>The simulator we’ve used up to now, asked to do every cycle with a <code>poke</code> and a <code>peek</code>, is too slow for this. So the lab uses a third way. The simulator comes with a runner that knows how to connect a memory to anything with the pins of a 6502, and does whole stretches of cycles by itself. It’s still <em>our</em> processor that it’s running, more than a million cycles in a second.</p>
+<h2 id="the-first-try"><span class="number">27.3</span> The first try</h2>
+<pre data-lang="out"><code>fig-FORTH  1.0
+2 3 + .</code></pre>
+<p>It says who it is. That’s already the work of many instructions, all of which must have gone right. We type <code>2 3 + .</code>, which means: put 2 and 3 on the stack, add them, and print the result. (The full stop is FORTH’s <code>SHOW</code>.) It prints back what we’ve typed. And then nothing. It should say 5.</p>
+<p>The processor is still running. <code>sync</code> goes up and down. But no more letters come.</p>
+<p>What would you do now? The program worked on real 6502s, so it’s tempting to say that ours must be wrong. But we’ve compared ours with the model over hundreds of thousands of cycles.</p>
+<p>So we ran the same program on the <em>model</em>, and that did the same. It got stuck at the same place. Both can’t have the same mistake in their gates, because the model has no gates. Either we’d misunderstood something about the 6502 when we wrote the model, or the program was wrong.</p>
+<h2 id="following-it"><span class="number">27.4</span> Following it</h2>
+<p>With the model it’s easy to write down every address where an instruction was fetched. Going back from the place where it went mad, we came to <code>NEXT</code>, and to a <code>JMP ( )</code> in page zero. It was on its way to the word <code>DROP</code>, and in <code>W</code> was the address <code>07FF</code>.</p>
+<p>You know what that means. The code field of <code>DROP</code>, the two boxes with the address of its instructions, is at <code>07FF</code> and <code>0800</code>. <code>JMP ($07FF)</code> reads the low half from <code>07FF</code> and the high half from <em><code>0700</code></em>, and it goes somewhere else entirely.</p>
+<p>It’s the 6502’s famous mistake, and our processor had made it faithfully. Then there’s this, in the source of the program, a little way up from <code>NEXT</code>:</p>
+<pre data-lang="out"><code>;    The following offset adjusts all code fields to avoid an
+;    address ending $XXFF. This must be checked and altered on
+;    any alteration , for the indirect jump at W-1 to operate !
+;
+;         .org *+2</code></pre>
+<p>Its author knew. If one of the hundreds of code fields happens to lie at the very end of a page, FORTH won’t work. So there’s a line that you can switch on, by taking away the semicolon, which moves everything along by two boxes. Somebody had made this copy fit another computer, where the line wasn’t needed. We’d changed something, too, and hadn’t read the note.</p>
+<h2 id="the-second-try"><span class="number">27.5</span> The second try</h2>
+<p>With the line switched on:</p>
+<pre data-lang="out"><code>fig-FORTH  1.0
+2 3 + . 5 OK
+: SQUARE DUP * ; OK
+12 SQUARE . 144 OK
+: TEN 10 0 DO I . LOOP ; OK
+TEN 0 1 2 3 4 5 6 7 8 9 OK
+: FIB 0 1 20 0 DO OVER . SWAP OVER + LOOP DROP DROP ; OK
+FIB 0 1 1 2 3 5 8 13 21 34 55 89 144 233 377 610 987 1597 2584 4181 OK
+HEX FF 2 * . DECIMAL 1FE OK
+ELEPHANT ELEPHANT  ? MSG # 0
+4682400 cycles</code></pre>
+<p>It can add. A colon begins a new word and a semicolon ends it, so the third line teaches it <code>SQUARE</code>, with the same definition as ours. Then there’s a word with a loop in it, and one that prints the beginning of the Fibonacci numbers, where each is the sum of the two before. <code>HEX</code> and <code>DECIMAL</code> change the way that numbers are printed. And it doesn’t know the word <code>ELEPHANT</code>, and says so.</p>
+<p>It takes 4.7 million cycles. On a real 6502 with a clock of 1 MHz, you’d have waited about five seconds for the whole conversation.</p>
+<h2 id="what-this-shows"><span class="number">27.6</span> What this shows</h2>
+<p>Think about what happened in the first try. If we’d built a <em>better</em> 6502, whose <code>JMP ( )</code> read the right two boxes, the program would have worked at once. We’d have been pleased, and we’d never have known that our processor was different from the real one.</p>
+<p>Instead it failed in the way that a real one would have failed. And the author’s note, written more than forty years ago about a chip on a desk in California, describes exactly what our circuit does.</p>
+<p>You can’t prove with a program like this that a processor is right. Millions of cycles went right, and there could still be a mistake in some corner where FORTH never goes. But the random tests cover the corners, and this covers what we might have misunderstood. We have both now.</p>
+<h2 id="exercises"><span class="number">27.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-27-1"><p><a href="#ex-27-1" class="exercise-number">27.1</a> Which three bytes are in boxes <code>W-1</code>, <code>W</code> and <code>W+1</code> when FORTH fails? Which boxes does the processor read, and in which order?</p>
+</div><div class="exercise" id="ex-27-2"><p><a href="#ex-27-2" class="exercise-number">27.2</a> FORTH has more than 200 words. If their code fields were at random addresses, how likely would it be that none of them is at the very end of a page?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-27-3"><p><a href="#ex-27-3" class="exercise-number">27.3</a> Define a word in FORTH that prints the squares of the numbers from 1 to 10. Then one that adds them up.</p>
+</div><div class="exercise" id="ex-27-4"><p><a href="#ex-27-4" class="exercise-number">27.4</a> Type <code>VLIST</code>. It prints the names of all the words. How many cycles does it take?</p>
+</div><div class="exercise" id="ex-27-5"><p><a href="#ex-27-5" class="exercise-number">27.5</a> Run the first version of FORTH, the one that fails, on the processor from <a href="../pointers-and-a-famous-mistake/#ex-15-5">Exercise 15.5</a>, with the mistake mended. Does it work?</p>
+</div><div class="exercise" id="ex-27-6"><p><a href="#ex-27-6" class="exercise-number">27.6</a> How large a part of the cycles is spent in <code>NEXT</code>? Stop the simulator every thousand cycles and look at where the PC is.</p>
+</div></div>

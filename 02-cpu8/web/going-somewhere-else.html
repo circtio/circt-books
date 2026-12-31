@@ -1,0 +1,122 @@
+<p>Three instructions to add: <code>8</code><em>n</em>, which jumps to line <em>n</em> if the total was 0; <code>B</code><em>n</em>, which always jumps; and one more that CPU8 has, <code>9</code><em>n</em>, which jumps if the total was <em>not</em> 0. You could manage without the last one, but it often saves an instruction.</p>
+<p>What does a jump need? Think of what you did with the pencil. You moved your finger to a different line. The finger is the PC. So all that has to happen is that the PC takes its new value from the instruction, and not by counting up.</p>
+<h2 id="whether-to-jump"><span class="number">6.1</span> Whether to jump</h2>
+<p>The decoder gets one more signal, <code>jumps</code>. It’s 1 when we have a jump and we ought to take it.</p>
+<div class="table-wrap" id="tab-jumps"><table>
+<caption><b>Table 6.1</b> When <code>jumps</code> is 1.</caption><thead>
+<tr>
+<th scope="col">Instruction</th>
+<th scope="col">Name</th>
+<th scope="col"><code>jumps</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>8</code><em>n</em></td>
+<td>jump if zero</td>
+<td><code>z</code></td>
+</tr>
+<tr>
+<td><code>9</code><em>n</em></td>
+<td>jump if not zero</td>
+<td><code>~z</code></td>
+</tr>
+<tr>
+<td><code>B</code><em>n</em></td>
+<td>jump</td>
+<td>1</td>
+</tr>
+<tr>
+<td>any other</td>
+<td></td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Up to now, the answers in our tables have been plain numbers. They can be signals as well.</p>
+
+
+<figure class="listing" id="lst-jumps"><figcaption><span><b>Listing 6.1</b> One line in the decoder.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/06_cpu.rb#L48">06_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="48"><code>    jumps = case_select(code, {8 =&gt; z, 9 =&gt; ~z, 11 =&gt; 1}, default: 0)</code></pre></figure>
+
+
+<p>There’s the decision that <a href="../orders-with-an-if/">Chapter 1</a> was about. A flip-flop that was set by an earlier instruction reaches the multiplexer in front of the PC. That’s the whole mechanism.</p>
+<h2 id="when-to-jump"><span class="number">6.2</span> When to jump</h2>
+<p>In fetch, the PC moves on to the next line, as before. It doesn’t know yet that the instruction is a jump. Later, in execute, we can change our mind and load a new value.</p>
+
+
+<figure class="listing" id="lst-loadpc"><figcaption><span><b>Listing 6.2</b> In the controller.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/06_cpu.rb#L58">06_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="58"><code>    load_pc &lt;= (state == EXECUTE) &amp; jumps</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-pc6"><figcaption><span><b>Listing 6.3</b> In the registers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/06_cpu.rb#L80">06_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="80"><code>    pc &lt;= mux(state == FETCH, pc + 1, mux(load_pc, box, pc))</code></pre></figure>
+
+
+<p>A jump doesn’t read a number and doesn’t store one, so it goes through fetch, decode and execute. The states we have are enough.</p>
+<p>And if the jump isn’t taken? Then <code>load_pc</code> stays at 0 and the PC keeps the value it was given in fetch, which is the next line. Nothing more is needed. That’s a good reason for moving the PC on so early.</p>
+<p>These are all the changes. (There’s one other: <code>box</code> has become a wire, because it’s now used by the registers as well.) Compare <code>05_cpu.rb</code> with <code>06_cpu.rb</code> and you’ll find that six lines are different.</p>
+<h2 id="both-ways"><span class="number">6.3</span> Both ways</h2>
+<p>A conditional jump can go two ways, and a test has to try both. A processor that always jumped would look perfectly good if you tried it only on a total of 0.</p>
+
+
+<figure class="listing" id="lst-both"><figcaption><span><b>Listing 6.4</b> Three jumps, each with a total of 0 and a total of 1.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/06_both.rb#L3-L10">06_both.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>[0x89, 0x99, 0xb9].each do |jump|
+  [0, 1].each do |value|
+    memory = fill(0 =&gt; [0x1a, jump, 0x3a, 0xf0], 9 =&gt; [0xf0], 10 =&gt; [value])
+    log = match(CPU.new, memory)
+    route = log.select { |row| row[0] == FETCH }.map { |row| row[2] }
+    puts format('%02X with A=%d: %s', jump, value, route.join(' '))
+  end
+end</code></pre></figure>
+
+
+<p>The program loads a number, jumps to line 9 or not, and stops at line 9 or line 3. <code>log.select { ... }</code> picks out the rows for which something is true. Here it’s the rows where the state is fetch. Their addresses show which way the program went.</p>
+<pre data-lang="out"><code>89 with A=0: 0 1 9
+89 with A=1: 0 1 2 3
+99 with A=0: 0 1 2 3
+99 with A=1: 0 1 9
+B9 with A=0: 0 1 9
+B9 with A=1: 0 1 9</code></pre>
+<h2 id="three-sevens"><span class="number">6.4</span> Three sevens</h2>
+<p>Now the program from <a href="../orders-with-an-if/">Chapter 1</a>. Here it is in bytes. (Exercise 1.6 asked you to work them out.)</p>
+
+
+<figure class="listing" id="lst-times"><figcaption><span><b>Listing 6.5</b> Multiplying by adding.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/06_times.rb#L3-L14">06_times.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>program = [
+  0x1a, #  0  load box 10, the number of times left
+  0x89, #  1  if it's zero, jump to 9
+  0x1b, #  2  load box 11, the total
+  0x3c, #  3  add box 12
+  0x2b, #  4  store it in box 11
+  0x1a, #  5  load box 10
+  0x4d, #  6  subtract box 13, which holds 1
+  0x2a, #  7  store it in box 10
+  0xb1, #  8  jump to 1
+  0xf0  #  9  stop
+]</code></pre></figure>
+
+
+<pre data-lang="out"><code>3 x 7: 21, 27 instructions, 94 cycles
+0 x 7: 0, 3 instructions, 10 cycles
+20 x 20: 144, 163 instructions, 570 cycles</code></pre>
+<p>Twenty-seven instructions, just as you counted. And twenty twenties are 144, because 400 doesn’t fit in a byte, and 400 − 256 is 144.</p>
+<p>Let’s see where the cycles go. Once round the loop costs</p>
+<ul>
+<li>3 for the jump-if-zero,</li>
+<li>4 + 4 + 3 to add 7 to box 11,</li>
+<li>4 + 4 + 3 to take 1 from box 10,</li>
+<li>3 for the jump back.</li>
+</ul>
+<p>That makes 28. Only four of those cycles do any adding of sevens. The rest is housekeeping: moving numbers between the boxes and the accumulator, counting, and going round. You’ll find the same in nearly every program. It’s one reason why designers care so much about having more than one register.</p>
+<h2 id="a-loop-that-never-ends"><span class="number">6.5</span> A loop that never ends</h2>
+<p>Change the 1 in box 13 to 0, and the program will never stop. It will take 0 from the count each time, and the count will never get to 0. Our testbench gives up after 500 cycles, or whatever limit it was given, and says so. A real processor would go on until someone reset it.</p>
+<p>You can’t always tell by looking whether a program will stop. It’s been proved that no program can be written that would tell you, for every program you might give it. So a limit in a testbench isn’t laziness. It’s the only thing you can do.</p>
+<h2 id="exercises"><span class="number">6.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-6-1"><p><a href="#ex-6-1" class="exercise-number">6.1</a> Which instructions are fetched if <code>9</code><em>n</em> is used in place of the first jump in <a href="#lst-times">Listing 6.5</a>? What does the program do now?</p>
+</div><div class="exercise" id="ex-6-2"><p><a href="#ex-6-2" class="exercise-number">6.2</a> In which cycle after its fetch does a jump change the PC? What was in the PC before?</p>
+</div><div class="exercise" id="ex-6-3"><p><a href="#ex-6-3" class="exercise-number">6.3</a> Write the loop so that the question is asked at the <em>bottom</em>, using <code>9</code><em>n</em>. How many cycles does one round take now? What happens if box 10 holds 0 at the start?</p>
+</div><div class="exercise" id="ex-6-4"><p><a href="#ex-6-4" class="exercise-number">6.4</a> How many cycles does 3 × 7 take if you ask for 7 × 3? What could the program do about that?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-6-5"><p><a href="#ex-6-5" class="exercise-number">6.5</a> Run your program from Exercise 3 with <code>match</code>.</p>
+</div><div class="exercise" id="ex-6-6"><p><a href="#ex-6-6" class="exercise-number">6.6</a> Make <code>load_pc</code> forget to look at the state, so that it’s just <code>jumps</code>. Does any test fail? Go through a jump cycle by cycle and explain.</p>
+</div><div class="exercise" id="ex-6-7"><p><a href="#ex-6-7" class="exercise-number">6.7</a> Run your answers to <a href="../orders-with-an-if/#ex-1-7">Exercise 1.7</a> and <a href="../orders-with-an-if/#ex-1-8">Exercise 1.8</a>.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-6-8"><p><a href="#ex-6-8" class="exercise-number">6.8</a> Write a program that adds up all the numbers from 1 to <em>n</em>, where <em>n</em> is in box 10.</p>
+</div><div class="exercise" id="ex-6-9"><p><a href="#ex-6-9" class="exercise-number">6.9</a> A jump that’s always taken wastes a cycle, because the decoder already knows in decode that it’s going to jump. Change the processor so that jumps take two cycles. It won’t match CPU8 any more. How will you test it?</p>
+</div></div>

@@ -1,0 +1,113 @@
+<p>The scanner asks for bytes, and it’s time to give it a real memory to ask. That sounds like a matter of a few wires. But somebody has to put the list into the memory first, and the memory has only one address. So the caller and the scanner have to take turns, and the machine must see to it that they do.</p>
+<h2 id="whose-turn-is-it"><span class="number">20.1</span> Whose turn is it?</h2>
+<p>The rule is simple. When the scanner is busy, the memory belongs to the scanner. When it isn’t, the memory belongs to the caller.</p>
+<p>We talked about this in <a href="../choosing/">Chapter 6</a>, and we know what to do about the address. A multiplexer chooses between the caller’s and the scanner’s, and <code>busy</code> works the lever.</p>
+<p>That isn’t enough, though. The caller has a signal called <code>put</code>, which means “write this byte”. Suppose the caller says <code>put</code> while the scanner is busy. The address on the memory is the <em>scanner’s</em>, so the caller’s byte would be written over the byte that the scanner is reading. The multiplexer has protected the address, but we also have to protect the write enable.</p>
+<div class="table-wrap" id="tab-own"><table>
+<caption><b>Table 20.1</b> Who may do what.</caption><thead>
+<tr>
+<th scope="col">Before the edge</th>
+<th scope="col">The address comes from</th>
+<th scope="col">May the caller write?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>being reset</td>
+<td>the caller</td>
+<td>no</td>
+</tr>
+<tr>
+<td>idle, and <code>go</code> is 1</td>
+<td>the caller</td>
+<td>no</td>
+</tr>
+<tr>
+<td>idle, and <code>go</code> is 0</td>
+<td>the caller</td>
+<td>yes, by setting <code>put</code></td>
+</tr>
+<tr>
+<td>busy</td>
+<td>the scanner</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The second row may surprise you. If the machine is idle, why not let the caller write and say “go” at the same edge? It could be made to work. But the caller would have to think hard about whether that byte was in time to be counted. It’s kinder to say no, and then there’s nothing to think about.</p>
+<p>The last row says “busy”, whether or not a byte is being taken. During a pause, the scanner isn’t getting anything from the memory, so you might think of lending it to the caller for a moment. It can be done (<a href="#ex-20-6">Exercise 20.6</a> asks you to do it), but then both sides have to be sure when the pause will end. A simple rule that everyone can remember is worth a few wasted cycles.</p>
+<h2 id="the-machine"><span class="number">20.2</span> The machine</h2>
+<figure id="fig-page"><svg viewBox="-46.0 -29.0 467.4 142.1" width="707" height="215" role="img" aria-label="The complete machine. The address goes round to the memory, and the byte comes back."><path d="M42.0,0.0 L117.7,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M117.7,0.0 L112.2,2.4 L112.2,-2.4 z" fill="#1b1b1b"></path><path d="M42.0,48.0 L102.7,47.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M102.7,47.5 L97.2,50.0 L97.2,45.1 z" fill="#1b1b1b"></path><path d="M153.7,0.0 L223.5,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M223.5,0.0 L218.0,2.4 L218.0,-2.4 z" fill="#1b1b1b"></path><path d="M168.7,47.5 L241.5,47.5 L241.5,25.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M241.5,25.0 L243.9,30.5 L239.1,30.5 z" fill="#1b1b1b"></path><path d="M307.5,81.1 L337.5,81.1 L337.5,0.0 L307.5,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M307.5,0.0 L313.0,-2.4 L313.0,2.4 z" fill="#1b1b1b"></path><path d="M223.5,79.1 L144.7,79.1 L144.7,22.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M144.7,22.0 L147.1,27.5 L142.3,27.5 z" fill="#1b1b1b"></path><path d="M42.0,73.0 L78.3,73.0 L78.3,93.1 L223.5,93.1" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M223.5,93.1 L218.0,95.5 L218.0,90.7 z" fill="#1b1b1b"></path><path d="M307.5,93.1 L334.4,93.1 L334.4,89.1 L361.4,89.1" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M361.4,89.1 L355.9,91.5 L355.9,86.7 z" fill="#1b1b1b"></path><rect x="-42.0" y="-12.0" width="84.0" height="90.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="0.0" y="36.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Caller</tspan></text><rect x="117.7" y="-22.0" width="36.0" height="44.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="135.7" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><rect x="223.5" y="-25.0" width="84.0" height="50.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M228.5,25.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="265.5" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">RAM</tspan></text><text x="265.5" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">256 bytes</tspan></text><rect x="223.5" y="69.1" width="84.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M228.5,109.1 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="265.5" y="92.2" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Scanner</tspan></text><rect x="102.7" y="34.5" width="66.0" height="26.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="135.7" y="50.7" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">may I write?</tspan></text><text x="389.4" y="92.2" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">total, done</tspan></text><text x="79.8" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">slot</tspan></text><text x="72.3" y="43.8" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">put</tspan></text><text x="205.1" y="43.5" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">we</tspan></text><text x="322.5" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">byte</tspan></text><text x="184.1" y="75.1" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">address</tspan></text><text x="150.9" y="103.1" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">go, base, count</tspan></text></svg><figcaption><b>Figure 20.1</b> The complete machine. The address goes round to the memory, and the byte comes back.</figcaption></figure>
+<p>The box around the caller is dotted because it isn’t part of our machine. <code>slot</code> is the caller’s address.</p>
+
+
+<figure class="listing" id="lst-page"><figcaption><span><b>Listing 20.1</b> The multiplexer and the guard.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/20_page.rb#L44-L51">20_page.rb</a></figcaption><pre data-lang="ruby" data-start="44"><code>  behavior do
+    selected &lt;= mux(running, request, slot)
+    we &lt;= put &amp; ~running &amp; ~go &amp; ~rst
+    busy &lt;= running
+    address &lt;= selected
+    word &lt;= value
+    write &lt;= we
+  end</code></pre></figure>
+
+
+<p>Line 45 is the multiplexer. Line 46 is the last column of <a href="#tab-own">Table 20.1</a>. You may write if you ask to, and the scanner isn’t running, and it isn’t about to be started, and there’s no reset. The other lines bring signals out so that we can see them.</p>
+<p>There’s a loop in this picture: the scanner’s address goes to the memory, and the memory’s byte comes back to the scanner. Is it one of the bad loops, which chase their own tails? No. The address comes from a register, and doesn’t change until the next edge. The byte affects what the <em>next</em> total will be, and nothing sooner than that.</p>
+<h2 id="trying-it"><span class="number">20.3</span> Trying it</h2>
+<p>Two small tools get the machine ready.</p>
+
+
+<figure class="listing" id="lst-fill"><figcaption><span><b>Listing 20.2</b> Resetting the machine, and putting a list into its memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/20_page.rb#L54-L66">20_page.rb</a></figcaption><pre data-lang="ruby" data-start="54"><code>def clear_page_control(u)
+  edge(u, rst: 1, go: 0, count: 0, base: 0, ready: 0, put: 0, slot: 0, data: 0)
+  drive(u, rst: 0)
+  check(u, busy: 0, done: 0, total: 0)
+end
+
+def fill(u, addr, bytes)
+  bytes.each_with_index do |b, i|
+    edge(u, put: 1, slot: (addr + i) % 256, data: b) { check(u, write: 1) }
+    check(u, word: b)
+  end
+  drive(u, put: 0)
+end</code></pre></figure>
+
+
+<p><code>fill</code> checks, before every edge, that the write is going to be allowed. Suppose you forgot to set <code>go</code> back to 0. This check would tell you at once, and you wouldn’t be left wondering much later why a sum was wrong.</p>
+<p>Now for the test. The three bytes go in boxes <code>FE</code>, <code>FF</code> and <code>00</code>. We start the job, and then behave as badly as we can. The whole time, the caller tries to write <code>FF</code> into box <code>00</code>, where the last of our bytes is waiting.</p>
+
+
+<figure class="listing" id="lst-page-tb"><figcaption><span><b>Listing 20.3</b> A caller who won’t wait their turn.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/20_page.rb#L71-L82">20_page.rb</a></figcaption><pre data-lang="ruby" data-start="71"><code>  fill(u, 254, [0xf8, 0x19, 0x19])
+  edge(u, go: 1, base: 254, count: 3, put: 1, slot: 0, data: 0xff) do
+    check(u, write: 0, take: 0)
+  end
+  [1, 0, 1, 1].each do |ok|
+    edge(u, go: 0, ready: ok, put: 1, slot: 0, data: 0xff) do
+      check(u, write: 0)
+      printf "%02X %02X %d ", *read(u, :address, :word, :take)
+    end
+    printf "%02X %d\n", *read(u, :total, :done)
+  end
+  check(u, write: 1, done: 1, total: 42, word: 0x19)</code></pre></figure>
+
+
+<pre data-lang="out"><code>FE F8 1 F8 0
+FF 19 0 F8 0
+FF 19 1 11 0
+00 19 1 2A 1</code></pre>
+<p>Each line has the address, the byte and <code>take</code> from before the edge, then the total and <code>done</code> from after it. In the last line, the byte in box <code>00</code> is still <code>19</code>. If a single one of those writes had got through, it would be <code>FF</code>, and the total would be <code>10</code>.</p>
+<p>We chose to attack the <em>last</em> byte because it’s in danger for the longest.</p>
+<p>Look back at <a href="../adding-up-a-list/">Chapter 1</a>. There’s a list in a memory. A finger moves along it. Each byte is added to a running total that fits in a byte. A count says when to stop. The answer is 42. It has taken us twenty chapters, but the machine now does the job by itself, from start to finish, and you know what every part of it is for.</p>
+<h2 id="a-puzzle"><span class="number">20.4</span> A puzzle</h2>
+<p>Line 82 checks that, right after the last edge, <code>write</code> is 1. Isn’t that exactly what we’ve been trying to prevent?</p>
+<p>No. After the last edge the scanner has finished, so it’s the caller’s turn again, and the caller is still asking to write. <code>write</code> comes from gates, and it tells you what’s <em>about to</em> happen at the next edge. Nothing has been written yet, and the same line checks that the byte is still <code>19</code>. The test sets <code>put</code> to 0 before that next edge comes.</p>
+<p>If you saw this on a waveform and didn’t stop to ask which sort of signal you were looking at, you’d think the machine was broken.</p>
+<p>The rest of the lab asks for 257 bytes, which must be refused, and for 0 bytes, which must be accepted.</p>
+<h2 id="exercises"><span class="number">20.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-20-1"><p><a href="#ex-20-1" class="exercise-number">20.1</a> Draw waveforms of the clock, <code>busy</code>, <code>address</code>, <code>word</code>, <code>take</code> and <code>total</code> for the job in <a href="#lst-page-tb">Listing 20.3</a>.</p>
+</div><div class="exercise" id="ex-20-2"><p><a href="#ex-20-2" class="exercise-number">20.2</a> How many edges does it take to put <em>n</em> bytes in the memory and add them up, if there are no pauses?</p>
+</div><div class="exercise" id="ex-20-3"><p><a href="#ex-20-3" class="exercise-number">20.3</a> While the machine is busy, the caller sets <code>slot</code> to 5 and looks at <code>word</code>. What do they see? How can they tell that it isn’t what’s in box 5?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-20-4"><p><a href="#ex-20-4" class="exercise-number">20.4</a> Take <code>&amp; ~running</code> out of line 46. What total does the machine get? Which check complains first?</p>
+</div><div class="exercise" id="ex-20-5"><p><a href="#ex-20-5" class="exercise-number">20.5</a> In line 45, use <code>ready</code> in place of <code>running</code>, so that the caller gets the memory during a pause. The sum still comes out right. What goes wrong instead? (Think about what happens when the machine is idle and <code>ready</code> is 1.)</p>
+</div><h3>To design</h3><div class="exercise" id="ex-20-6"><p><a href="#ex-20-6" class="exercise-number">20.6</a> Lend the memory to the caller during pauses, but do it safely. Give the caller an output called <code>grant</code> that says “it’s yours until the next edge”. What else must you change?</p>
+</div><div class="exercise" id="ex-20-7"><p><a href="#ex-20-7" class="exercise-number">20.7</a> When the last byte has been added, write the checksum into the box after the end of the list. The machine needs one more state. For what length of list is this a bad idea?</p>
+</div></div>

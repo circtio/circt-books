@@ -1,0 +1,178 @@
+<p>Every part has been tried on its own. Now we want something that uses all of them: tiles, scrolling, the window, objects, the copier, buttons, the timer, three voices, banks and the RAM with the battery. In other words, a game.</p>
+<p>A bat flies through a cave. It falls, and when you press A, it flaps its wings and goes up a little. There are pillars in the way, each with a gap. For every pillar that you get past, you get a point. If you touch the rock, it’s over.</p>
+<figure id="fig-flying30"><img src="../images/30_flying.png" alt="On the way to the next gap." style="width:70%" loading="lazy"><figcaption><b>Figure 30.1</b> On the way to the next gap.</figcaption></figure>
+<p>The program has about 1160 bytes, not counting the pictures and the music. We can’t print all of it. It’s in <code>30_game.rb</code>, and it’s divided into parts with names. This chapter goes through the ideas.</p>
+<h2 id="three-states"><span class="number">30.1</span> Three states</h2>
+<p>The game is always in one of three states: the title, flying, or over. It’s a state machine again, the same kind of thing as in <a href="../../digital-logic/">Volume 1</a>, but in software. A variable holds the state, and in every picture the main loop does whatever belongs to it.</p>
+
+
+<figure class="listing" id="lst-loop30"><figcaption><span><b>Listing 30.1</b> Once around for each picture.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_game.rb#L103-L121">30_game.rb</a></figcaption><pre data-lang="asm" data-start="103"><code>  LOOP:   HALT             ; once around for each picture
+          NOP
+          LDH A,(READY)
+          AND A
+          JR Z,LOOP
+          XOR A
+          LDH (READY),A
+          CALL BUTTONS
+          LDH A,(STATE)
+          AND A
+          CALL Z,ONTITLE
+          LDH A,(STATE)
+          CP 1
+          CALL Z,ONWING
+          LDH A,(STATE)
+          CP 2
+          CALL Z,OVER
+          CALL SHOWBAT
+          JR LOOP</code></pre></figure>
+
+
+<p><code>READY</code> is set by the interrupt handler when a picture is finished. The timer wakes the processor too, for the music, and then <code>READY</code> is 0 and we go back to sleep.</p>
+<p>The variables are in the 127 boxes from <code>FF80</code> on, because <code>LDH</code> is shorter and quicker than an ordinary load. That’s what page zero was on the 6502.</p>
+<h2 id="what-can-wait-and-what-cant"><span class="number">30.2</span> What can wait, and what can’t</h2>
+<p>Between two pictures there are 1140 cycles in which the picture memory is free. So we divide the work in two. Everything that writes to the picture is done by the interrupt handler, right at the beginning of this time. Everything that has to be <em>worked out</em> is done afterwards, while the next picture is being drawn.</p>
+
+
+<figure class="listing" id="lst-done30"><figcaption><span><b>Listing 30.2</b> First the objects, then the scroll register, then a new column, then the score.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_game.rb#L176-L190">30_game.rb</a></figcaption><pre data-lang="asm" data-start="176"><code>          CALL GO          ; first what can't wait: the objects,
+          LDH A,(SCROLL)
+          LDH ($43),A
+          LDH A,(NEWCOL)
+          CP $FF
+          CALL NZ,DRAWCOL  ; the new column of the cave,
+          LD A,$FF
+          LDH (NEWCOL),A
+          LD HL,$9C06      ; and the score
+          LDH A,(SCORE+1)
+          CALL DIGITS
+          LDH A,(SCORE)
+          CALL DIGITS
+          LD HL,$9C10
+          LDH A,(BEST+1)</code></pre></figure>
+
+
+<p>The working part leaves notes for the other. It writes into <code>SHADOW</code> where the bat should be, into <code>SCROLL</code> how far we’ve come, and into <code>NEWCOL</code> which column of the map has to be drawn. Nothing on the screen changes until the handler comes along. So the player never sees half of a change.</p>
+<h2 id="falling"><span class="number">30.3</span> Falling</h2>
+<p>A bat that falls gets faster and faster. In each picture, something is added to its speed, and the speed is added to its height. If we counted in whole dots, that would look jerky. So both numbers have a fraction, as in <a href="../../cpu8/numbers-with-a-point/">Chapter 17 of Volume 2</a>: one byte for whole dots, and one for 256ths.</p>
+
+
+<figure class="listing" id="lst-fall30"><figcaption><span><b>Listing 30.3</b> Two additions with 16 bits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_game.rb#L346-L359">30_game.rb</a></figcaption><pre data-lang="asm" data-start="346"><code>  FALL:   LDH A,(SPEED)    ; every picture 1/8 dot faster downward
+          ADD A,$20
+          LDH (SPEED),A
+          LD E,A
+          LDH A,(SPEED+1)
+          ADC A,0
+          LDH (SPEED+1),A
+          LD D,A
+          LDH A,(HEIGHT)   ; and the height changes by the speed
+          ADD A,E
+          LDH (HEIGHT),A
+          LDH A,(HEIGHT+1)
+          ADC A,D
+          LDH (HEIGHT+1),A</code></pre></figure>
+
+
+<p>The speed grows by <code>$20</code>, which is an eighth of a dot. A flap sets it to −<code>$0240</code>, two and a quarter dots upward. These two numbers decide how the bat feels. With others it can be like a stone or like a balloon. Try some.</p>
+<h2 id="a-cave-without-an-end"><span class="number">30.4</span> A cave without an end</h2>
+<p>The map is a ring of 32 columns, and 20 or 21 of them can be seen. We scroll by one dot in each picture. Every eighth picture a new column is needed, just before it comes in from the right.</p>
+<p>The cave isn’t stored anywhere. There are two tables with 32 entries. <code>TOPS</code> says for each column how many rows of rock hang down from above, and <code>FLOORS</code> says where the lower rock begins. <code>PLAN</code> thinks of the next column, and <code>DRAWCOL</code> paints it.</p>
+
+
+<figure class="listing" id="lst-plan30"><figcaption><span><b>Listing 30.4</b> Nine columns of cave, three of pillar. The dice say where the gap is.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_game.rb#L270-L289">30_game.rb</a></figcaption><pre data-lang="asm" data-start="270"><code>  PLAN:   LDH A,(TOGO)     ; think of the next column, number A
+          DEC A
+          JR NZ,PLAN1
+          CALL DICE        ; a new pillar, 12 columns after the last one
+          AND 7
+          ADD A,2
+          LDH (GAP),A
+          LD A,12
+  PLAN1:  LDH (TOGO),A
+          LD DE,$1001      ; free: rock above row 1 and from row 16 on
+          CP 4
+          JR NC,PLAN2
+          LDH A,(GAP)      ; the last three of the twelve are a pillar
+          LD E,A
+          ADD A,6
+          LD D,A
+  PLAN2:  LDH A,(NEWCOL)
+          LD C,A
+          LD B,0
+          LD HL,TOPS</code></pre></figure>
+
+
+<p><code>DICE</code> makes a number that’s hard to guess. It multiplies the last one by 5 and adds the upper half of the timer’s long counter. Since that depends on when you press the button, hardly any two games are the same.</p>
+<p>The two tables have another use. To find out if the bat has touched something, we don’t look at the picture. We take its column, look into the tables, and compare its height with two numbers.</p>
+<h2 id="points"><span class="number">30.5</span> Points</h2>
+<p>If the column behind the bat is free and the one before that was rock, we’ve just passed a pillar.</p>
+
+
+<figure class="listing" id="lst-score30"><figcaption><span><b>Listing 30.5</b> Counting in tens, with four digits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_game.rb#L427-L434">30_game.rb</a></figcaption><pre data-lang="asm" data-start="427"><code>          ADD A,1          ; INC wouldn't tell DAA about the carry
+          DAA
+          LDH (SCORE),A
+          LDH A,(SCORE+1)
+          ADC A,0
+          DAA
+          LDH (SCORE+1),A
+          JP PING</code></pre></figure>
+
+
+<p>There’s <code>DAA</code>, on a score that will never need to be divided by ten. Showing it is easy now. Each half of a byte is a digit, and with <code>'0'</code> added to it, it’s the number of a tile, because we’ve put the letters into the tiles in the order of ASCII.</p>
+<p>The score is shown in the window. During the game the window has one row at the bottom. When the game is over, <code>wy</code> becomes smaller, and the window covers the lower part of the cave, with more words in it. All the words have been in the second map since the start.</p>
+<h2 id="remembering-the-best"><span class="number">30.6</span> Remembering the best</h2>
+
+
+<figure class="listing" id="lst-save30"><figcaption><span><b>Listing 30.6</b> Unlock, write, lock.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_game.rb#L507-L519">30_game.rb</a></figcaption><pre data-lang="asm" data-start="507"><code>          LD A,$0A         ; unlock, write, lock
+          LD ($0000),A
+          LD A,$4B
+          LD ($A000),A
+          LD A,$42
+          LD ($A001),A
+          LDH A,(SCORE)
+          LDH (BEST),A
+          LD ($A002),A
+          LDH A,(SCORE+1)
+          LDH (BEST+1),A
+          LD ($A003),A
+          JR NOBEST</code></pre></figure>
+
+
+<p>When a cartridge is new, there’s rubbish in its RAM. How does the program know if it’s a score? In front of the score it writes two bytes, <code>4B</code> and <code>42</code>. If they aren’t there when the game starts, nobody has ever saved anything. The chance that they’re there by accident is 1 in 65,536.</p>
+<h2 id="banks-and-music"><span class="number">30.7</span> Banks and music</h2>
+<p>The pictures are in bank 1 and the notes in bank 2. The music is played by the handler of the timer, and it can come at any time, also while the main program is reading from bank 1. So it has to put the old bank back.</p>
+
+
+<figure class="listing" id="lst-bank30"><figcaption><span><b>Listing 30.7</b> The main program writes down in <code>BANK</code> which bank it uses.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_game.rb#L581-L585">30_game.rb</a></figcaption><pre data-lang="asm" data-start="581"><code>          LD A,2           ; whatever bank is there now,
+          LD ($2000),A
+          CALL NOTE
+          LDH A,(BANK)     ; has to be there afterwards
+          LD ($2000),A</code></pre></figure>
+
+
+<p>Voices 2 and 3 play the tune from <a href="../four-voices-together/">Chapter 29</a>. The first voice does the flapping and the ping when you get a point, and the noise is for the end.</p>
+<h2 id="does-it-work"><span class="number">30.8</span> Does it work?</h2>
+<p>You can test a circuit with a list of numbers. How do you test a game? Somebody has to play it.</p>
+<p>In the lab a small Ruby program does that. It gets nothing but the picture that’s on the glass, just as you would. It looks for the black dots of the bat, and for the gap in the next pillar, and it presses A when the bat gets too low.</p>
+
+
+<figure class="listing" id="lst-player30"><figcaption><span><b>Listing 30.8</b> A player that knows only what’s on the glass.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/30_player.rb#L12-L19">30_player.rb</a></figcaption><pre data-lang="ruby" data-start="12"><code>  def look
+    rows = @desk.rows.first(136)
+    @bat = rows.index { |row| row[40, 16].include?(3) }
+    columns = (0...160).step(4).map { |x| rows.map { |row| row[x] &gt; 0 } }
+    # A pillar has rock in row 12 or in row 120, and in more than 60 rows.
+    ahead = columns.drop(8).find { |column| column.count(true) &gt; 60 }
+    @floor = ahead ? 135 - ahead.reverse.index(false) : 96
+  end</code></pre></figure>
+
+
+<p>It plays 420 pictures, seven seconds, then it lets go of the button.</p>
+<figure id="fig-over30"><img src="../images/30_over.png" alt="Three points." style="width:70%" loading="lazy"><figcaption><b>Figure 30.2</b> Three points.</figcaption></figure>
+<p>The player had to look at the picture, decide, and press the button. The console had to read the button, change the bat, copy the objects and draw it. If any part of the chain were broken, there’d be no three points.</p>
+<p>You can also play it yourself, but in the simulator it’s in slow motion. A second takes about twelve. If you load it into a real Game Boy, with a cartridge that can be written, it needs one thing more: the name that the boot ROM looks for. We don’t have the right to print that here.</p>
+<h2 id="exercises"><span class="number">30.9</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-30-1"><p><a href="#ex-30-1" class="exercise-number">30.1</a> The bat is falling with a speed of <code>$0180</code>. How many dots does it move in the next picture, and in the one after that?</p>
+</div><div class="exercise" id="ex-30-2"><p><a href="#ex-30-2" class="exercise-number">30.2</a> After a flap, how many pictures does it take until the bat stops going up? How far up has it gone?</p>
+</div><div class="exercise" id="ex-30-3"><p><a href="#ex-30-3" class="exercise-number">30.3</a> How many points can the score show? What happens after that?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-30-4"><p><a href="#ex-30-4" class="exercise-number">30.4</a> Check whether the best score is saved, and only if it’s better. The memory of the cartridge is called <code>cart__ram</code>, and <code>writes</code> shows you what’s written to it.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-30-5"><p><a href="#ex-30-5" class="exercise-number">30.5</a> Our handler for the end of the picture doesn’t check whether it’s in time. How long may it take? How would you find out how long it does take?</p>
+</div><div class="exercise" id="ex-30-6"><p><a href="#ex-30-6" class="exercise-number">30.6</a> The player in Ruby sees only the picture. What would change if it could read <code>HEIGHT</code> in the memory? Which mistakes in the game would it no longer find?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-30-7"><p><a href="#ex-30-7" class="exercise-number">30.7</a> Make the game harder with time: the gaps get smaller, or the cave faster. Where do you have to change something?</p>
+</div><div class="exercise" id="ex-30-8"><p><a href="#ex-30-8" class="exercise-number">30.8</a> Add a second bat that flies towards you. Think of all the places: the objects, the plan for where it is, and touching it.</p>
+</div></div>

@@ -1,0 +1,140 @@
+<p>A program that wants to say something shouldn’t have to think about addresses on the screen. It should be able to say “print this letter”, and the letter should appear after the last one. In the first half of this chapter we’ll write the program that does it. In the second we’ll find out what it costs.</p>
+<p>This program will live in the ROM, and every other program will use it. That makes its addresses part of the machine. We’ll put the routines where the Apple II’s ROM has them, so that programs that were written for one can work with the other.</p>
+<h2 id="the-cursor"><span class="number">9.1</span> The cursor</h2>
+<p>We have to remember where the next letter goes. The column is in box <code>24</code> and the line in box <code>25</code>. That place is called the <em>cursor</em>. And to save time, boxes <code>28</code> and <code>29</code> have the address where the cursor’s line begins.</p>
+<div class="table-wrap" id="tab-zp9"><table>
+<caption><b>Table 9.1</b> The boxes in page zero that the screen uses.</caption><thead>
+<tr>
+<th scope="col">Box</th>
+<th scope="col">Name</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>24</code></td>
+<td><code>CH</code></td>
+<td>the column of the cursor, 0 to 39</td>
+</tr>
+<tr>
+<td><code>25</code></td>
+<td><code>CV</code></td>
+<td>its line, 0 to 23</td>
+</tr>
+<tr>
+<td><code>28</code>, <code>29</code></td>
+<td><code>BASE</code></td>
+<td>the address of the first letter in that line</td>
+</tr>
+<tr>
+<td><code>36</code>, <code>37</code></td>
+<td><code>OUT</code></td>
+<td>the address of the routine that prints</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Whenever <code>CV</code> changes, <code>BASE</code> has to change with it. The 24 addresses are in two tables, low halves and high halves.</p>
+
+
+<figure class="listing" id="lst-find9"><figcaption><span><b>Listing 9.1</b> <code>FIND</code> puts the address of line A into <code>BASE</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/09_screen_rom.rb#L20-L25">09_screen_rom.rb</a></figcaption><pre data-lang="asm" data-start="20"><code>  FIND:   TAY              ; put the address of line A into BASE
+          LDA LINE_LO,Y
+          STA BASE
+          LDA LINE_HI,Y
+          STA BASE+1
+          RTS</code></pre></figure>
+
+
+<p>Now <code>STA (BASE),Y</code> with the column in Y stores a letter at the cursor. This is the addressing mode that <a href="../../mos-6502/">Volume 3</a> praised so highly, and here’s why: the line is in the pointer, and the column in Y.</p>
+<h2 id="printing-a-letter"><span class="number">9.2</span> Printing a letter</h2>
+
+
+<figure class="listing" id="lst-print9"><figcaption><span><b>Listing 9.2</b> Print the letter in A.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/09_screen_rom.rb#L27-L55">09_screen_rom.rb</a></figcaption><pre data-lang="asm" data-start="27"><code>  SCREEN: STY KEEPY        ; print the letter in A
+          PHA
+          CMP #$8D
+          BEQ RETURN
+          CMP #$88
+          BEQ LEFT
+          LDY CH
+          STA (BASE),Y
+          INC CH
+          LDA CH
+          CMP #40
+          BCC DONE
+  RETURN: LDA #0
+          STA CH
+          INC CV
+          LDA CV
+          CMP #24
+          BCC MOVED
+          DEC CV
+          JSR SCROLL
+  MOVED:  LDA CV
+          JSR FIND
+  DONE:   PLA
+          LDY KEEPY
+          RTS
+  LEFT:   LDA CH           ; one place back
+          BEQ DONE
+          DEC CH
+          JMP DONE</code></pre></figure>
+
+
+<p>Two codes aren’t letters. <code>8D</code>, which is ASCII’s 13 with bit 7 set, means “go to a new line”. <code>88</code> means “one place back”. Everything else is stored at the cursor, and the cursor moves on. After column 39 it goes to the next line by itself, by running into the piece of program that starts a new line.</p>
+<p>A and Y are the same at the end as they were at the beginning, and X isn’t touched. Every program that prints will be glad of that. Imagine a loop that uses Y as its counter and prints in the middle.</p>
+<h2 id="scrolling"><span class="number">9.3</span> Scrolling</h2>
+<p>What happens after line 23? The 24 lines have to move up by one, so that the top one is lost and the bottom one is free. That’s called <em>scrolling</em>.</p>
+
+
+<figure class="listing" id="lst-scroll9"><figcaption><span><b>Listing 9.3</b> Copy each line to the one above.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/09_screen_rom.rb#L77-L99">09_screen_rom.rb</a></figcaption><pre data-lang="asm" data-start="77"><code>  SCROLL: TXA
+          PHA
+          LDX #0
+          TXA
+          JSR FIND
+  UP:     LDA BASE         ; the line we were on becomes the upper one
+          STA UPPER
+          LDA BASE+1
+          STA UPPER+1
+          INX
+          TXA
+          JSR FIND
+          LDY #39
+  COPY:   LDA (BASE),Y
+          STA (UPPER),Y
+          DEY
+          BPL COPY
+          CPX #23
+          BNE UP
+          JSR CLEAR
+          PLA
+          TAX
+          RTS</code></pre></figure>
+
+
+<p><code>UPPER</code> always points to the line above the one in <code>BASE</code>. The loop copies 40 letters from <code>BASE</code> to <code>UPPER</code>, and then takes <code>BASE</code> over as the new <code>UPPER</code>. At the end, the last line is filled with spaces.</p>
+<p>There’s nothing in the hardware that helps with this. The lines don’t really move. 920 bytes are read and written again.</p>
+<figure id="fig-scroll9"><img src="../images/09_scroll.png" alt="A program that prints lines without stopping." style="width:74%" loading="lazy"><figcaption><b>Figure 9.1</b> A program that prints lines without stopping.</figcaption></figure>
+<h2 id="what-it-costs"><span class="number">9.4</span> What it costs</h2>
+<p>The lab measures one call of <code>SCROLL</code>.</p>
+<pre data-lang="out"><code>one scroll: 16373 cycles, 0.96 pictures</code></pre>
+<p>Let’s check that by hand. The inner loop has <code>LDA (BASE),Y</code> with 5 cycles, <code>STA (UPPER),Y</code> with 6, <code>DEY</code> with 2 and <code>BPL</code> with 3. That’s 16 for each letter. For 23 × 40 = 920 letters that’s 14,720. Clearing the last line and the work between the lines make up the rest.</p>
+<p>So a scroll takes nearly as long as one picture, and the computer can print no more than about sixty lines in a second, however short they are. If you’ve ever watched an old computer list a long program, that’s what you saw.</p>
+<p>You’d like it to be faster? There are two ways. One is to spend memory: a separate piece of program for every line, with the addresses built in, so that <code>LDA $0480,X</code> and <code>STA $0400,X</code> do the work. That’s 4 + 5 cycles instead of 5 + 6. The other way is hardware. If the screen didn’t always begin at <code>0400</code> but at an address in a register, a program would only have to change the register. The Apple II didn’t have that. The computer in <a href="../../game-boy/">Volume 5</a> will.</p>
+<h2 id="the-way-out"><span class="number">9.5</span> The way out</h2>
+
+
+<figure class="listing" id="lst-cout9"><figcaption><span><b>Listing 9.4</b> The front door.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/09_screen_rom.rb#L101-L103">09_screen_rom.rb</a></figcaption><pre data-lang="asm" data-start="101"><code>          .ORG $FDED
+  COUT:   JMP (OUT)
+  COUT1:  JMP SCREEN</code></pre></figure>
+
+
+<p><code>COUT</code> is what programs call to print, short for <em>character out</em>. It’s a jump through a pointer in RAM. After a reset, <code>OUT</code> points to <code>COUT1</code>, and that goes to the screen. A program can put another address there, and from then on everything that’s printed goes somewhere else: into a memory, to a printer, or to both. We’ll use that in <a href="../the-slots/">Chapter 20</a>.</p>
+<p>It’s worth remembering how this works. The ROM can’t be changed, and the programs that call <code>COUT</code> aren’t ours. But there’s one pair of boxes in between that anyone may change. Such a pair is called a <em>hook</em>.</p>
+<h2 id="exercises"><span class="number">9.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-9-1"><p><a href="#ex-9-1" class="exercise-number">9.1</a> The cursor is in line 5, column 39. What are <code>CH</code>, <code>CV</code> and <code>BASE</code> before and after printing an <code>A</code>?</p>
+</div><div class="exercise" id="ex-9-2"><p><a href="#ex-9-2" class="exercise-number">9.2</a> How many bytes do the two tables take? And how many would a routine take that works the address out as in <a href="../forty-letters-twenty-four-lines/">Chapter 5</a>? (Try to write it.)</p>
+</div><div class="exercise" id="ex-9-3"><p><a href="#ex-9-3" class="exercise-number">9.3</a> Why does <code>SCREEN</code> test for <code>8D</code> <em>before</em> it stores anything?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-9-4"><p><a href="#ex-9-4" class="exercise-number">9.4</a> Work out how many cycles a scroll takes with <code>LDA $0480,X</code> and <code>STA $0400,X</code> in a separate loop for every line, and how many bytes the program has. Let Ruby write the program, and measure it.</p>
+</div><div class="exercise" id="ex-9-5"><p><a href="#ex-9-5" class="exercise-number">9.5</a> Keep the top three lines still, so that a title can stay there. Which boxes will you need?</p>
+</div><div class="exercise" id="ex-9-6"><p><a href="#ex-9-6" class="exercise-number">9.6</a> Write a routine that turns every <code>E</code> into a <code>3</code>, and hook it in.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-9-7"><p><a href="#ex-9-7" class="exercise-number">9.7</a> While the lines are being copied, the television goes on drawing. What will the picture look like during a scroll? Does it matter whether we copy from top to bottom or the other way round?</p>
+</div></div>

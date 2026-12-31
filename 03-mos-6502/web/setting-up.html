@@ -1,0 +1,21 @@
+<p>If you’ve run the labs of the first two volumes, you have everything already. If you haven’t, follow the instructions in the appendix of <a href="../../digital-logic/">Volume 1</a> first.</p>
+<p>The files for the whole series come together in <code>circt-books</code>, with a folder for each volume. Keep the folders side by side, as they came, because the labs in this volume borrow tools from the first.</p>
+<p>In a terminal, go to the <code>circt-workspace</code> folder and say where the labs are:</p>
+<pre data-lang="sh"><code>export BOOK="../circt-books/03-mos-6502/labs"
+bundle exec ruby "$BOOK/01_meet.rb"</code></pre>
+<p>It should print eight lines, and the last is <code>box 000D holds 42, after 19 cycles</code>. (If <code>circt-books</code> isn’t next to <code>circt-workspace</code>, put its place where we’ve written <code>../circt-books</code>.)</p>
+<h2 id="from-chapter-8-onwards"><span class="number">A.1</span> From Chapter 8 onwards</h2>
+<p>Nearly every lab after <a href="../counting-in-tens/">Chapter 7</a> uses the second simulator, the one from <a href="../../digital-logic/towards-a-real-chip/">Chapter 22 of Volume 1</a>. If you skipped it then, do it now. The last line takes several minutes.</p>
+<pre data-lang="sh"><code>bundle exec rake deps:circt
+export PATH="$HOME/.local/bin:$PATH"
+export LD_LIBRARY_PATH="$HOME/.local/lib:${LD_LIBRARY_PATH:-}"
+bundle exec rake native:build native:check</code></pre>
+<p>You have to type the two <code>export</code> lines again in every new terminal.</p>
+<h2 id="the-processor-in-stages"><span class="number">A.2</span> The processor in stages</h2>
+<p>There are twelve files with a processor in them, from <code>10_cpu.rb</code> to <code>23_cpu.rb</code>. The number says after which chapter it looks like that. They all call it <code>CPU6502</code>, so you can only use one of them at a time.</p>
+<p>To compare one of them with the model, give the number of the chapter:</p>
+<pre data-lang="sh"><code>bundle exec ruby "$BOOK/10_random.rb" 15</code></pre>
+<h2 id="how-long-things-take"><span class="number">A.3</span> How long things take</h2>
+<p>Most of the labs finish in a few seconds. <code>08_sweep.rb</code> takes about a minute, and <code>21_mistakes.rb</code> and <code>21_everything.rb</code> take ten or twenty seconds each.</p>
+<h2 id="what-you-should-see"><span class="number">A.4</span> What you should see</h2>
+<p>The folder <code>03-mos-6502/results</code> has what each lab printed when we ran it. <code>22_second.rb</code> compares our processor with one that comes with circt, so if that one is improved, you’ll see fewer lines than we did.</p>

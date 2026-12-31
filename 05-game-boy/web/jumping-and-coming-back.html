@@ -1,0 +1,110 @@
+<p>A processor that can only go straight on isn’t much good. Now we add the jumps, and with them the stack.</p>
+<h2 id="three-ways-to-jump"><span class="number">14.1</span> Three ways to jump</h2>
+<p><code>JP nn</code> goes to an address. It gets the two bytes into Z and W, then spends one cycle putting them into PC, and then fetches from there.</p>
+<p><code>JR e</code> goes a short distance, up to 127 bytes forward or 128 back. The byte behind the code is a signed number, as with the 6502’s branches. The distance has to be added to PC, and this is a sum with 16 bits.</p>
+
+
+<figure class="listing" id="lst-hop14"><figcaption><span><b>Listing 14.1</b> The sum for a short jump.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L119-L120">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="119"><code>    base = mux(whole == number(:whole, :hop_sp), sp, pc)
+    hopped &lt;= base + cat(z[7].replicate(8), z)</code></pre></figure>
+
+
+<p><code>z[7].replicate(8)</code> repeats the sign eight times, which makes a number with 16 bits out of one with eight. You know this from <a href="../../digital-logic/">Volume 1</a>. The result goes back into W and Z, and the next step fetches from there.</p>
+
+
+<figure class="listing" id="lst-jumps14"><figcaption><span><b>Listing 14.2</b> The jumps without a condition. The star puts the steps of one list into another.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/14_plans.rb#L5-L9">14_plans.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>hop = [{whole: :hop}, finish(where: :wz)]
+PLANS[0x18] = [operand(:z), *hop]
+there = [{whole: :pc}, finish]
+PLANS[0xc3] = [operand(:z), operand(:w), *there]
+PLANS[0xe9] = [finish(where: :hl)]</code></pre></figure>
+
+
+<p>(The real processor does this sum with its ALU and the little adder, and saves the wires. The number of cycles is the same.)</p>
+<p><code>JP HL</code> is the shortest of all. The address is already there, so the next fetch simply uses HL instead of PC, and PC becomes the address behind it. One cycle.</p>
+<h2 id="conditions"><span class="number">14.2</span> Conditions</h2>
+<p><code>JR NZ,LOOP</code> jumps if the last result wasn’t zero. In our plans the step that gets the distance has <code>test: 1</code>. If the condition isn’t true, we go on with step 7 instead of the next one, and this is a plain fetch. So the rest of the plan is skipped.</p>
+
+
+<figure class="listing" id="lst-cond14"><figcaption><span><b>Listing 14.3</b> Conditions for jumps, calls and returns.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/14_plans.rb#L34-L39">14_plans.rb</a></figcaption><pre data-lang="ruby" data-start="34"><code>4.times do |i|
+  PLANS[0x20 + i * 8] = [operand(:z, test: 1), *hop]
+  PLANS[0xc2 + i * 8] = [operand(:z), operand(:w, test: 1), *there]
+  PLANS[0xc4 + i * 8] = [operand(:z), operand(:w, test: 1), *save_pc.(:pc)]
+  PLANS[0xc0 + i * 8] = [{test: 1}, *back, *there]
+end</code></pre></figure>
+
+
+<p>Two bits of the code say which condition: bit 4 chooses the flag, Z or C, and bit 3 whether it has to be 0 or 1.</p>
+
+
+<figure class="listing" id="lst-flag14"><figcaption><span><b>Listing 14.4</b> One multiplexer and one comparison for all conditional instructions.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/12_cpu.rb#L123-L124">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="123"><code>    flag = mux(code[4], fc, fz)
+    is_true &lt;= (flag == code[3])</code></pre></figure>
+
+
+<p>A jump that’s taken costs a cycle more than one that isn’t. The 6502 was the same.</p>
+<h2 id="the-stack"><span class="number">14.3</span> The stack</h2>
+<p>SP points at the last byte that was put on the stack. To put something on it, we first go down by one box and then write. A byte never travels alone here. It’s always a pair, high byte first, so in memory the low byte comes first again, like any other number.</p>
+
+
+<figure class="listing" id="lst-stack14"><figcaption><span><b>Listing 14.5</b> <code>PUSH</code> and <code>POP</code> for the four pairs.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/14_plans.rb#L17-L23">14_plans.rb</a></figcaption><pre data-lang="ruby" data-start="17"><code>make_room = {where: :sp}.merge(down)
+4.times do |p|
+  PLANS[0xc5 + p * 16] =
+    [make_room, push(:pair_hi, down), push(:pair_lo), finish]
+  PLANS[0xc1 + p * 16] =
+    [get(:sp, up), get(:sp, up.merge(into: :w)), finish(whole: :pair)]
+end</code></pre></figure>
+
+
+<p><code>PUSH</code> needs a cycle at the beginning only to move SP down. <code>POP</code> doesn’t, because it reads first and moves afterwards. That’s why one takes four cycles and the other three.</p>
+<p><code>CALL</code> is a jump that puts PC on the stack first, and <code>RET</code> gets it back.</p>
+
+
+<figure class="listing" id="lst-call14"><figcaption><span><b>Listing 14.6</b> Calls are made of the pieces that we have.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/14_plans.rb#L25-L31">14_plans.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>save_pc = lambda do |whole|
+  [make_room, push(:pc_hi, down), push(:pc_lo, whole: whole), finish]
+end
+back = [get(:sp, up), get(:sp, up.merge(into: :w))]
+PLANS[0xcd] = [operand(:z), operand(:w), *save_pc.(:pc)]
+PLANS[0xc9] = [*back, *there]
+PLANS[0xd9] = [*back, {whole: :pc, extra: :enable_now}, finish]</code></pre></figure>
+
+
+<p>Did you notice something? In the 6502, <code>JSR</code> puts an address on the stack that’s one too small, and <code>RTS</code> corrects it. Here it’s the address of the next instruction, without any correction. It takes one more cycle to have it right.</p>
+<p><code>RST</code> is a call to one of eight fixed addresses, <code>0000</code>, <code>0008</code>, <code>0010</code> and so on. The address is in the code itself, in the <code>y</code> part, so the instruction has only one byte.</p>
+<h2 id="a-call-in-slow-motion"><span class="number">14.4</span> A call in slow motion</h2>
+
+
+<figure class="listing" id="lst-calls14"><figcaption><span><b>Listing 14.7</b> Two times 3, in a subroutine.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/14_calls.rb#L6-L14">14_calls.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>          LD SP,$D000
+          LD B,3
+          CALL TWICE
+  STOP:   JR STOP
+  TWICE:  LD A,B
+          ADD A,A
+          RET NC
+          LD A,255
+          RET</code></pre></figure>
+
+
+<pre data-lang="out"><code>CALL nn       R 0005 CD         00 00 03 D000
+              R 0006 0A
+              R 0007 00
+              -
+              W CFFF 00
+              W CFFE 08
+LD A,B        R 000A 78         00 00 03 CFFE
+ADD A,A       R 000B 87         03 00 03 CFFE
+RET NC        R 000C D0         06 00 03 CFFE
+              -
+              R CFFE 08
+              R CFFF 00
+              -
+JR e          R 0008 18         06 00 03 D000</code></pre>
+<p>The registers here are A, F, B and SP. You can see <code>0008</code> go onto the stack and come back. <code>RET NC</code> has two quiet cycles: one for the test, and one for moving the address into PC.</p>
+<h2 id="beside-the-stack"><span class="number">14.5</span> Beside the stack</h2>
+<p>Two instructions add a signed byte to SP: <code>ADD SP,e</code> and <code>LD HL,SP+e</code>. The second one gives you a pointer into the stack, to look at something without taking it off. Compilers like that, because they keep the variables of a subroutine there. The flags are strange: they come from adding the <em>low</em> bytes, as if both were unsigned, and Z is always 0. That needed a column of its own, <code>z_is_0</code>. We’d never have thought of it, but it’s how the real one behaves, and there are programs that test it.</p>
+<p>232 of 501 codes now have a plan.</p>
+<h2 id="exercises"><span class="number">14.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-14-1"><p><a href="#ex-14-1" class="exercise-number">14.1</a><code>JR NZ,e</code> stands at <code>0150</code>, and the byte behind it is <code>FA</code>. Where does it jump to?</p>
+</div><div class="exercise" id="ex-14-2"><p><a href="#ex-14-2" class="exercise-number">14.2</a> SP is <code>D000</code>. What’s in which box after <code>PUSH BC</code>, if BC is <code>1234</code>?</p>
+</div><div class="exercise" id="ex-14-3"><p><a href="#ex-14-3" class="exercise-number">14.3</a> How long do <code>CALL</code> and <code>RET</code> take together? What does that say about very short subroutines?</p>
+</div><div class="exercise" id="ex-14-4"><p><a href="#ex-14-4" class="exercise-number">14.4</a> What does <code>RST $38</code> do, and why is it a good choice that its code is <code>FF</code>? Think of a processor that has run into an empty ROM.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-14-5"><p><a href="#ex-14-5" class="exercise-number">14.5</a> Write a program that puts the larger one of B and C into A.</p>
+</div><div class="exercise" id="ex-14-6"><p><a href="#ex-14-6" class="exercise-number">14.6</a> Write a subroutine that copies BC bytes from HL to DE. How many cycles does it take for each byte? Can you make it quicker by counting in another way?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-14-7"><p><a href="#ex-14-7" class="exercise-number">14.7</a><code>PUSH AF</code> puts the flags on the stack, <code>POP AF</code> gets them back, and the lower four bits of F are always 0. What does a program see that does <code>LD BC,$12FF</code>, <code>PUSH BC</code>, <code>POP AF</code>, <code>PUSH AF</code>, <code>POP BC</code>?</p>
+</div></div>

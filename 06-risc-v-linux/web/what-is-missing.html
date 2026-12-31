@@ -1,0 +1,85 @@
+<p>The last volume ended with four complaints. Let’s take them one at a time and see what each one asks for. Three of the answers will keep us busy for the whole book.</p>
+<h2 id="numbers-that-dont-fit"><span class="number">1.1</span> Numbers that don’t fit</h2>
+<p>How long does the processor of the Game Boy need to add two numbers of 32 bits? It has to do it byte by byte, and pass the carry along.</p>
+
+
+<figure class="listing" id="lst-wide1"><figcaption><span><b>Listing 1.1</b> A sum of four bytes on the SM83.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/01_wide.rb#L6-L21">01_wide.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>SUM = &lt;&lt;~'END'
+          LD HL,LEFT
+          LD DE,RIGHT
+          LD C,4
+          XOR A
+  NEXT:   LD A,(DE)
+          ADC A,(HL)
+          LD (HL+),A
+          INC DE
+          DEC C
+          JR NZ,NEXT
+  DONE:   NOP
+          .ORG $100
+  LEFT:   .BYTE $15,$CD,$5B,$07
+  RIGHT:  .BYTE $B1,$68,$DE,$3A
+END</code></pre></figure>
+
+
+<p>The lowest byte comes first, as always with this processor. The bench of <a href="../../game-boy/">Volume 5</a> runs it and counts.</p>
+<pre data-lang="out"><code>sum:    423a35c6
+cycles: 56, with 49 visits to the memory</code></pre>
+<p>56 cycles for one addition, and a cycle of that machine is four ticks. The addition itself takes four instructions out of 28. All the others fetch bytes, put them away, count and jump.</p>
+<p>We know how to do better, and it isn’t hard. In <a href="../../digital-logic/">Volume 1</a> an adder with eight bits was made of eight equal pieces, and nothing keeps us from using 32. If the registers have 32 bits as well, a sum is one instruction and one tick.</p>
+<h2 id="addresses-that-dont-fit"><span class="number">1.2</span> Addresses that don’t fit</h2>
+<p>With 32 bits in a register we get something else as a present. A register can hold an address, and 32 bits are enough for 4,294,967,296 of them. That’s 4 GB. Nobody will have to move banks in and out in this volume.</p>
+<div class="note"><p class="title">K, M and G</p>
+<p>1K is 1024, as before. 1M is 1024K, about a million, and 1G is 1024M, about a thousand million. B stands for byte, so 128 MB is 128 times 1,048,576 bytes.</p>
+</div>
+<p>It takes a little more than wires, though. A memory with 64K fits on the same chip as the processor and answers at once. One with 128 MB is too large for that, and it takes its time. We’ll have to live with a memory that lets us wait, and that’s what Part III is about.</p>
+<h2 id="one-thing-at-a-time"><span class="number">1.3</span> One thing at a time</h2>
+<p>The third complaint was that the console does one thing at a time. Suppose we want to run two programs, A and B, on one processor. It can only do one instruction at a time, or let’s say so for the moment. But it could do A for a hundredth of a second and then B for a hundredth of a second, and nobody would see the difference.</p>
+<p>For that, somebody must be able to take the processor away from A in the middle of what it’s doing, without asking, and give it back later so that A never finds out. We have something that can do the first half. It’s an interrupt from a timer. The second half is a matter of putting all the registers away carefully.</p>
+<h2 id="trust"><span class="number">1.4</span> Trust</h2>
+<p>And then there’s the last complaint, and it’s the one that changes the processor most. If A has a mistake in it, it may write over the memory of B, or switch off the interrupts and keep the processor for itself. It doesn’t even have to be a mistake.</p>
+<p>So there must be things that A can’t do, however hard it tries. A circuit has to check every single address that it uses. And there has to be one program for which these rules don’t hold, since somebody must make them. That program is the operating system.</p>
+<h2 id="the-plan"><span class="number">1.5</span> The plan</h2>
+<div class="table-wrap" id="tab-plan1"><table>
+<caption><b>Table 1.1</b> What’s missing, and where we’ll build it.</caption><thead>
+<tr>
+<th scope="col">Complaint</th>
+<th scope="col">What we need</th>
+<th scope="col">Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>numbers don’t fit</td>
+<td>32 registers of 32 bits</td>
+<td>Part I</td>
+</tr>
+<tr>
+<td>too slow</td>
+<td>several instructions at the same time</td>
+<td>Part II</td>
+</tr>
+<tr>
+<td>too little memory</td>
+<td>a large, slow memory behind small, fast ones</td>
+<td>Part III</td>
+</tr>
+<tr>
+<td>one thing at a time</td>
+<td>a timer that takes the processor away</td>
+<td>Part IV</td>
+</tr>
+<tr>
+<td>no trust</td>
+<td>modes, and addresses that are checked</td>
+<td>Part IV</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>We could take the processor of <a href="../../mos-6502/">Volume 3</a> and make everything wider. It would work, and other people have done just that. But the instructions of that time were made for a world in which memory was small and registers were expensive. Many of them read a box, calculate and write a box, all in one, and each kind is a little different. That will be in our way as soon as we want to work on several at once. So we start with a clean sheet, and with instructions that were designed for what we have in mind.</p>
+<h2 id="exercises"><span class="number">1.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-1-1"><p><a href="#ex-1-1" class="exercise-number">1.1</a> How many bytes are 4 GB exactly, as a power of two? How many of the console’s banks of 16K would that be?</p>
+</div><div class="exercise" id="ex-1-2"><p><a href="#ex-1-2" class="exercise-number">1.2</a> A processor does 50 million instructions in a second and switches between ten programs. Each one gets its turn for a hundredth of a second. How many instructions is a turn, and how long does a program wait until it’s its turn again?</p>
+</div><div class="exercise" id="ex-1-3"><p><a href="#ex-1-3" class="exercise-number">1.3</a> Look at <a href="#lst-wide1">Listing 1.1</a>. How many times does each of the six instructions in the loop run, and how many visits to the memory does each need? Compare with the 49 that we counted.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-1-4"><p><a href="#ex-1-4" class="exercise-number">1.4</a> The program that switches between A and B is a program, too. Where are its own registers kept while A is running?</p>
+</div><div class="exercise" id="ex-1-5"><p><a href="#ex-1-5" class="exercise-number">1.5</a> Think of a machine in your home that has a processor in it. Which of the four complaints would matter for it, and which wouldn’t?</p>
+</div></div>

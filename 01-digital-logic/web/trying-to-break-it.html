@@ -1,0 +1,111 @@
+<p>The machine has added up three bytes and got the right answer. Does that mean it works?</p>
+<p>Suppose somebody had made the counter eight bits wide by mistake. Three bytes would still come out right. A list of 256 would be taken for an empty one, and we’d never have known. A test can only find a mistake that it gives a chance to show itself. So testing is a matter of thinking what might be wrong, and arranging for it to matter.</p>
+<p>In this chapter we’ll test the machine on whole pages, with pauses in unpredictable places, and check it at every step.</p>
+<h2 id="knowing-the-right-answer"><span class="number">21.1</span> Knowing the right answer</h2>
+<p>To check an answer, you need to know the right one, and you have to find it in some <em>other</em> way. If your check works in the same way as the machine, it may make the same mistakes.</p>
+<p>Our testbench keeps a copy of the page in a Ruby list called <code>page</code>. This is how it finds the bytes that ought to be added:</p>
+<pre data-lang="ruby"><code>expected = page.rotate(base).first(n)</code></pre>
+<p><code>rotate(base)</code> turns the list round so that the item at position <code>base</code> comes first, and <code>first(n)</code> takes the first <code>n</code>. Then <code>expected.sum % 256</code> is the checksum. There’s no clock here, no address that counts up, and no register. It has nothing in common with the machine except the answer. A separate way of finding the right answer is called a <em>reference model</em>.</p>
+<p>Never let the reference peek at the machine. Suppose we’d checked each step by reading <code>total</code>, adding the next byte in Ruby, and comparing that with the next <code>total</code>. If the machine then added some byte twice, the wrong total would become part of our next prediction, and every step after that would look right.</p>
+<h2 id="checking-every-step"><span class="number">21.2</span> Checking every step</h2>
+<p>In <a href="../putting-someone-in-charge/">Chapter 19</a> we wrote down what must be true after <em>k</em> bytes: the count, the address and the total. We’ll check all of it, before and after every edge.</p>
+
+
+<figure class="listing" id="lst-stress"><figcaption><span><b>Listing 21.1</b> Adding up a list, with pauses, and checking everything.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/21_stress.rb#L3-L32">21_stress.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>def scan_page(u, page, base, n, rng)
+  edge(u, go: 1, count: n, base: base, ready: 1) { check(u, take: 0) }
+  done = n.zero? ? 1 : 0
+  check(u, total: 0, done: done, busy: 1 - done, remaining: n)
+  expected = page.rotate(base).first(n)
+  stalls = 0
+  expected.each_with_index do |byte, i|
+    slot = (base + i) &amp; 255
+    prior = expected.first(i).sum &amp; 255
+    rng.rand(0..2).times do
+      edge(u, go: 0, ready: 0) do
+        check(u, take: 0, word: byte, address: slot, wrap: 0)
+      end
+      check(u, total: prior, remaining: n - i, address: slot, done: 0)
+      stalls += 1
+    end
+    edge(u, go: 0, ready: 1) do
+      check(u, busy: 1, remaining: n - i, word: byte, address: slot)
+      check(u, take: 1, total: prior, wrap: (prior + byte) &gt;&gt; 8)
+    end
+    done = i + 1 == n ? 1 : 0
+    check(u, total: (prior + byte) % 256, remaining: n - i - 1,
+          busy: 1 - done, done: done)
+  end
+  result = expected.sum % 256
+  edge(u, go: 0, ready: 0)
+  check(u, busy: 0, done: 0, take: 0, total: result)
+  printf "base %02X size %3d stalls %3d total %02X\n", base, n, stalls, result
+  result
+end</code></pre></figure>
+
+
+<p>It’s long, but there’s nothing new in it. For each byte,</p>
+<ul>
+<li>lines 12 to 18 make zero, one or two pauses, and check that nothing moves;</li>
+<li>lines 19 to 22 offer the byte, and check that the machine is about to take it;</li>
+<li>lines 23 to 25 check that the count, the total and <code>done</code> are right afterwards.</li>
+</ul>
+<p><code>rng.rand(0..2)</code> gives 0, 1 or 2 at random. (<code>&amp; 255</code> is another way to write <code>% 256</code>, and <code>&gt;&gt; 8</code> moves a number eight places to the right, which is the same as dividing by 256.)</p>
+<p>The loop runs once for each byte in <code>expected</code>. It doesn’t wait for the machine to say <code>done</code>. That’s deliberate. If the machine broke in such a way that it never finished, a test that waited for it would never finish either. This one will fail a check, and tell us where.</p>
+<h2 id="choosing-the-numbers"><span class="number">21.3</span> Choosing the numbers</h2>
+<p>The first full page has the address itself in every box: 0 in box 0, 1 in box 1, and so on. Adding all 256 gives 32,640, which is <code>7F80</code> in hex. So the checksum is <code>80</code>, wherever you start.</p>
+<p>It’s a neat test, and its neatness is a weakness. Suppose somebody had connected the scanner’s byte input to the <em>address</em> by mistake. With this page we’d never know. So then we fill the page with random bytes and do it again, for lists of 0, 1, 2, 3, 255 and 256 bytes. Those are the lengths that are most likely to cause trouble, the shortest and the longest. We start at <code>FF</code>, so that the address wraps after the very first byte.</p>
+<pre data-lang="out"><code>base FE size 256 stalls 266 total 80
+base FF size   0 stalls   0 total 00
+base FF size   1 stalls   1 total 71
+base FF size   2 stalls   3 total C2
+base FF size   3 stalls   4 total 29
+base FF size 255 stalls 223 total 4B
+base FF size 256 stalls 251 total 57</code></pre>
+<p>(“Stalls” are pauses.) If it’s random, how is it that you’ll see the same numbers when you run it? A computer makes “random” numbers by a calculation that begins with a number called the <em>seed</em>. Ours is 42. The same seed always gives the same numbers. It means that when a test fails you can run it again and it will fail in the same way, which makes the mistake much easier to find.</p>
+<p>The lab also resets the machine in the middle of a job, and asks it for 257 and 511 bytes, the smallest and the largest numbers that it should refuse.</p>
+<h2 id="a-mistake-that-the-answer-doesnt-show"><span class="number">21.4</span> A mistake that the answer doesn’t show</h2>
+<p>We’ve known since <a href="../adding-up-a-list/">Chapter 1</a> that swapping two bytes doesn’t change a checksum. The lab <code>21_fault.rb</code> runs the machine twice, once with <code>F8 19 19</code> in the memory and once with <code>19 F8 19</code>, and records the total after each byte.</p>
+<div class="table-wrap" id="tab-fault"><table>
+<caption><b>Table 21.1</b> The right list, and one with two bytes swapped.</caption><thead>
+<tr>
+<th scope="col">After byte</th>
+<th scope="col">Right list</th>
+<th scope="col">Wrong list</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>F8</code></td>
+<td><code>19</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>11</code></td>
+<td><code>11</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>2A</code></td>
+<td><code>2A</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If you looked only at the end you’d say that both runs were fine. Even if you looked at the last two steps you’d say so.</p>
+<p>This is why, when something is wrong, you should look for the <em>first</em> place where the machine and the reference disagree. Everything after that may be a consequence of it, and some of what comes after may even look healthy. Go to that edge, and work backwards.</p>
+<ul>
+<li>If the address is wrong, look at the program counter, and at <code>take</code>.</li>
+<li>If the address is right and the byte is wrong, look at what was written into the memory, and when.</li>
+<li>If the byte is right and <code>take</code> is wrong, look at <code>busy</code> and <code>ready</code>.</li>
+<li>If all of those are right and the new total is wrong, there’s not much left. Look at the adder, the clear and the register’s enable.</li>
+</ul>
+<p>It’s slower than guessing, for about the first five minutes.</p>
+<h2 id="exercises"><span class="number">21.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-21-1"><p><a href="#ex-21-1" class="exercise-number">21.1</a> In the output above, the first random byte was <code>71</code>. What were the second and third?</p>
+</div><div class="exercise" id="ex-21-2"><p><a href="#ex-21-2" class="exercise-number">21.2</a> A job needs one edge to start, one for each byte and one for each pause. How many edges did the first line take?</p>
+</div><div class="exercise" id="ex-21-3"><p><a href="#ex-21-3" class="exercise-number">21.3</a> For each of these mistakes, say which line of the output would be the first to go wrong: the counter is eight bits wide; the address stops at <code>FF</code> and doesn’t wrap; the machine ignores <code>ready</code>.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-21-4"><p><a href="#ex-21-4" class="exercise-number">21.4</a> Make the mistakes in Exercises 19.6, 20.4 and 20.5 again, one at a time, and run <code>21_stress.rb</code>. Which does it catch?</p>
+</div><div class="exercise" id="ex-21-5"><p><a href="#ex-21-5" class="exercise-number">21.5</a> Change <code>rng.rand(0..2)</code> to <code>rng.rand(0..0)</code>, so that there are never any pauses. The test still passes. Name a mistake that it can no longer find, and check that it can’t.</p>
+</div><div class="exercise" id="ex-21-6"><p><a href="#ex-21-6" class="exercise-number">21.6</a> Add some counters to the testbench to find out which rows of <a href="../putting-someone-in-charge/#tab-scan">Table 19.1</a> are visited. Are there any that aren’t?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-21-7"><p><a href="#ex-21-7" class="exercise-number">21.7</a> Write a program that makes one small change at a time to a copy of <code>19_scanner.rb</code> or <code>19_control.rb</code>, such as changing an <code>&amp;</code> to a <code>|</code>, runs the test, and lists the changes that <em>weren’t</em> noticed. For each of them, decide whether the test is too weak or whether the change makes no difference.</p>
+</div></div>

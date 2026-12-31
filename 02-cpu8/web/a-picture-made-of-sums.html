@@ -1,0 +1,59 @@
+<p>Each pair of numbers <em>cx</em>, <em>cy</em> gives a point that stays or a point that flies off. So take a whole screen full of pairs. Let the columns stand for <em>cx</em> and the rows for <em>cy</em>, and put a dot where the point stays and a <code>#</code> where it goes.</p>
+<pre data-lang="out"><code>################################################################################
+##################################################......########################
+##################################################......########################
+##################################################......########################
+###########################################.............########################
+###########################################.............########################
+#####################################..........................#################
+#####################################..........................#################
+#################.....................................................##########
+#################.....................................................##########
+#################.....................................................##########
+...............................................................#################
+...............................................................#################
+#################.....................................................##########
+#################.....................................................##########
+#################.....................................................##########
+#####################################..........................#################
+#####################################..........................#################
+###########################################.............########################
+###########################################.............########################
+##################################################......########################
+##################################################......########################
+##################################################......########################
+################################################################################</code></pre>
+<p>If we could count in something finer than quarters, the edge of the shape would be full of curls and spikes, and however close you looked you’d find more of them. It’s called the Mandelbrot set, after Benoit Mandelbrot, who had computers draw it around 1980. Ours is a rough sketch. But it’s the same shape: a large body, a round head on its left with an antenna, and a bud above and below.</p>
+<h2 id="columns-and-rows"><span class="number">18.1</span> Columns and rows</h2>
+<p>The screen has 80 columns, and we want <em>cx</em> to go from −2 to 1. That’s −8 to 4 in quarters, or thirteen different values for 80 columns. So about six columns side by side have the same <em>cx</em>. For the 24 rows, <em>cy</em> goes from about −1.2 to 1.2, eleven different values. (Letters are about twice as tall as they are wide, which is why we need more columns than rows.)</p>
+
+
+<figure class="listing" id="lst-axes"><figcaption><span><b>Listing 18.1</b> What each column and each row stands for.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/18_picture.rb#L5-L6">18_picture.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>XS = Array.new(COLUMNS) { |n| (-8 + 12.0 * n / 79).round }
+YS = Array.new(ROWS) { |n| (-4.8 + 9.6 * n / 23).round }</code></pre></figure>
+
+
+<p>That’s why the picture is made of blocks. There are only 13 × 11 = 143 different points in it.</p>
+<h2 id="tables"><span class="number">18.2</span> Tables</h2>
+<p><code>XS</code> is a list of 80 numbers. Our processor could work them out as it goes along, but it would need fractions that are finer than quarters. It’s much easier to work them out here, once, and put the 80 answers in the memory. Then the program just looks up the number of the column.</p>
+<p>A list of answers that have been worked out beforehand is called a <em>look-up table</em>. You spend some memory and save some time. The multiplication table that you learned at school is one.</p>
+<p>There’s another thing that a table can do for us. The program will have to ask “is this number more than 64?”, and our processor has no instruction for that. It can only ask whether something is 0. We could think up some trick with masks. But there’s a table that does it at once.</p>
+
+
+<figure class="listing" id="lst-classes"><figcaption><span><b>Listing 18.2</b> One table to answer two questions.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/18_picture.rb#L7">18_picture.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>CLASSES = Array.new(256) { |n| n &lt; 16 ? 2 : (n &lt;= 64 ? 1 : 0) }</code></pre></figure>
+
+
+<p>It has an entry for each of the 256 numbers a byte can hold. If you look up a number and find a 0, the number was more than 64. That’s the circle test.</p>
+<p>What about the 2? That answers a question about the size of <em>x</em> or <em>y</em> on its own. If <em>x</em> is 16 or more, then <em>x</em> × <em>x</em> is 256 or more, and it won’t fit in a byte. So we must check <em>before</em> we multiply. A 2 in the table says “less than 16, so it’s safe to square”. And if <em>x</em> is 16 or more, the point is certainly outside the circle and we needn’t square anything.</p>
+<p>15 × 15 is 225, which fits.</p>
+<p>So each number falls into one of three classes: 2 for less than 16, 1 for 16 to 64, and 0 for more than 64.</p>
+<h2 id="a-model-to-compare-with"><span class="number">18.3</span> A model to compare with</h2>
+<p><code>picture</code> in <code>18_picture.rb</code> gives the 24 rows of text that you see above, 1,284 hashes and 636 dots. We’ve written it without any thought for how a processor would do it. When the processor has drawn its picture, we’ll compare the two.</p>
+<p>A simple program that says what the right answer is, used to check a more complicated thing, is a <em>reference model</em>. In <a href="../../digital-logic/">Volume 1</a> a few lines of Ruby were the reference model for the scanner, and CPU8 has been the one for our processor. This is one for a program. It ought to be as plain as you can make it, since you’re going to believe it.</p>
+<h2 id="exercises"><span class="number">18.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-18-1"><p><a href="#ex-18-1" class="exercise-number">18.1</a> What’s in <code>XS</code> for column 0? For column 79? How many columns have <em>cx</em> = 0?</p>
+</div><div class="exercise" id="ex-18-2"><p><a href="#ex-18-2" class="exercise-number">18.2</a> The picture is the same upside down. Look at the rule for hopping and say why. Does it save any work?</p>
+</div><div class="exercise" id="ex-18-3"><p><a href="#ex-18-3" class="exercise-number">18.3</a> How many bytes do the three tables need?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-18-4"><p><a href="#ex-18-4" class="exercise-number">18.4</a> The shape of the picture depends on the limit of twelve hops. What would happen to it with a limit of 3? With a limit of 100?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-18-5"><p><a href="#ex-18-5" class="exercise-number">18.5</a> Try it. Change <code>LIMIT</code> in <code>17_hops.rb</code> and look at the picture.</p>
+</div><div class="exercise" id="ex-18-6"><p><a href="#ex-18-6" class="exercise-number">18.6</a> Use a different letter for each number of hops, from a space for few to <code>@</code> for many. It’s a much more interesting picture.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-18-7"><p><a href="#ex-18-7" class="exercise-number">18.7</a> The picture has 143 different points, and the program will work out 1,920. Describe how it could work out each point only once. How many bytes would it need to remember the answers?</p>
+</div></div>

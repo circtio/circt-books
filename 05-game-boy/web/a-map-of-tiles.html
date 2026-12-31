@@ -1,0 +1,100 @@
+<p>We have tiles and a panel. In this chapter we connect them, with a map that says which tile goes where. The first design does everything by the clock, as the Apple II did.</p>
+<h2 id="whats-in-the-memory"><span class="number">4.1</span> What’s in the memory</h2>
+<p>The picture memory has 8192 boxes. The first 6144 of them are for the shapes of the tiles, which is enough for 384 tiles of 16 bytes. The rest is for the map. It has 32 columns and 32 rows, more than fit on the glass, and there’s one byte for each square: the number of the tile.</p>
+<div class="table-wrap" id="tab-vram4"><table>
+<caption><b>Table 4.1</b> The picture memory. (There’s a second map behind the first one. We’ll use it in <a href="../a-window-on-top/">Chapter 7</a>.)</caption><thead>
+<tr>
+<th scope="col">Boxes</th>
+<th scope="col">What’s in them</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0000</code> to <code>17FF</code></td>
+<td>shapes of the tiles, 16 bytes each</td>
+</tr>
+<tr>
+<td><code>1800</code> to <code>1BFF</code></td>
+<td>the map: 32 × 32 numbers of tiles</td>
+</tr>
+<tr>
+<td><code>1C00</code> to <code>1FFF</code></td>
+<td>the second map</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For testing we want a landscape. We draw it with signs again, one for each tile.</p>
+
+
+<figure class="listing" id="lst-land4"><figcaption><span><b>Listing 4.1</b> A part of the map, <code>LAND</code>. Each sign is a tile.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/04_land.rb#L40-L49">04_land.rb</a></figcaption><pre data-lang="asm" data-start="40"><code>              /\
+             /++\
+            /++++\         /\
+       T   /++++++\   T   /++\  T
+  *    t  /++++++++\ *t  /++++\ t
+  ================================
+  ###########%####################
+  ######%#######o######========%##
+  ##%########%#########ooo########
+  ########o##########%############</code></pre></figure>
+
+
+<p><code>+</code> is a tile for the inside of a hill, <code>/</code> and <code>\</code> are its slopes, <code>=</code> is grass on top of the ground, <code>o</code> a stone, and so on. The shapes stand above it in the same file. <code>land_memory</code> puts everything into a list of 8192 bytes.</p>
+<h2 id="three-questions-for-each-tile"><span class="number">4.2</span> Three questions for each tile</h2>
+<p>To draw a dot in line <code>line</code> and column <code>x</code>, the circuit asks the memory three things.</p>
+<ol>
+<li>Which tile is it? That’s in the map, in row <code>line ÷ 8</code> and column <code>x ÷ 8</code>.</li>
+<li>What are the low bits of this row of the tile? The row is what’s left when you divide <code>line</code> by 8.</li>
+<li>And what are the high bits?</li>
+</ol>
+<p>Dividing by 8 means leaving out the lowest three bits, so the addresses are made by laying bits side by side.</p>
+
+
+<figure class="listing" id="lst-boxes4"><figcaption><span><b>Listing 4.2</b> The two addresses. <code>time</code> is <code>tick</code> minus 80.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/04_screen.rb#L29-L31">04_screen.rb</a></figcaption><pre data-lang="ruby" data-start="29"><code>    number_box = cat(lit(6, width: 3), line[7..3], time[7..3])
+    tile_box = cat(lit(0, width: 1), number, line[2..0], time[2])
+    box &lt;= mux(time[2..1] == 0, number_box, tile_box)</code></pre></figure>
+
+
+<p>The map begins at <code>1800</code>, which is <code>110</code> followed by ten zeros. Then come five bits for the row and five for the column. A tile begins at 16 times its number, then come three bits for its row and one that says low or high.</p>
+<div class="example" id="exm-address4"><p class="title"><b>Example 4.1</b> One dot by hand</p>
+<p>Take line 90, column 45. 90 ÷ 8 is 11, and 2 are left. 45 ÷ 8 is 5, and 5 are left. So the number of the tile is in box</p>
+<blockquote>
+<p>1800 + 32 × 11 + 5 = 1800 + 165 (hexadecimal) = 1965</p>
+</blockquote>
+<p>Suppose there’s a 7 in it. Tile 7 begins at <code>0070</code>. We want its row 2, so the two bytes are in <code>0074</code> and <code>0075</code>. The dot is number 5 from the left, which is bit 2 in each of them.</p>
+</div>
+<h2 id="eight-ticks-for-a-tile"><span class="number">4.3</span> Eight ticks for a tile</h2>
+<p>We have eight ticks until the next tile is needed, and three questions to ask. Our memory answers a tick after it’s asked, so each question gets two ticks: one to ask, and one in which the answer is there. That’s six, and in the last two we wait.</p>
+<figure id="fig-eight4"><svg viewBox="0.0 0.0 407.0 58.0" width="705" height="101" role="img" aria-label="The work for one tile. The dots of a tile come out while the next one is being fetched."><text x="59.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="89.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">1</text><text x="119.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">2</text><text x="149.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">3</text><text x="179.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">4</text><text x="209.2" y="8" text-anchor="middle" font-size="7.5" fill="#555">5</text><text x="239.2" y="8" text-anchor="middle" font-size="7.5" fill="#555">6</text><text x="269.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">7</text><text x="299.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="329.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">1</text><text x="359.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">2</text><text x="389.0" y="8" text-anchor="middle" font-size="7.5" fill="#555">3</text><text x="37.4" y="27.0" text-anchor="end" font-size="8.5" class="mono">memory</text><path d="M44.4,24.0 L46.6,18 H102.1 L104.3,24.0 L102.1,30 H46.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="74.4" y="26.8" text-anchor="middle" font-size="8.0" class="mono">number</text><path d="M104.3,24.0 L106.5,18 H162.1 L164.3,24.0 L162.1,30 H106.5 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="134.3" y="26.8" text-anchor="middle" font-size="8.0" class="mono">low</text><path d="M164.3,24.0 L166.5,18 H222.0 L224.2,24.0 L222.0,30 H166.5 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="194.2" y="26.8" text-anchor="middle" font-size="8.0" class="mono">high</text><path d="M224.2,24.0 L226.4,18 H281.9 L284.1,24.0 L281.9,30 H226.4 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="254.2" y="26.8" text-anchor="middle" font-size="8.0" class="mono">-</text><path d="M284.1,24.0 L286.3,18 H341.9 L344.1,24.0 L341.9,30 H286.3 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="314.1" y="26.8" text-anchor="middle" font-size="8.0" class="mono">number</text><path d="M344.1,24.0 L346.3,18 H401.8 L404.0,24.0 L401.8,30 H346.3 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="374.0" y="26.8" text-anchor="middle" font-size="8.0" class="mono">low</text><text x="37.4" y="48.0" text-anchor="end" font-size="8.5" class="mono">dots</text><path d="M44.4,45.0 L46.6,39 H281.9 L284.1,45.0 L281.9,51 H46.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="164.3" y="47.8" text-anchor="middle" font-size="8.0" class="mono">the tile before</text><path d="M284.1,45.0 L286.3,39 H401.8 L404.0,45.0 L401.8,51 H286.3 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="344.1" y="47.8" text-anchor="middle" font-size="8.0" class="mono">this tile</text></svg><figcaption><b>Figure 4.1</b> The work for one tile. The dots of a tile come out while the next one is being fetched.</figcaption></figure>
+
+
+<figure class="listing" id="lst-parts4"><figcaption><span><b>Listing 4.3</b> The answers are put away in ticks 1, 3 and 5. At the end of tick 7 both bytes go into the shift registers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/04_screen.rb#L45-L50">04_screen.rb</a></figcaption><pre data-lang="ruby" data-start="45"><code>    part = time[2..0]
+    number &lt;= mux(part == 1, data, number)
+    low &lt;= mux(part == 3, data, low)
+    high &lt;= mux(part == 5, data, high)
+    queue_low &lt;= mux(part == 7, low, queue_low &lt;&lt; 1)
+    queue_high &lt;= mux(part == 7, high, queue_high &lt;&lt; 1)</code></pre></figure>
+
+
+<p>The drawing always lags eight ticks behind the fetching, so the first dot is sent at tick 88.</p>
+
+
+<figure class="listing" id="lst-palette4"><figcaption><span><b>Listing 4.4</b> Two bits from the shift registers, the palette, and the signals for the panel.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/04_screen.rb#L33-L38">04_screen.rb</a></figcaption><pre data-lang="ruby" data-start="33"><code>    color = cat(queue_high[7], queue_low[7])
+    dot &lt;= case_select(color, {1 =&gt; bgp[3..2], 2 =&gt; bgp[5..4], 3 =&gt; bgp[7..6]},
+                       default: bgp[1..0])
+    # The first tile is ready after eight ticks.
+    shift &lt;= in_picture &amp; (tick &gt;= 88) &amp; (tick &lt; 248)
+    latch &lt;= in_picture &amp; (tick == 248)</code></pre></figure>
+
+
+<h2 id="a-landscape"><span class="number">4.4</span> A landscape</h2>
+<p>The lab uses <code>picture_machine</code>, which puts a <code>Scan</code>, a <code>Screen</code> and a memory together and leads the registers of the screen out as pins. So far there’s only one, the palette <code>bgp</code>.</p>
+<figure id="fig-map4"><img src="../images/04_map.png" alt="360 tiles, but only 16 different ones." style="width:62%" loading="lazy"><figcaption><b>Figure 4.2</b> 360 tiles, but only 16 different ones.</figcaption></figure>
+<p>It has cost 256 bytes for the shapes and 1024 for the map. If you want another landscape, you change some numbers in the map. If you want the water to move, you write another 16 bytes into the tile for the water, and all of it moves at once.</p>
+<h2 id="exercises"><span class="number">4.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-4-1"><p><a href="#ex-4-1" class="exercise-number">4.1</a> Which box has the number of the tile in the lower right corner of the glass?</p>
+</div><div class="exercise" id="ex-4-2"><p><a href="#ex-4-2" class="exercise-number">4.2</a> In line 3, the map says that the tile is number <code>1A</code>. From which two boxes do the dots come?</p>
+</div><div class="exercise" id="ex-4-3"><p><a href="#ex-4-3" class="exercise-number">4.3</a> How many times is the memory read during one picture? How many times would it be if the circuit remembered the numbers of the tiles for eight lines?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-4-4"><p><a href="#ex-4-4" class="exercise-number">4.4</a> Make the water move by changing a single tile, and count how many dots on the glass become different. Then make it night with the palette.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-4-5"><p><a href="#ex-4-5" class="exercise-number">4.5</a> Our circuit fetches 21 tiles in a line and shows 20. Which one is wasted, and why does it do no harm?</p>
+</div><div class="exercise" id="ex-4-6"><p><a href="#ex-4-6" class="exercise-number">4.6</a> Suppose we want to move the picture to the left by three dots. What would have to change in this design? Try to answer before you go on.</p>
+</div></div>

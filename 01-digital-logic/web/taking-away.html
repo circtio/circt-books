@@ -1,0 +1,200 @@
+<p>Our machine has to count down the number of boxes left, so it must be able to subtract. We could build a new circuit for it. It turns out that we don’t have to. In this chapter we’ll persuade the adder from <a href="../adding-two-bytes/">Chapter 8</a> to do both jobs, and then see how a circuit can tell us that its answer didn’t fit.</p>
+<h2 id="subtracting-with-an-adder"><span class="number">10.1</span> Subtracting with an adder</h2>
+<p>Taking away 25 is the same as adding −25. And we know how to make −25: invert the bits of 25 and add 1. So</p>
+<pre data-lang="out"><code>a - b  is the same as  a + ~b + 1</code></pre>
+<p>We have an adder. We need to invert <code>b</code>, and we need to add an extra 1. The adder has a place for that already. It’s the input <code>cin</code>, the carry into column 0, which we have been setting to 0.</p>
+<p>Now suppose we want one circuit that can add <em>or</em> subtract, whichever we ask for. Let a signal called <code>sub</code> be 1 for subtracting. When it’s 1 we want <code>~b</code>, and when it’s 0 we want <code>b</code> as it stands. Look back at the truth table for XOR:</p>
+<ul>
+<li><code>b ^ 0</code> is <code>b</code>.</li>
+<li><code>b ^ 1</code> is <code>~b</code>.</li>
+</ul>
+<p>So an XOR gate is an inverter that can be switched on and off. We use eight, one for each bit of <code>b</code>, with <code>sub</code> as the switch. The same signal goes to <code>cin</code>, and supplies the extra 1 just when it’s needed.</p>
+<figure id="fig-addsub"><svg viewBox="-14.0 -64.6 405.6 126.6" width="703" height="219" role="img" aria-label="An adder that can also subtract."><path d="M7.0,0.0 L75.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M75.0,0.0 L69.5,2.4 L69.5,-2.4 z" fill="#1b1b1b"></path><path d="M149.0,0.0 L220.6,-0.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M220.6,-0.2 L215.1,2.3 L215.1,-2.6 z" fill="#1b1b1b"></path><path d="M141.4,-54.6 L181.0,-54.6 L181.0,-40.2 L220.6,-40.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M220.6,-40.2 L215.1,-37.8 L215.1,-42.6 z" fill="#1b1b1b"></path><path d="M294.6,-18.2 L351.6,-18.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M351.6,-18.2 L346.1,-15.8 L346.1,-20.6 z" fill="#1b1b1b"></path><path d="M10.0,52.0 L112.0,52.0 L112.0,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M112.0,20.0 L114.4,25.5 L109.6,25.5 z" fill="#1b1b1b"></path><path d="M10.0,52.0 L257.6,52.0 L257.6,12.8" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M257.6,12.8 L260.0,18.3 L255.2,18.3 z" fill="#1b1b1b"></path><text x="0.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">b</tspan></text><rect x="75.0" y="-20.0" width="74.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="112.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Eight XORs</tspan></text><rect x="220.6" y="-49.2" width="74.0" height="62.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="257.6" y="-15.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Adder</tspan></text><text x="134.4" y="-51.5" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">a</tspan></text><text x="369.6" y="-15.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">result</tspan></text><text x="0.0" y="55.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">sub</tspan></text><text x="133.8" y="48.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">to </tspan><tspan font-size="7.82" class="mono">cin</tspan></text></svg><figcaption><b>Figure 10.1</b> An adder that can also subtract.</figcaption></figure>
+
+
+<figure class="listing" id="lst-reuse"><figcaption><span><b>Listing 10.1</b> Adding and subtracting with one adder.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/10_reuse.rb#L3-L27">10_reuse.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class SharedAdd &lt; CIRCT::Component
+  input :a, width: 8
+  input :b, width: 8
+  input :sub
+  output :result, width: 8
+  output :cout
+  output :overflow
+  wire :rhs, width: 8
+  wire :carry
+  wire :steps, width: 8
+
+  instance :chain, ByteAdder
+  port :a =&gt; [:chain, :a]
+  port :rhs =&gt; [:chain, :b]
+  port :sub =&gt; [:chain, :cin]
+  port [:chain, :sum] =&gt; :result
+  port [:chain, :cout] =&gt; :carry
+  port [:chain, :carries] =&gt; :steps
+
+  behavior do
+    rhs &lt;= b ^ sub.replicate(8)
+    cout &lt;= carry ^ sub
+    overflow &lt;= steps[7] ^ steps[6]
+  end
+end</code></pre></figure>
+
+
+<p><code>rhs</code> is short for “right-hand side”, the second number in the sum. The lines about <code>cout</code> and <code>overflow</code> are for later in the chapter.</p>
+<div class="example" id="exa-sub"><p class="title"><b>Example 10.1</b> Taking 1 from 42</p>
+<p><code>a</code> is 00101010 and <code>b</code> is 00000001. With <code>sub</code> = 1, the XOR gates turn <code>b</code> into 11111110. The adder works out 00101010 + 11111110 + 1. In nine bits that’s 100101001. Keep eight, and the answer is 00101001, which is 41.</p>
+</div>
+<h2 id="when-the-answer-is-below-zero"><span class="number">10.2</span> When the answer is below zero</h2>
+<p>What is 0 − 1? For signed numbers it’s −1, and there’s no difficulty. For unsigned numbers there’s no answer, since they don’t go below 0. The circuit wraps, and gives <code>FF</code>, or 255.</p>
+<p>When we subtract on paper and a column is too small, we borrow from the column to the left. If the leftmost column has to borrow, there’s nowhere to borrow from. So a circuit that subtracts has an output for “I had to borrow”, and it’s called the <em>borrow</em>. It’s 1 when <em>a</em> is less than <em>b</em>, reading both as unsigned.</p>
+<p>Can we get it from the adder? We’re adding <code>~b + 1</code>, which is 256 − <em>b</em> when read as unsigned. So the adder is really working out <em>a</em> + 256 − <em>b</em>. If <em>a</em> is at least <em>b</em>, that’s 256 or more, and the carry out is 1. If <em>a</em> is less than <em>b</em>, it’s under 256, and the carry out is 0.</p>
+<p>So the adder’s carry is the <em>opposite</em> of the borrow. Line 24 deals with that. When <code>sub</code> is 1 it inverts the carry, using XOR as a switchable inverter once more. The output <code>cout</code> then means “the unsigned answer didn’t fit”, for adding and for subtracting alike.</p>
+<h2 id="when-a-signed-answer-doesnt-fit"><span class="number">10.3</span> When a signed answer doesn’t fit</h2>
+<p>A signed byte can be anything from −128 to 127. What happens if you add 127 and 1?</p>
+<pre data-lang="out"><code>          0 1 1 1 1 1 1 1       127
+        + 0 0 0 0 0 0 0 1         1
+        -----------------
+          1 0 0 0 0 0 0 0       −128 when read as signed</code></pre>
+<p>The answer ought to be 128, and it has come out as −128. This is called <em>overflow</em>. It’s not the same as a carry. There was no carry out of the top column here. And −1 + 1 <em>did</em> have a carry, but its answer of 0 was quite right. So we need a second warning.</p>
+<p>When you add, overflow can happen only if both numbers have the same sign. (If one is negative and one is positive, the answer lies somewhere between them, and it’s bound to fit.) And you can recognise it because the answer comes out with the wrong sign. Two positive numbers can’t have a negative sum.</p>
+<p>There’s a quick way for the circuit to detect it. Look at the leftmost column, the one with the sign bits.</p>
+<ul>
+<li>If both sign bits are 0, the answer’s sign bit should be 0. It goes wrong if a carry comes <em>in</em>. No carry goes out.</li>
+<li>If both are 1, the answer’s sign bit should be 1. It goes wrong if <em>no</em> carry comes in. But a carry goes out.</li>
+<li>If one is 0 and the other is 1, the column passes on whatever carry comes in, and overflow is impossible.</li>
+</ul>
+<p>In both of the bad cases, the carry into the column differs from the carry out. In all the good cases they’re the same. “Differs” means XOR. The adder’s <code>carries</code> output lets us see both, and line 25 is <code>steps[7] ^ steps[6]</code>.</p>
+<p>It works for subtraction too, because subtraction here is an addition.</p>
+<h2 id="flags"><span class="number">10.4</span> Flags</h2>
+<p>One-bit remarks about an answer are called <em>flags</em>. We’ve met two, and there are two more that everyone uses.</p>
+<div class="table-wrap" id="tab-flagnames"><table>
+<caption><b>Table 10.1</b> The four usual flags.</caption><thead>
+<tr>
+<th scope="col">Flag</th>
+<th scope="col">It’s 1 when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C, for carry</td>
+<td>the answer doesn’t fit when read as unsigned</td>
+</tr>
+<tr>
+<td>V, for overflow</td>
+<td>the answer doesn’t fit when read as signed</td>
+</tr>
+<tr>
+<td>Z, for zero</td>
+<td>the answer is 0</td>
+</tr>
+<tr>
+<td>N, for negative</td>
+<td>the sign bit of the answer is 1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The circuit doesn’t know whether you think of your numbers as signed or unsigned, so it gives you both C and V. You look at the one that matters to you.</p>
+<p><a href="#tab-flags">Table 10.2</a> has some examples in four bits, where an unsigned number can be 0 to 15 and a signed one −8 to 7. Work through each line.</p>
+<div class="table-wrap" id="tab-flags"><table>
+<caption><b>Table 10.2</b> Flags for some four-bit sums.</caption><thead>
+<tr>
+<th scope="col">Sum</th>
+<th scope="col">As unsigned</th>
+<th scope="col">As signed</th>
+<th scope="col">Answer</th>
+<th scope="col">C</th>
+<th scope="col">V</th>
+<th scope="col">Z</th>
+<th scope="col">N</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>3</code> + <code>2</code></td>
+<td>3 + 2 = 5</td>
+<td>3 + 2 = 5</td>
+<td><code>5</code></td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>F</code> + <code>1</code></td>
+<td>15 + 1 = 16</td>
+<td>−1 + 1 = 0</td>
+<td><code>0</code></td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>7</code> + <code>1</code></td>
+<td>7 + 1 = 8</td>
+<td>7 + 1 = 8</td>
+<td><code>8</code></td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>8</code> + <code>8</code></td>
+<td>8 + 8 = 16</td>
+<td>−8 + −8 = −16</td>
+<td><code>0</code></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>0</code> − <code>1</code></td>
+<td>0 − 1 = −1</td>
+<td>0 − 1 = −1</td>
+<td><code>F</code></td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In the last line, C is 1 because an unsigned number can’t be −1, and V is 0 because a signed one can.</p>
+<h2 id="the-tests"><span class="number">10.5</span> The tests</h2>
+<p>The library has an adder-subtractor of its own, <code>AddSub</code>, with outputs for all four flags. The lab <code>10_flags.rb</code> tests it in four bits, for every pair of numbers. The expected flags come straight from the meanings in <a href="#tab-flagnames">Table 10.1</a>.</p>
+
+
+<figure class="listing" id="lst-overflow"><figcaption><span><b>Listing 10.2</b> Would this signed answer fit?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/10_flags.rb#L3-L6">10_flags.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>def overflow(x, bits)
+  top = 1 &lt;&lt; (bits - 1)
+  (-top...top).cover?(x) ? 0 : 1
+end</code></pre></figure>
+
+
+<p><code>(-top...top).cover?(x)</code> asks whether <code>x</code> is at least <code>-top</code> and less than <code>top</code>. For four bits, <code>top</code> is 8.</p>
+
+
+<figure class="listing" id="lst-flags-tb"><figcaption><span><b>Listing 10.3</b> Working out the flags that we expect.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/10_flags.rb#L21-L29">10_flags.rb</a></figcaption><pre data-lang="ruby" data-start="21"><code>      [0, 1].each do |mode|
+        drive(both, a: a, b: b, sub: mode)
+        exact = mode == 0 ? x + y : x - y
+        unsigned = mode == 0 ? a + b : a - b
+        carry = (0..15).cover?(unsigned) ? 0 : 1
+        r = unsigned % 16
+        check(both, result: r, cout: carry, overflow: overflow(exact, 4),
+              negative: r[3], zero: r.zero? ? 1 : 0)
+      end</code></pre></figure>
+
+
+<p>Ruby’s own numbers can be as large or as small as you like. So <code>exact</code> and <code>unsigned</code> are the true answers, and we just ask whether each of them fits. <code>r[3]</code> is the sign bit of a four-bit answer.</p>
+<p>Then <code>10_reuse.rb</code> checks our own circuit against the library’s, for 98 sums with bytes.</p>
+<h2 id="exercises"><span class="number">10.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-10-1"><p><a href="#ex-10-1" class="exercise-number">10.1</a> Work out <code>19</code> − <code>08</code> with the method of this chapter: invert, add, add 1. Show the carries.</p>
+</div><div class="exercise" id="ex-10-2"><p><a href="#ex-10-2" class="exercise-number">10.2</a> Give the answer and all four flags for these sums in eight bits: <code>80</code> − <code>01</code>, <code>7F</code> + <code>7F</code>, <code>C0</code> + <code>40</code>, <code>05</code> − <code>05</code>.</p>
+</div><div class="exercise" id="ex-10-3"><p><a href="#ex-10-3" class="exercise-number">10.3</a> After working out <em>a</em> − <em>b</em> for two unsigned numbers, which flags tell you that <em>a</em> and <em>b</em> were equal? That <em>a</em> was less than <em>b</em>? That <em>a</em> was greater?</p>
+</div><div class="exercise" id="ex-10-4"><p><a href="#ex-10-4" class="exercise-number">10.4</a> Can Z and N both be 1? Can Z and V?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-10-5"><p><a href="#ex-10-5" class="exercise-number">10.5</a> In <a href="#lst-reuse">Listing 10.1</a>, connect <code>sub</code> to <code>rhs</code> as now, but connect a constant 0 to <code>cin</code>. What does the circuit give for 42 − 1? For 42 + 1?</p>
+</div><div class="exercise" id="ex-10-6"><p><a href="#ex-10-6" class="exercise-number">10.6</a> Change line 24 to <code>cout &lt;= carry</code>. Does the test find it? Which of the 98 sums could show the difference?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-10-7"><p><a href="#ex-10-7" class="exercise-number">10.7</a> When you turn up the volume of a recording, you’d rather a loud note stuck at the loudest level than wrapped round to a different one. Make an adder for signed bytes that gives 127 when the answer is too large and −128 when it’s too small.</p>
+</div><div class="exercise" id="ex-10-8"><p><a href="#ex-10-8" class="exercise-number">10.8</a> Subtract two <em>sixteen</em>-bit numbers with two eight-bit subtractors. The library’s <code>Subtractor</code> has an input <code>bin</code> for a borrow coming in and an output <code>bout</code> for the borrow going out. Which of the two parts gives you C and V for the whole answer? How do you find Z?</p>
+</div></div>

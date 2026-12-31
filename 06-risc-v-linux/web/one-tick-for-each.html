@@ -1,0 +1,111 @@
+<p>With the registers and the ALU at hand, we can put together a processor that does sums. It’ll need one tick for each instruction, whatever it is.</p>
+<p>The 6502 took between two and eight cycles for an instruction, because it had one memory and had to go there several times. Here every instruction goes there once to be fetched. Loads and stores go a second time, and for them we’ll simply have a second memory, or rather a second door into the same one. Then nothing has to wait for anything else, and there’s no controller and no list of states.</p>
+<figure id="fig-one6"><svg viewBox="-34.0 -24.0 416.0 126.0" width="707" height="214" role="img" aria-label="Everything happens between two rises of the clock."><path d="M30.0,62.0 L70.0,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M70.0,62.0 L64.5,64.4 L64.5,59.6 z" fill="#1b1b1b"></path><path d="M112.0,42.0 L112.0,0.0 L182.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M182.0,0.0 L176.5,2.4 L176.5,-2.4 z" fill="#1b1b1b"></path><path d="M154.0,62.0 L182.0,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M182.0,62.0 L176.5,64.4 L176.5,59.6 z" fill="#1b1b1b"></path><path d="M266.0,0.0 L336.0,0.0 L336.0,42.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M336.0,42.0 L333.6,36.5 L338.4,36.5 z" fill="#1b1b1b"></path><path d="M266.0,62.0 L294.0,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M294.0,62.0 L288.5,64.4 L288.5,59.6 z" fill="#1b1b1b"></path><path d="M336.0,82.0 L336.0,98.0 L224.0,98.0 L224.0,82.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M224.0,82.0 L226.4,87.5 L221.6,87.5 z" fill="#1b1b1b"></path><rect x="-30.0" y="42.0" width="60.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-25.0,82.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">PC</tspan></text><rect x="70.0" y="42.0" width="84.0" height="40.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="112.0" y="60.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">memory</tspan></text><text x="112.0" y="70.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">instructions</tspan></text><rect x="182.0" y="-20.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="224.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">decoder</tspan></text><rect x="182.0" y="42.0" width="84.0" height="40.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="224.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">registers</tspan></text><rect x="294.0" y="42.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="336.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ALU</tspan></text><text x="280.0" y="94.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">result</tspan></text></svg><figcaption><b>Figure 6.1</b> Everything happens between two rises of the clock.</figcaption></figure>
+<h2 id="the-decoder"><span class="number">6.1</span> The decoder</h2>
+<p>The decoder looks at an instruction and says what it wants. All of its outputs are single wires, except for the number.</p>
+
+
+<figure class="listing" id="lst-dec6"><figcaption><span><b>Listing 6.1</b> The lowest two bits are always <code>11</code>, so we leave them out.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/06_decoder.rb#L16-L29">06_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code>    op = inst[6..2]
+    f3 = inst[14..12]
+    is = -&gt;(code) { op == code }
+    sums = is.(0b01100)
+    small_sums = is.(0b00100)
+    lui = is.(0b01101)
+    auipc = is.(0b00101)
+
+    # The number in the instruction, with its sign
+    sign = inst[31]
+    i = cat(sign.replicate(21), inst[30..20])
+    u = cat(inst[31..12], lit(0, width: 12))
+    imm &lt;= mux(lui | auipc, u, i)
+</code></pre></figure>
+
+
+<p>The lambda <code>is</code> compares. Then the number is put together. The i shape gets 21 copies of the sign in front, and together with the other bits that makes 32. That’s what <code>replicate</code> does. In the u shape, 12 zeros go to the end.</p>
+
+
+<figure class="listing" id="lst-dec6b"><figcaption><span><b>Listing 6.2</b> What the ALU gets, and what it should do.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/06_decoder.rb#L30-L37">06_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>    writes &lt;= lit(1, width: 1)
+    from_pc &lt;= auipc
+    from_zero &lt;= lui
+    use_imm &lt;= ~sums
+    # Everything that isn't a sum adds: a register and a distance.
+    which &lt;= mux(sums | small_sums, f3, lit(0, width: 3))
+    other &lt;= inst[30] &amp; (sums | (small_sums &amp; (f3 == 5)))
+  end</code></pre></figure>
+
+
+<p><code>lui</code> can use the ALU too. It adds its number to 0. <code>auipc</code> adds it to the PC. So the only thing that’s special about them is what goes into the left side.</p>
+<p>For <code>other</code> we have to be careful. In the r shape, bit 30 tells <code>sub</code> from <code>add</code>. In <code>addi</code> the same bit belongs to the number, and <code>addi a0, a0, -1</code> mustn’t become a subtraction. Only in the shifts does it have a meaning again.</p>
+<h2 id="the-processor"><span class="number">6.2</span> The processor</h2>
+
+
+<figure class="listing" id="lst-cpu6"><figcaption><span><b>Listing 6.3</b> From the PC to the instruction, from there to the registers, to the ALU and back to the registers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/06_cpu.rb#L39-L48">06_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="39"><code>    i_addr &lt;= pc
+    inst &lt;= i_word
+    rd &lt;= inst[11..7]
+    rs1 &lt;= inst[19..15]
+    rs2 &lt;= inst[24..20]
+    left &lt;= mux(from_pc, pc, mux(from_zero, lit(0, width: 32), a))
+    right &lt;= mux(use_imm, imm, b)
+    saves &lt;= writes &amp; done
+    value &lt;= result
+</code></pre></figure>
+
+
+<p>And the clock moves on to the next instruction.</p>
+
+
+<figure class="listing" id="lst-pc6"><figcaption><span><b>Listing 6.4</b> The only registers besides <code>x1</code> to <code>x31</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/06_cpu.rb#L54-L59">06_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="54"><code>  # In the first tick after the reset, the PC is still 0 and nothing is done.
+  sequential clock: :clk, reset: :rst, reset_values: {pc: 0, done: 0} do
+    done &lt;= lit(1, width: 1)
+    pc &lt;= mux(done, pc + 4, start)
+  end
+end</code></pre></figure>
+
+
+<p><code>done</code> is there for us. It says that in this tick an instruction is being done, and together with <code>done_pc</code>, <code>done_rd</code> and <code>done_value</code> we can watch from outside. A wire that’s only for looking doesn’t cost much, and it’ll make our tests simple for the whole book.</p>
+<h2 id="on-the-table"><span class="number">6.3</span> On the table</h2>
+<p>To try it, we put the processor on a table with a memory beside it. The memory has 4096 words, in four rows of bytes. Next chapter’s stores will need them. <code>Bench</code> plays the person at the table. It lets the clock run until an instruction is done and writes down which register has changed.</p>
+
+
+<figure class="listing" id="lst-step6"><figcaption><span><b>Listing 6.5</b> One instruction further.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/06_table.rb#L87-L94">06_table.rb</a></figcaption><pre data-lang="ruby" data-start="87"><code>  # Go on until an instruction is done. Gives back where it stood, and
+  # which register has which new value.
+  def step
+    tick until look(:done) == 1
+    row = [look(:done_pc), look(:done_rd), look(:done_value)]
+    @x[row[1]] = row[2] if row[1] != 0
+    tick
+    row</code></pre></figure>
+
+
+<p>Here’s a program of eight lines. Each <code>li</code> becomes two instructions.</p>
+
+
+<figure class="listing" id="lst-prog6"><figcaption><span><b>Listing 6.6</b> A first program.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/06_run.rb#L6-L13">06_run.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>          li   a0, 1000000
+          li   a1, 234567
+          add  a2, a0, a1
+          sub  a3, a1, a0
+          srai a4, a3, 4
+          xori a5, a4, -1
+          sltu a6, a0, a1
+          auipc a7, 1</code></pre></figure>
+
+
+<pre data-lang="out"><code>where     instruction  register     new value
+00000000  000f4537     a0    000f4000  999424
+00000004  24050513     a0    000f4240  1000000
+00000008  000395b7     a1    00039000  233472
+0000000c  44758593     a1    00039447  234567
+00000010  00b50633     a2    0012d687  1234567
+00000014  40a586b3     a3    fff45207  -765433
+00000018  4046d713     a4    ffff4520  -47840
+0000001c  fff74793     a5    0000badf  47839
+00000020  00b53833     a6    00000000  0
+00000024  00001897     a7    00001024  4132
+10 ticks</code></pre>
+<p>Ten instructions in ten ticks. The addition that took 56 cycles in <a href="../what-is-missing/">Chapter 1</a> is the line at <code>00000010</code>.</p>
+<h2 id="exercises"><span class="number">6.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-6-1"><p><a href="#ex-6-1" class="exercise-number">6.1</a> What are the outputs of the decoder for <code>sub a3, a1, a0</code>? And for <code>lui a0, 0xf4</code>?</p>
+</div><div class="exercise" id="ex-6-2"><p><a href="#ex-6-2" class="exercise-number">6.2</a> Why does the first instruction give 999,424 and not a million?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-6-3"><p><a href="#ex-6-3" class="exercise-number">6.3</a> Leave out the <code>&amp; (sums | …)</code> in the line for <code>other</code>. Which instruction in <a href="#lst-prog6">Listing 6.6</a> goes wrong, and what’s the result?</p>
+</div><div class="exercise" id="ex-6-4"><p><a href="#ex-6-4" class="exercise-number">6.4</a> Run the version of <a href="../a-small-set-of-instructions/#exm-abs2">Example 2.1</a> that needs no branch on this processor, with −7, 7, 0 and <code>80000000</code>. One of the answers is odd. Why can’t it be right?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-6-5"><p><a href="#ex-6-5" class="exercise-number">6.5</a> Which way through <a href="#fig-one6">Figure 6.1</a> is the longest for a signal? What does that mean for the clock?</p>
+</div></div>

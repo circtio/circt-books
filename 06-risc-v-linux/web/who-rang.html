@@ -1,0 +1,82 @@
+<p>The serial port has a wire on which it can call when a letter has come. The disk will have one too, and a real board has dozens. The processor has only a single input for all of them. So somebody has to collect the calls and sort them.</p>
+<h2 id="someone-at-the-desk"><span class="number">31.1</span> Someone at the desk</h2>
+<p>In the Game Boy that was a register with five bits. Here it’s a device of its own, called the <em>PLIC</em>, for <em>platform-level interrupt controller</em>. Think of the person at the reception desk of a hotel. Each device has a number, and each number has a priority. There’s a list for M and one for S that say who wants to hear of which device. And there’s a limit for each: whoever isn’t above it has to wait.</p>
+<div class="table-wrap" id="tab-plic31"><table>
+<caption><b>Table 31.1</b> The registers of the PLIC, from <code>0c000000</code>. Each has 32 bits.</caption><thead>
+<tr>
+<th scope="col">Address</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>000004</code> × number</td>
+<td>how urgent the device is, from 0, never, to 7</td>
+</tr>
+<tr>
+<td><code>001000</code></td>
+<td>who’s calling</td>
+</tr>
+<tr>
+<td><code>002000</code>, <code>002080</code></td>
+<td>which devices M wants to hear of, and which S</td>
+</tr>
+<tr>
+<td><code>200000</code>, <code>201000</code></td>
+<td>the limits for M and for S</td>
+</tr>
+<tr>
+<td><code>200004</code>, <code>201004</code></td>
+<td>the counter: who is it?</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>On our board, the disk is number 1 and the serial port is number 10.</p>
+<h2 id="ill-take-it"><span class="number">31.2</span> I’ll take it</h2>
+<p>The last register is the clever one. When the kernel gets an interrupt, it reads there and gets the number of the most urgent device. With that it has also said <em>I’ll take it</em>. The PLIC won’t ring for this device again until the kernel writes the same number back, which means <em>it’s done</em>. In between it may ring for others.</p>
+
+
+<figure class="listing" id="lst-claim31"><figcaption><span><b>Listing 31.1</b> A load that changes something, as with the serial port.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/31_plic.rb#L54-L60">31_plic.rb</a></figcaption><pre data-lang="ruby" data-start="54"><code>    # Reading at the counter means "I'll take it", and writing "it's done".
+    counter = (at == 0x200004) | (at == 0x201004)
+    given = mux(at[12], best1, best0)
+    taken = -&gt;(n) { counter &amp; re &amp; (given == n) }
+    done = -&gt;(n) { counter &amp; we &amp; (din == n) }
+    rung &lt;= disk | (rung &amp; ~taken.(1))
+    busy1 &lt;= taken.(1) | (busy1 &amp; ~done.(1))</code></pre></figure>
+
+
+<p>The two devices ring in different ways. The serial port keeps its wire at 1 as long as there’s a letter in the queue. The disk only gives a short pulse when an order is finished, and the PLIC has to remember it. That’s <code>rung</code>.</p>
+<figure id="fig-plic31"><svg viewBox="-48.0 -19.0 336.0 80.0" width="582" height="139" role="img" aria-label="One wire for M and one for S, however many devices there are."><path d="M44.0,0.0 L70.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M70.0,0.0 L64.5,2.4 L64.5,-2.4 z" fill="#1b1b1b"></path><path d="M44.0,42.0 L106.0,42.0 L106.0,15.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M106.0,15.0 L108.4,20.5 L103.6,20.5 z" fill="#1b1b1b"></path><path d="M170.0,0.0 L196.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M196.0,0.0 L190.5,2.4 L190.5,-2.4 z" fill="#1b1b1b"></path><path d="M140.0,15.0 L140.0,42.0 L196.0,42.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M196.0,42.0 L190.5,44.4 L190.5,39.6 z" fill="#1b1b1b"></path><rect x="-44.0" y="-15.0" width="88.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">disk</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">number 1</tspan></text><rect x="-44.0" y="27.0" width="88.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="40.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">serial port</tspan></text><text x="0.0" y="50.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">number 10</tspan></text><rect x="70.0" y="-15.0" width="100.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="120.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">PLIC</tspan></text><text x="120.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">who's most urgent?</tspan></text><rect x="196.0" y="-15.0" width="88.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="240.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">mip bit 11</tspan></text><text x="240.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">for M</tspan></text><rect x="196.0" y="27.0" width="88.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="240.0" y="40.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">mip bit 9</tspan></text><text x="240.0" y="50.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">for S</tspan></text></svg><figcaption><b>Figure 31.1</b> One wire for M and one for S, however many devices there are.</figcaption></figure>
+<h2 id="waiting-without-asking"><span class="number">31.3</span> Waiting without asking</h2>
+<p>In <a href="../a-wire-to-the-outside/">Chapter 22</a> the processor asked thousands of times if a key had been pressed. Now we do it better. A program that wants a key asks the kernel. If there’s none, the kernel marks the program as waiting and lets another one run. When a key comes, the port rings, the kernel looks who’s waiting, and gives it the letter.</p>
+
+
+<figure class="listing" id="lst-came31"><figcaption><span><b>Listing 31.2</b> From the desk to the program that’s waiting.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/keys.c#L36-L49">programs/keys.c</a></figcaption><pre data-lang="c" data-start="36"><code>// A letter has come. Does anybody wait for one?
+void letter_came(void) {
+  unsigned who = PLIC(0x201004);       // "I'll take it"
+  if (who == SERIAL) {
+    while (STATE &amp; 1) letters[came++ % 16] = DATA;
+  }
+  if (who != 0) PLIC(0x201004) = who;  // "it's done"
+  for (int i = 0; i &lt; 2; i++) {
+    if (programs[i].waits &amp;&amp; taken != came) {
+      programs[i].kept[10] = letters[taken++ % 16];
+      programs[i].waits = 0;
+    }
+  }
+}</code></pre></figure>
+
+
+<p>The letter goes into <code>kept[10]</code>, which is the place for <code>a0</code>. When the program goes on, <code>ecall</code> seems to have come back with an answer, although a long time may have passed.</p>
+<p>One program waits for keys and says how far the other one has got. The other counts as quickly as it can.</p>
+<pre data-lang="out"><code>&lt;a019285&gt;
+&lt;b038189&gt;
+&lt;c057132&gt;</code></pre>
+<p>The keys came about 100,000 ticks apart. In all that time the counting program did nearly all of the work, and the one that waited cost nothing. Put a real key press, a tenth of a second, in the place of our 100,000 ticks, and that’s five million ticks in which a computer can do something else.</p>
+<h2 id="exercises"><span class="number">31.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-31-1"><p><a href="#ex-31-1" class="exercise-number">31.1</a> Both devices ring at the same time and have the same priority. Who comes first? And if the serial port is at 2 and the disk at 1?</p>
+</div><div class="exercise" id="ex-31-2"><p><a href="#ex-31-2" class="exercise-number">31.2</a> What happens if the kernel forgets to write the number back?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-31-3"><p><a href="#ex-31-3" class="exercise-number">31.3</a> Let the serial port also ring when the queue for sending is empty, and use it for printing: the program’s letters go into a list in the kernel, and the interrupt handler sends them on. How many ticks do the programs gain? Try it with a wire that is ten times as slow, too.</p>
+</div><div class="exercise" id="ex-31-4"><p><a href="#ex-31-4" class="exercise-number">31.4</a> Press ten keys at once in the lab, so that they come while the kernel is busy. Are they all there afterwards?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-31-5"><p><a href="#ex-31-5" class="exercise-number">31.5</a> Some computers let each device write its number directly into a memory cell instead of using a wire. What are the advantages?</p>
+</div></div>

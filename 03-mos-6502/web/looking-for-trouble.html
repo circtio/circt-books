@@ -1,0 +1,139 @@
+<p>At every stage we ran random programs, and at every stage there was no difference. That sounds good. But how do we know that the test would have found a mistake if there had been one?</p>
+<p>You met this question in <a href="../../cpu8/">Volume 2</a>, and the answer was to make mistakes on purpose. We’ll do that again. This time the test will let us down, and it’s worth seeing how.</p>
+<h2 id="interrupts-at-random"><span class="number">21.1</span> Interrupts at random</h2>
+<p>First, something that’s still missing. <code>10_random.rb</code> never touches the two interrupt pins. <code>21_everything.rb</code> does. It’s the same idea, a random program on the processor and on the model. But in every cycle there’s a small chance that <code>irq_n</code> goes down, and a smaller one for <code>nmi_n</code>.</p>
+<p>The model doesn’t have pins. How does it know when an interrupt should happen? We tell it. When the processor is about to fetch and <code>ask</code> is 1, the test calls the model’s <code>interrupt</code>, with the right vector, and not <code>step</code>.</p>
+
+
+<figure class="listing" id="lst-told"><figcaption><span><b>Listing 21.1</b> The model is told when an interrupt is let in.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/21_everything.rb#L16-L25">21_everything.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code>    if s.peek(:ask) == 1
+      vector = s.peek(:nmi_waiting) == 1 ? 0xfffa : 0xfffe
+      taken[vector] += 1
+      model.interrupt(vector)
+    else
+      return model.log.length unless codes.include?(model.memory[model.pc])
+
+      model.step
+      used[model.last] += 1
+    end</code></pre></figure>
+
+
+<p>That’s a weakness, and you should know about it. The model can say whether the interrupt was carried out correctly, down to every byte on the stack. It can’t say whether it should have happened <em>at that moment</em>. For that we have the little experiments of the last two chapters.</p>
+<pre data-lang="out"><code>97806 cycles, 21829 instructions, 151 of 151 used
+75 IRQs and 1436 NMIs let in, no difference</code></pre>
+<p>There are few IRQs because random programs tend to have I set. Each interrupt sets it, and so does every other flag instruction that comes along.</p>
+<h2 id="eight-mistakes"><span class="number">21.2</span> Eight mistakes</h2>
+<p><code>21_mistakes.rb</code> makes eight wrong processors. As in <a href="../../cpu8/">Volume 2</a>, it reads the file with the processor in it, swaps one piece of text for another, and gives the result a new name.</p>
+<div class="table-wrap" id="tab-mistakes"><table>
+<caption><b>Table 21.1</b> Eight mistakes that somebody could easily make.</caption><thead>
+<tr>
+<th scope="col">Mistake</th>
+<th scope="col">What’s wrong</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>branch goes on from the wrong page</td>
+<td>the state <code>FIX</code> is left out</td>
+</tr>
+<tr>
+<td>index stays in the page</td>
+<td>a wrong guess isn’t put right</td>
+</tr>
+<tr>
+<td><code>JMP ($xxFF)</code> gets the right box</td>
+<td>the famous mistake, “mended”</td>
+</tr>
+<tr>
+<td><code>PLA</code> leaves Z alone</td>
+<td>somebody forgot that it sets flags</td>
+</tr>
+<tr>
+<td><code>PHP</code> pushes B as 0</td>
+<td>only an interrupt should do that</td>
+</tr>
+<tr>
+<td><code>RTS</code> forgets the last step</td>
+<td>it returns to one box too early</td>
+</tr>
+<tr>
+<td><code>CPY</code> changes the carry only</td>
+<td>N isn’t set</td>
+</tr>
+<tr>
+<td><code>(zp),Y</code> goes round in page zero</td>
+<td>the high half of the pointer isn’t put right</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each of them is given three tests. The first is the adding program from <a href="../a-model-in-ruby/">Chapter 3</a>. The second is 25 random programs. We’ll come to the third.</p>
+<pre data-lang="out"><code>                                          sum     random  awkward
+nothing changed                           missed  missed  missed
+branch goes on from the wrong page        missed  caught  caught
+index always assumed to stay in the page  caught  caught  caught
+JMP ($xxFF) gets the right box            missed  missed  caught
+PLA leaves Z alone                        missed  missed  caught
+PHP pushes B as 0                         missed  caught  caught
+RTS forgets the last step                 missed  caught  caught
+CPY changes the carry only                missed  caught  caught
+(zp),Y goes round in page zero            missed  caught  caught</code></pre>
+<p>(The first line is the processor with nothing changed. All the tests ought to “miss” it, and if they didn’t we’d have a problem.)</p>
+<p>The adding program finds one out of eight. That’s no surprise. The random programs find six, and miss two. Why those two?</p>
+<h2 id="rare-things"><span class="number">21.3</span> Rare things</h2>
+<p><code>JMP ($xxFF)</code> needs a <code>6C</code> followed by an <code>FF</code>. Our random memory is made of opcodes, and <code>FF</code> isn’t one. The only way to get one is for the program to store an <code>FF</code> somewhere and run into it later, just after a <code>6C</code>. You could run it for a very long time before that happened.</p>
+<p><code>PLA</code> is different. The wrong processor sets N but not Z. You’d notice if a zero came off the stack while Z was 0, or the other way round. In a random memory, a byte is 0 about once in 151 times, and <code>PLA</code> itself comes up about once in 151 instructions. If you ran it for long enough, you’d find it. But 25 programs weren’t enough.</p>
+<p>A random test is good at finding what you hadn’t thought of, as long as it isn’t rare. It’s bad at coincidences. And the places where hardware goes wrong are mostly coincidences: the end of a page, a zero, the largest number.</p>
+<p>So let’s make those more common.</p>
+
+
+<figure class="listing" id="lst-awkward"><figcaption><span><b>Listing 21.2</b> Making the rare things common.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/21_mistakes.rb#L25-L28">21_mistakes.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>AWKWARD = proc do |memory, random|
+  (0..0x1ff).each { |box| memory[box] = [0x00, 0xff, 0x80, 0x7f, 0x01].sample(random: random) }
+  1500.times { memory[random.rand(65_000), 2] = [0x6c, 0xff] }
+end</code></pre></figure>
+
+
+<p>In page zero and on the stack there are now only five different numbers: <code>00</code>, <code>FF</code>, <code>80</code>, <code>7F</code> and <code>01</code>. They’re the ones at the edges, where a carry comes or a sign changes. And in 1,500 places there’s a <code>6C FF</code>. (<code>list.sample(random: random)</code> picks one thing from a list.)</p>
+<p>That’s the third column. It finds all eight. A test like this, whose random numbers are steered towards the places where trouble is likely, is called <em>constrained random</em> testing, and it’s how most processors are tested today.</p>
+<p>And the real one, with nothing changed, gets through this harder test as well.</p>
+<h2 id="which-is-better"><span class="number">21.4</span> Which is better?</h2>
+<p>You now have four kinds of test, and each has found something that the others can’t.</p>
+<div class="table-wrap" id="tab-tests"><table>
+<caption><b>Table 21.2</b> Four ways to test a processor.</caption><thead>
+<tr>
+<th scope="col">Test</th>
+<th scope="col">Good at</th>
+<th scope="col">Bad at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all cases</td>
+<td>leaving no doubt</td>
+<td>anything with more than about 25 bits of input</td>
+</tr>
+<tr>
+<td>a program with a known answer</td>
+<td>showing that everything works together</td>
+<td>nearly every mistake</td>
+</tr>
+<tr>
+<td>random programs</td>
+<td>what you didn’t think of</td>
+<td>rare coincidences</td>
+</tr>
+<tr>
+<td>random programs, steered</td>
+<td>coincidences that you <em>did</em> think of</td>
+<td>those that you didn’t</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>There’s a gap at the bottom of the right-hand column, and nothing will ever quite close it. If neither we nor our model knows that something odd happens at a certain place, we won’t steer towards it. For that you need somebody else.</p>
+<h2 id="exercises"><span class="number">21.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-21-1"><p><a href="#ex-21-1" class="exercise-number">21.1</a> In a random memory made of the 151 opcodes, how often does a page crossing happen with <code>LDA $xxxx,X</code>, if X is equally likely to be anything? Is it rare?</p>
+</div><div class="exercise" id="ex-21-2"><p><a href="#ex-21-2" class="exercise-number">21.2</a><code>ADC</code> in tens gives a special result when D is 1. How often is D set, in a random program?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-21-3"><p><a href="#ex-21-3" class="exercise-number">21.3</a> Make five more mistakes of your own, and find out which test catches them. Can you make one that gets past all three?</p>
+</div><div class="exercise" id="ex-21-4"><p><a href="#ex-21-4" class="exercise-number">21.4</a> How many random programs does it take, on average, to catch each of the six?</p>
+</div><div class="exercise" id="ex-21-5"><p><a href="#ex-21-5" class="exercise-number">21.5</a> Count how often each instruction was carried out with D = 1, and how often each branch was taken and not taken. Are there any gaps?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-21-6"><p><a href="#ex-21-6" class="exercise-number">21.6</a> Write a rule, from the description in <a href="../a-tap-on-the-shoulder/">Chapter 19</a>, that says when an interrupt <em>should</em> be let in, from the values of the pin in the cycles before. Then let the model decide by itself, and compare.</p>
+</div></div>

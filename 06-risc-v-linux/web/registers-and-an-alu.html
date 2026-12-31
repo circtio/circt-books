@@ -1,0 +1,105 @@
+<p>Now for the circuit. In this chapter we build the two parts that do the work, and test each by itself.</p>
+<h2 id="a-memory-in-a-box-of-its-own"><span class="number">5.1</span> A memory in a box of its own</h2>
+<p>32 registers with 32 bits are 1024 flip-flops, and we’d need multiplexers with 32 inputs to read them. It’s better to take a small memory. Memories will be everywhere in this book, some fast and small, some large and slow, so we write a function that makes a component with nothing but a memory in it.</p>
+
+
+<figure class="listing" id="lst-ram5"><figcaption><span><b>Listing 5.1</b> A function that builds a component. <code>Class.new</code> makes one without a name, and <code>const_set</code> gives it the name that we want.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/05_ram.rb#L5-L27">05_ram.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code># With two readers there's a second address and a second answer.
+def ram(name, words, width, quick: true, readers: 1)
+  address = (words - 1).bit_length
+  type = Class.new(CIRCT::Component) do
+    include CIRCT::DSL::Memory
+    input :clk
+    input :we
+    input :to, width: address
+    input :din, width: width
+    memory :cells, depth: words, width: width
+    sync_write :cells, clock: :clk, enable: :we, addr: :to, data: :din
+    {from: :dout, from2: :dout2, from3: :dout3}.first(readers).each do |from, out|
+      input from, width: address
+      output out, width: width
+      if quick
+        async_read out, from: :cells, addr: from
+      else
+        sync_read out, from: :cells, clock: :clk, addr: from
+      end
+    end
+  end
+  Object.const_set(name, type)
+end</code></pre></figure>
+
+
+<p>There’s nothing new for circt in here. <code>sync_write</code> writes when the clock rises, <code>async_read</code> answers in the same tick, and <code>sync_read</code> takes the address when the clock rises and answers in the next tick, as in <a href="../../digital-logic/">Volume 1</a>. With <code>readers: 2</code> there are two addresses and two answers.</p>
+<p>And because our designs will have many parts, we give ourselves a shorter way of connecting them.</p>
+
+
+<figure class="listing" id="lst-connect5"><figcaption><span><b>Listing 5.2</b> <code>connect</code> looks up whether a pin is an input or an output, and writes the right <code>port</code> line for it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/05_connect.rb#L5-L17">05_connect.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>  def connect(name, type, pins)
+    instance name, type
+    pins.each do |pin, ours|
+      found = type._ports.find { |port| port.name == pin }
+      raise "#{type} has no pin #{pin}" unless found
+
+      if found.direction == :in
+        port ours =&gt; [name, pin]
+      else
+        port [name, pin] =&gt; ours
+      end
+    end
+  end</code></pre></figure>
+
+
+<p><code>_ports</code> is the list of pins that every component has. In earlier volumes we wrote a <code>port</code> line for every wire. This does the same, and it also complains if we’ve mistyped the name of a pin.</p>
+<h2 id="the-registers"><span class="number">5.2</span> The registers</h2>
+
+
+<figure class="listing" id="lst-regs5"><figcaption><span><b>Listing 5.3</b> Two can be read and one written in the same tick.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/05_registers.rb#L19-L26">05_registers.rb</a></figcaption><pre data-lang="ruby" data-start="19"><code>  connect :cells, RegisterCells, clk: :clk, we: :really, to: :rd, din: :value,
+                                 from: :rs1, dout: :cell_a, from2: :rs2, dout2: :cell_b
+  behavior do
+    # Nothing is ever written into register 0, so it stays 0.
+    really &lt;= writes &amp; (rd != 0)
+    a &lt;= cell_a
+    b &lt;= cell_b
+  end</code></pre></figure>
+
+
+<p>What about <code>x0</code>? We never write into it. A memory in the simulator begins with zeros, so it stays 0. In a real chip you’d rather make the outputs 0 when the number is 0, and one of the exercises is about that.</p>
+<h2 id="the-alu"><span class="number">5.3</span> The ALU</h2>
+<p>The ALU gets two numbers and three wires that say what to do. We take <code>f3</code> from the instruction as it is, so nobody has to translate it. <code>other</code> is for the two cases where <code>f3</code> isn’t enough, <code>sub</code> and <code>sra</code>.</p>
+
+
+<figure class="listing" id="lst-alu5"><figcaption><span><b>Listing 5.4</b> One subtraction serves for <code>sub</code> and for all the comparisons.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/05_alu.rb#L17-L25">05_alu.rb</a></figcaption><pre data-lang="ruby" data-start="17"><code>    # a - b, with one bit more. That bit is 1 if b was larger.
+    difference = local(:difference, cat(lit(0, width: 1), a) - cat(lit(0, width: 1), b),
+                       width: 33)
+    borrow = difference[32]
+    smaller = local(:smaller, mux(a[31] == b[31], borrow, a[31]), width: 1)
+
+    places = b[4..0]
+    ones = local(:ones, (other &amp; a[31]).replicate(32), width: 32)
+    free = lit(0xffffffff, width: 32) &gt;&gt; places</code></pre></figure>
+
+
+<p>Is <code>a</code> less than <code>b</code>? For numbers without a sign, we subtract and look if we had to borrow. With one bit more on both sides, the borrow is simply the uppermost bit of the difference. If the numbers have signs and the signs are equal, the answer is the same. If they differ, the negative one is smaller, and that’s <code>a</code> if <code>a[31]</code> is 1.</p>
+<p>For the shift to the right that keeps the sign, we shift with zeros coming in and then fill the free places. <code>free</code> is a mask with ones where the number still is.</p>
+
+
+<figure class="listing" id="lst-result5"><figcaption><span><b>Listing 5.5</b> The results, and one of them is chosen.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/05_alu.rb#L28-L36">05_alu.rb</a></figcaption><pre data-lang="ruby" data-start="28"><code>    result &lt;= case_select(which, {
+      0 =&gt; mux(other, difference[31..0], (a + b)[31..0]),
+      1 =&gt; a &lt;&lt; places,
+      2 =&gt; cat(lit(0, width: 31), smaller),
+      3 =&gt; cat(lit(0, width: 31), borrow),
+      4 =&gt; a ^ b,
+      5 =&gt; right,
+      6 =&gt; a | b
+    }, default: a &amp; b)</code></pre></figure>
+
+
+<p><code>(a + b)[31..0]</code> drops the carry, which makes the sum go around at the end as it always has.</p>
+<h2 id="the-test"><span class="number">5.4</span> The test</h2>
+<p>The lab tries 2000 pairs of numbers with all ten sums. Half of the numbers are ordinary, and the other half come from a short list: 0, 1, 31, 32, the largest and the smallest number with a sign, −1 and −2. We learned in <a href="../../mos-6502/">Volume 3</a> that mistakes like to hide there. The answers come from the model.</p>
+<pre data-lang="out"><code>ALU: 20000 sums right
+registers: 5000 ticks right</code></pre>
+<h2 id="exercises"><span class="number">5.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-5-1"><p><a href="#ex-5-1" class="exercise-number">5.1</a><code>a</code> is <code>80000000</code> and <code>b</code> is 1. What are <code>borrow</code>, <code>smaller</code>, <code>less</code> and <code>below</code>?</p>
+</div><div class="exercise" id="ex-5-2"><p><a href="#ex-5-2" class="exercise-number">5.2</a> Work out <code>sra</code> for <code>a</code> = <code>f0000000</code> and 4 places: <code>free</code>, <code>right</code> and <code>ones &amp; ~free</code>.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-5-3"><p><a href="#ex-5-3" class="exercise-number">5.3</a> A shift over up to 31 places can be made of five multiplexers, one after another: the first shifts by 16 or not at all, the next by 8 or not at all, and so on. Build it, and compare it with <code>&gt;&gt;</code>.</p>
+</div><div class="exercise" id="ex-5-4"><p><a href="#ex-5-4" class="exercise-number">5.4</a> Change <code>Registers</code> so that both outputs are 0 for register 0, whatever is in the memory. Do you still need <code>really</code>?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-5-5"><p><a href="#ex-5-5" class="exercise-number">5.5</a> One subtraction is used by five instructions. Could the addition use the same adder too? Think of what a subtraction was in <a href="../../digital-logic/">Volume 1</a>.</p>
+</div></div>

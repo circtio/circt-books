@@ -1,0 +1,191 @@
+<p>The disk doesn’t wait. A new byte comes every 8 × 56 ticks, and that’s 32 cycles. The card shows it for 8 of them. In that time the program has to have seen it, turned it into six bits, mixed it with the last one, stored it, and got back in time for the next. If it’s late by a cycle or two, once in 343 bytes, the sector is lost.</p>
+<p>This is the heart of Wozniak’s disk. In other computers a chip did this work. Here it’s done with nine instructions.</p>
+<h2 id="finding-the-sector"><span class="number">24.1</span> Finding the sector</h2>
+<p>First, the easy part. We wait for <code>D5</code>, then for <code>AA</code>, and then for a third byte.</p>
+
+
+<figure class="listing" id="lst-mark24"><figcaption><span><b>Listing 24.1</b> Wait for a mark. If the second byte isn’t right, it might still be a <code>D5</code>, so the program goes back to <code>MARK2</code> and not to <code>MARK1</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/24_read_rom.rb#L37-L51">24_read_rom.rb</a></figcaption><pre data-lang="asm" data-start="37"><code>  BYTE:   LDA $C0EC
+          BPL BYTE
+          RTS
+
+  MARK:   STA THIRD        ; wait for D5, AA and the byte in A
+  MARK1:  JSR BYTE
+  MARK2:  CMP #$D5
+          BNE MARK1
+          JSR BYTE
+          CMP #$AA
+          BNE MARK2
+          JSR BYTE
+          CMP THIRD
+          BNE MARK2
+          RTS</code></pre></figure>
+
+
+<p>After <code>D5 AA 96</code> comes the address, in halves.</p>
+
+
+<figure class="listing" id="lst-address24"><figcaption><span><b>Listing 24.2</b> The volume, the track and the sector. If it’s not the one we want, begin again.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/24_read_rom.rb#L53-L66">24_read_rom.rb</a></figcaption><pre data-lang="asm" data-start="53"><code>  READ:   LDA #$96
+          JSR MARK
+          LDY #3
+  PAIR:   JSR BYTE         ; volume, track, sector
+          SEC
+          ROL A
+          STA HOLD
+          JSR BYTE
+          AND HOLD
+          STA FIELD-1,Y
+          DEY
+          BNE PAIR
+          CMP SECTOR
+          BNE READ         ; it's another one</code></pre></figure>
+
+
+<p>Here there’s time enough. <code>JSR</code> and <code>RTS</code> take 12 cycles and the loop in <code>BYTE</code> 7, and that leaves 13 for the work.</p>
+<h2 id="the-fast-part"><span class="number">24.2</span> The fast part</h2>
+
+
+<figure class="listing" id="lst-fast24"><figcaption><span><b>Listing 24.3</b> One byte of data. <code>WAITING</code> stands for a <code>NOP</code>, and we’ll put something else there in a moment.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/24_read_rom.rb#L79-L87">24_read_rom.rb</a></figcaption><pre data-lang="asm" data-start="79"><code>  HIGHS:  STY HOLD
+  HIGH1:  LDY $C0EC
+          BPL HIGH1
+          EOR TABLE,Y
+          LDY HOLD
+          STA (TO),Y
+          INY
+          WAITING
+          BNE HIGHS</code></pre></figure>
+
+
+<p>There’s no <code>JSR</code> any more. It would take too long. Let’s count one round.</p>
+<div class="table-wrap" id="tab-cycles24"><table>
+<caption><b>Table 24.1</b> Where the cycles go.</caption><thead>
+<tr>
+<th scope="col">Instruction</th>
+<th scope="col">Cycles</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STY HOLD</code></td>
+<td>3</td>
+<td>Y is needed for two things, so its value is put aside</td>
+</tr>
+<tr>
+<td><code>LDY $C0EC</code></td>
+<td>4</td>
+<td>the byte from the disk</td>
+</tr>
+<tr>
+<td><code>BPL</code></td>
+<td>2</td>
+<td>it’s there, so go on</td>
+</tr>
+<tr>
+<td><code>EOR TABLE,Y</code></td>
+<td>5</td>
+<td>look up the code, and mix it with the last number</td>
+</tr>
+<tr>
+<td><code>LDY HOLD</code></td>
+<td>3</td>
+<td></td>
+</tr>
+<tr>
+<td><code>STA (TO),Y</code></td>
+<td>6</td>
+<td>store it</td>
+</tr>
+<tr>
+<td><code>INY</code></td>
+<td>2</td>
+<td></td>
+</tr>
+<tr>
+<td><code>NOP</code></td>
+<td>2</td>
+<td></td>
+</tr>
+<tr>
+<td><code>BNE</code></td>
+<td>3</td>
+<td></td>
+</tr>
+<tr>
+<td>together</td>
+<td>30</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Thirty out of 32. So the program looks two cycles earlier each time, compared with the byte. After a few rounds it’s too early, and the byte isn’t there yet. Then it goes round the little loop with <code>LDY</code> and <code>BPL</code> once more, which takes 7 cycles, and gets the byte on the second look. A byte is visible for 8 cycles, and the loop looks every 7, so it can’t be missed.</p>
+<p><code>EOR TABLE,Y</code> is worth a closer look. The byte itself is the index. The table gives the number that belongs to it, and the XOR undoes the mixing, all in one instruction. It takes 5 cycles and not 4, because the table crosses into another page. The codes begin at <code>96</code>, so the table begins at <code>02D6</code> + <code>96</code> = <code>036C</code>.</p>
+<p>And A holds the running XOR all the time. It’s never loaded again and never saved.</p>
+<h2 id="the-table"><span class="number">24.3</span> The table</h2>
+<p>Where does the table come from? It has 106 boxes, from <code>96</code> to <code>FF</code>. We’ll soon have to fit everything into a ROM of 256 bytes, so it’s better to have a program that makes the table.</p>
+
+
+<figure class="listing" id="lst-make24"><figcaption><span><b>Listing 24.4</b> Go through all the bytes, and give each good one the next number.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/24_read_rom.rb#L13-L35">24_read_rom.rb</a></figcaption><pre data-lang="asm" data-start="13"><code>  MAKE:   LDX #0           ; X counts the good codes
+          LDY #$96         ; Y goes through the bytes
+  TRY:    TYA
+          STA HOLD
+          ASL A
+          AND HOLD
+          ASL A            ; are there two ones side by side?
+          BEQ BAD
+          TYA
+          EOR #$FF
+          STA HOLD
+          ASL A
+          AND HOLD         ; a one for every two zeros side by side
+          STA HOLD
+          DEC HOLD
+          AND HOLD         ; is there more than one?
+          BNE BAD
+          TXA
+          STA TABLE,Y
+          INX
+  BAD:    INY
+          BNE TRY
+          RTS</code></pre></figure>
+
+
+<p>To find two ones next to each other, push the byte to the left and AND it with itself: a 1 stays where two ones met. The extra <code>ASL A</code> throws away the pair at the front, since the rule doesn’t count the first bit. For the zeros, it turns the byte over and does the same. Then <code>HOLD</code> has a 1 for each pair of zeros, and there may be only one. A number AND itself minus one is 0 if it had only a single 1. You could check that with a pencil, for <code>0010 0000</code> and <code>0010 0100</code>.</p>
+<h2 id="putting-it-together"><span class="number">24.4</span> Putting it together</h2>
+<p>When the last byte has gone by, there’s no more hurry. We have 256 numbers with the high six bits where they should go, and 86 numbers with the pairs at <code>0300</code>.</p>
+
+
+<figure class="listing" id="lst-join24"><figcaption><span><b>Listing 24.5</b> Take two bits from the 86, and push them into the byte from the right.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/24_read_rom.rb#L93-L103">24_read_rom.rb</a></figcaption><pre data-lang="asm" data-start="93"><code>  ROUND:  LDX #86
+  JOIN:   DEX
+          BMI ROUND
+          LDA (TO),Y
+          LSR LOW,X
+          ROL A
+          LSR LOW,X
+          ROL A
+          STA (TO),Y
+          INY
+          BNE JOIN</code></pre></figure>
+
+
+<p><code>LSR</code> drops a bit into C and <code>ROL A</code> picks it up. After two rounds of that, the byte is whole. X goes through the 86 numbers three times. Since <code>LSR</code> moves the next pair down each time, they’re always in the right place.</p>
+<h2 id="trying-it-and-spoiling-it"><span class="number">24.5</span> Trying it, and spoiling it</h2>
+<p>The test puts a page of text into sector 7 of track 5, where the head is at the beginning. It reads that straight into the screen’s memory, four times over. Then we do it all again with three <code>NOP</code>s instead of one.</p>
+<pre data-lang="out"><code>as it should be: 00 failures
+THIS CAME FROM TRACK 5, SECTOR 7.
+
+
+too slow: 03 failures
+522.6657.++677506*/*-1477777777777777777
+7777777777777777777777777777777777777777</code></pre>
+<p>With three <code>NOP</code>s the round takes 34 cycles. The program is two cycles later at every byte. For three or four bytes that doesn’t matter, since each is visible for 8 cycles. Then one is lost. All the following ones are mixed up with the wrong number, and the check at the end fails. It failed three times. The fourth time the check came out right by accident, though the sector was just as wrong. A check with only 64 possible results can’t catch everything.</p>
+<p>So two cycles too many make the difference between a disk drive and a heap of junk. That’s why the Apple II’s disk programs can’t be moved around freely: if a branch in there crosses a page, it takes one cycle longer. And it’s one reason why there was never a much faster Apple II that simply had a faster clock.</p>
+<h2 id="exercises"><span class="number">24.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-24-1"><p><a href="#ex-24-1" class="exercise-number">24.1</a> Count the cycles for one round of the loop at <code>LOWS</code>.</p>
+</div><div class="exercise" id="ex-24-2"><p><a href="#ex-24-2" class="exercise-number">24.2</a> What does <code>MARK</code> do with the bytes <code>D5 D5 AA 96</code>? And with <code>D5 AA D5 AA 96</code>?</p>
+</div><div class="exercise" id="ex-24-3"><p><a href="#ex-24-3" class="exercise-number">24.3</a> Where exactly does the program lose time if the disk turns too slowly? And what if it turns too fast?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-24-4"><p><a href="#ex-24-4" class="exercise-number">24.4</a> Try it with two <code>NOP</code>s. Explain what you see.</p>
+</div><div class="exercise" id="ex-24-5"><p><a href="#ex-24-5" class="exercise-number">24.5</a> Change the drive so that a bit takes 55 or 54 ticks. When does the reading begin to fail?</p>
+</div><div class="exercise" id="ex-24-6"><p><a href="#ex-24-6" class="exercise-number">24.6</a> Write a program that shows the number of every sector as it goes past. In which order do they come?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-24-7"><p><a href="#ex-24-7" class="exercise-number">24.7</a> What would an interrupt do to this program? How could it protect itself?</p>
+</div><div class="exercise" id="ex-24-8"><p><a href="#ex-24-8" class="exercise-number">24.8</a> A chip that puts together a byte and holds it until it’s read would take the hurry out of all this. How much time would a program then have, and what would it cost?</p>
+</div></div>

@@ -1,0 +1,156 @@
+<p>Our machine will add up the bytes in a memory. But somebody has to put the bytes there first. We’ll call that somebody the <em>caller</em>, since they’re the one calling for the job to be done. The caller might be a person with some switches, or another circuit.</p>
+<p>So there are two parties who use the memory. While the bytes are being put in, the caller decides which box to use. While they’re being added, our machine does. Each has a bus carrying an address, and each bus always says something. But there’s only one memory, and it can look at only one address. We need a circuit that lets one of the buses through and keeps the other out.</p>
+<h2 id="the-multiplexer"><span class="number">6.1</span> The multiplexer</h2>
+<p>A circuit that chooses one of its inputs and passes it to the output is called a <em>multiplexer</em>, or <em>mux</em>. It’s like the points on a railway. Two tracks come in, one goes out, and there’s a lever.</p>
+<p>Let’s design one for single wires. The tracks are <code>a</code> and <code>b</code>, and the lever is a signal called <code>sel</code>, for “select”. When <code>sel</code> is 0, the output should be the same as <code>a</code>. When it’s 1, the output should be the same as <code>b</code>.</p>
+<p>In the last chapter we saw that an AND gate can act as a mask. It passes a signal through when its other input is 1 and gives 0 when its other input is 0. So use one AND gate for each track. Let <code>~sel</code> control the gate for <code>a</code>, and <code>sel</code> the gate for <code>b</code>. One of them is always passing and the other is always giving 0, so an OR gate can combine the two.</p>
+<pre data-lang="out"><code>y = (a &amp; ~sel) | (b &amp; sel)</code></pre>
+<figure id="fig-mux"><svg viewBox="-21.2 -40.0 227.0 86.0" width="393" height="149" role="img" aria-label="A multiplexer for single wires. sel lets one input through and holds the other at 0."><path d="M0.0,-29.0 L74.0,-29.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M0.0,36.0 L74.0,36.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M0.0,3.0 L18.0,3.0 L18.0,-15.0 L30.0,-15.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M18.0,3.0 L18.0,22.0 L74.0,22.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="18.0" cy="3.0" r="2" fill="#1b1b1b"></circle><path d="M55.0,-15.0 L74.0,-15.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M101.0,-22.0 L120.0,-22.0 L120.0,-3.0 L142.0,-3.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M101.0,29.0 L120.0,29.0 L120.0,11.0 L142.0,11.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M169.0,4.0 L194.0,4.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="-4.0" y="-26.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a</tspan></text><text x="-4.0" y="39.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">b</tspan></text><text x="-4.0" y="6.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">sel</tspan></text><path d="M30.0,-25.0 L50.0,-15.0 L30.0,-5.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="52.6" cy="-15.0" r="2.6" fill="white" stroke="#1b1b1b" stroke-width="1.1"></circle><path d="M74.0,-35.0 H88.0 A13,13 0 0 1 88.0,-9.0 H74.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M74.0,16.0 H88.0 A13,13 0 0 1 88.0,42.0 H74.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M140.0,-9.0 Q158.0,-9.0 169.0,4.0 Q158.0,17.0 140.0,17.0 Q148.0,4.0 140.0,-9.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><text x="198.0" y="7.0" text-anchor="start" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">y</tspan></text></svg><figcaption><b>Figure 6.1</b> A multiplexer for single wires. <code>sel</code> lets one input through and holds the other at 0.</figcaption></figure>
+<p>Both <code>a</code> and <code>b</code> arrive all the time. The one that isn’t chosen is simply ignored. You’ll see this again and again in circuits. Everything is always working, and the skill is in choosing what to pay attention to.</p>
+<h2 id="choosing-a-whole-byte"><span class="number">6.2</span> Choosing a whole byte</h2>
+<p>To choose between two bytes, we need that circuit eight times over, all with the same lever.</p>
+<p>There’s a trap here. You might write <code>a &amp; sel</code>, where <code>a</code> is a bus of eight wires and <code>sel</code> is one. But a bitwise AND pairs up the wires, and <code>sel</code> has only a wire 0. The other seven are treated as 0, so seven bits of <code>a</code> are lost. We have to make eight copies of <code>sel</code> first. That gives a mask which is either <code>FF</code>, letting everything through, or <code>00</code>.</p>
+
+
+<figure class="listing" id="lst-select"><figcaption><span><b>Listing 6.1</b> A multiplexer for any width of bus.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/06_select.rb#L3-L14">06_select.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class SelectWord &lt; CIRCT::Component
+  parameter :width, default: 8
+  input :a, width: :width
+  input :b, width: :width
+  input :sel
+  output :y, width: :width
+
+  behavior do
+    mask = sel.replicate(port_width(:a))
+    y &lt;= (a &amp; ~mask) | (b &amp; mask)
+  end
+end</code></pre></figure>
+
+
+<p><code>sel.replicate(...)</code> makes the copies, and <code>port_width(:a)</code> is the width of the input <code>a</code>, so we get as many as we need.</p>
+<p>Line 4 has a new word. A <em>parameter</em> is something you decide when you order the component. Our description says that the width is whatever you ask for, and 8 if you don’t say.</p>
+<pre data-lang="ruby"><code>SelectWord.new(width: 4)
+SelectWord.new</code></pre>
+<p>The first builds a multiplexer for four wires and the second builds one for eight. It’s one plan, from which you can build in several sizes.</p>
+<p>Don’t confuse a parameter with an input. The parameter is settled before the circuit is built, and can never change afterwards, just as you can’t make a house wider once the walls are up. An input can change at any moment.</p>
+<h2 id="the-librarys-multiplexer"><span class="number">6.3</span> The library’s multiplexer</h2>
+<p>Circt has a word for choosing, so you needn’t write out the gates each time:</p>
+<pre data-lang="ruby"><code>y &lt;= mux(sel, b, a)</code></pre>
+<p>Read it as “if <code>sel</code> is 1, then <code>b</code>, otherwise <code>a</code>”. Look at the order. The choice for 1 comes first. This feels backwards to a lot of people, because on a drawing you’d put <code>a</code> before <code>b</code>. If a circuit of yours ever does exactly the opposite of what it should, look for a <code>mux</code> with its last two parts the wrong way round.</p>
+<h2 id="choosing-among-four"><span class="number">6.4</span> Choosing among four</h2>
+<p>A lever with two positions chooses between two tracks. For four tracks we need two levers, or a <code>sel</code> that’s two bits wide. Bit 0 chooses the winner of each pair, and bit 1 chooses between the two winners.</p>
+<figure id="fig-mux4"><svg viewBox="-11.0 -20.0 358.0 138.0" width="621" height="239" role="img" aria-label="Choosing one of four inputs with three multiplexers. The dashed lines are the levers."><path d="M7.0,-8.0 L63.0,-8.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M63.0,-8.0 L57.5,-5.6 L57.5,-10.4 z" fill="#1b1b1b"></path><path d="M7.0,8.0 L63.0,8.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M63.0,8.0 L57.5,10.4 L57.5,5.6 z" fill="#1b1b1b"></path><path d="M7.0,56.0 L63.0,56.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M63.0,56.0 L57.5,58.4 L57.5,53.6 z" fill="#1b1b1b"></path><path d="M7.0,72.0 L63.0,72.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M63.0,72.0 L57.5,74.4 L57.5,69.6 z" fill="#1b1b1b"></path><path d="M129.0,0.0 L168.0,0.0 L168.0,24.0 L207.0,24.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M207.0,24.0 L201.5,26.4 L201.5,21.6 z" fill="#1b1b1b"></path><path d="M129.0,64.0 L168.0,64.0 L168.0,40.0 L207.0,40.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M207.0,40.0 L201.5,42.4 L201.5,37.6 z" fill="#1b1b1b"></path><path d="M273.0,32.0 L329.0,32.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M329.0,32.0 L323.5,34.4 L323.5,29.6 z" fill="#1b1b1b"></path><path d="M96.0,102.0 L96.0,80.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M96.0,80.0 L98.4,85.5 L93.6,85.5 z" fill="#1b1b1b"></path><path d="M96.0,48.0 L96.0,16.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M96.0,16.0 L98.4,21.5 L93.6,21.5 z" fill="#1b1b1b"></path><path d="M240.0,102.0 L240.0,48.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M240.0,48.0 L242.4,53.5 L237.6,53.5 z" fill="#1b1b1b"></path><rect x="63.0" y="-16.0" width="66.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="96.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><rect x="63.0" y="48.0" width="66.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="96.0" y="67.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><rect x="207.0" y="16.0" width="66.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="240.0" y="35.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><text x="0.0" y="-4.9" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">a</tspan></text><text x="0.0" y="11.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">b</tspan></text><text x="0.0" y="59.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">c</tspan></text><text x="0.0" y="75.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">d</tspan></text><text x="96.0" y="111.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">sel[0]</tspan></text><text x="240.0" y="111.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">sel[1]</tspan></text><text x="336.0" y="35.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">y</tspan></text></svg><figcaption><b>Figure 6.2</b> Choosing one of four inputs with three multiplexers. The dashed lines are the levers.</figcaption></figure>
+<p>Suppose <code>sel</code> is 10. Bit 0 is 0, so the first two multiplexers pass <code>a</code> and <code>c</code>. Bit 1 is 1, so the last one passes <code>c</code>. That’s input number 2, and 10 is how you write 2 in binary. In other words, <code>sel</code> is the number of the input you want, counting from 0.</p>
+<h2 id="the-decoder"><span class="number">6.5</span> The decoder</h2>
+<p>Sometimes we need to go the other way. Imagine four boxes that all have the same byte brought to them on a bus, and we want one of them, and only one, to keep it. Each box has a wire that tells it “this is for you”. Given the number of a box, we need a circuit that puts a 1 on that box’s wire and a 0 on the other three. It’s called a <em>decoder</em>.</p>
+<div class="table-wrap" id="tab-decoder"><table>
+<caption><b>Table 6.1</b> A decoder for four boxes. The inputs are on the left.</caption><thead>
+<tr>
+<th scope="col"><code>en</code></th>
+<th scope="col"><code>a</code></th>
+<th scope="col"><code>y3</code></th>
+<th scope="col"><code>y2</code></th>
+<th scope="col"><code>y1</code></th>
+<th scope="col"><code>y0</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>00</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>01</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>10</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>11</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>0</td>
+<td>any</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>There’s an extra input, <code>en</code>, which is short for <em>enable</em>. When it’s 0 no box is chosen. An enable is a common thing to find on a component. It means “do your job”, and when it’s 0 the component does nothing.</p>
+<p>You can write the circuit straight from the table, with the method of <a href="../more-gates/">Chapter 4</a>. <code>y2</code> is 1 when <code>en</code> is 1 and bit 1 of <code>a</code> is 1 and bit 0 is 0:</p>
+<pre data-lang="out"><code>y2 = en &amp; a[1] &amp; ~a[0]</code></pre>
+<p>Here is the library’s. It says the same thing in a different way.</p>
+
+
+<figure class="listing" id="lst-decoder"><figcaption><span><b>Listing 6.2</b> The library’s decoder.</span><span class="file">combinational/decoder2to4.rb</span></figcaption><pre data-lang="ruby" data-start="16"><code>behavior do
+  # Each output is active when enabled and address matches
+  y0 &lt;= en &amp; (a == lit(0, width: 2))
+  y1 &lt;= en &amp; (a == lit(1, width: 2))
+  y2 &lt;= en &amp; (a == lit(2, width: 2))
+  y3 &lt;= en &amp; (a == lit(3, width: 2))
+end</code></pre></figure>
+
+
+<p>A fixed number built into a circuit is called a <em>constant</em>. You write one with <code>lit</code>, and since a circuit is made of wires, you have to say how wide it is: <code>lit(2, width: 2)</code> is the number 2 on two wires. (<code>lit</code> is short for “literal”, meaning “just what it says”.)</p>
+<p>The sign <code>==</code> compares two buses, and gives a single wire that is 1 if they’re the same. So <code>a == lit(2, width: 2)</code> is 1 when <code>a</code> is 2. (Inside, it’s an XNOR gate for each bit, and an AND of the results.)</p>
+<h2 id="trying-both-together"><span class="number">6.6</span> Trying both together</h2>
+<p>The second half of the lab uses one number to work a four-way multiplexer and a decoder at the same time.</p>
+
+
+<figure class="listing" id="lst-select-tb"><figcaption><span><b>Listing 6.3</b> One number, <code>index</code>, chooses a byte and a box.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/06_select.rb#L30-L41">06_select.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>  bytes = [0xf8, 0x19, 0xa5, 0x5a]
+  source = H::Mux4.new(width: 8)
+  decoder = H::Decoder2to4.new
+  4.times do |index|
+    drive(source, a: bytes[0], b: bytes[1], c: bytes[2], d: bytes[3], sel: index)
+    check(source, y: bytes[index])
+    [0, 1].each do |en|
+      drive(decoder, a: index, en: en)
+      lines = read(decoder, :y3, :y2, :y1, :y0).join
+      puts "#{en} #{index} #{lines} #{source.get_output(:y)}"
+    end
+  end</code></pre></figure>
+
+
+<pre data-lang="out"><code>0 0 0000 248
+1 0 0001 248
+0 1 0000 25
+1 1 0010 25
+0 2 0000 165
+1 2 0100 165
+0 3 0000 90
+1 3 1000 90</code></pre>
+<p>On each line you see the enable, the number, the four wires from the decoder and the byte from the multiplexer. Look at the two lines for number 2. When <code>en</code> is 0 the decoder gives all zeros, but the byte is still 165. The enable isn’t connected to the multiplexer. Looking in a box and changing what’s in it are different things, and you’d like to be able to do the first without any danger of the second.</p>
+<div class="note"><p class="title">Ruby: lists</p>
+<p><code>bytes[index]</code> is the item at position <code>index</code> in a list, counting from 0. <code>4.times do |index|</code> counts 0, 1, 2, 3. <code>.join</code> runs the items of a list together, so the list <code>[0, 1, 0, 0]</code> is shown as <code>0100</code>. And <code>0xa5</code> is how you write the hex number <code>A5</code> in Ruby.</p>
+</div>
+<p>The four bytes in the test are all different, on purpose. If they were all the same, a multiplexer with its inputs connected in the wrong order would pass.</p>
+<h2 id="exercises"><span class="number">6.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-6-1"><p><a href="#ex-6-1" class="exercise-number">6.1</a> Fill in the truth table for a mux with single wires: <code>sel</code>, <code>a</code>, <code>b</code> and <code>y</code>, eight rows.</p>
+</div><div class="exercise" id="ex-6-2"><p><a href="#ex-6-2" class="exercise-number">6.2</a> Draw a multiplexer for eight inputs. How many two-way multiplexers does it take? How many would you need for sixteen inputs?</p>
+</div><div class="exercise" id="ex-6-3"><p><a href="#ex-6-3" class="exercise-number">6.3</a> What does a mux do if you connect its <code>a</code> input permanently to 0? What if you connect <code>b</code> permanently to 1? Which gates have you made?</p>
+</div><div class="exercise" id="ex-6-4"><p><a href="#ex-6-4" class="exercise-number">6.4</a> You need a decoder for eight boxes, and you have two decoders for four boxes, each with an enable, and one NOT gate. Draw how to connect them.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-6-5"><p><a href="#ex-6-5" class="exercise-number">6.5</a> In <a href="#lst-select">Listing 6.1</a>, replace <code>mask</code> by <code>sel</code> in both places on line 12. For width 8, with <code>a</code> = <code>FF</code> and <code>b</code> = <code>0A</code>, work out <code>y</code> for both settings of <code>sel</code>. Then run it.</p>
+</div><div class="exercise" id="ex-6-6"><p><a href="#ex-6-6" class="exercise-number">6.6</a> Swap <code>bytes[1]</code> and <code>bytes[2]</code> where <code>Mux4</code> is driven. Which <code>check</code> finds it?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-6-7"><p><a href="#ex-6-7" class="exercise-number">6.7</a> Make a component with two byte inputs, <code>a</code> and <code>b</code>, and an input <code>swap</code>. It has two outputs. Normally the first output is <code>a</code> and the second is <code>b</code>, but when <code>swap</code> is 1 they change places.</p>
+</div><div class="exercise" id="ex-6-8"><p><a href="#ex-6-8" class="exercise-number">6.8</a> An address of two bits chooses one of four devices. Devices 0 and 1 can be read and written. Device 2 can only be read. There is no device 3. Make a component that takes the address and a signal <code>write</code>, and gives one “write to this device” wire for each of devices 0 and 1. It should also have an output <code>refused</code>, which is 1 when somebody tries to write where they can’t.</p>
+</div></div>

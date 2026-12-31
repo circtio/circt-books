@@ -1,0 +1,59 @@
+<p>Two of the four voices make square waves. The third plays a shape that the program has drawn itself. And the fourth makes no note at all. It hisses.</p>
+<h2 id="thirty-two-numbers"><span class="number">28.1</span> Thirty-two numbers</h2>
+<p>The third voice has a memory of its own, 16 bytes at <code>FF30</code>. Each half of a byte is a number from 0 to 15, so that’s 32 numbers, and they’re played one after another, again and again.</p>
+
+
+<figure class="listing" id="lst-wave28"><figcaption><span><b>Listing 28.1</b> The upper half of a byte comes first.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/28_wave.rb#L38-L44">28_wave.rb</a></figcaption><pre data-lang="ruby" data-start="38"><code>    box &lt;= mux(on, step[4..1], table_box)
+    number = local(:number, mux(step[0], table_says[3..0], table_says[7..4]),
+                   width: 4)
+    louder = case_select(quiet, {
+      1 =&gt; number, 2 =&gt; cat(lit(0, width: 1), number[3..1]),
+      3 =&gt; cat(lit(0, width: 2), number[3..2])
+    }, default: lit(0, width: 4))</code></pre></figure>
+
+
+<p><code>step</code> has five bits. The upper four choose the byte, and the lowest one the half. <code>quiet</code> says how loud it is: as it is, half, or a quarter. Halving is done by shifting by one place. There’s no envelope for this voice.</p>
+<p>The lab draws a stair that goes up and down, and looks at what comes out.</p>
+<pre data-lang="out"><code>219.9 per second
+0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 14</code></pre>
+<p>It’s the same <code>period</code> as in the last chapter, and it’s an A again, but one octave lower. The counter goes twice as fast here, and there are four times as many steps.</p>
+<p>The stair sounds soft, a bit like a flute. In most games this voice plays the bass. Some clever people wrote new numbers into the memory all the time, and in this way they played a drum or even spoken words. The machine wasn’t made for that, but nothing stops you.</p>
+<h2 id="noise"><span class="number">28.2</span> Noise</h2>
+<p>A drum, a shot, or the wind isn’t a note. The loudspeaker moves without any order. How does a circuit do something without any order, when it’s made of flip-flops that always do the same thing?</p>
+<p>It can’t. But it can do something that <em>looks</em> as if it had no order. Take a shift register with 15 bits. In each step it moves by one place, and the new bit that comes in is made from the two last ones: 1 if they’re different, 0 if they’re the same.</p>
+<figure id="fig-lfsr28"><svg viewBox="-24.0 -17.0 378.0 94.0" width="655" height="163" role="img" aria-label="A shift register that feeds itself."><path d="M20.0,0.0 L40.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M40.0,0.0 L34.5,2.4 L34.5,-2.4 z" fill="#1b1b1b"></path><path d="M80.0,0.0 L100.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M100.0,0.0 L94.5,2.4 L94.5,-2.4 z" fill="#1b1b1b"></path><path d="M140.0,0.0 L160.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M160.0,0.0 L154.5,2.4 L154.5,-2.4 z" fill="#1b1b1b"></path><path d="M200.0,0.0 L220.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M220.0,0.0 L214.5,2.4 L214.5,-2.4 z" fill="#1b1b1b"></path><path d="M260.0,0.0 L310.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M310.0,0.0 L304.5,2.4 L304.5,-2.4 z" fill="#1b1b1b"></path><path d="M180.0,13.0 L180.0,55.0 L140.0,55.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M140.0,55.0 L145.5,52.6 L145.5,57.4 z" fill="#1b1b1b"></path><path d="M240.0,13.0 L240.0,65.0 L140.0,65.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M140.0,65.0 L145.5,62.6 L145.5,67.4 z" fill="#1b1b1b"></path><path d="M100.0,60.0 L0.0,60.0 L0.0,13.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,13.0 L2.4,18.5 L-2.4,18.5 z" fill="#1b1b1b"></path><rect x="-20.0" y="-13.0" width="40.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-15.0,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">14</tspan></text><rect x="40.0" y="-13.0" width="40.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M45.0,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="60.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">13</tspan></text><text x="120.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">...</tspan></text><rect x="160.0" y="-13.0" width="40.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M165.0,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="180.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">1</tspan></text><rect x="220.0" y="-13.0" width="40.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M225.0,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="240.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">0</tspan></text><rect x="100.0" y="47.0" width="40.0" height="26.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="120.0" y="63.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">XOR</tspan></text><text x="330.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">level</tspan></text></svg><figcaption><b>Figure 28.1</b> A shift register that feeds itself.</figcaption></figure>
+
+
+<figure class="listing" id="lst-lfsr28"><figcaption><span><b>Listing 28.2</b> One XOR and 15 flip-flops.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/28_noise.rb#L62-L64">28_noise.rb</a></figcaption><pre data-lang="ruby" data-start="62"><code>    fresh = bits[0] ^ bits[1]
+    along = cat(fresh, bits[14..8], mux(pace[3], fresh, bits[7]), bits[6..1])
+    bits &lt;= mux(begins, lit(0x7fff, width: 15), mux(moves, along, bits))</code></pre></figure>
+
+
+<p>This is called a <em>linear feedback shift register</em>, or LFSR. With 15 bits there are 32,768 patterns. This circuit goes through all of them except one, and it seems to jump about without any plan. After 32,767 steps it begins again. (The missing pattern is the one with all bits the same that gives itself. Here it’s all zeros. That’s why the register starts with ones.)</p>
+<pre data-lang="out"><code>pace 00: ####..############.#.###########....##########.#
+         the same again after 32767 steps
+pace 08: ##.#..##...#.#.##.....#.####...###.##.##..#..#.#
+         the same again after 127 steps</code></pre>
+<p>At eight ticks for each step, a round takes a sixteenth of a second, and the ear can’t find any pattern in it. In the second line a switch makes the register shorter, only seven bits long. It repeats after 127 steps, and now there <em>is</em> a pattern. It sounds like metal, or like a motor.</p>
+<p>You’ll meet these circuits in many places. They make test patterns for chips and keys for simple locks, and they find errors in data that’s sent over a wire. When a circuit needs something that looks random and has to be cheap, this is what’s used.</p>
+<h2 id="how-fast"><span class="number">28.3</span> How fast?</h2>
+
+
+<figure class="listing" id="lst-pace28"><figcaption><span><b>Listing 28.3</b> Two dividers, one behind the other.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/28_noise.rb#L53-L59">28_noise.rb</a></figcaption><pre data-lang="ruby" data-start="53"><code>    first = mux(pace[2..0] == 0, lit(7, width: 7),
+                (cat(pace[2..0], lit(0, width: 4)) - 1)[6..0])
+    small_full = small == 0
+    small &lt;= mux(small_full | begins, first, small - 1)
+    large &lt;= mux(begins, lit(0, width: 14), large + small_full)
+    ones = ((lit(1, width: 14) &lt;&lt; pace[7..4]) - 1)[13..0]
+    moves = small_full &amp; ((large &amp; ones) == ones)</code></pre></figure>
+
+
+<p>The hiss can be made higher or lower by moving the register at different speeds. A small counter divides the clock by 8 to 112, and a large one divides that by a power of two: we look only at as many bits as <code>pace</code> says, and wait until all of them are 1. High is a cymbal, and low is thunder.</p>
+<p>Loudness and length are the same as in the square voice. With a short length and a loudness that fades quickly, noise becomes a drum.</p>
+<h2 id="exercises"><span class="number">28.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-28-1"><p><a href="#ex-28-1" class="exercise-number">28.1</a> Which 16 bytes make a square wave that’s high half of the time? And a saw that rises from 0 to 15 and jumps back?</p>
+</div><div class="exercise" id="ex-28-2"><p><a href="#ex-28-2" class="exercise-number">28.2</a> Take an LFSR with 3 bits, where the new bit is the XOR of the two last ones. Begin with 111 and write down all the patterns.</p>
+</div><div class="exercise" id="ex-28-3"><p><a href="#ex-28-3" class="exercise-number">28.3</a> Why would an LFSR that begins with 000 be silent for ever? What does the circuit do so that this can’t happen?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-28-4"><p><a href="#ex-28-4" class="exercise-number">28.4</a> Put a smooth wave, a sine, into the memory and listen to it. Then measure how high the short noise sounds with different speeds.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-28-5"><p><a href="#ex-28-5" class="exercise-number">28.5</a> Is what an LFSR makes random? You know that it isn’t. Can somebody who sees only the last 15 bits predict the next one?</p>
+</div><div class="exercise" id="ex-28-6"><p><a href="#ex-28-6" class="exercise-number">28.6</a> The table can be changed while it’s playing. What could a program do with that?</p>
+</div></div>

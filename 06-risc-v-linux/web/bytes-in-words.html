@@ -1,0 +1,112 @@
+<p>Our processor needs to load and store. The memory gives and takes a whole word at a time, but programs also want single bytes. In this chapter we teach the two to get along.</p>
+<h2 id="lanes"><span class="number">7.1</span> Lanes</h2>
+<p>Think of the memory as four memories side by side, each with one byte. We call them <em>lanes</em>. The byte at address 0 is in lane 0, the one at address 1 in lane 1, and address 4 is back in lane 0, one row further down.</p>
+<div class="table-wrap" id="tab-lanes7"><table>
+<caption><b>Table 7.1</b> Which byte is where. Lane 0 holds the lowest eight bits of a word.</caption><thead>
+<tr>
+<th scope="col">Row</th>
+<th scope="col">Lane 3</th>
+<th scope="col">Lane 2</th>
+<th scope="col">Lane 1</th>
+<th scope="col">Lane 0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>byte 3</td>
+<td>byte 2</td>
+<td>byte 1</td>
+<td>byte 0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>byte 7</td>
+<td>byte 6</td>
+<td>byte 5</td>
+<td>byte 4</td>
+</tr>
+<tr>
+<td>2</td>
+<td>byte 11</td>
+<td>byte 10</td>
+<td>byte 9</td>
+<td>byte 8</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So the lower two bits of an address say which lane, and the others which row. If you load a word from address 4, all four lanes are read in row 1.</p>
+<p>What about a word from address 6? Two of its bytes would be in row 1 and two in row 2, and we’d have to go to the memory twice. We won’t do that. A word has to begin at a multiple of 4, and a half word at an even address. That’s called being <em>aligned</em>. Programs can live with it easily, because whoever lays out the memory can take care of it. What happens if a program does it all the same, we’ll decide in <a href="../when-something-goes-wrong/">Chapter 24</a>.</p>
+<h2 id="loading"><span class="number">7.2</span> Loading</h2>
+<p>The memory gives us the whole row. We choose the piece that’s wanted, move it to the lower end and fill up what’s left, either with zeros or with the sign.</p>
+
+
+<figure class="listing" id="lst-load7"><figcaption><span><b>Listing 7.1</b> <code>f3</code> says how many bytes, and its upper bit says that there’s no sign.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/08_cpu.rb#L71-L78">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="71"><code>    byte = case_select(lane, {
+      0 =&gt; d_word[7..0], 1 =&gt; d_word[15..8], 2 =&gt; d_word[23..16]
+    }, default: d_word[31..24])
+    half = mux(lane[1], d_word[31..16], d_word[15..0])
+    loaded = case_select(f3, {
+      0 =&gt; cat(byte[7].replicate(24), byte), 1 =&gt; cat(half[15].replicate(16), half),
+      4 =&gt; cat(lit(0, width: 24), byte), 5 =&gt; cat(lit(0, width: 16), half)
+    }, default: d_word)</code></pre></figure>
+
+
+<h2 id="storing"><span class="number">7.3</span> Storing</h2>
+<p>For a store we have to make sure that the other lanes keep what they have. So each lane gets a write wire of its own, and <code>d_mask</code> has four bits, one for each. For a word all four are 1. For a half word it’s the upper or the lower two. For a byte it’s a 1, shifted to the right place.</p>
+
+
+<figure class="listing" id="lst-store7"><figcaption><span><b>Listing 7.2</b> The mask, and the number for the lanes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/08_cpu.rb#L64-L70">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="64"><code>    d_mask &lt;= case_select(f3[1..0], {
+      0 =&gt; lit(1, width: 4) &lt;&lt; lane,
+      1 =&gt; mux(lane[1], lit(0b1100, width: 4), lit(0b0011, width: 4))
+    }, default: lit(0b1111, width: 4))
+    d_out &lt;= case_select(f3[1..0], {
+      0 =&gt; b[7..0].replicate(4), 1 =&gt; b[15..0].replicate(2)
+    }, default: b)</code></pre></figure>
+
+
+<p>The number has to arrive at the right lane too. The easiest way is to send it to all of them. If we store the byte <code>89</code>, the lanes get <code>89898989</code>, and only one of them is listening. This costs no shifter at all.</p>
+<h2 id="on-the-table"><span class="number">7.4</span> On the table</h2>
+
+
+<figure class="listing" id="lst-prog7"><figcaption><span><b>Listing 7.3</b> Stores of all sizes, and loads of all kinds.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/07_run.rb#L6-L19">07_run.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>          la   s0, BOX
+          li   t0, 0x12345678
+          sw   t0, 0(s0)
+          sh   t0, 4(s0)
+          sb   t0, 7(s0)
+          lb   a0, 3(s0)
+          lh   a1, 0(s0)
+          lw   a2, 4(s0)
+          li   t1, 0x89
+          sb   t1, 0(s0)
+          lb   a3, 0(s0)
+          lbu  a4, 0(s0)
+          lh   a5, 0(s0)
+          lhu  a6, 0(s0)</code></pre></figure>
+
+
+<pre data-lang="out"><code>BOX is 00000040
+s0     00000000
+s0     00000040
+t0     12345000
+t0     12345678
+write  00000040  lanes 1111  12345678
+write  00000044  lanes 0011  56785678
+write  00000047  lanes 1000  78787878
+a0     00000012
+a1     00005678
+a2     78005678
+t1     00000089
+write  00000040  lanes 0001  89898989
+a3     ffffff89
+a4     00000089
+a5     00005689
+BOX: 12345689 78005678</code></pre>
+<p>The second word is worth a look. The lower half got <code>5678</code> and the uppermost byte got <code>78</code>, and between them there’s still a zero that nobody has touched.</p>
+<p>If you’ve stored <code>12345678</code> at address 40 and look at the bytes one after another, you find <code>78</code>, <code>56</code>, <code>34</code> and <code>12</code>. The lowest byte comes first, as with the 6502. It looks backwards when you write it down, but it has the advantage that <code>lb</code> from address 40 and <code>lw</code> from address 40 give you the same number, as long as it’s small.</p>
+<h2 id="exercises"><span class="number">7.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-7-1"><p><a href="#ex-7-1" class="exercise-number">7.1</a> What are the lane, the mask and <code>d_out</code> for <code>sb t0, 0x1a(zero)</code> with <code>000000c3</code> in <code>t0</code>? And for <code>sh</code>?</p>
+</div><div class="exercise" id="ex-7-2"><p><a href="#ex-7-2" class="exercise-number">7.2</a> At address <code>100</code> there are the bytes <code>80</code>, <code>ff</code>, <code>01</code>, <code>7f</code>. What do <code>lb</code>, <code>lbu</code>, <code>lh</code>, <code>lhu</code> and <code>lw</code> give you from there?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-7-3"><p><a href="#ex-7-3" class="exercise-number">7.3</a> Write a subroutine that copies any number of bytes from one place to another. First do it byte by byte. Then do it by words as long as both addresses are aligned. How many ticks do you save with 256 bytes?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-7-4"><p><a href="#ex-7-4" class="exercise-number">7.4</a> Some processors do allow a word at address 6. What does it take in the circuit? Who’d be glad about it, and who has to pay for it?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-7-5"><p><a href="#ex-7-5" class="exercise-number">7.5</a> Without <code>lb</code> and <code>lbu</code>, a program would have to load a word and take out the byte by itself. Early RISC processors did it this way. Which instructions are needed for one load of a byte, and for one store?</p>
+</div></div>

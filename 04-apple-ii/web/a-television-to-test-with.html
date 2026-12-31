@@ -1,0 +1,97 @@
+<p>How do we find out whether a picture is right? We could look at the wire in every tick and write down what we see. But that leaves out the question that matters most: whether a <em>television</em> could make sense of it. It doesn’t know our counters. It has only the two wires.</p>
+<p>So we’ll build a television. It will be as simple as we can make it, and it will be strict in one way: <code>video</code> and <code>sync</code> are all it gets. If our sync comes at the wrong moment, the picture will be in the wrong place, just as in your living room.</p>
+<h2 id="finding-the-beginning"><span class="number">3.1</span> Finding the beginning</h2>
+<p>The television measures how long each sync pulse is. <code>length</code> counts the ticks while <code>sync</code> is 1. When it falls, the pulse has ended, and there are two counters to set. <code>x</code> says how far the spot is from the left, in ticks. It goes back to 0. <code>row</code> goes up by one, except after a long pulse, when it goes back to 0 as well.</p>
+
+
+<figure class="listing" id="lst-tv3"><figcaption><span><b>Listing 3.1</b> The counters of the television. Compare them with those of <code>Scan</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/03_television.rb#L36-L41">03_television.rb</a></figcaption><pre data-lang="ruby" data-start="36"><code>    before &lt;= sync
+    ended = before &amp; ~sync
+    long = length[10]
+    length &lt;= mux(~sync, lit(0, width: 11), mux(long, length, length + 1))
+    x &lt;= mux(ended, lit(0, width: 10), mux(x == 1023, x, x + 1))
+    row &lt;= mux(ended, mux(long, lit(0, width: 9), row + 1), row)</code></pre></figure>
+
+
+<p><code>ended</code> is the falling edge: <code>sync</code> was 1 a tick ago and now it’s 0. A pulse is <code>long</code> if bit 10 of <code>length</code> is 1, that is, if it lasted 1024 ticks or more. Our short ones have 70 and the long one 3640, so there’s plenty of room between them. <code>length</code> stops counting when it’s long, so that it can’t go round and look short again.</p>
+<p>Now for the part of the raster that we want to see. After a short pulse there are twelve columns of margin, and 12 × 14 = 168 ticks. Then we give the machine one more column to get its dots ready, which makes 182. We’ll see in the next chapter why it needs that. The register <code>x</code> is one tick behind the wire, so in the listing it says 181. After that come 560 ticks with 280 dots.</p>
+
+
+<figure class="listing" id="lst-window3"><figcaption><span><b>Listing 3.2</b> The window. A byte is finished in every eighth tick.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/03_television.rb#L24-L28">03_television.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>    # The part that you see begins 181 ticks after the end of a sync.
+    across = (x &gt;= 181) &amp; (x &lt; 741)
+    down = (row &gt;= 34) &amp; (row &lt; 226)
+    eighth = x[2..0] == 4
+    write &lt;= across &amp; down &amp; eighth</code></pre></figure>
+
+
+<h2 id="a-notebook-for-the-picture"><span class="number">3.2</span> A notebook for the picture</h2>
+<p>A real television throws the dots on a glass. Ours writes them down, so that Ruby can look at them afterwards. It gathers eight ticks in a register, and then it writes them into a memory as one byte. A row takes 560 ÷ 8 = 70 bytes and a picture 192 × 70 = 13,440.</p>
+<p>Where’s that memory? We’d rather not have Ruby stand by in every tick and take the bytes. A picture is 238,420 ticks long, and at that rate it would take several seconds. But at the end of <a href="../../mos-6502/">Volume 3</a> we used something that helps. The second simulator can play a memory of 64K for a design that has pins with the names <code>addr</code>, <code>data_out</code>, <code>data_in</code> and <code>rw</code>. It was made for testing processors, and that’s how we ran FORTH. The simulator doesn’t ask whether there’s really a processor behind those pins. So our television writes in its notebook over the same four pins, and the simulator runs without stopping, some hundreds of thousands of ticks in a second.</p>
+<p>The file <code>03_desk.rb</code> puts all this together. <code>Desk.new(Something)</code> puts your machine on a desk, with a television plugged into it. You don’t have to follow how the file works. What you need to know is what a desk can do:</p>
+<div class="table-wrap" id="tab-desk3"><table>
+<caption><b>Table 3.1</b> What you can do at the desk.</caption><thead>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desk.pictures(2)</code></td>
+<td>let the machine run for two pictures</td>
+</tr>
+<tr>
+<td><code>desk.run(100)</code></td>
+<td>let it run for a hundred ticks</td>
+</tr>
+<tr>
+<td><code>desk.set(:pin, 1)</code></td>
+<td>put a value on one of its pins</td>
+</tr>
+<tr>
+<td><code>desk.look(:name)</code></td>
+<td>look at a wire or a register inside it</td>
+</tr>
+<tr>
+<td><code>desk.load(:name, bytes, at: 0)</code></td>
+<td>put something into one of its memories</td>
+</tr>
+<tr>
+<td><code>desk.rows</code></td>
+<td>what the television has seen: 192 lists of 560 ones and zeros</td>
+</tr>
+<tr>
+<td><code>desk.save('name')</code></td>
+<td>save that as a picture</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A row of our picture is as wide as 560 half dots and only 192 high. On a real screen the rows are further apart than the dots, so <code>save</code> writes every row twice to make it look right.</p>
+<h2 id="squares"><span class="number">3.3</span> Squares</h2>
+<p>Before we get to letters, let’s see something. Here’s a picture that needs no memory: whether a spot is light depends on nothing but the counters.</p>
+
+
+<figure class="listing" id="lst-squares3"><figcaption><span><b>Listing 3.3</b> Squares, and a frame around them.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/03_squares.rb#L26-L30">03_squares.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code>  sequential clock: :clk, reset: :rst, reset_values: {video: 0} do
+    frame = (column == 0) | (column == 39) | (line == 0) | (line == 191)
+    light = visible &amp; (frame | (column[1] ^ line[4]))
+    video &lt;= mux(last, light, video)
+  end</code></pre></figure>
+
+
+<p>Column 0, column 39, line 0 and line 191 are light. That’s the frame, and it shows us whether the picture sits in the right place. Inside it, bit 1 of the column makes stripes that are two columns wide. Bit 4 of the line turns them over every 16 lines, and that makes squares.</p>
+<figure id="fig-squares3"><img src="../images/03_squares.png" alt="The first picture on our television." style="width:74%" loading="lazy"><figcaption><b>Figure 3.1</b> The first picture on our television.</figcaption></figure>
+<p>It works. Look at the edges. The frame is complete on all four sides, so the picture isn’t shifted, not even by a dot.</p>
+<p><code>video</code> is a register, and it changes in the last tick of a column. So what you see is always one column behind the counters, and that’s the extra column that our television allows for.</p>
+<p>It needn’t be a register. But if it came straight from the gates, it might flicker for a moment whenever the counters change, because some paths are longer than others. (That was in <a href="../../digital-logic/adding-two-bytes/">Chapter 8 of Volume 1</a>.) A television is fast enough to show such things. So the last thing before the plug should be a flip-flop.</p>
+<h2 id="when-sync-is-wrong"><span class="number">3.4</span> When sync is wrong</h2>
+<p>What does it look like if we make a mistake? Put the short pulse four columns too early, at column 44 instead of 48. The television believes the pulse and starts its line too early.</p>
+<figure id="fig-early3"><img src="../images/03_early.png" alt="Sync comes four columns early, so the picture has moved to the right." style="width:74%" loading="lazy"><figcaption><b>Figure 3.2</b> Sync comes four columns early, so the picture has moved to the right.</figcaption></figure>
+<p>And if there’s no long pulse, there’s nothing to tell the television where the top is. A real one shows a picture that rolls through the screen without stopping. Ours goes on counting rows and never finds a beginning. It starts writing in the middle of a picture, and the frame is nowhere near the edge. You can try both in <a href="#ex-3-4">Exercise 3.4</a>.</p>
+<h2 id="exercises"><span class="number">3.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-3-1"><p><a href="#ex-3-1" class="exercise-number">3.1</a> How many ticks after the end of the long pulse does the first visible row begin? Use the table in <a href="../how-a-television-draws/">Chapter 2</a>.</p>
+</div><div class="exercise" id="ex-3-2"><p><a href="#ex-3-2" class="exercise-number">3.2</a> Why does the television need <code>before</code>? What would happen if it set <code>x</code> to 0 in every tick in which <code>sync</code> is 0?</p>
+</div><div class="exercise" id="ex-3-3"><p><a href="#ex-3-3" class="exercise-number">3.3</a> One of the four parts of the frame comes from <code>column == 39</code>. How many ones does it put into each row of the notebook?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-3-4"><p><a href="#ex-3-4" class="exercise-number">3.4</a> Make the mistakes from the last section. Then let the pulse come later and later. When does the beginning of the <em>next</em> line show up on the right?</p>
+</div><div class="exercise" id="ex-3-5"><p><a href="#ex-3-5" class="exercise-number">3.5</a> Draw a triangle that’s light in the lower left half of the screen: one column wide near the top and 40 columns wide at the bottom.</p>
+</div><div class="exercise" id="ex-3-6"><p><a href="#ex-3-6" class="exercise-number">3.6</a> The spot can only be light or dark. But from far away, a pattern in which every second dot is light looks gray. Make eight bars, from dark to light, using <code>tick</code>, <code>column</code> and <code>line</code>.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-3-7"><p><a href="#ex-3-7" class="exercise-number">3.7</a> Our television takes a pulse as long if it has 1024 ticks. Real ones use a resistor and a capacitor, and “long” is a matter of degree. What would you do in our circuit if the short pulses were sometimes 60 ticks long and sometimes 90?</p>
+</div></div>

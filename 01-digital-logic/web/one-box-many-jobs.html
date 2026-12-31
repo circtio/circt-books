@@ -1,0 +1,255 @@
+<p>We now have circuits that add, subtract and do the bitwise operations. Our adding-up machine needs only the first of these. But suppose you were building a machine that could be asked to do different jobs at different times: add these, now compare those, now pick out some bits. It would be handy to have all these circuits in one box, with a control that says which job to do.</p>
+<p>A box like that is called an <em>arithmetic and logic unit</em>, and everybody shortens it to <em>ALU</em>. You’ll find one at the centre of every computer. In this chapter we’ll build a small one, and then look at the larger one in the library.</p>
+<h2 id="a-small-alu"><span class="number">11.1</span> A small ALU</h2>
+<p>Ours will do four jobs. Two bits are enough to choose among four things, so the control is a two-bit bus. We’ll call it <code>op</code>, for “operation”.</p>
+<div class="table-wrap" id="tab-smallop"><table>
+<caption><b>Table 11.1</b> The four jobs of our small ALU.</caption><thead>
+<tr>
+<th scope="col"><code>op</code></th>
+<th scope="col">Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00</td>
+<td><code>a + b</code></td>
+</tr>
+<tr>
+<td>01</td>
+<td><code>a - b</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>a &amp; b</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>a | b</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It takes very little to build. The adder-subtractor from the last chapter does the first two jobs, and gates do the others. Then multiplexers pick the answer we want.</p>
+<figure id="fig-small"><svg viewBox="-19.0 -20.0 462.2 147.3" width="707" height="225" role="img" aria-label="A small ALU. Every part works all the time, and op chooses which answer gets out."><path d="M15.0,36.8 L46.8,36.8 L46.8,0.0 L78.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M78.6,0.0 L73.1,2.4 L73.1,-2.4 z" fill="#1b1b1b"></path><path d="M15.0,36.8 L46.8,36.8 L46.8,41.4 L78.6,41.4" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M78.6,41.4 L73.1,43.8 L73.1,39.0 z" fill="#1b1b1b"></path><path d="M15.0,36.8 L46.8,36.8 L46.8,80.5 L78.6,80.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M78.6,80.5 L73.1,82.9 L73.1,78.1 z" fill="#1b1b1b"></path><path d="M160.6,0.0 L236.7,0.0 L236.7,15.6 L312.8,15.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M312.8,15.6 L307.3,18.0 L307.3,13.2 z" fill="#1b1b1b"></path><path d="M160.6,41.4 L187.3,41.4 L187.3,49.8 L214.0,49.8" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M214.0,49.8 L208.5,52.2 L208.5,47.4 z" fill="#1b1b1b"></path><path d="M160.6,80.5 L187.3,80.5 L187.3,69.8 L214.0,69.8" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M214.0,69.8 L208.5,72.2 L208.5,67.4 z" fill="#1b1b1b"></path><path d="M254.0,59.8 L283.4,59.8 L283.4,39.6 L312.8,39.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M312.8,39.6 L307.3,42.0 L307.3,37.2 z" fill="#1b1b1b"></path><path d="M352.8,27.6 L403.2,27.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M403.2,27.6 L397.7,30.0 L397.7,25.2 z" fill="#1b1b1b"></path><path d="M234.0,111.3 L234.0,81.8" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M234.0,81.8 L236.4,87.3 L231.6,87.3 z" fill="#1b1b1b"></path><path d="M332.8,111.3 L332.8,51.6" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M332.8,51.6 L335.2,57.1 L330.4,57.1 z" fill="#1b1b1b"></path><text x="0.0" y="39.9" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">a</tspan><tspan font-size="9.50">, </tspan><tspan font-size="8.74" class="mono">b</tspan></text><rect x="78.6" y="-16.0" width="82.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="119.6" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Add, subtract</tspan></text><rect x="78.6" y="25.4" width="82.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="119.6" y="44.5" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">AND</tspan></text><rect x="78.6" y="64.5" width="82.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="119.6" y="83.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">OR</tspan></text><rect x="214.0" y="37.8" width="40.0" height="44.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="234.0" y="62.9" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><rect x="312.8" y="3.6" width="40.0" height="48.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="332.8" y="30.7" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><text x="421.2" y="30.7" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">result</tspan></text><text x="234.0" y="120.4" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">op[0]</tspan></text><text x="332.8" y="120.4" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">op[1]</tspan></text></svg><figcaption><b>Figure 11.1</b> A small ALU. Every part works all the time, and <code>op</code> chooses which answer gets out.</figcaption></figure>
+
+
+<figure class="listing" id="lst-small"><figcaption><span><b>Listing 11.1</b> The small ALU.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/11_small_alu.rb#L4-L29">11_small_alu.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>class SmallALU &lt; CIRCT::Component
+  input :a, width: 8
+  input :b, width: 8
+  input :op, width: 2
+  output :result, width: 8
+  output :zero
+  output :negative
+  wire :total, width: 8
+  wire :minus
+
+  instance :arith, SharedAdd
+  port :a =&gt; [:arith, :a]
+  port :b =&gt; [:arith, :b]
+  port :minus =&gt; [:arith, :sub]
+  port [:arith, :result] =&gt; :total
+
+  behavior do
+    minus &lt;= op[0]
+    logic = local(:logic, mux(op[0], a | b, a &amp; b), width: 8)
+    answer = local(:answer, mux(op[1], logic, total), width: 8)
+    result &lt;= answer
+    zero &lt;= (answer == lit(0, width: 8))
+    negative &lt;= answer[7]
+  end
+end
+</code></pre></figure>
+
+
+<p>Bit 0 of <code>op</code> does two things. It tells the adder whether to subtract, and it chooses between AND and OR. Bit 1 then chooses between arithmetic and logic. We picked the numbers in <a href="#tab-smallop">Table 11.1</a> so that this would work out neatly. It’s a common trick: if you’re free to choose the codes, choose the ones that make the circuit small.</p>
+<p>As with the multiplexer in <a href="../choosing/">Chapter 6</a>, everything works all the time. While you’re asking for AND, the adder is adding too. Its answer just isn’t chosen.</p>
+<p>The test tries nine values in each input with all four jobs, and works out the answers with Ruby’s own arithmetic.</p>
+
+
+<figure class="listing" id="lst-small-tb"><figcaption><span><b>Listing 11.2</b> Four jobs on 81 pairs of bytes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/11_small_alu.rb#L34-L44">11_small_alu.rb</a></figcaption><pre data-lang="ruby" data-start="34"><code>    values.each do |b|
+      answers = [(a + b) % 256, (a - b) % 256, a &amp; b, a | b]
+      4.times do |op|
+        r = answers[op]
+        drive(unit, a: a, b: b, op: op)
+        check(unit, result: r, zero: r == 0 ? 1 : 0, negative: r / 128)
+      end
+    end
+  end
+  puts '324 operations checked'
+</code></pre></figure>
+
+
+<h2 id="moving-bits-along"><span class="number">11.2</span> Moving bits along</h2>
+<p>There’s another sort of job that ALUs do. It’s called a <em>shift</em>, and it moves all the bits of a number one or more places to the left or right.</p>
+<p>In decimal, if you move the digits of 25 one place left and put a 0 in the gap, you get 250. You’ve multiplied by ten. In binary, moving one place left multiplies by two: 00011001 is 25, and 00110010 is 50. If a 1 falls off the left-hand end, the answer didn’t fit in a byte.</p>
+<p>Moving to the right divides by two and throws away the remainder: 00011001 becomes 00001100, which is 12.</p>
+<p>When you shift right, something must fill the gap at the left-hand end. There are two choices, and you know both from <a href="../numbers-below-zero/">Chapter 9</a>.</p>
+<ul>
+<li>Fill with zeros. This is called a <em>logical shift</em>, and it’s right for unsigned numbers.</li>
+<li>Fill with copies of the sign bit. This is called an <em>arithmetic shift</em>, and it’s right for signed ones. −8 is 11111000. Shift it right by one, copying the sign bit, and you have 11111100, which is −4.</li>
+</ul>
+<p>And there’s a third. In a <em>rotate</em>, the bits that fall off one end come back in at the other. Nothing is lost. After eight rotations by one, a byte is back where it started.</p>
+<h2 id="the-librarys-alu"><span class="number">11.3</span> The library’s ALU</h2>
+<p>The library’s ALU can do sixteen jobs, so its <code>op</code> is four bits wide. As well as the ones we’ve talked about, it can multiply and divide. We won’t look at how, as we don’t need them yet; the ALU works out the answer and gives you the low byte of it. Its <em>increment</em> adds 1 and its <em>decrement</em> takes 1 away.</p>
+<p>A good way to get to know a box like this is to give it the same two numbers and try every job.</p>
+<div class="table-wrap" id="tab-alu"><table>
+<caption><b>Table 11.2</b> All sixteen jobs, with <code>a</code> = <code>81</code> and <code>b</code> = <code>02</code>.</caption><thead>
+<tr>
+<th scope="col"><code>op</code></th>
+<th scope="col">Job</th>
+<th scope="col">Answer</th>
+<th scope="col">C</th>
+<th scope="col">V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td><code>a + b</code></td>
+<td><code>83</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td><code>a - b</code></td>
+<td><code>7F</code></td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td><code>a &amp; b</code></td>
+<td><code>00</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td><code>a | b</code></td>
+<td><code>83</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>4</code></td>
+<td><code>a ^ b</code></td>
+<td><code>83</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>5</code></td>
+<td><code>~a</code></td>
+<td><code>7E</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>6</code></td>
+<td>shift left by <code>b</code></td>
+<td><code>04</code></td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>7</code></td>
+<td>logical shift right by <code>b</code></td>
+<td><code>20</code></td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>8</code></td>
+<td>arithmetic shift right by <code>b</code></td>
+<td><code>E0</code></td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>9</code></td>
+<td>rotate left by <code>b</code></td>
+<td><code>06</code></td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>A</code></td>
+<td>rotate right by <code>b</code></td>
+<td><code>60</code></td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>B</code></td>
+<td>multiply, low byte</td>
+<td><code>02</code></td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>C</code></td>
+<td>divide</td>
+<td><code>40</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>D</code></td>
+<td>remainder</td>
+<td><code>01</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>E</code></td>
+<td>increment <code>a</code></td>
+<td><code>82</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>F</code></td>
+<td>decrement <code>a</code></td>
+<td><code>80</code></td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In binary, <code>81</code> is 10000001. With a 1 at each end it’s a good number for watching shifts. Follow the bits in rows <code>6</code> to <code>A</code> with a pencil, moving two places each time.</p>
+<p>The subtraction overflows. Read as signed, <code>81</code> is −127, and taking away 2 more gives −129, which is too low for a signed byte.</p>
+<p>Look at OR and XOR. They give the same answer. That’s because <code>81</code> and <code>02</code> have no 1 in the same place, and 1-with-1 is the only case where OR and XOR differ. If this were our only test, we’d never notice a circuit with an OR where the XOR should be. So the lab also tries <code>0C</code> and <code>0A</code>, which both have a 1 in bit 3.</p>
+<p>When you choose numbers for a test, ask yourself which mistakes they’d fail to show up.</p>
+<h2 id="reading-the-small-print"><span class="number">11.4</span> Reading the small print</h2>
+<p>Everyone who designs an ALU has to make some decisions that aren’t obvious, and it’s worth finding out what they were before you rely on one.</p>
+<p><em>Shifting by 8 does nothing.</em> This ALU looks only at the lowest three bits of <code>b</code> to find how far to shift. Three bits can say 0 to 7. In binary 8 is 1000, whose lowest three bits are 000.</p>
+<p><em>C after a shift is the end bit of the number you started with.</em> For a shift by one place, that’s the bit that fell off. For a shift by two, you might expect C to be the last bit that fell off, but it isn’t. It’s still the first.</p>
+<p><em>Dividing by zero gives zero, and sets C.</em> There is no right answer to a division by zero, so the designer picked one, and used a flag to warn you.</p>
+<p>Another designer might have chosen differently on all three. The place to find out is the component’s own description, and the way to be certain is to test it.</p>
+
+
+<figure class="listing" id="lst-alu-edge"><figcaption><span><b>Listing 11.3</b> Testing the small print.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/11_alu.rb#L18-L28">11_alu.rb</a></figcaption><pre data-lang="ruby" data-start="18"><code>trial(alu, H::ALU::OP_ADD, 0xff, 0, 1, 0, 1, 0)
+trial(alu, H::ALU::OP_SUB, 0, 0, 1, 0xff, 1, 0)
+trial(alu, H::ALU::OP_SHR, 0x81, 8, 0, 0x81, 1, 0)
+trial(alu, H::ALU::OP_INC, 0x7f, 0, 0, 0x80, 0, 1)
+trial(alu, H::ALU::OP_DEC, 0x80, 0, 0, 0x7f, 0, 1)
+[H::ALU::OP_DIV, H::ALU::OP_MOD].each do |op|
+  trial(alu, op, 0xff, 0, 0, 0, 1, 0)
+end
+trial(alu, H::ALU::OP_OR,  0x0c, 0x0a, 0, 0x0e, 0, 0)
+trial(alu, H::ALU::OP_XOR, 0x0c, 0x0a, 0, 0x06, 0, 0)
+puts '16 operations, 7 boundary cases, 2 overlap cases'</code></pre></figure>
+
+
+<p>Each line gives the job, <code>a</code>, <code>b</code> and the carry in, and then the answer, C and V that we expect. <code>H::ALU::OP_ADD</code> is the library’s name for the number of the adding job, which saves having to remember it.</p>
+<h2 id="exercises"><span class="number">11.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-11-1"><p><a href="#ex-11-1" class="exercise-number">11.1</a> Fill in rows <code>0</code> to <code>A</code> of <a href="#tab-alu">Table 11.2</a> for <code>a</code> = <code>C3</code> and <code>b</code> = <code>01</code>.</p>
+</div><div class="exercise" id="ex-11-2"><p><a href="#ex-11-2" class="exercise-number">11.2</a> How could you use an ALU to find out whether bit 5 of a byte is 1? To find out whether two bytes are equal? You may look at the flags.</p>
+</div><div class="exercise" id="ex-11-3"><p><a href="#ex-11-3" class="exercise-number">11.3</a> Shifting left by 1 multiplies by 2, and shifting left by 3 multiplies by 8. How could you multiply by 10 with two shifts and an addition?</p>
+</div><div class="exercise" id="ex-11-4"><p><a href="#ex-11-4" class="exercise-number">11.4</a> Shift −7 right by one with an arithmetic shift. What do you get? Is it what you’d call −7 divided by 2?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-11-5"><p><a href="#ex-11-5" class="exercise-number">11.5</a> Swap <code>a | b</code> and <code>a &amp; b</code> on line 23 of <a href="#lst-small">Listing 11.1</a>. How many of the 324 tests come before the first failure?</p>
+</div><div class="exercise" id="ex-11-6"><p><a href="#ex-11-6" class="exercise-number">11.6</a> Write one more test for the library’s ALU that would catch a rotate left which was really a shift left.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-11-7"><p><a href="#ex-11-7" class="exercise-number">11.7</a> Add XOR and NOT to the small ALU. <code>op</code> will need another bit. Choose the codes with care.</p>
+</div><div class="exercise" id="ex-11-8"><p><a href="#ex-11-8" class="exercise-number">11.8</a> Build a circuit that shifts a byte left by any distance from 0 to 7. Use three multiplexers in a row. The first shifts by 0 or 1, the second by 0 or 2 and the third by 0 or 4. What controls each of them?</p>
+</div></div>

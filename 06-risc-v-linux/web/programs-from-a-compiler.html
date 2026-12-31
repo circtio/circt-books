@@ -1,0 +1,127 @@
+<p>So far we’ve written every program in assembly language. For the programs in the rest of this book that would be a long job, and the operating system that we want to run in the end isn’t written like that either. It’s written in C. In this chapter we learn enough C to read and write small programs, and see what becomes of them.</p>
+<h2 id="c"><span class="number">10.1</span> C</h2>
+<p><em>C</em> is a language from the early 1970s, made for writing an operating system. As with circt in <a href="../../digital-logic/">Volume 1</a>, it takes a <em>compiler</em> to translate it, and what comes out this time isn’t gates but instructions. The one that we use is called <em>clang</em>.</p>
+<p>Here’s the program from the last chapter once more, as you’d write it in C.</p>
+<pre data-lang="out"><code>int largest(int *list, int count) {
+  int best = list[0];
+  for (int i = 1; i &lt; count; i++) {
+    if (list[i] &gt; best) best = list[i];
+  }
+  return best;
+}</code></pre>
+<p>If you’ve read this far you know Ruby, and most of it will look familiar. These are the differences.</p>
+<ul>
+<li><em>Every name has a type.</em> <code>int count</code> says that <code>count</code> is a whole number with a sign, 32 bits here. <code>unsigned</code> is one without a sign, and <code>char</code> is a byte. The type in front of a function is the type of its answer, and <code>void</code> means that there’s none.</li>
+<li><em>Curly brackets</em> hold together what in Ruby ends with <code>end</code>, and each step ends with a semicolon.</li>
+<li><code>for (start; condition; step)</code> does the start once. Then it repeats what’s in the brackets as long as the condition holds, with the step after each round. <code>i++</code> means <code>i = i + 1</code>.</li>
+<li><code>//</code> starts a comment.</li>
+</ul>
+<h2 id="pointers"><span class="number">10.2</span> Pointers</h2>
+<p>The star is what matters most. <code>int *list</code> says that <code>list</code> is the <em>address</em> of an <code>int</code>, a pointer. <code>*list</code> is what’s in the box that it points to. <code>&amp;best</code> goes the other way and gives you the address of <code>best</code>. And <code>list[i]</code> is the box that’s <code>i</code> places further on. Since an <code>int</code> has four bytes, the compiler multiplies <code>i</code> by four for you.</p>
+<p>There’s no difference between a pointer to one number and a pointer to a whole list. The language doesn’t know how long the list is, and nobody checks if you go too far. That’s one of the reasons why we’ll need protection later.</p>
+<p>With a pointer, a program can write into any box that it likes. Our board has the paper at <code>10000000</code>, and this is how you reach it.</p>
+
+
+<figure class="listing" id="lst-paper10"><figcaption><span><b>Listing 10.1</b> <code>#define</code> gives a name to a piece of text. Wherever <code>PAPER</code> appears, the text is put in its place.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/paper.c#L1-L4">programs/paper.c</a></figcaption><pre data-lang="c" data-start="1"><code>// Everything that's stored in this box is written on the paper.
+#define PAPER (*(volatile unsigned *)0x10000000)
+
+void put(char letter) { PAPER = letter; }</code></pre></figure>
+
+
+<p><code>(volatile unsigned *)0x10000000</code> takes the number and says “that’s the address of an unsigned number”. The star in front goes there. The word <code>volatile</code> tells the compiler that this box isn’t an ordinary one. Otherwise it might think: this program writes into the same box five times without ever reading it, so I’ll leave out the first four.</p>
+<p>Texts are lists of bytes with a 0 at the end.</p>
+
+
+<figure class="listing" id="lst-print10"><figcaption><span><b>Listing 10.2</b> Printing a text. <code>const</code> promises that we don’t change it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/tools.c#L3-L8">programs/tools.c</a></figcaption><pre data-lang="c" data-start="3"><code>void print(const char *text) {
+  while (*text != 0) {
+    put(*text);
+    text = text + 1;
+  }
+}</code></pre></figure>
+
+
+<div class="note"><p class="title">A list that ends with 0</p>
+<p>This is the oldest agreement in C, and the most dangerous one. If somebody forgets the 0, <code>print</code> goes on through the memory until it happens to find one.</p>
+</div>
+<h2 id="from-the-compiler-to-our-memory"><span class="number">10.3</span> From the compiler to our memory</h2>
+<p>Several files are translated one by one, and then a second program, the <em>linker</em>, puts the pieces one after the other in the memory and fills in the addresses. It has to be told where. That’s in <code>table.ld</code>.</p>
+
+
+<figure class="listing" id="lst-link10"><figcaption><span><b>Listing 10.3</b> The plan of the memory: first the instructions, then the fixed texts, then variables with a value at the start, and then the ones that begin with 0.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/table.ld#L1-L9">programs/table.ld</a></figcaption><pre data-lang="c" data-start="1"><code>ENTRY(_start)
+SECTIONS {
+  . = 0x80000000;
+  .text   : { KEEP(*(.first)) *(.text*) }
+  .rodata : { *(.rodata* .srodata*) }
+  .data   : { *(.data* .sdata*) }
+  .bss    : { *(.bss* .sbss* COMMON) }
+  end = .;
+  stack_top = 0x80040000;</code></pre></figure>
+
+
+<p>Everything begins at <code>80000000</code>. It’s an old custom on RISC-V machines that the large memory is there, with the devices below. We could have chosen anything, but we’ll want to run programs of other people.</p>
+<p>A C program begins with the function <code>main</code>. Somebody has to call it, and before that somebody has to give it a stack.</p>
+
+
+<figure class="listing" id="lst-start10"><figcaption><span><b>Listing 10.4</b> The first instructions of every program. After <code>main</code> returns, a store to <code>100000</code> stops the machine.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/start.S#L4-L8">programs/start.S</a></figcaption><pre data-lang="riscv" data-start="4"><code>_start: la    sp, stack_top
+        call  main
+        li    t0, 0x100000
+        sw    zero, 0(t0)
+stay:   j     stay</code></pre></figure>
+
+
+<p>One more thing is missing. Our processor can’t multiply or divide. When the compiler comes across a division, it calls a function with the name <code>__udivsi3</code> and expects that there is one. Ours is in <code>divide.c</code>, and it’s long division, bit by bit, as in <a href="../../mos-6502/">Volume 3</a>.</p>
+<h2 id="the-first-program"><span class="number">10.4</span> The first program</h2>
+
+
+<figure class="listing" id="lst-hello10"><figcaption><span><b>Listing 10.5</b> <code>'\n'</code> is the letter that starts a new line.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/hello.c#L3-L8">programs/hello.c</a></figcaption><pre data-lang="c" data-start="3"><code>int main(void) {
+  print("Hello from C\n");
+  print_number(6 * 7);
+  put('\n');
+  return 0;
+}</code></pre></figure>
+
+
+<pre data-lang="out"><code>Hello from C
+42
+  458 bytes, about 1 thousand ticks
+303 primes below 2000
+  547 bytes, about 33 thousand ticks
+0 63773 0 mistakes
+  855 bytes, about 67 thousand ticks</code></pre>
+<p>The second one looks for prime numbers, and the third sorts a thousand numbers and checks if they’re in order. A processor that we’ve drawn ourselves is running programs from a compiler that knows nothing about it, except that it’s an <code>rv32i</code>. That’s what a common set of instructions is good for.</p>
+<h2 id="what-the-compiler-has-made-of-it"><span class="number">10.5</span> What the compiler has made of it</h2>
+<p>It’s worth looking at. Here’s <code>print_number</code>, which prints a number in decimal, first in C and then in instructions.</p>
+
+
+<figure class="listing" id="lst-number10"><figcaption><span><b>Listing 10.6</b> It calls itself for all the digits but the last.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/tools.c#L10-L13">programs/tools.c</a></figcaption><pre data-lang="c" data-start="10"><code>void print_number(unsigned n) {
+  if (n &gt;= 10) print_number(n / 10);
+  put('0' + n % 10);
+}</code></pre></figure>
+
+
+<pre data-lang="out"><code>80000094 &lt;print_number&gt;:
+80000094:      	addi	sp, sp, -0x10
+80000098:      	sw	ra, 0xc(sp)
+8000009c:      	sw	s0, 0x8(sp)
+800000a0:      	li	a1, 0xa
+800000a4:      	bltu	a0, a1, 0x800000bc &lt;print_number+0x28&gt;
+800000a8:      	li	a1, 0xa
+800000ac:      	mv	s0, a0
+800000b0:      	jal	0x80000104 &lt;__udivsi3&gt;
+800000b4:      	jal	0x80000094 &lt;print_number&gt;
+800000b8:      	mv	a0, s0
+800000bc:      	li	a1, 0xa
+800000c0:      	jal	0x80000150 &lt;__umodsi3&gt;
+800000c4:      	ori	a0, a0, 0x30
+800000c8:      	lw	ra, 0xc(sp)
+800000cc:      	lw	s0, 0x8(sp)
+800000d0:      	addi	sp, sp, 0x10
+800000d4:      	j	0x8000004c &lt;put&gt;</code></pre>
+<p>You can read all of this. It makes room on the stack and puts <code>ra</code> and <code>s0</code> away. <code>s0</code> has to be as it was when the function returns, and it uses it to remember <code>n</code> during the calls. And look at the end. <code>put</code> is called last, so the compiler doesn’t call it at all. It jumps there, and when <code>put</code> returns, it returns for both of them.</p>
+<h2 id="exercises"><span class="number">10.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-10-1"><p><a href="#ex-10-1" class="exercise-number">10.1</a> What does this print? <code>int a = 5; int *p = &amp;a; *p = *p + 1; print_number(a);</code></p>
+</div><div class="exercise" id="ex-10-2"><p><a href="#ex-10-2" class="exercise-number">10.2</a> Write <code>length</code> in C, a function that says how many letters a text has.</p>
+</div><div class="exercise" id="ex-10-3"><p><a href="#ex-10-3" class="exercise-number">10.3</a> In the listing, <code>ori a0, a0, 0x30</code> turns a digit into a letter. In C it says <code>'0' + n % 10</code>. Why is that the same here?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-10-4"><p><a href="#ex-10-4" class="exercise-number">10.4</a> Write a program in C that finds the number below 10,000 with the longest chain: halve it if it’s even, otherwise take three times the number plus one, until you get to 1. How many ticks does it take?</p>
+</div><div class="exercise" id="ex-10-5"><p><a href="#ex-10-5" class="exercise-number">10.5</a> Look at <code>main</code> in <code>primes.c</code> with <code>listing</code>. Where’s the variable <code>count</code>? Where’s the multiplication that finds the box <code>crossed[m]</code>?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-10-6"><p><a href="#ex-10-6" class="exercise-number">10.6</a> What happens if you declare a list <code>int a[4]</code> and write into <code>a[10]</code>? What will you see, and when?</p>
+</div></div>

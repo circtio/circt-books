@@ -1,0 +1,157 @@
+<p>When you work at a desk, you keep the things you’re using on the desk and the rest in a cupboard. Machines do the same. A processor keeps the few numbers it’s working on in a small, quick memory of its own, and goes to the big memory only when it has to.</p>
+<p>There’s another reason for it. To add two numbers you need both at the same time. The RAM from <a href="../boxes-with-numbers-on-them/">Chapter 15</a> has one address, so it can show you only one box at a time. The small memory can do better.</p>
+<h2 id="looking-in-two-boxes-at-once"><span class="number">17.1</span> Looking in two boxes at once</h2>
+<p>Go back to the picture of a memory, in <a href="../boxes-with-numbers-on-them/#fig-inside">Figure 15.1</a>. The boxes are registers, and a big multiplexer picks one of them to look at. Nothing stops us from having <em>two</em> big multiplexers looking at the same registers, each with an address of its own. Then we can see any two boxes at once.</p>
+<p>A small memory made like this is called a <em>register file</em>. Each way of getting at it is a <em>port</em>: this one has two read ports and one write port. (It’s the same word as for the inputs and outputs of a component, which is a pity, but everyone uses it.) The library’s has eight registers of a byte each. We’ll call them R0 to R7.</p>
+
+
+<figure class="listing" id="lst-regfile"><figcaption><span><b>Listing 17.1</b> The library’s register file.</span><span class="file">memory/register_file.rb</span></figcaption><pre data-lang="ruby" data-start="16"><code>input :clk
+input :we
+input :waddr, width: 3
+input :raddr1, width: 3
+input :raddr2, width: 3
+input :wdata, width: 8
+output :rdata1, width: 8
+output :rdata2, width: 8
+
+# Define register array (8 x 8-bit registers)
+memory :registers, depth: 8, width: 8
+
+# Synchronous write
+sync_write :registers, clock: :clk, enable: :we, addr: :waddr, data: :wdata
+
+# Asynchronous reads from both ports
+async_read :rdata1, from: :registers, addr: :raddr1
+async_read :rdata2, from: :registers, addr: :raddr2</code></pre></figure>
+
+
+<p>It’s written like the RAM in <a href="../boxes-with-numbers-on-them/">Chapter 15</a>, but with two <code>async_read</code> lines.</p>
+<p><code>raddr1</code> and <code>raddr2</code> say which registers to look at, and <code>rdata1</code> and <code>rdata2</code> show what’s in them. <code>waddr</code> says which one to write. Since there are eight, each address is three bits wide.</p>
+<h2 id="registers-and-an-alu"><span class="number">17.2</span> Registers and an ALU</h2>
+<p>Now connect the two read ports to the two inputs of the ALU from <a href="../one-box-many-jobs/">Chapter 11</a>, and send its answer back to the write port.</p>
+<figure id="fig-bank"><svg viewBox="-44.0 -67.0 454.6 167.0" width="707" height="260" role="img" aria-label="A register file and an ALU. The mux lets in a number from outside."><path d="M40.0,-12.0 L116.6,-12.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M116.6,-12.0 L111.1,-9.6 L111.1,-14.4 z" fill="#1b1b1b"></path><path d="M40.0,12.0 L116.6,12.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M116.6,12.0 L111.1,14.4 L111.1,9.6 z" fill="#1b1b1b"></path><path d="M196.6,7.0 L272.0,7.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M272.0,7.2 L266.5,9.6 L266.5,4.7 z" fill="#1b1b1b"></path><path d="M167.6,69.0 L219.8,69.0 L219.8,23.2 L272.0,23.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M272.0,23.2 L266.5,25.6 L266.5,20.8 z" fill="#1b1b1b"></path><path d="M308.0,7.2 L370.6,7.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M370.6,7.2 L365.1,9.6 L365.1,4.8 z" fill="#1b1b1b"></path><path d="M290.0,-17.8 L290.0,-51.0 L0.0,-51.0 L0.0,-25.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,-25.0 L-2.4,-30.5 L2.4,-30.5 z" fill="#1b1b1b"></path><path d="M290.0,84.0 L290.0,32.2" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M290.0,32.2 L292.4,37.7 L287.6,37.7 z" fill="#1b1b1b"></path><rect x="-40.0" y="-25.0" width="80.0" height="50.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-35.0,25.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Register file</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">R0–R7</tspan></text><rect x="116.6" y="-28.0" width="80.0" height="56.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="156.6" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ALU</tspan></text><rect x="272.0" y="-17.8" width="36.0" height="50.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="290.0" y="10.3" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><text x="156.6" y="72.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">imm</tspan></text><text x="290.0" y="93.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">load</tspan></text><text x="388.6" y="10.3" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">result</tspan></text><text x="78.3" y="-16.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">x</tspan></text><text x="78.3" y="8.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">y</tspan></text><text x="145.0" y="-55.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">written back</tspan></text></svg><figcaption><b>Figure 17.1</b> A register file and an ALU. The mux lets in a number from outside.</figcaption></figure>
+<p>You’ve seen this loop before. It’s the accumulator from <a href="../a-running-total/">Chapter 13</a>, except that we can now choose <em>which</em> registers go round and <em>what</em> is done to them on the way. The answer going back to the registers is called <em>writeback</em>.</p>
+<p>We need some way to get numbers into the registers to start with. The multiplexer does that. When <code>load</code> is 1 it lets in a number from outside, on the bus called <code>imm</code>. That’s short for <em>immediate</em>, the usual word for a number that is supplied along with the order to use it.</p>
+
+
+<figure class="listing" id="lst-bank"><figcaption><span><b>Listing 17.2</b> Connecting them.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/17_bank.rb#L17-L38">17_bank.rb</a></figcaption><pre data-lang="ruby" data-start="17"><code>  instance :bank, H::RegisterFile
+  instance :func, H::ALU, width: 8
+  instance :select, H::Mux2, width: 8
+  port :clk =&gt; [:bank, :clk]
+  port :we =&gt; [:bank, :we]
+  port :dst =&gt; [:bank, :waddr]
+  port :left =&gt; [:bank, :raddr1]
+  port :right =&gt; [:bank, :raddr2]
+  port [:bank, :rdata1] =&gt; :x
+  port [:bank, :rdata2] =&gt; :y
+  port [:bank, :rdata1] =&gt; [:func, :a]
+  port [:bank, :rdata2] =&gt; [:func, :b]
+  port :op =&gt; [:func, :op]
+  port :zero =&gt; [:func, :cin]
+  port [:func, :result] =&gt; [:select, :a]
+  port :imm =&gt; [:select, :b]
+  port :load =&gt; [:select, :sel]
+  port [:select, :y] =&gt; [:bank, :wdata]
+  port [:select, :y] =&gt; :result
+
+  behavior { zero &lt;= lit(0, width: 1) }
+end</code></pre></figure>
+
+
+<h2 id="trying-it"><span class="number">17.3</span> Trying it</h2>
+
+
+<figure class="listing" id="lst-bank-tb"><figcaption><span><b>Listing 17.3</b> R0 becomes R0 + R1, twice.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/17_bank.rb#L40-L50">17_bank.rb</a></figcaption><pre data-lang="ruby" data-start="40"><code>u = BankALU.new('bank_test')
+edge(u, we: 1, load: 1, dst: 0, left: 0, right: 1, op: 0, imm: 0xf8)
+edge(u, dst: 1, imm: 0x19)
+check(u, x: 0xf8, y: 0x19)
+edge(u, load: 0, dst: 0) { check(u, result: 0x11) }
+check(u, x: 0x11, result: 0x2a)
+edge(u) { check(u, result: 0x2a) }
+check(u, x: 0x2a, result: 0x43)
+edge(u, we: 0, op: H::ALU::OP_XOR)
+check(u, x: 0x2a, result: 0x33)
+puts 'R0 = 2A, R1 = 19, XOR = 33'</code></pre></figure>
+
+
+<p>The first two edges put <code>F8</code> in R0 and <code>19</code> in R1. Then we ask for R0 + R1, to be written into R0, and give two edges.</p>
+<div class="table-wrap" id="tab-bank"><table>
+<caption><b>Table 17.1</b> What the test sees around each edge.</caption><thead>
+<tr>
+<th scope="col">Edge</th>
+<th scope="col">R0 before</th>
+<th scope="col"><code>result</code> before</th>
+<th scope="col">R0 after</th>
+<th scope="col"><code>result</code> after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>first add</td>
+<td><code>F8</code></td>
+<td><code>11</code></td>
+<td><code>11</code></td>
+<td><code>2A</code></td>
+</tr>
+<tr>
+<td>second add</td>
+<td><code>11</code></td>
+<td><code>2A</code></td>
+<td><code>2A</code></td>
+<td><code>43</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Is it safe to read R0 and write it in the same cycle? Yes. The read shows the old value until the edge. At the edge the new value goes in. It’s the same as <code>total</code> in <a href="../a-running-total/">Chapter 13</a>.</p>
+<p>And the same trap is waiting for us. After the second edge R0 holds <code>2A</code>, the right answer, but <code>result</code> says <code>43</code>. The ALU is already working out what R0 <em>would</em> become if there were a third edge. One signal tells you what is, and the other tells you what’s next.</p>
+<p>The lab goes on to do an XOR with <code>we</code> at 0. The answer appears on <code>result</code>, and nothing is stored. You can look at an answer without committing yourself to it.</p>
+<h2 id="what-tells-it-what-to-do"><span class="number">17.4</span> What tells it what to do?</h2>
+<p>In this lab the testbench decides which registers to use and what to do with them. For one cycle it has to supply all these bits:</p>
+<div class="table-wrap" id="tab-fields"><table>
+<caption><b>Table 17.2</b> Everything needed for one step.</caption><thead>
+<tr>
+<th scope="col">Signal</th>
+<th scope="col">Bits</th>
+<th scope="col">Says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>op</code></td>
+<td>4</td>
+<td>what the ALU should do</td>
+</tr>
+<tr>
+<td><code>left</code>, <code>right</code></td>
+<td>3 + 3</td>
+<td>which registers to read</td>
+</tr>
+<tr>
+<td><code>dst</code></td>
+<td>3</td>
+<td>which register to write</td>
+</tr>
+<tr>
+<td><code>load</code>, <code>imm</code></td>
+<td>1 + 8</td>
+<td>whether to use a number from outside, and which</td>
+</tr>
+<tr>
+<td><code>we</code></td>
+<td>1</td>
+<td>whether to write at all</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>That’s 23 bits. If you kept a list of such 23-bit numbers in a memory, and used a program counter to step through it, the testbench could go home. The numbers would be instructions, and you’d have a processor. That’s how close we are.</p>
+<h2 id="exercises"><span class="number">17.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-17-1"><p><a href="#ex-17-1" class="exercise-number">17.1</a> R1 holds 5 and R2 holds 9. Give a sequence of steps for the circuit in <a href="#fig-bank">Figure 17.1</a> that leaves twice R1 plus R2 in R3.</p>
+</div><div class="exercise" id="ex-17-2"><p><a href="#ex-17-2" class="exercise-number">17.2</a> Give a sequence of steps that swaps R2 and R3, using R4 as a spare.</p>
+</div><div class="exercise" id="ex-17-3"><p><a href="#ex-17-3" class="exercise-number">17.3</a> Subtract a register from itself and store the answer in the same register. What do you get? When would that be useful?</p>
+</div><div class="exercise" id="ex-17-4"><p><a href="#ex-17-4" class="exercise-number">17.4</a> How many bits would <a href="#tab-fields">Table 17.2</a> need if there were 32 registers?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-17-5"><p><a href="#ex-17-5" class="exercise-number">17.5</a> Hold all the controls still so that R1 + R1 goes into R1, and give four edges. Start with 3 in R1. Predict what it holds at the end.</p>
+</div><div class="exercise" id="ex-17-6"><p><a href="#ex-17-6" class="exercise-number">17.6</a> Swap <code>left</code> and <code>right</code> in <a href="#lst-bank">Listing 17.2</a>. Which check fails first? Why don’t the additions notice?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-17-7"><p><a href="#ex-17-7" class="exercise-number">17.7</a> Some processors have a register 0 that always holds 0, whatever you write to it. It’s surprisingly handy. Put the library’s register file inside a component of your own that behaves like this.</p>
+</div><div class="exercise" id="ex-17-8"><p><a href="#ex-17-8" class="exercise-number">17.8</a> In the sequence 1, 1, 2, 3, 5, 8, 13, each number is the sum of the two before it. Make a machine that works it out in the registers with no help from the testbench, except for a clock and a reset. You’ll need a small state machine to supply the controls. Which is the first number that doesn’t fit?</p>
+</div></div>

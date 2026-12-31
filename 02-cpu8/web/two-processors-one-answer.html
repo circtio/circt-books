@@ -1,0 +1,117 @@
+<p>We’ve built a processor with more than twenty instructions. Every one of them has been tried once or twice, and each time it did the same as CPU8. Is that enough?</p>
+<p>In <a href="../reading-an-instruction/">Chapter 3</a> we could try the decoder with every possible byte. We can’t do that with the whole processor. Its registers and its memory have so many possible values that we’d never get anywhere near the end. So we have to choose, and the question is how to choose well.</p>
+<h2 id="a-faster-simulator"><span class="number">13.1</span> A faster simulator</h2>
+<p>First we need to be able to run a lot more. The simulator we’ve been using takes several thousandths of a second for each cycle of the processor. That’s nothing for a program of a hundred cycles, but it’s too slow for what we want to do now.</p>
+<p>You used another in the last part of <a href="../../digital-logic/">Volume 1</a>. It turns the circuit into a program for your own computer before it starts. The lab <code>13_fast.rb</code> does for that simulator what <code>run</code> and <code>match</code> do for the other. <code>quick</code> runs a program and gives back the same kind of log. <code>difference</code> runs it on both processors and says where they first differ, or gives back nothing if they don’t.</p>
+<h2 id="every-instruction"><span class="number">13.2</span> Every instruction</h2>
+<p>The first plan is to try each of the 256 bytes as an instruction, with a few different numbers in A and in the memory.</p>
+
+
+<figure class="listing" id="lst-every"><figcaption><span><b>Listing 13.1</b> Every instruction, with four pairs of numbers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/13_every.rb#L4-L14">13_every.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>  256.times do |byte|
+    [0, 0x81].each do |a|
+      [0, 0x25].each do |b|
+        memory = Array.new(65_536, b)
+        memory[0, 7] = [0xa0, a, byte, 0x40, 0x41, 0xf0, 0xf0]
+        wrong = difference(ours, theirs, memory, 16)
+        return format('%02X, A=%02X, %s', byte, a, wrong) if wrong
+      end
+    end
+  end
+  nil</code></pre></figure>
+
+
+<p>The program is <code>LDI a</code>, then the byte in question, then <code>40</code> and <code>41</code> in case it’s a long instruction, then two stops. All the rest of the memory is filled with <em>b</em>. So whatever box the instruction reads, it’ll find <em>b</em> there, and if it jumps somewhere strange, it’ll run on through instructions that are all the same. We let it go for sixteen cycles and compare everything.</p>
+<pre data-lang="out"><code>1024 short programs, no difference</code></pre>
+<p>This doesn’t depend on our remembering what each instruction is supposed to do, or even on there <em>being</em> such an instruction. The bytes that mean nothing are tried too, and the two processors agree about how to do nothing.</p>
+<h2 id="any-old-thing"><span class="number">13.3</span> Any old thing</h2>
+<p>The second plan is to put random numbers in all 65,536 boxes and see what happens. That isn’t a sensible program, but the processor doesn’t know that. It fetches a byte and obeys it, whatever it is. And random bytes do things that no programmer would think of: jump into the middle of an instruction, write over the next one, call and return at any moment.</p>
+
+
+<figure class="listing" id="lst-random"><figcaption><span><b>Listing 13.2</b> One random program.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/13_random.rb#L8-L15">13_random.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>    memory = rng.bytes(65_536).bytes
+    before = memory.dup
+    wrong = difference(ours, theirs, memory, 100)
+    return "program #{n}, #{wrong}" if wrong
+
+    log = quick(ours, before, 100)
+    cycles += log.length
+    log.each { |row| instructions[row[3]] += 1 if row[0] == FETCH }</code></pre></figure>
+
+
+<p>A test like this has one great danger. It may do much less than you think. If most of the programs stopped after three cycles, a thousand of them would prove very little. So we count. How many cycles did we get, and how many of the 256 different instructions were fetched at least once?</p>
+<pre data-lang="out"><code>300 programs, 20100 cycles, 256 of the 256 instructions were used</code></pre>
+<p>Counting what a test has reached is called measuring its <em>coverage</em>. It can’t tell you that the test is good. But if some instruction had never been used, it would tell you that the test is no good for that instruction.</p>
+<h2 id="making-mistakes-on-purpose"><span class="number">13.4</span> Making mistakes on purpose</h2>
+<p>Now for the most useful question. <em>If</em> there were a mistake, would we find it? There’s only one way to know. Let’s put some in.</p>
+<p>The lab <code>13_mistakes.rb</code> takes our processor, changes one small thing in it, and tries three tests on it. The first is the little adding program from <a href="../the-first-processor/">Chapter 5</a>. The second is every instruction. If neither notices anything, we go on to sixty random programs. <a href="#tab-mistakes">Table 13.1</a> shows what happened.</p>
+<div class="table-wrap" id="tab-mistakes"><table>
+<caption><b>Table 13.1</b> Seven deliberate mistakes, and which tests noticed them.</caption><thead>
+<tr>
+<th scope="col">The mistake</th>
+<th scope="col">Adding program</th>
+<th scope="col">Every instruction</th>
+<th scope="col">Random programs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DIV</code> gives the remainder</td>
+<td>missed</td>
+<td>caught</td>
+<td></td>
+</tr>
+<tr>
+<td><code>CMP</code> changes A</td>
+<td>missed</td>
+<td>caught</td>
+<td></td>
+</tr>
+<tr>
+<td><code>FA</code> jumps whatever <code>z</code> is</td>
+<td>missed</td>
+<td>caught</td>
+<td></td>
+</tr>
+<tr>
+<td>pop reads the box at <code>sp</code>, not <code>sp + 1</code></td>
+<td>missed</td>
+<td>missed</td>
+<td>caught</td>
+</tr>
+<tr>
+<td><code>STA (p, s)</code> swaps the halves of the address</td>
+<td>missed</td>
+<td>missed</td>
+<td>caught</td>
+</tr>
+<tr>
+<td>calls are never refused</td>
+<td>missed</td>
+<td>missed</td>
+<td>missed</td>
+</tr>
+<tr>
+<td>the PC has only 15 bits</td>
+<td>missed</td>
+<td>missed</td>
+<td>caught</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The adding program misses everything. It gave the right answer in <a href="../the-first-processor/">Chapter 5</a> and we were very pleased with it, but it has nothing to say about instructions that it doesn’t use.</p>
+<p>Trying every instruction does much better. It misses the pop, though. When there’s just one instruction to try, there has been no call, so a return is always refused. It takes a call <em>and then</em> a return. And it misses the swapped address because every box holds the same number <em>b</em>. The two halves of the pointer are the same, so swapping them changes nothing. We chose badly there, and it’s just as well to know.</p>
+<p>The random programs find both. They also find the PC that’s one bit too short, which only shows if a program gets to the upper half of the memory.</p>
+<p>And nobody finds the calls that are never refused. To notice it, you need 255 calls without a return. That will practically never happen by chance.</p>
+<h2 id="what-to-do-about-the-last-one"><span class="number">13.5</span> What to do about the last one</h2>
+<p>A thousand more random programs won’t help. What we need is a test written for this case by someone who knows it’s there. In fact we have one already: it’s in <code>12_stack.rb</code>, the subroutine that calls itself for ever. It was written because we’d thought about what happens when the stack is full.</p>
+<p>So you need both kinds of test. A test that somebody has thought out finds the mistakes that they thought of. A random one finds some of those that they didn’t. When you can think of a rare event that matters, don’t wait for chance to find it. Go there directly.</p>
+<p>There’s a limit to all of this. We’re comparing with CPU8. If CPU8 is wrong about something, and we’ve copied the mistake, then the two agree and the test is happy. The best you can say after a comparison is that two designs, made separately, agree on everything that was tried. That’s worth a lot, but it isn’t a proof.</p>
+<h2 id="exercises"><span class="number">13.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-13-1"><p><a href="#ex-13-1" class="exercise-number">13.1</a> In <a href="#lst-every">Listing 13.1</a>, <em>b</em> is 0 or <code>25</code>. Which instruction does the processor find if it jumps to a box full of <code>25</code>? What about 0?</p>
+</div><div class="exercise" id="ex-13-2"><p><a href="#ex-13-2" class="exercise-number">13.2</a> How would you change <a href="#lst-every">Listing 13.1</a> so that it catches the swapped address?</p>
+</div><div class="exercise" id="ex-13-3"><p><a href="#ex-13-3" class="exercise-number">13.3</a> A random program often stops early. About how many of the 256 bytes stop the machine at once, when the stack is empty? What does that say about the average length of a random program?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-13-4"><p><a href="#ex-13-4" class="exercise-number">13.4</a> Suppose our processor and CPU8 disagree about the instruction <code>57</code>, which has no meaning. Does it matter?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-13-5"><p><a href="#ex-13-5" class="exercise-number">13.5</a> Add a mistake of your own to the list in <code>13_mistakes.rb</code>. Try to find one that all three tests miss.</p>
+</div><div class="exercise" id="ex-13-6"><p><a href="#ex-13-6" class="exercise-number">13.6</a> Add <code>12_stack.rb</code>’s endless calls to the mistakes lab as a fourth test. How many cycles does it need before it can see the mistake?</p>
+</div><div class="exercise" id="ex-13-7"><p><a href="#ex-13-7" class="exercise-number">13.7</a> The random programs start with a number, 42, that decides which “random” numbers come out. Try some others. Why is it important to be able to have the same ones again?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-13-8"><p><a href="#ex-13-8" class="exercise-number">13.8</a> Random bytes hardly ever make a call followed by a return. Write a generator that chooses among whole <em>instructions</em> at random and gives them reasonable boxes and addresses. What should be likely, and what should be rare?</p>
+</div></div>

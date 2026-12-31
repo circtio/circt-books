@@ -1,0 +1,90 @@
+<p>Our processor guesses that a branch doesn’t jump. In <a href="../../mos-6502/">Volume 3</a> we made the same guess for the same reason, and said that there’d be a cleverer one. Here it is.</p>
+<p>Think of a loop. The branch at its end jumps back a hundred times and goes on once. If somebody remembered what it did last time, they’d be right nearly always.</p>
+<h2 id="a-table-of-branches"><span class="number">15.1</span> A table of branches</h2>
+<p>The difficulty is that F has to know where to go next when it has nothing but an address. It hasn’t seen the instruction yet. So we need a table that answers this question: <em>was there a jump at this address the last time, and where to?</em></p>
+<p>The table has 64 places. Which place belongs to a branch is decided by its address, by bits 2 to 7. Many addresses share the same place, so the rest of the address is kept there as well. We only believe what’s in the table if it fits.</p>
+<div class="table-wrap" id="tab-entry15"><table>
+<caption><b>Table 15.1</b> A place in the table has 58 bits.</caption><thead>
+<tr>
+<th scope="col">Bits</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>57–34</td>
+<td>the upper 24 bits of the branch’s address</td>
+</tr>
+<tr>
+<td>33–2</td>
+<td>where it jumped to</td>
+</tr>
+<tr>
+<td>1–0</td>
+<td>how sure we are</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+
+<figure class="listing" id="lst-guess15"><figcaption><span><b>Listing 15.1</b> F’s guess for the next address.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/15_fetch.rb#L39-L44">15_fetch.rb</a></figcaption><pre data-lang="ruby" data-start="39"><code>    # Have we seen a branch here? Then where did it go?
+    slot &lt;= pc[7..2]
+    known = (used &gt;&gt; slot)[0] &amp; (entry[57..34] == pc[31..8])
+    jumps = local(:jumps, known &amp; entry[1], width: 1)
+    guess &lt;= mux(jumps, entry[33..2], pc + 4)
+    next_pc &lt;= mux(started, mux(turn, turn_to, mux(go, guess, pc)), start)</code></pre></figure>
+
+
+<p>If it’s a wrong one, we do what we did before. X notices and turns.</p>
+<h2 id="how-sure"><span class="number">15.2</span> How sure?</h2>
+<p>The last two bits are a small counter. It goes up when the branch jumps and down when it doesn’t, and it stops at 3 and at 0. We jump if it’s 2 or 3.</p>
+<p>Why not just one bit, for what it did the last time? Think of a loop inside another one. The inner branch jumps, jumps, jumps, and then doesn’t. When the inner loop starts again, one bit would say “it didn’t jump the last time” and be wrong twice for every round of the outer loop. The counter only goes from 3 to 2 at the end of the loop, and still says jump.</p>
+
+
+<figure class="listing" id="lst-learn15"><figcaption><span><b>Listing 15.2</b> X tells the table what really happened.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/15_fetch.rb#L46-L58">15_fetch.rb</a></figcaption><pre data-lang="ruby" data-start="46"><code>    # Learn: count up if it jumped, down if it didn't, between 0 and 3.
+    learn_slot &lt;= learn_pc[7..2]
+    name = learn_pc[31..8]
+    mine = (used &gt;&gt; learn_slot)[0] &amp; (old[57..34] == name)
+    sure = old[1..0]
+    up = mux(sure == 3, sure, (sure + 1)[1..0])
+    down = mux(sure == 0, sure, (sure - 1)[1..0])
+    # A branch gets a place in the table when it jumps for the first time.
+    writes &lt;= learn &amp; (mine | learn_taken)
+    new_entry &lt;= cat(name, mux(learn_taken, learn_to, old[33..2]),
+                     mux(mine, mux(learn_taken, up, down), lit(2, width: 2)))
+  end
+</code></pre></figure>
+
+
+<p>A branch that has never jumped doesn’t get a place. It doesn’t need one, because the guess for an address that isn’t in the table is to go straight on.</p>
+<h2 id="has-x-been-right"><span class="number">15.3</span> Has X been right?</h2>
+<p>X now has a different question. It used to turn when a branch jumped. Now it turns whenever F has gone somewhere else than X finds right. So the guess travels along with the instruction, and X compares.</p>
+
+
+<figure class="listing" id="lst-check15"><figcaption><span><b>Listing 15.3</b> <code>x_guess</code> is where F went after this instruction.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/15_core.rb#L121-L125">15_core.rb</a></figcaption><pre data-lang="ruby" data-start="121"><code>    x_next &lt;= mux(x_taken, x_target, x_after)
+    x_turn &lt;= x_valid &amp; (x_next != x_guess)
+    turn &lt;= x_turn
+    turn_to &lt;= x_next
+    learn &lt;= x_valid &amp; (x_branch | x_jal | x_jalr)</code></pre></figure>
+
+
+<p>This covers all cases at once. The branch jumped and we didn’t expect it. It didn’t jump and we expected it. Or it jumped, as expected, but somewhere else, which happens with <code>ret</code>, when a subroutine is called from two places.</p>
+<pre data-lang="out"><code>always straight on
+  primes   33181 instructions  1.45 ticks for each
+  sort     67678 instructions  1.28 ticks for each
+with the table
+  primes   33235 instructions  1.09 ticks for each
+  sort     67670 instructions  1.10 ticks for each</code></pre>
+<p>(The two counts differ a little because the program waits at the end and we stop it after a round number of ticks.)</p>
+<p>Nearly all the lost ticks are gone.</p>
+<div class="note"><p class="title">A mistake that nobody noticed</p>
+<p>In our first version, the counter was one bit too wide where it went up, and one bit was cut off somewhere else. The guesses were bad, but every program ran correctly and every test passed, since X puts a wrong guess right. We only found it because the numbers above looked too high to us. A test that compares results doesn’t find mistakes that only cost time. You have to measure, and have an idea of what should come out.</p>
+</div>
+<h2 id="exercises"><span class="number">15.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-15-1"><p><a href="#ex-15-1" class="exercise-number">15.1</a> A branch jumps four times and then doesn’t, and all of that again and again. How often is the counter wrong in five rounds? How often would a single bit be wrong?</p>
+</div><div class="exercise" id="ex-15-2"><p><a href="#ex-15-2" class="exercise-number">15.2</a> Two branches at <code>80000040</code> and <code>80000140</code> are in the same loop. What happens in the table?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-15-3"><p><a href="#ex-15-3" class="exercise-number">15.3</a> Change the counter to one bit and measure <code>sort</code> and <code>primes</code> again.</p>
+</div><div class="exercise" id="ex-15-4"><p><a href="#ex-15-4" class="exercise-number">15.4</a> Make the table smaller: 16, 4 and 1 places. From when on do the programs become slower?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-15-5"><p><a href="#ex-15-5" class="exercise-number">15.5</a><code>ret</code> jumps to a different address each time. A small stack in the hardware could remember the addresses of the last calls. How would F know that it’s looking at a call or a return?</p>
+</div><div class="exercise" id="ex-15-6"><p><a href="#ex-15-6" class="exercise-number">15.6</a> Why must a guess never change a register or the memory? What would happen if a load on the wrong path read from a device that hands out each letter only once?</p>
+</div></div>

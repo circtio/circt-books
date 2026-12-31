@@ -1,0 +1,118 @@
+<p>A computer is built from switches. Each switch is either on or off, and there’s no in-between. That doesn’t sound like much to work with, but one switch can answer a yes-or-no question, and a row of switches can stand for a number, much as a row of digits does.</p>
+<p>Digital logic is the craft of connecting switches so that they do something useful. In this book we’ll use it to build one machine. Its job is to add up a list of numbers. In this chapter we’ll do that job ourselves, with pencil and paper, and pay close attention to what we’re doing, because the machine will have to do the same things.</p>
+<h2 id="the-numbers-and-where-theyre-kept"><span class="number">1.1</span> The numbers and where they’re kept</h2>
+<p>We’ll write “off” as 0 and “on” as 1. A single 0 or 1 is called a <em>bit</em>.</p>
+<p>Two switches side by side can be set in four ways: 00, 01, 10 and 11. Three can be set in eight ways. Every switch you add doubles the number, since each of the old settings can now be combined with the new switch off or with it on. Carry on to eight switches and there are 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256 settings.</p>
+<p>A group of eight bits is called a <em>byte</em>. With 256 settings, a byte can stand for any number from 0 to 255. (That’s 256 numbers, because 0 is one of them.) The next chapter explains which setting stands for which number. For now, all you need to know is that a byte holds a number from 0 to 255 and no bigger.</p>
+<p>Our list is going to be kept in a <em>memory</em>. You can picture a memory as a long row of boxes, each holding one byte. The boxes are numbered, starting from 0, and the number of a box is its <em>address</em>.</p>
+<figure id="fig-boxes"><svg viewBox="-35.0 -21.0 318.0 58.0" width="551" height="101" role="img" aria-label="Part of a memory. The number inside each box is what it holds. The number underneath is its address."><rect x="-31.0" y="-17.0" width="62.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">248</tspan></text><rect x="31.0" y="-17.0" width="62.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="62.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">25</tspan></text><rect x="93.0" y="-17.0" width="62.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="124.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">25</tspan></text><rect x="155.0" y="-17.0" width="62.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="186.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">7</tspan></text><rect x="217.0" y="-17.0" width="62.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="248.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">130</tspan></text><text x="0.0" y="30.0" text-anchor="middle" fill="#1b1b1b" font-size="8.5"><tspan font-size="8.50">address 0</tspan></text><text x="62.0" y="30.0" text-anchor="middle" fill="#1b1b1b" font-size="8.5"><tspan font-size="8.50">1</tspan></text><text x="124.0" y="30.0" text-anchor="middle" fill="#1b1b1b" font-size="8.5"><tspan font-size="8.50">2</tspan></text><text x="186.0" y="30.0" text-anchor="middle" fill="#1b1b1b" font-size="8.5"><tspan font-size="8.50">3</tspan></text><text x="248.0" y="30.0" text-anchor="middle" fill="#1b1b1b" font-size="8.5"><tspan font-size="8.50">4</tspan></text></svg><figcaption><b>Figure 1.1</b> Part of a memory. The number inside each box is what it holds. The number underneath is its address.</figcaption></figure>
+<p>Take care not to mix up the two numbers. In <a href="#fig-boxes">Figure 1.1</a>, the box with address 1 holds 25, and so does the box with address 2. The box with address 3 holds 7. An address says <em>where</em>. The number inside says <em>what</em>.</p>
+<h2 id="doing-it-by-hand"><span class="number">1.2</span> Doing it by hand</h2>
+<p>Suppose someone asks for the sum of three bytes, starting at address 0. Take a sheet of paper and write a 0 on it. That’s the <em>running total</em>, the sum of what we’ve added so far. Put a finger on box 0. Then repeat the following steps.</p>
+<ol>
+<li>Read the number in the box you’re pointing at.</li>
+<li>Add it to the running total. Cross out the old total and write the new one.</li>
+<li>Move your finger to the next box.</li>
+<li>Count one off the number of boxes still to do. If none are left, stop.</li>
+</ol>
+<p><a href="#tab-hand">Table 1.1</a> shows how it goes.</p>
+<div class="table-wrap" id="tab-hand"><table>
+<caption><b>Table 1.1</b> Adding three bytes by hand.</caption><thead>
+<tr>
+<th scope="col">Finger on box</th>
+<th scope="col">It holds</th>
+<th scope="col">Old total</th>
+<th scope="col">New total</th>
+<th scope="col">Boxes left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>248</td>
+<td>0</td>
+<td>248</td>
+<td>2</td>
+</tr>
+<tr>
+<td>1</td>
+<td>25</td>
+<td>248</td>
+<td>273</td>
+<td>1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>25</td>
+<td>273</td>
+<td>298</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The answer is 298.</p>
+<h2 id="making-the-answer-fit"><span class="number">1.3</span> Making the answer fit</h2>
+<p>Our machine has a restriction that you and your paper don’t. It’s going to keep its total in a single byte, and a byte stops at 255. On the second line of the table we already have 273. What should the machine do?</p>
+<p>Many cars have a counter on the dashboard that shows how far the car has travelled. When all its digits reach 9 it goes round to zero and carries on counting. We’ll have our total do the same. After 255 it goes to 0, then 1, then 2.</p>
+<p>Going all the way round, from 0 back to 0, takes 256 steps: 255 to get from 0 up to 255, and one more to get to 0 again. So when a total goes past 255, the machine’s answer is 256 less than the true one. The 273 becomes 273 − 256 = 17. We say that the total has <em>wrapped</em>.</p>
+<div class="table-wrap" id="tab-wrapped"><table>
+<caption><b>Table 1.2</b> The same sum when the total must fit in a byte.</caption><thead>
+<tr>
+<th scope="col">Finger on box</th>
+<th scope="col">It holds</th>
+<th scope="col">Old total</th>
+<th scope="col">True sum</th>
+<th scope="col">New total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>248</td>
+<td>0</td>
+<td>248</td>
+<td>248</td>
+</tr>
+<tr>
+<td>1</td>
+<td>25</td>
+<td>248</td>
+<td>273</td>
+<td>17</td>
+</tr>
+<tr>
+<td>2</td>
+<td>25</td>
+<td>17</td>
+<td>42</td>
+<td>42</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The answer is now 42. You get the same thing by adding up in the ordinary way and subtracting 256 at the end: 298 − 256 = 42. If the list were longer you might have to subtract 256 several times.</p>
+<h2 id="what-use-is-a-sum-that-wraps"><span class="number">1.4</span> What use is a sum that wraps?</h2>
+<p>An answer of 42 when the real sum is 298 may look like a broken machine. It’s surprisingly useful, though.</p>
+<p>Imagine reading a list of a thousand numbers to a friend over a bad telephone line. At the end you’d like to know whether they heard them all correctly. You could read the whole list again. Or each of you could add up the list, wrapping at 256, and compare your answers. If your friend misheard a single number, your answers will differ. One extra byte has checked a thousand.</p>
+<p>A sum used in this way is called a <em>checksum</em>. It isn’t perfect. If your friend wrote down two of the numbers in the wrong order, the sum would come out the same. But it catches most accidents, and it’s very cheap.</p>
+<h2 id="what-the-machine-will-need"><span class="number">1.5</span> What the machine will need</h2>
+<p>Look back at the four steps. To carry them out you used</p>
+<ul>
+<li>a memory, holding the list;</li>
+<li>something that adds two numbers;</li>
+<li>somewhere to write the running total, where it stays until you change it;</li>
+<li>a finger, to keep your place in the memory;</li>
+<li>a count of how many boxes are left, so that you know when to stop.</li>
+</ul>
+<p>You also used something that’s easy to overlook. You knew <em>when</em> to do each thing. You didn’t move your finger before you had read the number, and you didn’t write down the new total until you had worked it out. Try doing the steps in the wrong order and you’ll add one number twice or miss one completely. Much of the skill in designing machines is in getting this right, and it will take up a good part of the book.</p>
+<p>We’ll build these things one at a time and put them together in <a href="../putting-someone-in-charge/">Chapter 19</a>. The first is the part that adds, and before we can build that we need to know how eight switches represent a number.</p>
+<h2 id="exercises"><span class="number">1.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-1-1"><p><a href="#ex-1-1" class="exercise-number">1.1</a> Add up all five bytes in <a href="#fig-boxes">Figure 1.1</a>, starting at address 0 and keeping the total in a byte. Write out the steps as in <a href="#tab-wrapped">Table 1.2</a>.</p>
+</div><div class="exercise" id="ex-1-2"><p><a href="#ex-1-2" class="exercise-number">1.2</a> Three bytes, 200, 100 and 50, are added in the same way. What is the checksum? How many times does the total wrap?</p>
+</div><div class="exercise" id="ex-1-3"><p><a href="#ex-1-3" class="exercise-number">1.3</a> How many settings do ten switches have? How many switches do you need to have at least a thousand settings?</p>
+</div><div class="exercise" id="ex-1-4"><p><a href="#ex-1-4" class="exercise-number">1.4</a> A list has the checksum 42. Two of its bytes are swapped. What’s the checksum now? One of its bytes is changed from 25 to 26. What’s the checksum now?</p>
+</div><div class="exercise" id="ex-1-5"><p><a href="#ex-1-5" class="exercise-number">1.5</a> Find two different lists of three bytes that have a checksum of 42 and have no byte in common.</p>
+</div><div class="exercise" id="ex-1-6"><p><a href="#ex-1-6" class="exercise-number">1.6</a> The largest possible sum of three bytes is 255 + 255 + 255. How many times can the total wrap when three bytes are added? What about ten bytes?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-1-7"><p><a href="#ex-1-7" class="exercise-number">1.7</a> Give a helper the four steps on a sheet of paper and a row of numbered boxes, and ask them to follow the steps <em>exactly</em> as written, doing nothing you haven’t said. Do they get the right answer? If you asked for a list of no boxes at all, what would they do? Rewrite the steps so that this works too.</p>
+</div><div class="exercise" id="ex-1-8"><p><a href="#ex-1-8" class="exercise-number">1.8</a> Suppose you wanted to find the largest number in the list and not the sum. Which of the five items above would you still need? Which would you change, and to what?</p>
+</div></div>

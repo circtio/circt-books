@@ -1,0 +1,161 @@
+<p>In <a href="../../mos-6502/">Volume 3</a> our 6502 had a state for each step of each addressing mode, and equations that said what to do in it. It worked, but do you remember how the equations grew? For every new instruction we had to find all the places where something had to be added. Now we have five hundred instructions. In this chapter we do it another way.</p>
+<h2 id="writing-down-what-happens"><span class="number">10.1</span> Writing down what happens</h2>
+<p>Take <code>LD A,(HL)</code>. It has to do two things that need the memory: get the byte, and fetch the next instruction. As with the 6502, the two overlap. While the next code is being fetched, the byte goes into A.</p>
+<div class="table-wrap" id="tab-plan10"><table>
+<caption><b>Table 10.1</b> A plan for <code>LD A,(HL)</code>.</caption><thead>
+<tr>
+<th scope="col">Cycle</th>
+<th scope="col">Address</th>
+<th scope="col">Memory</th>
+<th scope="col">And also</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>HL</td>
+<td>read</td>
+<td>keep the byte in Z</td>
+</tr>
+<tr>
+<td>2</td>
+<td>PC</td>
+<td>read the next code</td>
+<td>A becomes Z, PC goes on by 1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>(Z here is a register inside the processor that no program can see. There’s another one called W. Unfortunately it has the same name as the flag. The two will never be in the same sentence.)</p>
+<p>Now <code>PUSH BC</code>:</p>
+<div class="table-wrap" id="tab-push10"><table>
+<caption><b>Table 10.2</b> A plan for <code>PUSH BC</code>.</caption><thead>
+<tr>
+<th scope="col">Cycle</th>
+<th scope="col">Address</th>
+<th scope="col">Memory</th>
+<th scope="col">And also</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>SP</td>
+<td>nothing</td>
+<td>SP goes back by 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SP</td>
+<td>write B</td>
+<td>SP goes back by 1</td>
+</tr>
+<tr>
+<td>3</td>
+<td>SP</td>
+<td>write C</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>PC</td>
+<td>read the next code</td>
+<td>PC goes on by 1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>You could write such a table for all 500 instructions, and you’d have a complete description of the processor. The columns are always the same. What’s different is what stands in them.</p>
+<p>So here’s the idea. Why not put these tables into a ROM, and build a circuit that reads a row and does what it says? The columns become groups of bits that go straight to the multiplexers. This is called <em>microcode</em>, and each row is a <em>microinstruction</em>. We’ll say <em>plan</em> and <em>step</em>, which is shorter. Maurice Wilkes described it in 1951, when he was looking for an orderly way to design the control of a computer.</p>
+<figure id="fig-micro10"><svg viewBox="-46.0 -24.0 437.8 106.0" width="707" height="171" role="img" aria-label="The code and the number of the step are the address. What comes out tells the rest of the processor what to do."><path d="M42.0,0.0 L76.8,0.0 L76.8,19.0 L111.6,19.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M111.6,19.0 L106.1,21.4 L106.1,16.6 z" fill="#1b1b1b"></path><path d="M42.0,58.0 L76.8,58.0 L76.8,39.0 L111.6,39.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M111.6,39.0 L106.1,41.4 L106.1,36.6 z" fill="#1b1b1b"></path><path d="M195.6,29.0 L277.8,29.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M277.8,29.0 L272.3,31.4 L272.3,26.6 z" fill="#1b1b1b"></path><rect x="-42.0" y="-20.0" width="84.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-37.0,20.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">code</tspan></text><rect x="-42.0" y="38.0" width="84.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-37.0,78.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="61.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">step</tspan></text><rect x="111.6" y="1.0" width="84.0" height="56.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="153.6" y="27.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">plans</tspan></text><text x="153.6" y="37.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">4096 rows</tspan></text><rect x="277.8" y="5.0" width="110.0" height="48.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="332.8" y="27.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">registers, ALU,</tspan></text><text x="332.8" y="37.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">address</tspan></text><text x="236.7" y="25.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">38 bits</tspan></text></svg><figcaption><b>Figure 10.1</b> The code and the number of the step are the address. What comes out tells the rest of the processor what to do.</figcaption></figure>
+<h2 id="the-columns"><span class="number">10.2</span> The columns</h2>
+
+
+<figure class="listing" id="lst-columns10"><figcaption><span><b>Listing 10.1</b> What a step can say, and the words that it may use.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/10_plan.rb#L5-L21">10_plan.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>COLUMNS = {
+  where: %i[pc hl pair sp wz page_n page_c],
+  bus: %i[idle read write],
+  move: %i[stay up down],
+  save: %i[nowhere pc hl pair sp wz],
+  into: %i[nowhere z w code],
+  left: %i[a l h sp_lo],
+  right: %i[z reg_z reg_y a pair_lo pair_hi pc_lo pc_hi sp_lo sp_hi],
+  op: (0..25).to_a,
+  to: %i[nowhere a reg_y reg_z l h z],
+  flags: (0..15).to_a,
+  z_is_0: [0, 1],
+  whole: %i[nothing pc pair sp hl hop hop_sp fixed],
+  test: [0, 1],
+  extra: %i[nothing enable disable enable_now prefix sleep stop]
+}
+WIDTHS = COLUMNS.transform_values { |words| (words.length - 1).bit_length }</code></pre></figure>
+
+
+<p>Most of it can be read aloud. <code>where</code> is the address. <code>bus</code> says if we read or write. <code>move</code> sends the address through an adder that adds 1 or takes 1 away, and <code>save</code> says into which register the new address goes. <code>into</code> is for the byte that comes from the memory: it goes into Z, into W, or it’s the next code. <code>left</code>, <code>right</code> and <code>op</code> are the inputs of the ALU and what it does, <code>to</code> is where the result goes, and <code>flags</code> says which flags may change.</p>
+<p><code>whole</code> moves 16 bits at once, <code>test</code> is for jumps with a condition, and <code>extra</code> is for a few odd things. We’ll explain them when they’re needed.</p>
+<p>The first word in each list is what you get if a step doesn’t say anything about that column. It’s always the harmless one. So a step with no words at all does nothing.</p>
+<h2 id="writing-plans"><span class="number">10.3</span> Writing plans</h2>
+<p>With a hash for each step, the plan for <code>LD A,(HL)</code> is nearly the table from above. And because all instructions end by fetching the next one, there’s a shorthand for that.</p>
+
+
+<figure class="listing" id="lst-short10"><figcaption><span><b>Listing 10.2</b> <code>finish</code> is the last step of every plan. <code>more</code> adds what else should happen in it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/10_plan.rb#L30-L40">10_plan.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>NEXT = {where: :pc, bus: :read, move: :up, save: :pc, into: :code}
+def finish(more = {}) = NEXT.merge(more)
+
+# The next byte of the program, into Z or W
+def operand(place, more = {})
+  {where: :pc, bus: :read, move: :up, save: :pc, into: place}.merge(more)
+end
+def get(box, more = {}) = {where: box, bus: :read, into: :z}.merge(more)
+def put(box, right, more = {})
+  {where: box, bus: :write, op: PASS, right: right}.merge(more)
+end</code></pre></figure>
+
+
+<p><code>operand</code> gets the next byte of the program into Z or W. <code>get</code> reads a box into Z, and <code>put</code> writes something into a box. With these words, <code>LD (HL),n</code> is</p>
+<pre data-lang="out"><code>[operand(:z), put(:hl, :z), finish]</code></pre>
+<p>and you can check it against what the instruction ought to do: get the number, write it, go on.</p>
+<p>There’s one more trick in the list for <code>right</code>: <code>reg_y</code> and <code>reg_z</code>. They mean the register that’s in the <code>y</code> or <code>z</code> part of the code. So one plan does for a whole row of the chart. <code>LD B,C</code> and <code>LD D,L</code> have exactly the same words in them.</p>
+<p>The lab prints a few finished plans.</p>
+<pre data-lang="out"><code>C5  PUSH BC
+    1  where: sp, move: down, save: sp
+    2  where: sp, bus: write, op: PASS, right: pair_hi, move: down, save: sp
+    3  where: sp, bus: write, op: PASS, right: pair_lo
+    4  where: pc, bus: read, move: up, save: pc, into: code</code></pre>
+<p><code>PASS</code> is something that the ALU does when there’s nothing to work out: it lets the right number through.</p>
+<h2 id="into-the-rom"><span class="number">10.4</span> Into the ROM</h2>
+
+
+<figure class="listing" id="lst-rows10"><figcaption><span><b>Listing 10.3</b> Every plan gets eight rows.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/10_plan_rom.rb#L5-L11">10_plan_rom.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>def rows(plans)
+  plans.flat_map do |plan|
+    next [{}] * 8 unless plan
+
+    plan + [finish] * (8 - plan.length)
+  end
+end</code></pre></figure>
+
+
+<p>A plan has at most six steps. Three bits for the step make room for eight, and the rest is filled up with plain fetches. So step 7 is always a fetch, whatever the code is, and <a href="../jumping-and-coming-back/">Chapter 14</a> will use that.</p>
+<p>Then each column becomes a small memory of its own.</p>
+
+
+<figure class="listing" id="lst-rom10"><figcaption><span><b>Listing 10.4</b> One memory for each column. The words are turned into numbers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/10_plan_rom.rb#L19-L25">10_plan_rom.rb</a></figcaption><pre data-lang="ruby" data-start="19"><code>    COLUMNS.each do |column, words|
+      numbers = all.map { |row| words.index(row.fetch(column, words[0])) }
+      output column, width: WIDTHS[column]
+      memory :"#{column}_table", depth: 4096, width: WIDTHS[column],
+             initial: numbers
+      async_read column, from: :"#{column}_table", addr: :place
+    end</code></pre></figure>
+
+
+<p>A component made in a loop, with memories that have names from a list: we couldn’t do this in ordinary circuit diagrams. The number of bits follows from how many words a column has, and nobody has to count them.</p>
+<pre data-lang="out"><code>497 plans, 762 steps, 99 different ones
+a step has 38 bits</code></pre>
+<p>4096 rows of 38 bits are 19 kilobytes, more than the whole program memory of many computers of that time. A real chip wouldn’t store it like this. Since there are only 99 different steps, one could keep those once and look up their numbers. Or one gives the tables to a program that turns them into gates, and that’s what happens here if you build it for an FPGA.</p>
+<h2 id="which-way-is-better"><span class="number">10.5</span> Which way is better?</h2>
+<p>With equations a processor becomes small and quick, but every change is a puzzle. With plans it’s large, and changes are easy, even after it’s been sold, if the plans are in a memory that can be written. The 6502 was made with equations. (People call this style random logic, but there’s nothing random about it.) Large computers of the same time had microcode. The processor in your computer has both: equations for what’s used often, and plans for the rest.</p>
+<h2 id="exercises"><span class="number">10.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-10-1"><p><a href="#ex-10-1" class="exercise-number">10.1</a> Write a table like the ones above for <code>LD (HL+),A</code>.</p>
+</div><div class="exercise" id="ex-10-2"><p><a href="#ex-10-2" class="exercise-number">10.2</a> Write a plan for <code>INC (HL)</code>, which reads a box, adds 1 and writes it back. How many cycles does it take?</p>
+</div><div class="exercise" id="ex-10-3"><p><a href="#ex-10-3" class="exercise-number">10.3</a> How would the ROM shrink if we stored the 99 different steps once, and for each of the 4096 rows only a number?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-10-4"><p><a href="#ex-10-4" class="exercise-number">10.4</a> How many instructions take one cycle, two, and so on? Which are the longest ones? And which columns are hardly ever used?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-10-5"><p><a href="#ex-10-5" class="exercise-number">10.5</a> In <a href="../../cpu8/">Volume 2</a> our decoder was a table too. What’s the difference between that table and this one?</p>
+</div><div class="exercise" id="ex-10-6"><p><a href="#ex-10-6" class="exercise-number">10.6</a> A plan is a program, and the circuit that reads it is a processor. What is it that this inner processor can’t do?</p>
+</div></div>

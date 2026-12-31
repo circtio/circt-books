@@ -1,0 +1,150 @@
+<p>A bat flies across the landscape. With what we have, the program would have to change the tiles of the background for every step, put a bat into them, and repair the landscape behind it. In <a href="../../apple-ii/">Volume 4</a> this was so slow that we made the bat a line and the ball a square.</p>
+<p>There’s a better way. The figures don’t belong in the background at all. They’re separate, and the circuit that sends the dots to the glass puts them on top at the last moment. The background never knows that they were there. Such a figure is called a <em>sprite</em> in most machines. In the papers about the Game Boy it’s an <em>object</em>, and we’ll use that word.</p>
+<h2 id="four-bytes"><span class="number">22.1</span> Four bytes</h2>
+<p>There can be 40 objects. Each one is a tile, 8 dots by 8, and four bytes tell all about it.</p>
+<div class="table-wrap" id="tab-object22"><table>
+<caption><b>Table 22.1</b> An object.</caption><thead>
+<tr>
+<th scope="col">Byte</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>how far down, plus 16</td>
+</tr>
+<tr>
+<td>1</td>
+<td>how far to the right, plus 8</td>
+</tr>
+<tr>
+<td>2</td>
+<td>the number of the tile, from 0 to 255</td>
+</tr>
+<tr>
+<td>3</td>
+<td>looks: four switches</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>16 and 8 are added so that a figure can come in from the edge. An object with <code>x</code> = 0 is just outside of the glass on the left, and with <code>x</code> = 3 you can see its three rightmost columns. If you don’t want an object at all, set y to 0.</p>
+<div class="table-wrap" id="tab-looks22"><table>
+<caption><b>Table 22.2</b> The switches in the last byte.</caption><thead>
+<tr>
+<th scope="col">Bit</th>
+<th scope="col">If it’s 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>the object is behind the background (but in front of its color 0)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>upside down</td>
+</tr>
+<tr>
+<td>5</td>
+<td>in the mirror</td>
+</tr>
+<tr>
+<td>4</td>
+<td>it uses the second palette for objects</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The four bytes of 40 objects take up 160 boxes, from <code>FE00</code> to <code>FE9F</code>. To move a bat you write two bytes. That’s all the program has to do.</p>
+<p>For objects, color 0 means “nothing here”. Through these dots you see the background. So an object has only three colors, and there are two palettes for them, <code>obp0</code> and <code>obp1</code>.</p>
+
+
+<figure class="listing" id="lst-bat22"><figcaption><span><b>Listing 22.1</b> Two halves of a bat, with the wings up and down. The dots are 0 and can be seen through.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/22_figures.rb#L5-L22">22_figures.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>BAT = &lt;&lt;~'END'.lines.map(&amp;:split).reject(&amp;:empty?).transpose
+  ........ ........
+  ##.....# .......#
+  #o#...## ......##
+  #oo#..#o ......#o
+  #ooo#.#o ......#o
+  #oooo##- ...####-
+  #ooooo#- ..#ooo#-
+  .#ooooo# .#ooooo#
+  .#oooooo #ooooooo
+  ..#oo#oo #oooo#oo
+  ...##.#o #oo##.#o
+  .......# #o#....#
+  ......#. ##....#.
+  ........ ........
+  ........ ........
+  ........ ........
+END</code></pre></figure>
+
+
+<p>The right half isn’t there, because it’s the same as the left one in the mirror. A bat is made of two objects. If bit 2 of <code>control</code> is 1, the objects are 8 by 16, two tiles one below the other, and that’s what we use here.</p>
+<h2 id="ten-in-a-line"><span class="number">22.2</span> Ten in a line</h2>
+<p>The circuit has to know for each dot if there’s an object. It can’t ask 40 objects for every dot, since a dot lasts for one tick. So the work is done in two parts. First we find the objects that are on this line at all. While the line is being drawn, we only have to look at those.</p>
+<p>That’s what the first 80 ticks of a line are for. There are 40 objects, and each one gets two ticks: in the first the memory is asked, in the second it answers.</p>
+<p>And how many do we remember? In each line there’s room for ten. If there’s an eleventh, it isn’t drawn in this line. This number isn’t a law of nature. It says how much hardware the designers were willing to pay.</p>
+<h2 id="a-place-to-remember-one"><span class="number">22.3</span> A place to remember one</h2>
+
+
+<figure class="listing" id="lst-hit22"><figcaption><span><b>Listing 22.2</b> Is it my turn?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/22_slot.rb#L24">22_slot.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>    hit &lt;= full &amp; (x == position)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-slot22"><figcaption><span><b>Listing 22.3</b> A <code>Slot</code> keeps one object.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/22_slot.rb#L27-L33">22_slot.rb</a></figcaption><pre data-lang="ruby" data-start="27"><code>  sequential clock: :clk, reset: :rst,
+             reset_values: {full: 0, number: 0, x: 0, row: 0} do
+    full &lt;= mux(clear | done, lit(0, width: 1), full | keep)
+    number &lt;= mux(keep, new_number, number)
+    x &lt;= mux(keep, new_x, x)
+    row &lt;= mux(keep, new_row, row)
+  end</code></pre></figure>
+
+
+<p>This is a kind of memory that we haven’t had yet. With an ordinary memory you give a number and get what’s in that box. Here it’s the other way around. We say “the picture is at position 57”, and every slot compares this with its own <code>x</code>, all ten at the same time. The one that has it says <code>hit</code>. This is called an <em>associative memory</em>: you ask for the contents and find out where they are. It’s quick, and expensive, because every place needs a comparator of its own.</p>
+<figure id="fig-slots22"><svg viewBox="-47.0 -17.0 519.6 136.0" width="707" height="185" role="img" aria-label="One question, ten answers at the same time."><path d="M43.0,51.0 L72.8,51.0 L72.8,0.0 L102.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M102.6,0.0 L97.1,2.4 L97.1,-2.4 z" fill="#1b1b1b"></path><path d="M43.0,51.0 L72.8,51.0 L72.8,34.0 L102.6,34.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M102.6,34.0 L97.1,36.4 L97.1,31.6 z" fill="#1b1b1b"></path><path d="M43.0,51.0 L72.8,51.0 L72.8,102.0 L102.6,102.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M102.6,102.0 L97.1,104.4 L97.1,99.6 z" fill="#1b1b1b"></path><path d="M188.6,0.0 L224.0,0.0 L224.0,51.0 L259.4,51.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M259.4,51.0 L253.9,53.4 L253.9,48.6 z" fill="#1b1b1b"></path><path d="M188.6,34.0 L224.0,34.0 L224.0,51.0 L259.4,51.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M259.4,51.0 L253.9,53.4 L253.9,48.6 z" fill="#1b1b1b"></path><path d="M188.6,102.0 L224.0,102.0 L224.0,51.0 L259.4,51.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M259.4,51.0 L253.9,53.4 L253.9,48.6 z" fill="#1b1b1b"></path><path d="M345.4,51.0 L382.6,51.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M382.6,51.0 L377.1,53.4 L377.1,48.6 z" fill="#1b1b1b"></path><rect x="-43.0" y="38.0" width="86.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-38.0,64.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="54.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">position</tspan></text><rect x="102.6" y="-13.0" width="86.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M107.6,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="145.6" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">slot 0</tspan></text><rect x="102.6" y="21.0" width="86.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M107.6,47.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="145.6" y="37.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">slot 1</tspan></text><text x="145.6" y="71.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">...</tspan></text><rect x="102.6" y="89.0" width="86.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M107.6,115.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="145.6" y="105.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">slot 9</tspan></text><rect x="259.4" y="29.0" width="86.0" height="44.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="302.4" y="49.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">the first one</tspan></text><text x="302.4" y="59.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">that hits</tspan></text><text x="425.6" y="54.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">number, row</tspan></text></svg><figcaption><b>Figure 22.1</b> One question, ten answers at the same time.</figcaption></figure>
+<p>It keeps only the number of the object and which of its rows is on this line. The rest is still in the memory of the objects and can be fetched when it’s needed.</p>
+<h2 id="finding-them"><span class="number">22.4</span> Finding them</h2>
+
+
+<figure class="listing" id="lst-keep22"><figcaption><span><b>Listing 22.4</b> Is this object on this line?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/22_finder.rb#L47-L50">22_finder.rb</a></figcaption><pre data-lang="ruby" data-start="47"><code>    from_top = local(:from_top, (line + 16 - y)[7..0], width: 8)
+    height = mux(tall, lit(16, width: 8), lit(8, width: 8))
+    keep &lt;= looking &amp; tick[0] &amp; (from_top &lt; height) &amp; (count &lt; 10)
+    down &lt;= from_top[3..0]</code></pre></figure>
+
+
+<p><code>y</code> is 16 more than the line of its first row. So <code>line + 16 - y</code> says how far we are below the top of the object. If it’s 0, it’s the first row. If it’s between 0 and 7, or 15 for the tall ones, the object is on the line. If the line is above the object, the difference is negative, and in eight bits that’s a large number. One comparison takes care of both ends.</p>
+<p><code>count</code> says how many we’ve found so far, and the next one goes into the slot with that number.</p>
+<p>Afterwards, when the line is being drawn, several slots can have a hit at the same time, because objects may lie on top of each other. Then the first one is served first.</p>
+
+
+<figure class="listing" id="lst-before22"><figcaption><span><b>Listing 22.5</b> A chain: every slot looks whether there was a hit before it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/22_finder.rb#L61-L65">22_finder.rb</a></figcaption><pre data-lang="ruby" data-start="61"><code>    before = lit(0, width: 1)
+    dones.each_with_index do |wire, i|
+      wire &lt;= done &amp; hits[i] &amp; ~before
+      before |= hits[i]
+    end</code></pre></figure>
+
+
+<p>This chain is a <em>priority encoder</em> again, as in the interrupts. When a slot has been served, it gets <code>done</code> and becomes empty, and the next one with a hit has its turn.</p>
+<h2 id="right-or-not"><span class="number">22.5</span> Right or not?</h2>
+
+
+<figure class="listing" id="lst-find22"><figcaption><span><b>Listing 22.6</b> The same in Ruby.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/22_find.rb#L22-L25">22_find.rb</a></figcaption><pre data-lang="ruby" data-start="22"><code>    kept = objects.each_with_index.filter_map do |(y, x), i|
+      row = line + 16 - y
+      [x, i, row] if (0...height).cover?(row)
+    end.first(10)</code></pre></figure>
+
+
+<p>The lab puts 40 objects at random places, crowded so that there are often more than ten in a line, and compares with these four lines.</p>
+<pre data-lang="out"><code>300 lines, always the right objects in the right order</code></pre>
+<p>Ten slots with a comparator each, and a chain through all of them: this is what a figure on the glass costs. In a line without any objects, all of it does nothing. In the next chapter we’ll find out what happens when one of them says <code>hit</code>.</p>
+<h2 id="exercises"><span class="number">22.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-22-1"><p><a href="#ex-22-1" class="exercise-number">22.1</a> Which four bytes put tile <code>2A</code> into the lower right corner of the glass, in the mirror?</p>
+</div><div class="exercise" id="ex-22-2"><p><a href="#ex-22-2" class="exercise-number">22.2</a> An object with 8 rows has a y of 30. On which lines of the glass is it?</p>
+</div><div class="exercise" id="ex-22-3"><p><a href="#ex-22-3" class="exercise-number">22.3</a><code>line</code> is 100 and y is 120. What’s <code>from_top</code> in eight bits? Is the object on the line?</p>
+</div><div class="exercise" id="ex-22-4"><p><a href="#ex-22-4" class="exercise-number">22.4</a> How many objects does a figure of 24 by 32 dots need, and how many of them are on each line? How many such figures can stand next to each other?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-22-5"><p><a href="#ex-22-5" class="exercise-number">22.5</a> The finder takes the first ten in the order of the memory. Would it be better to take the ten that are furthest to the left? What would that cost?</p>
+</div><div class="exercise" id="ex-22-6"><p><a href="#ex-22-6" class="exercise-number">22.6</a> A telephone book is a memory. Is it associative, if you look for a name? If you look for a number?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-22-7"><p><a href="#ex-22-7" class="exercise-number">22.7</a> How would you change the finder so that it can handle 20 objects in a line? Which parts get larger, and does the time still suffice?</p>
+</div></div>

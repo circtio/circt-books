@@ -1,0 +1,64 @@
+<p>If you’ve done <a href="../../apple-ii/">Volume 4</a>, everything is installed already. Otherwise see the Setup appendix of <a href="../../digital-logic/">Volume 1</a>.</p>
+<h2 id="running-a-lab"><span class="number">A.1</span> Running a lab</h2>
+<pre data-lang="sh"><code>cd circt-books
+export BOOK="$PWD/05-game-boy/labs"
+cd ../circt-workspace
+bundle exec ruby "$BOOK/04_map.rb"</code></pre>
+<p>The labs of this volume use a few files from Volumes 3 and 4, so the folders <code>03-mos-6502</code> and <code>04-apple-ii</code> have to be there too.</p>
+<p>Pictures go into a folder called <code>pictures</code>, below the one that you’re in. They’re ordinary PNG files. The sounds go there as well, as WAV files. <code>32_strangers.rb</code> and <code>32_second.rb</code> need files that belong to circt, so you have to start them from the folder <code>circt-workspace</code>, as above.</p>
+<h2 id="the-console-in-stages"><span class="number">A.2</span> The console in stages</h2>
+<p>There are several files called <code>board</code> and several called <code>screen</code>. The number says after which chapter it looks like that. They all call the machine <code>GameBoy</code> and the screen <code>Screen</code>, so you can use only one of each in a program.</p>
+<div class="table-wrap" id="tab-boardsA"><table>
+<caption><b>Table A.1</b> Which board has what.</caption><thead>
+<tr>
+<th scope="col">File</th>
+<th scope="col">What’s new</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>17_board.rb</code></td>
+<td>processor, background and window, 32K of ROM</td>
+</tr>
+<tr>
+<td><code>18_board.rb</code></td>
+<td>the cartridge with banks and RAM</td>
+</tr>
+<tr>
+<td><code>21_board.rb</code></td>
+<td>interrupts, modes, buttons</td>
+</tr>
+<tr>
+<td><code>24_board.rb</code></td>
+<td>objects and their copier</td>
+</tr>
+<tr>
+<td><code>29_board.rb</code></td>
+<td>timer, cable and sound: the complete Game Boy</td>
+</tr>
+<tr>
+<td><code>33_board.rb</code></td>
+<td>colors</td>
+</tr>
+<tr>
+<td><code>34_board.rb</code></td>
+<td>two speeds and the carrier</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If you write a program of your own, use <code>29_board.rb</code>. The shortest way is this:</p>
+<pre data-lang="out"><code>require_relative '29_board'
+require_relative '17_console'
+
+desk = console(&lt;&lt;~'END', pins: {keys: 0})
+          .ORG $100
+          ...
+END
+desk.pictures(10)
+desk.save('mine')</code></pre>
+<p>For a board with colors, put <code>33_panel.rb</code> before it, and take <code>ColorPocket</code> as in <code>33_scene.rb</code>.</p>
+<h2 id="how-long-things-take"><span class="number">A.3</span> How long things take</h2>
+<p>The simulator needs about a fifth of a second for one picture, so an emulated second takes twelve. At the beginning of each lab the machine is compiled, and that takes a few seconds. Most of the labs finish in less than half a minute. <code>30_player.rb</code> takes about two minutes. <code>32_strangers.rb</code> takes less than a minute for two parts of the test, and a quarter of an hour for all eleven.</p>
+<h2 id="what-you-should-see"><span class="number">A.4</span> What you should see</h2>
+<p>The folder <code>05-game-boy/results</code> has what each lab printed when we ran it, and its pictures.</p>

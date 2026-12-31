@@ -1,0 +1,103 @@
+<p>The drive gives us pulses. The card in slot 6 has to make bytes out of them. That sounds like the shift register from the keyboard, but two things are missing. There’s no clock wire, and there’s no start bit. Everything has to be worked out from the bits themselves.</p>
+<h2 id="ones-without-a-clock"><span class="number">22.1</span> Ones without a clock</h2>
+<p>A pulse is a 1. A 0 is when nothing happens. But for how long must nothing happen, to be a 0? And if there are two zeros in a row, how do we know that there weren’t three?</p>
+<p>We have to measure. Bits are 56 ticks apart. So we count the ticks since the last pulse. If the count gets to one and a half bits, 84 ticks, and there’s been nothing, then that was a 0. For the next one we wait another 56.</p>
+
+
+<figure class="listing" id="lst-since22"><figcaption><span><b>Listing 22.1</b> Measuring the silence.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/22_card.rb#L45-L50">22_card.rb</a></figcaption><pre data-lang="ruby" data-start="45"><code>    # A pulse is a 1. If there's none for a bit and a half, that's a 0.
+    nothing = since == 83
+    since &lt;= mux(pulse, lit(0, width: 7),
+                 mux(nothing, lit(28, width: 7), since + 1))
+    bit_here = pulse | nothing
+    more = cat(bits[6..0], pulse)</code></pre></figure>
+
+
+<p>When a 0 has been found, <code>since</code> doesn’t go back to 0 but to 28, as if there had been a pulse half a bit ago. It gets to 83 again after 56 ticks.</p>
+<p>What makes this work is the line with <code>mux(pulse, …)</code>. Every pulse sets the count to 0, whatever it was. If the disk turns a bit too slowly, the zeros come a bit late, and the error grows with each of them. But the next 1 puts it right. So the disk’s own ones are the clock, and this is called <em>clock recovery</em>. It has one condition: there mustn’t be too many zeros in a row.</p>
+<div class="example" id="exa-slow22"><p class="title"><b>Example 22.1</b> How slow may the disk be?</p>
+<p>Suppose that there are at most two zeros between ones, as in <code>1001</code>. The pulses are three bits apart. If the disk is slow and a bit takes <em>b</em> ticks, the second pulse comes after 3<em>b</em>. We’d take it for another 0 if it came later than 84 + 56 + 56 = 196 ticks. So <em>b</em> may be as much as 65 ticks, instead of 56. That’s 16 percent too slow. Real drives are within one or two percent.</p>
+</div>
+<h2 id="bytes-without-a-beginning"><span class="number">22.2</span> Bytes without a beginning</h2>
+<p>Now we’ve got an endless row of bits. Where does a byte start?</p>
+<p>There’s a rule, and it’s one of the prettiest ideas in this machine: <em>every byte on the disk begins with a 1</em>. We push the bits into a register that starts out as 0. When a 1 has got to the top, eight bits must have come in, because the first of them was a 1. The byte is complete, and the register goes back to 0.</p>
+
+
+<figure class="listing" id="lst-full22"><figcaption><span><b>Listing 22.2</b> The 1 at the front says when it’s finished.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/22_card.rb#L52-L54">22_card.rb</a></figcaption><pre data-lang="ruby" data-start="52"><code>    # A byte is complete when a 1 has got to the top.
+    full = bit_here &amp; more[7]
+    bits &lt;= mux(full, lit(0, width: 8), mux(bit_here, more, bits))</code></pre></figure>
+
+
+<p>If a byte is over and the next bit is a 0, nothing happens, because a 0 in an empty register changes nothing. It simply waits for the next 1.</p>
+<p>There’s no counter for the eight bits, and that may look like a trick to save a chip. It’s more than that. Let’s see what happens when we get in somewhere in the middle.</p>
+<h2 id="finding-the-place"><span class="number">22.3</span> Finding the place</h2>
+<p>Let’s take the bytes <code>D5 AA 96 B7 CE FF</code> and leave out the first three bits.</p>
+<pre data-lang="out"><code>D5 AA 96 B7 CE FF, from the beginning:
+D5 AA 96 B7 CE FF
+three bits later:
+AD A9 D6 F9 DF</code></pre>
+<p>All wrong. The register takes the first 1 it sees for the beginning of a byte. From then on it cuts all the bytes in the wrong place, and it will go on like that for ever, for all we know.</p>
+<p>So something has to stand before the data that puts the card on the right track, wherever it begins. Let’s try a row of <code>FF</code>s:</p>
+<pre data-lang="out"><code>five bits later, but after some FFs:
+FF FF FF FF FF FF FF FA B5 A5 AD F3 BF</code></pre>
+<p>No good. In a long row of ones, any eight of them make an <code>FF</code>, so the card doesn’t notice that it’s wrong.</p>
+<p>Now the same with two zeros after each <code>FF</code>.</p>
+<pre data-lang="out"><code>five bits later, but after FFs with two extra zeros:
+E7 F9 FE FF FF FF D5 AA 96 B7 CE FF</code></pre>
+<p>After three wrong bytes the card is in step, and it stays there. Why? When it cuts at the right place, the register is empty when the two zeros come, and they’re skipped. If it cuts at the wrong place, the two zeros are inside a byte and take up room there. So the next byte begins two bits closer to the right place. In the end it falls in, like a ball into a hole.</p>
+<div class="table-wrap" id="tab-sync22"><table>
+<caption><b>Table 22.1</b> The row <code>1111111100 1111111100 …</code>, cut from the sixth bit on.</caption><thead>
+<tr>
+<th scope="col">What’s cut off</th>
+<th scope="col">The byte</th>
+<th scope="col">The next byte starts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>11100111</code></td>
+<td><code>E7</code></td>
+<td>at the fourth 1 of a group</td>
+</tr>
+<tr>
+<td><code>11111001</code></td>
+<td><code>F9</code></td>
+<td>at the second 1</td>
+</tr>
+<tr>
+<td><code>11111110</code></td>
+<td><code>FE</code></td>
+<td>at the first, after the 0 has been skipped</td>
+</tr>
+<tr>
+<td><code>11111111</code></td>
+<td><code>FF</code></td>
+<td>in the right place</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>These are called <em>self-sync byte</em>. The disk has a few of them before everything that matters, and since the head comes down at a random place, every reading begins with them.</p>
+<h2 id="handing-it-over"><span class="number">22.4</span> Handing it over</h2>
+<p>A byte is ready every 32 cycles, and the processor polls box <code>C0EC</code> to get it. Bit 7 is 1 in every byte, so it can be the flag as well, as with the keyboard. But who clears it? There’s no box to touch here. The program has no time to spare for that.</p>
+<p>So the card clears it by itself, after a while. How long should a byte stay? The loop is <code>LDA $C0EC</code> and <code>BPL</code>, which takes 7 cycles. If the byte is there for less than that, the program can miss it by looking just before and just after. If it’s there for too long, a fast program may take the same byte twice.</p>
+<p>We got this wrong at first. In the original, a byte stays until the next one begins to come in, so how long it’s there depends on the bits. Our first card did it in a similar way, and it showed some bytes for only 84 ticks. That’s 6 cycles. Most bytes were read correctly, and now and then one was missing, with no pattern to it that we could see. It happened whenever the loop came round at just the wrong moment.</p>
+
+
+<figure class="listing" id="lst-hold22"><figcaption><span><b>Listing 22.3</b> Now it’s eight cycles for every byte, one more than the loop takes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/22_card.rb#L56-L58">22_card.rb</a></figcaption><pre data-lang="ruby" data-start="56"><code>    # Show it for 112 ticks. Then take its bit 7 away.
+    left &lt;= mux(full, lit(112, width: 7), mux(left == 0, left, left - 1))
+    data &lt;= mux(full, more, mux(left == 1, data &amp; 0x7f, data))</code></pre></figure>
+
+
+<h2 id="the-rest-of-the-card"><span class="number">22.5</span> The rest of the card</h2>
+<p>The other boxes are switches. <code>C0E0</code> to <code>C0E7</code> turn the four coils off and on, and <code>C0E8</code> and <code>C0E9</code> do the same for the motor. The last bit of the address is what goes into the switch, just as in <a href="../switches-that-are-addresses/">Chapter 14</a>.</p>
+<p>When the motor is switched off, it goes on running for another second. That’s done by <code>coast</code>. A program that reads one sector after another can switch the motor off after each and on again before the next, and the disk doesn’t slow down in between.</p>
+<p>And there are 256 bytes of ROM, which we’ll fill in <a href="../pulling-itself-up/">Chapter 25</a>.</p>
+<h2 id="exercises"><span class="number">22.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-22-1"><p><a href="#ex-22-1" class="exercise-number">22.1</a> The bits <code>0 1 1 0 1 0 1 0 1 0 0 1 1 0 0 1 0 1 1 0</code> come in, and the register is empty. Which bytes does the card show?</p>
+</div><div class="exercise" id="ex-22-2"><p><a href="#ex-22-2" class="exercise-number">22.2</a> Do the example again for a disk that’s too <em>fast</em>. How short may a bit be?</p>
+</div><div class="exercise" id="ex-22-3"><p><a href="#ex-22-3" class="exercise-number">22.3</a> What does the card show if somebody writes <code>00</code> on the disk?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-22-4"><p><a href="#ex-22-4" class="exercise-number">22.4</a> Start at each of the ten bits of a self-sync byte. How many bytes does it take at most until the card is in step?</p>
+</div><div class="exercise" id="ex-22-5"><p><a href="#ex-22-5" class="exercise-number">22.5</a> The lab shows that <code>C3</code> goes wrong if the disk is one eighth too slow. Look at its bits and explain that. Then find out for a few other bytes how slow the disk may be.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-22-6"><p><a href="#ex-22-6" class="exercise-number">22.6</a> Could the self-sync bytes have only one extra zero? Why did people take two?</p>
+</div><div class="exercise" id="ex-22-7"><p><a href="#ex-22-7" class="exercise-number">22.7</a> Nobody promises that the disk turns at the same speed as when it was written. Where in the card would you notice, and what would be different if every bit had to be measured from the beginning of the track?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-22-8"><p><a href="#ex-22-8" class="exercise-number">22.8</a> The original’s circuit is a memory and a register with the state, as in <a href="../../digital-logic/putting-someone-in-charge/">Chapter 19 of Volume 1</a>. It does everything on this page in 256 boxes. Which inputs would you need, and which outputs?</p>
+</div></div>

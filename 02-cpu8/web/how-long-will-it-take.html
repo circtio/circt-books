@@ -1,0 +1,130 @@
+<p>Before we run it, let’s work out how long it should take. We know what each instruction costs from <a href="../going-away-and-coming-back/#tab-all">Table 12.2</a>. We know what the program does for each letter, because <code>17_hops.rb</code> tells us how many hops there are and what <em>x</em> and <em>y</em> are at each one. So we can work it out exactly, to the cycle.</p>
+<p>Why bother, if the simulator can tell us? Because a prediction that turns out right means that we’ve understood the program. And one that turns out wrong means that we haven’t, and that’s worth knowing.</p>
+<h2 id="adding-up-the-pieces"><span class="number">20.1</span> Adding up the pieces</h2>
+<p>Take the piece that asks “have we done twelve hops?” It’s <code>LDA count</code>, <code>SUB limit</code> and <code>JZ inside</code>. <code>count</code> is at <code>46</code>, so the load takes 5. The subtraction takes 4, and the jump 5. That’s 14.</p>
+<p>The macros can be worked out once. <code>copy</code> from a far box to <code>left</code>, <code>right</code>, <code>page</code> or <code>slot</code> is 5 + 3 = 8. <code>look_up</code> is two copies, an indirect load and a store: 8 + 8 + 8 + 4 = 28. <code>combine</code> is 8 + 8 + 4 + 4 + 4 = 28.</p>
+<p><code>size_of</code> depends on the sign. For a positive number:</p>
+<ul>
+<li><code>LDA x</code>, <code>AND top_bit</code>, <code>JZ</code>: 5 + 4 + 5 = 14</li>
+<li><code>LDA x</code>, <code>STA size_x</code>: 5 + 4 = 9</li>
+<li><code>look_up</code>: 28</li>
+<li><code>LDA class</code>, <code>SUB two</code>, <code>JNZ</code>: 5 + 4 + 5 = 14</li>
+</ul>
+<p>which makes 65. A negative number also has to be turned round, with <code>NOT</code>, <code>ADD one</code> and a jump, and that’s 12 more, or 77.</p>
+<div class="table-wrap" id="tab-costs20"><table>
+<caption><b>Table 20.1</b> What each piece of the loop costs.</caption><thead>
+<tr>
+<th scope="col">Piece</th>
+<th scope="col">Cycles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Have we done twelve?</td>
+<td>14</td>
+</tr>
+<tr>
+<td>The size of <em>x</em> and its class</td>
+<td>65, or 77 if it’s negative</td>
+</tr>
+<tr>
+<td>The size of <em>y</em> and its class</td>
+<td>65, or 77 if it’s negative</td>
+</tr>
+<tr>
+<td>Squares, their sum, its class</td>
+<td>98</td>
+</tr>
+<tr>
+<td>The new <em>x</em></td>
+<td>102, or 130 if <em>xx</em> is less than <em>yy</em></td>
+</tr>
+<tr>
+<td>The new <em>y</em></td>
+<td>121, or 137 if the signs differ</td>
+</tr>
+<tr>
+<td>Put them in place, count, go back</td>
+<td>36</td>
+</tr>
+<tr>
+<td>Outside: choose the letter, draw it</td>
+<td>14 + 27</td>
+</tr>
+<tr>
+<td>Inside: choose the letter, draw it</td>
+<td>9 + 27</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So one hop costs about 500 cycles. In Ruby it’s a direct copy of the table.</p>
+
+
+<figure class="listing" id="lst-cost"><figcaption><span><b>Listing 20.1</b> The cost of one letter.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/20_predict.rb#L3-L21">20_predict.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>def letter_cost(cx, cy, largest)
+  cost = 0
+  hops(cx, cy) do |count, x, y|
+    cost += 14                          # have we done twelve?
+    cost += x &lt; 0 ? 77 : 65             # the size of x, and its class
+    return cost + 14 + 27 if x.abs &gt; largest
+
+    cost += y &lt; 0 ? 77 : 65             # the same for y
+    return cost + 14 + 27 if y.abs &gt; largest
+
+    cost += 98                          # squares, their sum, its class
+    return cost + 14 + 27 if far?(x, y)
+
+    cost += x * x &lt; y * y ? 130 : 102   # the new x
+    cost += (x &lt; 0) != (y &lt; 0) ? 137 : 121   # the new y
+    cost += 36                          # put them in place, count, go back
+  end
+  cost + 14 + 9 + 27
+end</code></pre></figure>
+
+
+<p><code>hops</code> from <a href="../numbers-with-a-point/">Chapter 17</a> gives us the count, <em>x</em> and <em>y</em> before each hop. <code>largest</code> is the largest size that the program is willing to square, which is 15.</p>
+<p><code>timetable</code> in the same file adds the rest: the setting up, the start of each row, the start of each letter, turning the page after every 256 letters. It gives the cycle in which each of the 1,920 letters should be written, and the cycle in which the machine should stop.</p>
+<pre data-lang="out"><code>first letter 1053, last 6910917, stop 6911002</code></pre>
+<p>Nearly seven million cycles.</p>
+<h2 id="running-it"><span class="number">20.2</span> Running it</h2>
+<p>That’s too many for either of the simulators as we’ve used them, because after each cycle we go back to Ruby to look at the pins. But the second simulator can have the memory built in. Then we can ask it for a hundred thousand cycles at a time.</p>
+
+
+<figure class="listing" id="lst-machine"><figcaption><span><b>Listing 20.2</b> Our processor, with the memory in the simulator.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/20_machine.rb#L11-L18">20_machine.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>def machine(image)
+  s = SIMULATORS::Simulator.new(PLAN, backend: :jit)
+  s.runner_load_memory(image, 0, false)
+  s.reset
+  yield s
+ensure
+  s.close if s
+end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-runit"><figcaption><span><b>Listing 20.3</b> Running until it halts.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/20_machine.rb#L27-L33">20_machine.rb</a></figcaption><pre data-lang="ruby" data-start="27"><code>    until s.peek('halted') == 1
+      s.runner_run_cycles(cycles &lt; 6_900_000 ? 100_000 : 1)
+      cycles += cycles &lt; 6_900_000 ? 100_000 : 1
+    end
+    letters = boxes(s, 0x0800, 1920).pack('C*')
+    rows = Array.new(24) { |n| letters[n * 80, 80] }
+    puts rows, "#{cycles} cycles"</code></pre></figure>
+
+
+<p>(It takes large steps at first and single ones near the end, so that we know exactly when it stopped.)</p>
+<p>It takes a few seconds. When it has finished, we get the 1,920 bytes from <code>0800</code> onwards and print them, 80 to a row. And there’s the picture! It’s the same, letter for letter, as the one that Ruby drew.</p>
+<p>Think for a moment about what has happened. Three hundred and ninety-three bytes went into a memory. A circuit that you’ve built, with fewer than a hundred flip-flops, read them one at a time and did what they said, seven million times over. It had no idea that it was drawing.</p>
+<h2 id="the-other-number"><span class="number">20.3</span> The other number</h2>
+<p>But look at the last line.</p>
+<pre data-lang="out"><code>6957148 cycles</code></pre>
+<p>We said 6,911,002. It took 46,146 more.</p>
+<p>That’s less than one per cent, and the picture is right. It would be easy to shrug and say that we must have miscounted something. But if we’d miscounted a piece of the loop, even by one cycle, the error would be repeated for every hop. There are twelve thousand of them, so the difference would be twelve thousand or more. And if we’d miscounted something at the beginning, the difference would be tiny.</p>
+<p>Counting cycles isn’t like measuring the weather. There’s no chance in it. The machine does the same thing every time, and either we understand it completely or we don’t. We don’t.</p>
+<h2 id="exercises"><span class="number">20.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-20-1"><p><a href="#ex-20-1" class="exercise-number">20.1</a> Check the 98 cycles in <a href="#tab-costs20">Table 20.1</a>, and the 36.</p>
+</div><div class="exercise" id="ex-20-2"><p><a href="#ex-20-2" class="exercise-number">20.2</a> What’s the cheapest letter in the whole picture? What does the most expensive kind cost?</p>
+</div><div class="exercise" id="ex-20-3"><p><a href="#ex-20-3" class="exercise-number">20.3</a> If the clock runs at one million cycles a second, how long does the picture take? How long at fifty million?</p>
+</div><div class="exercise" id="ex-20-4"><p><a href="#ex-20-4" class="exercise-number">20.4</a> If you could make the multiplication take no time at all, how much would the program gain? What about the loads and stores?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-20-5"><p><a href="#ex-20-5" class="exercise-number">20.5</a> How many hops are made in the whole picture? Work it out with <code>hops</code>.</p>
+</div><div class="exercise" id="ex-20-6"><p><a href="#ex-20-6" class="exercise-number">20.6</a> Count how many cycles the processor spends in each state while drawing the first row. Which state is the commonest?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-20-7"><p><a href="#ex-20-7" class="exercise-number">20.7</a> Which single new instruction would speed this program up the most? Use the table of costs to estimate how much it would save.</p>
+</div></div>

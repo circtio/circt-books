@@ -1,0 +1,81 @@
+<p>A program in U can only calculate. For everything else it does an <code>ecall</code>. If we write down every one of them, we know everything that a program has done with the rest of the world. In this chapter we do that for a command as simple as they come: <code>echo hi</code>.</p>
+<h2 id="listening-in"><span class="number">37.1</span> Listening in</h2>
+<p>xv6 has 21 system calls. As in our kernel, the number goes to <code>a7</code> and the rest to <code>a0</code>, <code>a1</code> and <code>a2</code>. The lab waits for traps with cause 8. It looks up the name and prints what’s in the registers. When the program does its next instruction in U, the answer is in <code>a0</code>.</p>
+
+
+<figure class="listing" id="lst-calls37"><figcaption><span><b>Listing 37.1</b> A trap has just come, cause 8. Who was it, and what did they want?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/37_calls.rb#L22-L27">37_calls.rb</a></figcaption><pre data-lang="ruby" data-start="22"><code>  if at.nil? &amp;&amp; computer.inside('csr__scause') == 8 &amp;&amp; computer.inside('csr__mode') == 1
+    names[who] ||= ('A'.ord + names.length).chr
+    name, things = CALLS[x[17] - 1]
+    printf "%8d  %s: %s(%s)\n", computer.ticks - began, names[who], name,
+           x[10, things].map { |v| v &gt; 9999 ? format('%x', v) : v }.join(', ')
+    waiting[who] = name</code></pre></figure>
+
+
+<p>How do we tell the processes apart? Each has its own table of pages, so <code>satp</code> is as good as a name. We call them A, B and C in the order in which they appear.</p>
+<pre data-lang="out"><code>   56283  A: read(0, 3f8f, 1)
+   60511  A: read gives 1
+   60669  A: read(0, 3f8f, 1)
+   64362  A: read gives 1
+   ...
+   79366  A: read(0, 3f8f, 1)
+   82985  A: read gives 1
+   83323  A: fork()
+  364921  A: fork gives 3
+  365102  A: wait(0)
+  373999  B: sbrk(8000)
+  603981  B: sbrk gives 16384
+  608324  B: exec(7160, bfac)
+ 2512435  C: write(1, 2fe0, 2)
+ 2518666  C: write gives 2
+ 2518808  C: write(1, 2828, 1)
+ 2522881  C: write gives 1
+ 2523042  C: exit(0)
+ 2710948  A: wait gives 3
+ 2711588  A: write(2, 3f2f, 1)
+ 2716829  A: write gives 1
+ 2716983  A: write(2, 3f2f, 1)
+ 2721145  A: write gives 1
+ 2722013  A: read(0, 3f8f, 1)
+echo hi
+hi
+$</code></pre>
+<h2 id="letters"><span class="number">37.2</span> Letters</h2>
+<p>A is the shell. It reads the line letter by letter, and <code>read(0, 3f8f, 1)</code> means: from file 0, to the address <code>3f8f</code>, one byte. Numbers instead of files are handed out by the kernel. By agreement 0 is the input, 1 the output, and 2 is for complaints. When the shell starts, all three are the terminal.</p>
+<p>A process doesn’t know what’s behind a number. It might be a terminal, a file, or another process. That’s why <code>echo hi &gt; new</code> works without <code>echo</code> knowing about it. The shell puts a file behind number 1 before it starts the program.</p>
+<p>The address <code>3f8f</code> is on the stack, in the fourth page, as we’ve just seen.</p>
+<h2 id="one-becomes-two"><span class="number">37.3</span> One becomes two</h2>
+<p>Then comes the strangest of all system calls. <code>fork</code> makes a copy of the process that calls it, with the same memory, the same registers and the same open files. After that there are two, and both come back from the same call. The only difference is the answer. The old one gets the number of the new one, which is 3 here, and the new one gets 0.</p>
+<p>It took 280,000 ticks. The kernel has to find a place in its list of processes, make a table of pages, get a frame for every page and copy it. (Most of the time goes into something else, as we’ll see in <a href="../where-the-time-goes/">Chapter 40</a>.)</p>
+<p>A now calls <code>wait</code>. It wants to sleep until its copy has finished.</p>
+<h2 id="another-program"><span class="number">37.4</span> Another program</h2>
+<p>The copy, B, looks at the command that it has read, and calls <code>exec</code>. That’s the counterpart of <code>fork</code>. It throws away all of its memory and loads a program from the disk into it. The process stays the same, with its number and its open files, but what runs in it is something else. <code>exec</code> doesn’t come back if all goes well, since there’s nothing left that it could come back to.</p>
+<p>(In the trace B becomes C there. The kernel makes a new table for the new program, and our lab knows a process only by its table.)</p>
+<p>Why two calls for something that you always do together? Because there’s time in between. The copy can still change its open files, or its rights, with the ordinary system calls, before it becomes another program. That’s where the <code>&gt;</code> is taken care of.</p>
+<p><code>exec</code> takes 1.9 million ticks. The program is 19,228 bytes long and has to come from the disk.</p>
+<p>Then <code>echo</code> writes its word with <code>write</code>, then a new line, and calls <code>exit</code>. That wakes up the shell. It prints a dollar sign, and we’re back at the beginning. (The two lines at the very end are what the terminal shows. The first is the command itself, because the kernel sends back every key.)</p>
+<h2 id="two-ways-to-switch"><span class="number">37.5</span> Two ways to switch</h2>
+<p>In our kernels there was one way from one program to another. The timer struck, all 31 registers went into a box, and others came out. In xv6 there are two different things, and it’s worth keeping them apart.</p>
+<p>A trap goes from a program into the kernel. All registers are put away, in the page below the trampoline. The kernel now runs <em>for this process</em>, on the stack that belongs to it.</p>
+<p>If the kernel sees that this process has to wait, or that its time is up, it calls a function named <code>swtch</code>. This one looks like an ordinary function to the one who calls it. But it puts away <code>ra</code>, <code>sp</code> and <code>s0</code> to <code>s11</code>, loads those of somebody else, and returns. With <code>sp</code> it has changed to another stack, and with <code>ra</code> it returns to where that other one once called <code>swtch</code>.</p>
+<p>Only 14 registers? The others needn’t be kept. <code>swtch</code> was called like a function, and by the agreement of <a href="../a-small-set-of-instructions/">Chapter 2</a> a function may destroy the rest. So the compiler has already taken care of them.</p>
+<pre data-lang="out"><code>swtch:  sw   ra, 0(a0)
+        sw   sp, 4(a0)
+        sw   s0, 8(a0)
+        ...
+        lw   ra, 0(a1)
+        lw   sp, 4(a1)
+        lw   s0, 8(a1)
+        ...
+        ret</code></pre>
+<p>The part of the kernel that chooses who’s next is the <em>scheduler</em>. It’s an endless loop on a stack of its own. It goes through the list of all processes again and again, takes the next one that’s ready, and calls <code>swtch</code>. When that one is done for now, it calls <code>swtch</code> back.</p>
+<h2 id="sleeping"><span class="number">37.6</span> Sleeping</h2>
+<p>What does waiting look like? In the kernel, a process that has nothing to do calls <code>sleep</code> with a number that says what it’s waiting for. Any number will do as long as both sides use the same, and xv6 takes the address of whatever it is, such as the buffer of the terminal. Its state in the list changes to <em>sleeping</em>, and the scheduler passes over it. When a key comes, the handler calls <code>wakeup</code> with the same number, and all who were waiting for that are ready again.</p>
+<figure id="fig-states37"><svg viewBox="-46.0 -47.0 488.0 128.0" width="707" height="185" role="img" aria-label="The life of a process."><path d="M42.0,0.0 L90.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M90.0,0.0 L84.5,2.4 L84.5,-2.4 z" fill="#1b1b1b"></path><path d="M174.0,0.0 L222.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M222.0,0.0 L216.5,2.4 L216.5,-2.4 z" fill="#1b1b1b"></path><path d="M264.0,-15.0 L264.0,-31.0 L132.0,-31.0 L132.0,-15.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M132.0,-15.0 L129.6,-20.5 L134.4,-20.5 z" fill="#1b1b1b"></path><path d="M264.0,15.0 L264.0,47.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M264.0,47.0 L261.6,41.5 L266.4,41.5 z" fill="#1b1b1b"></path><path d="M222.0,62.0 L132.0,62.0 L132.0,15.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M132.0,15.0 L134.4,20.5 L129.6,20.5 z" fill="#1b1b1b"></path><path d="M306.0,0.0 L354.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M354.0,0.0 L348.5,2.4 L348.5,-2.4 z" fill="#1b1b1b"></path><rect x="-42.0" y="-15.0" width="84.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">being made</tspan></text><rect x="90.0" y="-15.0" width="84.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="132.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ready</tspan></text><rect x="222.0" y="-15.0" width="84.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="264.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">running</tspan></text><rect x="222.0" y="47.0" width="84.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="264.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">sleeping</tspan></text><rect x="354.0" y="-15.0" width="84.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="396.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">finished</tspan></text><text x="66.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">fork</tspan></text><text x="198.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">scheduler</tspan></text><text x="198.0" y="-35.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">time's up</tspan></text><text x="268.0" y="34.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">sleep</tspan></text><text x="177.0" y="58.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">wakeup</tspan></text><text x="330.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">exit</tspan></text></svg><figcaption><b>Figure 37.1</b> The life of a process.</figcaption></figure>
+<p>There’s a trap in it, of the other kind. Suppose the process looks into the buffer, finds nothing, and decides to go to sleep. Just then a key comes. The handler calls <code>wakeup</code>, and nobody’s asleep yet. Then the process lies down and sleeps forever. So looking and lying down have to be protected by a lock, and <code>sleep</code> gives the lock back only when the process is marked as sleeping.</p>
+<h2 id="exercises"><span class="number">37.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-37-1"><p><a href="#ex-37-1" class="exercise-number">37.1</a> Which system calls do you expect for <code>cat README</code>? Check it with the lab.</p>
+</div><div class="exercise" id="ex-37-2"><p><a href="#ex-37-2" class="exercise-number">37.2</a> Why does <code>fork</code> give a different answer to each of the two? What would they do otherwise?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-37-3"><p><a href="#ex-37-3" class="exercise-number">37.3</a> Count the system calls of <code>ls</code>, by name. Which one is the most frequent, and which one takes the most time? This has to look at every tick, so be patient.</p>
+</div><div class="exercise" id="ex-37-4"><p><a href="#ex-37-4" class="exercise-number">37.4</a> Watch <code>echo hi &gt; new</code>. What does B do between <code>fork</code> and <code>exec</code>?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-37-5"><p><a href="#ex-37-5" class="exercise-number">37.5</a> After a <code>fork</code> the two have the same pages in different frames. Most of them are thrown away a moment later by <code>exec</code>. What did <a href="../only-when-its-needed/">Chapter 30</a> suggest?</p>
+</div><div class="exercise" id="ex-37-6"><p><a href="#ex-37-6" class="exercise-number">37.6</a> The scheduler goes round and round even if all are asleep. What instruction would you put there?</p>
+</div></div>

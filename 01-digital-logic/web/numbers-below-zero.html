@@ -1,0 +1,165 @@
+<p>A thermometer reads 8 degrees below zero. How do we store that in a byte? We have eight bits, and we’ve already used all 256 of their settings for the numbers 0 to 255. There isn’t a bit left over for a minus sign.</p>
+<p>The answer is to give some of the settings a second meaning. The byte <code>F8</code> that we’ve been calling 248 will turn out to be a perfectly good way of writing −8. In this chapter we’ll see why it works, how to make such numbers wider, and how to compare them.</p>
+<h2 id="counting-backwards"><span class="number">9.1</span> Counting backwards</h2>
+<p>Start with the byte 00000010, which is 2, and count down: 00000001, 00000000. What comes next? Think of the counter in the car. Wind it back from zero and every digit rolls over to its highest value. For us, that’s 11111111.</p>
+<p>So let <code>FF</code> stand for −1. One more step back gives 11111110, or <code>FE</code>, and that will be −2. <code>FD</code> is −3, and if you keep going you’ll reach <code>F8</code> for −8.</p>
+<p>The reason this is worth doing is that our adder already understands it. Try −1 + 1:</p>
+<pre data-lang="out"><code>          1 1 1 1 1 1 1 1       −1
+        + 0 0 0 0 0 0 0 1        1
+        -----------------
+        1 0 0 0 0 0 0 0 0</code></pre>
+<p>Keep eight bits and the answer is 0, as it should be. Nobody has told the adder anything about negative numbers.</p>
+<p>We do have to decide where the negative numbers stop. Half of the settings go to each side. The bytes from <code>00</code> to <code>7F</code> stand for 0 to 127, as they always did, and the bytes from <code>80</code> to <code>FF</code> stand for −128 to −1. This way of writing numbers is called <em>two’s complement</em>.</p>
+<div class="table-wrap" id="tab-signed"><table>
+<caption><b>Table 9.1</b> The same byte, read in two ways.</caption><thead>
+<tr>
+<th scope="col">Byte</th>
+<th scope="col">In bits</th>
+<th scope="col">Read the old way</th>
+<th scope="col">Read the new way</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>00</code></td>
+<td>00000000</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>01</code></td>
+<td>00000001</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>7F</code></td>
+<td>01111111</td>
+<td>127</td>
+<td>127</td>
+</tr>
+<tr>
+<td><code>80</code></td>
+<td>10000000</td>
+<td>128</td>
+<td>−128</td>
+</tr>
+<tr>
+<td><code>F8</code></td>
+<td>11111000</td>
+<td>248</td>
+<td>−8</td>
+</tr>
+<tr>
+<td><code>FF</code></td>
+<td>11111111</td>
+<td>255</td>
+<td>−1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A number read the old way, from 0 up, is called <em>unsigned</em>. Read the new way, it’s called <em>signed</em>. Look at the leftmost bit in the table. It’s 1 for exactly the negative numbers, so it’s known as the <em>sign bit</em>.</p>
+<p>To read a signed byte whose sign bit is 1, read it the old way and subtract 256. For <code>F8</code>, 248 − 256 = −8.</p>
+<p>There’s nothing on the wires to say which way a byte should be read. The voltages are the same. It depends entirely on what you, the designer, have decided that bus is for. A bus called <code>temperature</code> is probably signed and a bus called <code>address</code> probably isn’t.</p>
+<h2 id="changing-the-sign"><span class="number">9.2</span> Changing the sign</h2>
+<p>How do you turn 8 into −8? There’s a neat method: <em>invert every bit, then add 1</em>.</p>
+<pre data-lang="out"><code> 8        0 0 0 0 1 0 0 0
+invert    1 1 1 1 0 1 1 1
+add 1     1 1 1 1 1 0 0 0       F8, which is −8</code></pre>
+<p>Why does it work? Add any byte to its own inverse. In every column there’s one 1 and one 0, so the sum is 11111111, which is −1. So the inverse of <em>x</em> must be −1 − <em>x</em>. That’s one less than −<em>x</em>. Add 1 and you have it.</p>
+<p>Do it again, starting from <code>F8</code>, and you’ll get back to 8.</p>
+<p>There’s one odd case. We have −128 but no +128, because the positive numbers stop at 127. If you try to change the sign of −128 you get −128 back again. Try it.</p>
+<h2 id="making-a-number-wider"><span class="number">9.3</span> Making a number wider</h2>
+<p>Suppose we want to add our −8 to a number that’s sixteen bits wide. We need a sixteen-bit −8. How should we fill in the eight new places on the left?</p>
+<p>For an unsigned number the answer is easy. Fill them with zeros. 25 is 25, however many zeros you put in front. But <code>F8</code> with zeros in front is <code>00F8</code>, and that’s 248, not −8. The sign bit isn’t at the left-hand end any more.</p>
+<p>Count down from zero in sixteen bits. −1 is sixteen ones, or <code>FFFF</code>, and eight steps down is <code>FFF8</code>. So for a negative number the new places are filled with <em>ones</em>. And for a signed number that’s 0 or more, they’re filled with zeros. Both cases come to the same rule: fill the new places with copies of the sign bit. This is called <em>sign extension</em>. Filling with zeros is called <em>zero extension</em>.</p>
+
+
+<figure class="listing" id="lst-signext"><figcaption><span><b>Listing 9.1</b> The library’s sign extender.</span><span class="file">combinational/sign_extend.rb</span></figcaption><pre data-lang="ruby" data-start="14"><code>behavior do
+  bits = port_width(:a)
+  extra = port_width(:y) - bits
+  y &lt;= (extra.positive? ? cat(a[bits - 1].replicate(extra), a) : a)
+end</code></pre></figure>
+
+
+<p>You’ve seen both of the tools used here. <code>replicate</code> makes copies of a wire, and <code>cat</code> puts buses side by side. So line 17 puts copies of the sign bit in front of <code>a</code>. The question at the start of the line, <code>extra.positive?</code>, asks whether there are any new places to fill. If there are none, <code>a</code> goes through as it is.</p>
+<h2 id="which-is-larger"><span class="number">9.4</span> Which is larger?</h2>
+<p><code>F8</code> or <code>01</code>: which is the larger number? If they’re unsigned, it’s 248 against 1, and <code>F8</code> is larger. If they’re signed, it’s −8 against 1, and <code>01</code> is. A circuit that compares numbers must be told how to read them.</p>
+<p>Such a circuit is called a <em>comparator</em>. The library has one, with an input called <code>signed_cmp</code> that you set to 1 for signed numbers. In <a href="../choosing/">Chapter 6</a> we used <code>a == b</code> to ask whether two buses are the same. You can also write <code>a &gt; b</code> and <code>a &lt; b</code>. They treat the numbers as unsigned.</p>
+
+
+<figure class="listing" id="lst-cmp"><figcaption><span><b>Listing 9.2</b> How the library compares numbers.</span><span class="file">arithmetic/comparator.rb</span></figcaption><pre data-lang="ruby" data-start="19"><code>bits = port_width(:a)
+# Unsigned comparisons
+unsigned_eq = local(:unsigned_eq, a == b, width: 1)
+unsigned_gt = local(:unsigned_gt, a &gt; b, width: 1)
+unsigned_lt = local(:unsigned_lt, a &lt; b, width: 1)
+
+# Sign bits
+a_sign = local(:a_sign, a[bits - 1], width: 1)
+b_sign = local(:b_sign, b[bits - 1], width: 1)
+
+# Signed comparisons:
+# If signs differ: negative &lt; positive
+# If signs same: compare as unsigned
+signs_differ = local(:signs_differ, a_sign ^ b_sign, width: 1)
+
+# When signs differ: a&lt;b if a is negative (a_sign=1)
+# When signs same: use unsigned comparison
+signed_lt = local(:signed_lt, mux(signs_differ, a_sign, unsigned_lt), width: 1)
+signed_gt = local(:signed_gt, mux(signs_differ, b_sign, unsigned_gt), width: 1)</code></pre></figure>
+
+
+<p>(The <code>#</code> marks a <em>comment</em>, a note for people that the computer ignores.)</p>
+<p>The top part compares in the unsigned way. The last two lines deal with signed numbers. If the sign bits differ, there’s no need to look any further: the negative one is smaller. If the sign bits are the same, the unsigned answer is correct. You can see why from <a href="#tab-signed">Table 9.1</a>. Within the negative bytes, going from <code>80</code> up to <code>FF</code>, the signed values go up as well, from −128 to −1.</p>
+<p>Follow line 36 through with the rule for <code>mux</code> from <a href="../choosing/">Chapter 6</a>. If <code>signs_differ</code> is 1, the answer is <code>a_sign</code>, which is 1 if <code>a</code> is the negative one. Otherwise it’s <code>unsigned_lt</code>.</p>
+<h2 id="testing"><span class="number">9.5</span> Testing</h2>
+<p>We’ll need Ruby to read a number as signed, so we give it a new word.</p>
+
+
+<figure class="listing" id="lst-signed"><figcaption><span><b>Listing 9.3</b> Reading a number the signed way.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/09_signed.rb#L3-L5">09_signed.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>def signed(x, width)
+  x[width - 1] == 1 ? x - (1 &lt;&lt; width) : x
+end</code></pre></figure>
+
+
+<p><code>x[width - 1]</code> is the leftmost bit of <code>x</code>. If it’s 1, we subtract 2<sup>width</sup>. That’s the rule from earlier in the chapter, for any width.</p>
+
+
+<figure class="listing" id="lst-signed-tb"><figcaption><span><b>Listing 9.4</b> Every byte extended, and every pair of four-bit numbers compared.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/09_signed.rb#L7-L30">09_signed.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>if $PROGRAM_NAME == __FILE__
+  zero = H::ZeroExtend.new(in_width: 8, out_width: 16)
+  sign = H::SignExtend.new(in_width: 8, out_width: 16)
+  256.times do |x|
+    drive(zero, a: x)
+    drive(sign, a: x)
+    check(zero, y: x)
+    check(sign, y: signed(x, 8) % 65536)
+  end
+  puts '256 bytes extended both ways'
+
+  compare = H::Comparator.new(width: 4)
+  16.times do |a|
+    16.times do |b|
+      drive(compare, a: a, b: b, signed_cmp: 0)
+      check(compare, gt: a &gt; b ? 1 : 0, eq: a == b ? 1 : 0)
+      x = signed(a, 4)
+      y = signed(b, 4)
+      drive(compare, a: a, b: b, signed_cmp: 1)
+      check(compare, gt: x &gt; y ? 1 : 0, eq: x == y ? 1 : 0)
+    end
+  end
+  puts '256 pairs compared both ways'
+end</code></pre></figure>
+
+
+<p>In line 14 the expected answer is <code>signed(x, 8) % 65536</code>. There are 65,536 settings of sixteen bits, and in Ruby the remainder of a negative number is counted up from below: <code>-8 % 65536</code> is 65,528, which is <code>FFF8</code>. So this line says “the number −8, as it would appear on sixteen wires”.</p>
+<p>We compare four-bit numbers and not bytes because there are only 256 pairs, and we can try them all, both ways. Four bits is enough for all the awkward cases to turn up.</p>
+<h2 id="exercises"><span class="number">9.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-9-1"><p><a href="#ex-9-1" class="exercise-number">9.1</a> Read <code>9C</code>, <code>64</code>, <code>80</code> and <code>C0</code> as signed bytes.</p>
+</div><div class="exercise" id="ex-9-2"><p><a href="#ex-9-2" class="exercise-number">9.2</a> Write −2, −50 and −100 as bytes, in hex.</p>
+</div><div class="exercise" id="ex-9-3"><p><a href="#ex-9-3" class="exercise-number">9.3</a> Add −8 and 25 in binary, keeping eight bits. Then add −8 and −25. Check your answers by reading them as signed numbers.</p>
+</div><div class="exercise" id="ex-9-4"><p><a href="#ex-9-4" class="exercise-number">9.4</a> Which numbers can a signed <em>four</em>-bit bus carry? Write them all out with their bits.</p>
+</div><div class="exercise" id="ex-9-5"><p><a href="#ex-9-5" class="exercise-number">9.5</a> Extend <code>9C</code> to sixteen bits as an unsigned number, and then as a signed one.</p>
+</div><div class="exercise" id="ex-9-6"><p><a href="#ex-9-6" class="exercise-number">9.6</a> Going the other way, a sixteen-bit signed number can be cut down to a byte if nothing is lost. Which of <code>007F</code>, <code>0080</code>, <code>FF80</code> and <code>FF7F</code> can be?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-9-7"><p><a href="#ex-9-7" class="exercise-number">9.7</a> In <a href="#lst-signed-tb">Listing 9.4</a>, change line 9 to use <code>H::ZeroExtend</code>. What’s the first value of <code>x</code> for which the test fails?</p>
+</div><div class="exercise" id="ex-9-8"><p><a href="#ex-9-8" class="exercise-number">9.8</a> For four-bit numbers, how many of the 256 pairs give a different “greater” answer when read as signed? Predict it, then change the program to count them.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-9-9"><p><a href="#ex-9-9" class="exercise-number">9.9</a> Make a component that takes a signed byte and gives its size without its sign, so that both 8 and −8 give 8. What does it give for −128? Add an output that warns about that case.</p>
+</div></div>

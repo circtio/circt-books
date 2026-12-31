@@ -1,0 +1,54 @@
+<p>The I flag shuts out interrupts. Usually that’s what you want. But some things can’t wait, and mustn’t be shut out even by a program that has gone wrong and has set I by mistake. The power is failing, for instance, and there’s a hundredth of a second left to save something.</p>
+<p>For that the 6502 has a second pin, <code>nmi_n</code>, for the <em>non-maskable interrupt</em>. (To <em>mask</em> something is to cover it up, as we did with bits.) It works like the first, with three differences. I has no effect on it. It has a vector of its own, at <code>FFFA</code>. And it listens in a different way.</p>
+<h2 id="level-and-edge"><span class="number">20.1</span> Level and edge</h2>
+<p><code>irq_n</code> is looked at all the time. As long as it’s 0 and I is 0, there’ll be interrupts, one after another. The device has to let go before the handler ends, or it’ll be called again. Such an input is called <em>level-triggered</em>.</p>
+<p>That can’t work for a bell that can’t be ignored. There’s no I flag to stop it from interrupting its own handler, and it would do so again and again until the stack had gone round.</p>
+<p>So <code>nmi_n</code> is <em>edge-triggered</em>. What counts isn’t that it <em>is</em> 0 but that it <em>has become</em> 0. One change from 1 to 0 gives one interrupt, no matter how long the pin stays down. To get another, it has to go up and come down again.</p>
+<p>We’ve dealt with edges since <a href="../../digital-logic/">Volume 1</a>, but only in one way: a flip-flop acts on the rising edge of its clock. This isn’t a clock, though. It’s a signal like any other, and we want to know in which clock cycle it changed.</p>
+<h2 id="finding-an-edge"><span class="number">20.2</span> Finding an edge</h2>
+<p>You need to know what it is now and what it was a moment ago. “A moment ago” is a register.</p>
+
+
+<figure class="listing" id="lst-edge"><figcaption><span><b>Listing 20.1</b> Was it 1, and is it 0 now?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/20_cpu.rb#L230-L232">20_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="230"><code>    nmi_seen &lt;= nmi_n
+    nmi_before &lt;= nmi_seen
+    falls = nmi_before &amp; ~nmi_seen</code></pre></figure>
+
+
+<p><code>nmi_seen</code> is the pin, one cycle late, so that it’s safe to look at. <code>nmi_before</code> is the same, one cycle later still. If the older one is 1 and the newer one is 0, there’s been a falling edge, and <code>falls</code> is 1 for one cycle.</p>
+<figure id="fig-falls"><svg viewBox="0.0 0.0 407.0 109.0" width="705" height="189" role="img" aria-label="Finding a falling edge. However long the pin is low, falls is 1 in one cycle only."><text x="59.0" y="15.0" text-anchor="end" font-size="8.5" class="mono">clk</text><path d="M66.0,18 H94.2 M94.2,18 V6 M94.2,6 H122.3 M122.3,6 V18 M122.3,18 H150.5 M150.5,18 V6 M150.5,6 H178.7 M178.7,6 V18 M178.7,18 H206.8 M206.8,18 V6 M206.8,6 H235.0 M235.0,6 V18 M235.0,18 H263.2 M263.2,18 V6 M263.2,6 H291.3 M291.3,6 V18 M291.3,18 H319.5 M319.5,18 V6 M319.5,6 H347.7 M347.7,6 V18 M347.7,18 H375.8 M375.8,18 V6 M375.8,6 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="59.0" y="36.0" text-anchor="end" font-size="8.5" class="mono">nmi_n</text><path d="M66.0,27 H94.2 M94.2,27 H122.3 M122.3,27 V39 M122.3,39 H150.5 M150.5,39 H178.7 M178.7,39 H206.8 M206.8,39 H235.0 M235.0,39 H263.2 M263.2,39 H291.3 M291.3,39 H319.5 M319.5,39 H347.7 M347.7,39 V27 M347.7,27 H375.8 M375.8,27 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="59.0" y="57.0" text-anchor="end" font-size="8.5" class="mono">nmi_seen</text><path d="M66.0,48 H94.2 M94.2,48 H122.3 M122.3,48 H150.5 M150.5,48 V60 M150.5,60 H178.7 M178.7,60 H206.8 M206.8,60 H235.0 M235.0,60 H263.2 M263.2,60 H291.3 M291.3,60 H319.5 M319.5,60 H347.7 M347.7,60 H375.8 M375.8,60 V48 M375.8,48 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="59.0" y="78.0" text-anchor="end" font-size="8.5" class="mono">nmi_before</text><path d="M66.0,69 H94.2 M94.2,69 H122.3 M122.3,69 H150.5 M150.5,69 H178.7 M178.7,69 H206.8 M206.8,69 V81 M206.8,81 H235.0 M235.0,81 H263.2 M263.2,81 H291.3 M291.3,81 H319.5 M319.5,81 H347.7 M347.7,81 H375.8 M375.8,81 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="59.0" y="99.0" text-anchor="end" font-size="8.5" class="mono">falls</text><path d="M66.0,102 H94.2 M94.2,102 H122.3 M122.3,102 H150.5 M150.5,102 V90 M150.5,90 H178.7 M178.7,90 H206.8 M206.8,90 V102 M206.8,102 H235.0 M235.0,102 H263.2 M263.2,102 H291.3 M291.3,102 H319.5 M319.5,102 H347.7 M347.7,102 H375.8 M375.8,102 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path></svg><figcaption><b>Figure 20.1</b> Finding a falling edge. However long the pin is low, <code>falls</code> is 1 in one cycle only.</figcaption></figure>
+<p>One cycle is too short to be of use, because the processor may be in the middle of a long instruction. So we have to remember it until it can be served.</p>
+
+
+<figure class="listing" id="lst-waiting"><figcaption><span><b>Listing 20.2</b> Remembering the request until it has been served.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/20_cpu.rb#L233-L236">20_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="233"><code>    served = (state == VECTOR_LO) &amp; by_nmi
+    nmi_waiting &lt;= (nmi_waiting | falls) &amp; ~served
+    by_nmi &lt;= mux(fetching, nmi_waiting, by_nmi)
+    ask &lt;= (irq_seen &amp; ~i) | nmi_waiting | falls</code></pre></figure>
+
+
+<p><code>nmi_waiting</code> goes to 1 when there’s an edge and back to 0 when its vector is being read. It’s the pattern of <code>asking</code> and <code>seen</code> that you’ll need for every device that wants something: a bit that’s set by an event and cleared by the one who dealt with it.</p>
+<p><code>by_nmi</code> is decided at the fetch that starts the interrupt, and says which vector to use. If both are waiting, NMI goes first.</p>
+
+
+<figure class="listing" id="lst-vector20"><figcaption><span><b>Listing 20.3</b> Three reasons for coming here, and three vectors.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/20_cpu.rb#L182-L183">20_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="182"><code>    vector = mux(booting, lit(0xfffc, width: 16),
+             mux(by_nmi, lit(0xfffa, width: 16), lit(0xfffe, width: 16)))</code></pre></figure>
+
+
+<h2 id="four-experiments"><span class="number">20.3</span> Four experiments</h2>
+<p><code>20_run.rb</code> has a loop, and two handlers that count how often they’re called. It pulls the pins down for a while and lets them go.</p>
+<pre data-lang="out"><code>IRQ 4, NMI 0  IRQ IRQ IRQ IRQ
+IRQ 0, NMI 1  NMI
+IRQ 0, NMI 1  NMI
+IRQ 2, NMI 1  NMI IRQ IRQ</code></pre>
+<p>In the first line, <code>irq_n</code> is down for 70 cycles, and the handler is called four times, since nobody told the device to stop. In the second, it’s <code>nmi_n</code> that’s down for 70 cycles, and there’s one call. In the third it’s down for a single cycle, and there’s still one call. In the fourth both go down together. NMI wins, and when its handler has finished, IRQ is still down and gets its turn.</p>
+<p>(What if an IRQ has just begun, and is pushing the PC, when an NMI arrives? On the real chip, the NMI can take over the interrupt that’s under way, and the IRQ’s push is used to go to the NMI’s handler. It’s called hijacking. On ours the IRQ’s first instruction would be fetched, and the NMI would come in then. The difference is a few cycles, in a case that can only happen when both come within the same moment. We’ve left it at that, and now you know.)</p>
+<h2 id="all-of-them"><span class="number">20.4</span> All of them</h2>
+<pre data-lang="out"><code>chapter 20: 151 instructions, 47697 cycles, no difference</code></pre>
+<p>That’s the whole instruction set. The file <code>20_cpu.rb</code> has 303 lines, and there’s an ALU of 60 and a decoder of 85. Our processor in <a href="../../cpu8/">Volume 2</a> had 150.</p>
+<h2 id="exercises"><span class="number">20.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-20-1"><p><a href="#ex-20-1" class="exercise-number">20.1</a> In <a href="#fig-falls">Figure 20.1</a>, when is <code>nmi_waiting</code> 1, if the processor serves the request four cycles after the edge?</p>
+</div><div class="exercise" id="ex-20-2"><p><a href="#ex-20-2" class="exercise-number">20.2</a> What would <code>falls</code> be if you swapped the two registers in its formula?</p>
+</div><div class="exercise" id="ex-20-3"><p><a href="#ex-20-3" class="exercise-number">20.3</a> Could a program shut out an NMI by itself, with no help from the hardware outside? (Think about the edge.)</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-20-4"><p><a href="#ex-20-4" class="exercise-number">20.4</a> Write two handlers that each add to a number of 16 bits in page zero, the same number. Show that it can go wrong when one interrupts the other.</p>
+</div><div class="exercise" id="ex-20-5"><p><a href="#ex-20-5" class="exercise-number">20.5</a> Make <code>irq_n</code> go down for one cycle only, in the middle of a long instruction. Is there an interrupt? Is it what you’d expect from a level?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-20-6"><p><a href="#ex-20-6" class="exercise-number">20.6</a> Add the hijacking: an NMI that comes before the vector is read takes over. Which line would you change?</p>
+</div><div class="exercise" id="ex-20-7"><p><a href="#ex-20-7" class="exercise-number">20.7</a> A push button doesn’t close cleanly. For a few thousandths of a second it goes on and off many times. If you connect it to <code>nmi_n</code>, what will happen? Design a circuit to go between them.</p>
+</div></div>

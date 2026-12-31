@@ -1,0 +1,189 @@
+<p><code>LDA #5</code> takes two cycles on a 6502. The first fetches the opcode and the second fetches the 5. That leaves no time for decoding, or for putting the 5 in A and working out N and Z.</p>
+<p>Our own processor took four cycles for the same thing: fetch, decode, operand, execute. How can it be done in two?</p>
+<h2 id="doing-two-things-at-once"><span class="number">10.1</span> Doing two things at once</h2>
+<p>It can’t, really. If you follow one instruction from beginning to end, it takes three cycles. But in the third cycle the <em>memory</em> isn’t needed any more, since the work that’s left is all inside the processor. And the next instruction needs only the memory at that moment, because all it does is to be fetched. So they can share the cycle.</p>
+<div class="table-wrap" id="tab-overlap"><table>
+<caption><b>Table 10.1</b> <code>LDA #5</code>, <code>TAX</code> and <code>INX</code>. Each one finishes while the next is being fetched.</caption><thead>
+<tr>
+<th scope="col">Cycle</th>
+<th scope="col">On the memory’s pins</th>
+<th scope="col">Inside</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>fetch <code>LDA</code></td>
+<td></td>
+</tr>
+<tr>
+<td>1</td>
+<td>read the 5</td>
+<td>decode <code>LDA</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>fetch <code>TAX</code></td>
+<td>put 5 in A</td>
+</tr>
+<tr>
+<td>3</td>
+<td>(read the next byte)</td>
+<td>decode <code>TAX</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>fetch <code>INX</code></td>
+<td>copy A to X</td>
+</tr>
+<tr>
+<td>5</td>
+<td>(read the next byte)</td>
+<td>decode <code>INX</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>fetch the next</td>
+<td>add 1 to X</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>At the end of <a href="../../cpu8/a-slower-memory/">Chapter 16 of Volume 2</a> we said that starting on the next instruction before this one is finished is behind almost everything that makes modern processors fast. Here it is, in a chip from 1975. It’s called <em>pipelining</em>, in its smallest form.</p>
+<p>You can also see how decoding is hidden. It goes on in the second cycle, while the next byte is being read. We don’t know yet whether the instruction <em>wants</em> that byte, because it’s only just being decoded. So the processor reads it anyway. If it’s an <code>LDA #</code>, it’s lucky. If it’s a <code>TAX</code>, the byte is no use, and it’s thrown away and read again later as an opcode. That’s why <code>TAX</code> takes two cycles although it’s one byte long, and why no instruction on the 6502 takes fewer than two.</p>
+<h2 id="the-registers"><span class="number">10.2</span> The registers</h2>
+
+
+<figure class="listing" id="lst-regs10"><figcaption><span><b>Listing 10.1</b> The registers of the first version.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/10_cpu.rb#L25-L34">10_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>  wire :state, width: 5
+  wire :next_state, width: 5
+  wire :pc, width: 16
+  wire :code, width: 8
+  wire :a, width: 8
+  wire :x, width: 8
+  wire :y, width: 8
+  wire :s, width: 8
+  %i[n v d i z c].each { |flag| wire flag }
+  wire :data, width: 8</code></pre></figure>
+
+
+<p><code>code</code> holds the opcode and <code>data</code> holds the number. The flags are six separate registers of one bit, <code>n</code>, <code>v</code>, <code>d</code>, <code>i</code>, <code>z</code> and <code>c</code>.</p>
+<figure id="fig-cpu10"><svg viewBox="-33.0 -23.2 459.4 165.1" width="707" height="254" role="img" aria-label="The first version. The second byte goes into data, and the ALU works on it in the next cycle."><path d="M29.0,59.0 L76.6,58.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M76.6,58.9 L71.1,61.4 L71.1,56.5 z" fill="#1b1b1b"></path><path d="M29.0,65.0 L45.7,65.0 L45.7,120.9 L76.6,120.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M76.6,120.9 L71.1,123.3 L71.1,118.5 z" fill="#1b1b1b"></path><path d="M76.6,-6.2 L57.6,-6.2 L57.6,57.0 L29.0,57.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M29.0,57.0 L34.5,54.6 L34.5,59.4 z" fill="#1b1b1b"></path><path d="M158.6,58.9 L216.6,58.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M216.6,58.9 L211.1,61.3 L211.1,56.5 z" fill="#1b1b1b"></path><path d="M257.6,75.9 L257.6,103.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M257.6,103.9 L255.2,98.4 L260.0,98.4 z" fill="#1b1b1b"></path><path d="M158.6,120.9 L216.6,120.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M216.6,120.9 L211.1,123.3 L211.1,118.5 z" fill="#1b1b1b"></path><path d="M298.6,120.9 L350.4,120.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M350.4,120.9 L344.9,123.3 L344.9,118.5 z" fill="#1b1b1b"></path><rect x="-29.0" y="2.0" width="58.0" height="120.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="0.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Memory</tspan></text><rect x="76.6" y="-19.2" width="82.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M81.6,6.8 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="117.6" y="-3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">PC</tspan></text><rect x="76.6" y="45.9" width="82.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M81.6,71.9 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="117.6" y="62.0" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">code</tspan></text><rect x="216.6" y="41.9" width="82.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="257.6" y="62.0" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Decoder</tspan></text><rect x="76.6" y="107.9" width="82.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M81.6,133.9 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="117.6" y="124.0" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">data</tspan></text><rect x="216.6" y="103.9" width="82.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="257.6" y="124.0" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ALU</tspan></text><rect x="350.4" y="103.9" width="72.0" height="34.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M355.4,137.9 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="386.4" y="119.3" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">A, X, Y, S</tspan></text><text x="386.4" y="129.1" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">and flags</tspan></text></svg><figcaption><b>Figure 10.1</b> The first version. The second byte goes into <code>data</code>, and the ALU works on it in the next cycle.</figcaption></figure>
+<p>The A, X and Y registers also go back to the ALU, which isn’t drawn. <code>left</code> and <code>right</code> from the decoder choose what it gets.</p>
+
+
+<figure class="listing" id="lst-alupins"><figcaption><span><b>Listing 10.2</b> What goes into the ALU.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/10_cpu.rb#L65-L66">10_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="65"><code>    alu_a &lt;= case_select(left, {1 =&gt; x, 2 =&gt; y}, default: a)
+    alu_m &lt;= case_select(right, {1 =&gt; a, 2 =&gt; x, 3 =&gt; y, 4 =&gt; s}, default: data)</code></pre></figure>
+
+
+<h2 id="two-states"><span class="number">10.3</span> Two states</h2>
+<p>The state machine is the smallest that we’ve ever had.</p>
+
+
+<figure class="listing" id="lst-next10"><figcaption><span><b>Listing 10.3</b> Fetch, second, fetch, second.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/10_cpu.rb#L68-L75">10_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="68"><code>    # What comes next?
+    next_state &lt;= case_select(state, {
+      FETCH =&gt; SECOND,
+      SECOND =&gt; FETCH
+    }, default: FETCH)
+    addr &lt;= pc
+    rw &lt;= 1
+    data_out &lt;= a</code></pre></figure>
+
+
+<p><code>addr</code> is always the PC, for now. <code>rw</code> is the 6502’s name for the wire that says whether it’s reading (1) or writing (0), and since there are no stores yet, it’s always 1. <code>sync</code> is a pin that the real chip has as well. It’s 1 while an opcode is being fetched. The processor doesn’t need it, but whoever is watching from outside does.</p>
+
+
+<figure class="listing" id="lst-regs-next"><figcaption><span><b>Listing 10.4</b> What happens at the clock edge.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/10_cpu.rb#L91-L105">10_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="91"><code>    fetching = state == FETCH
+
+    # Where we are
+    state &lt;= next_state
+    code &lt;= mux(fetching, data_in, code)
+    onwards = fetching | ((state == SECOND) &amp; ~single)
+    pc &lt;= mux(onwards, pc + 1, pc)
+
+    # The number, and what's done with it. The answer is written
+    # while the next instruction is being fetched.
+    data &lt;= mux(fetching, data, data_in)
+    a &lt;= mux(fetching &amp; to_a, result, a)
+    x &lt;= mux(fetching &amp; to_x, result, x)
+    y &lt;= mux(fetching &amp; to_y, result, y)
+    s &lt;= mux(fetching &amp; to_s, x, s)</code></pre></figure>
+
+
+<p>In the state <code>FETCH</code>, <code>code</code> takes the new opcode. In <code>SECOND</code>, <code>data</code> takes the byte. The PC goes up in both, unless the instruction is only one byte long. <code>single</code> is 1 if the decoder says <code>IMPLIED</code>.</p>
+<p>The last four lines are the overlap. A takes the answer from the ALU if <code>fetching</code> and <code>to_a</code>. In that cycle <code>code</code> still holds the <em>old</em> opcode, because the new one is only written at the end of the cycle. So the decoder and the ALU are still working on the old instruction, while the memory’s pins are already busy with the new one. Everything changes over at the same edge.</p>
+<p>It’s “what is and what’s next” from <a href="../../digital-logic/a-running-total/">Chapter 13 of Volume 1</a>. The new values are all worked out from the old ones.</p>
+
+
+<figure class="listing" id="lst-flags10"><figcaption><span><b>Listing 10.5</b> The flags.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/10_cpu.rb#L107-L117">10_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="107"><code>    # The flags
+    flag_op = fetching &amp; (code[4..0] == 0x18) &amp; (code != 0x98)
+    n &lt;= mux(fetching &amp; sets_nz, alu_n, n)
+    z &lt;= mux(fetching &amp; sets_nz, alu_z, z)
+    c &lt;= mux(flag_op &amp; (code[7..6] == 0), code[5],
+         mux(fetching &amp; sets_c, alu_c, c))
+    v &lt;= mux(flag_op &amp; (code == 0xb8), 0,
+         mux(fetching &amp; sets_v, alu_v, v))
+    i &lt;= mux(flag_op &amp; (code[7..6] == 1), code[5], i)
+    d &lt;= mux(flag_op &amp; (code[7..6] == 3), code[5], d)
+  end</code></pre></figure>
+
+
+<p>The flags work in the same way. The instructions that set or clear one flag, such as <code>CLC</code> and <code>SED</code>, all end in <code>18</code> if you ignore the three leftmost bits. In those three bits, the last says whether to set or clear, and the first two say which flag. The two exceptions are <code>98</code>, which is <code>TYA</code>, and <code>B8</code>, which is <code>CLV</code>. There’s no instruction for setting V.</p>
+<h2 id="a-program"><span class="number">10.4</span> A program</h2>
+<p><code>10_run.rb</code> runs a few instructions and prints every cycle.</p>
+<pre data-lang="out"><code>       pins                registers
+  0 *  R 0200 A9     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 05     A=00 X=00 Y=00 S=FD P=24
+  2 *  R 0202 AA     A=00 X=00 Y=00 S=FD P=24
+  3    R 0203 E8     A=05 X=00 Y=00 S=FD P=24
+  4 *  R 0203 E8     A=05 X=00 Y=00 S=FD P=24
+  5    R 0204 0A     A=05 X=05 Y=00 S=FD P=24
+  6 *  R 0204 0A     A=05 X=05 Y=00 S=FD P=24
+  7    R 0205 38     A=05 X=06 Y=00 S=FD P=24
+  8 *  R 0205 38     A=05 X=06 Y=00 S=FD P=24
+  9    R 0206 E9     A=0A X=06 Y=00 S=FD P=24
+ 10 *  R 0206 E9     A=0A X=06 Y=00 S=FD P=24
+ 11    R 0207 03     A=0A X=06 Y=00 S=FD P=25
+ 12 *  R 0208 00     A=0A X=06 Y=00 S=FD P=25</code></pre>
+<p>The stars mark the cycles in which <code>sync</code> is 1. The program is <code>LDA #5</code>, <code>TAX</code>, <code>INX</code>, <code>ASL A</code>, <code>SEC</code>, <code>SBC #3</code>. In cycle 1 the 5 comes in, cycle 2 fetches the <code>TAX</code>, and in cycle 3 you can see the 5 in A. The byte <code>E8</code> is read twice, in cycles 3 and 4: once for nothing and once for real.</p>
+<p>Note that the registers are always shown a little late. When <code>TAX</code> begins, in cycle 2, A isn’t yet 5. If you were looking for a mistake and didn’t know that, you’d find one that isn’t there.</p>
+<h2 id="is-it-right"><span class="number">10.5</span> Is it right?</h2>
+<p>Now comes the most important tool in this book. <code>10_random.rb</code> fills the memory with random instructions, starts the model and the processor on it, and compares them all the way.</p>
+
+
+<figure class="listing" id="lst-side"><figcaption><span><b>Listing 10.6</b> Processor and model, side by side.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/10_random.rb#L19-L41">10_random.rb</a></figcaption><pre data-lang="ruby" data-start="19"><code>def side_by_side(s, codes, seed, steps, pins = {})
+  random = Random.new(seed)
+  memory = Array.new(65_536) { codes[random.rand(codes.length)] }
+  yield memory, random if block_given?
+  bench = Bench.new(s, memory, pins)
+  bench.cycle until bench.sync?
+  bench.log.clear
+  model = Model.new(memory.dup, bench.pc)
+  steps.times do
+    return model.log.length unless codes.include?(model.memory[model.pc])
+
+    before = model.log.length
+    where = model.pc
+    values = [model.a, model.x, model.y, model.s, model.status(0)]
+    model.step
+    bench.cycle
+    same = bench.registers == values
+    bench.cycle until bench.sync?
+    same &amp;&amp;= bench.log.drop(before) == model.log.drop(before) &amp;&amp; bench.pc == model.pc
+    raise format('seed %d, %s at %04X', seed, MEANING[model.last], where) unless same
+  end
+  model.log.length
+end</code></pre></figure>
+
+
+<p>For each instruction the model does one <code>step</code>, and its log gets a row for every cycle. The processor runs until its <code>sync</code> is 1 again, and its log gets a row for every cycle too. The new rows have to be the same: the same number of them, and each with the same direction, address and byte. The PCs have to agree. And the registers have to be what the model’s were <em>before</em> this step, one cycle after it began, because of the overlap.</p>
+<p>(<code>before</code> is the length of the log so far, and <code>drop(before)</code> leaves out that many rows from the front.)</p>
+<p>The registers don’t need to be set to random values, since a random program does that by itself. <code>can_do</code> picks out the instructions that the processor of a given chapter knows.</p>
+<pre data-lang="out"><code>chapter 10: 33 instructions, 24000 cycles, no difference</code></pre>
+<p>This is a much harder test than comparing answers. Two processors can come to the same answer by different roads. Ours has to be on the same road as the 6502, in step with it, in every cycle.</p>
+<h2 id="exercises"><span class="number">10.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-10-1"><p><a href="#ex-10-1" class="exercise-number">10.1</a> Make a table like <a href="#tab-overlap">Table 10.1</a> for <code>CLC</code> and <code>ADC #1</code>. In which cycle does the new carry go into the C register? In which cycle does the ALU use it?</p>
+</div><div class="exercise" id="ex-10-2"><p><a href="#ex-10-2" class="exercise-number">10.2</a> Suppose an instruction needed the ALU in its second cycle. Could it use it? Who else might want it then?</p>
+</div><div class="exercise" id="ex-10-3"><p><a href="#ex-10-3" class="exercise-number">10.3</a> The PC in cycle 3 of the listing is <code>0203</code>, and it’s still <code>0203</code> in cycle 4. Which line of <a href="#lst-regs-next">Listing 10.4</a> makes sure of that?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-10-4"><p><a href="#ex-10-4" class="exercise-number">10.4</a> Make a mistake in the decoder, by leaving <code>inx</code> out of the line for <code>to_x</code>. What does <code>10_random.rb</code> say? Why doesn’t it name <code>INX</code>?</p>
+</div><div class="exercise" id="ex-10-5"><p><a href="#ex-10-5" class="exercise-number">10.5</a> What happens if the reset value of <code>code</code> is 0 instead of <code>EA</code>? Try it. Why is a <code>NOP</code> a good thing to begin with?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-10-6"><p><a href="#ex-10-6" class="exercise-number">10.6</a> Could a <code>TAX</code> take only <em>one</em> cycle, if you decoded the instruction in the same cycle in which it’s fetched? What would the critical path be? (<a href="../../digital-logic/towards-a-real-chip/">Chapter 22 of Volume 1</a> has the idea.)</p>
+</div></div>

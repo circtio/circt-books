@@ -1,0 +1,122 @@
+<p>The library’s ALU can do sixteen different jobs, and we’ve used two of them. It’s time to give the others instructions of their own. Nearly all the work is in the decoder.</p>
+<div class="table-wrap" id="tab-alu10"><table>
+<caption><b>Table 10.1</b> The new instructions.</caption><thead>
+<tr>
+<th scope="col">Name</th>
+<th scope="col">Bytes</th>
+<th scope="col">A becomes</th>
+<th scope="col"><code>job</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AND</code> <em>box</em></td>
+<td><code>5</code><em>n</em></td>
+<td>A AND the box</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>OR</code> <em>box</em></td>
+<td><code>6</code><em>n</em></td>
+<td>A OR the box</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>XOR</code> <em>box</em></td>
+<td><code>7</code><em>n</em></td>
+<td>A XOR the box</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>DIV</code> <em>box</em></td>
+<td><code>E</code><em>n</em></td>
+<td>A divided by the box, without the remainder</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>MUL</code> <em>box</em></td>
+<td><code>F1</code> <em>b</em></td>
+<td>A times the box, the low eight bits</td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>NOT</code></td>
+<td><code>F2</code></td>
+<td>every bit of A turned over</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>CMP</code> <em>box</em></td>
+<td><code>F3</code> <em>b</em></td>
+<td>A doesn’t change</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>They fall into three groups.</p>
+<p><em>Those that read a box and change A.</em> AND, OR, XOR, DIV and MUL do just what ADD does, with a different <code>job</code>.</p>
+<p><em>One that needs no box.</em> NOT works on A alone. It must go from decode straight to execute, and it must change A there.</p>
+<p><em>One that changes nothing but <code>z</code>.</em> CMP, short for <em>compare</em>, subtracts the box from A and throws the answer away. All it leaves behind is <code>z</code>: 1 if the two were the same and 0 if they weren’t. Without it, you’d have to use SUB to find out whether A was equal to something, and A would be lost.</p>
+<h2 id="in-circt"><span class="number">10.1</span> In circt</h2>
+
+
+<figure class="listing" id="lst-dec10"><figcaption><span><b>Listing 10.1</b> The larger decoder.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/10_cpu.rb#L59-L66">10_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="59"><code>    works = ((code &gt;= 3) &amp; (code &lt;= 7)) | (code == 0xe) | (ir == 0xf1)
+    compares = ir == 0xf3
+    inverts = ir == 0xf2
+    reads = loads | works | compares
+    job &lt;= case_select(ir, {0xf1 =&gt; 11, 0xf2 =&gt; 5, 0xf3 =&gt; 1},
+                       default: case_select(code, {
+                         4 =&gt; 1, 5 =&gt; 2, 6 =&gt; 3, 7 =&gt; 4, 0xe =&gt; 12
+                       }, default: 0))</code></pre></figure>
+
+
+<p>The names say what kind of instruction it is. <code>works</code> means “send the box through the ALU and keep the answer”. <code>job</code> is looked up first by the whole byte, for the three instructions whose first digit is F, and then by the first digit.</p>
+<p>Look at the first line. <code>(code &gt;= 3) &amp; (code &lt;= 7)</code> catches ADD, SUB, AND, OR and XOR together. The people who chose the opcodes put them side by side, and we get the benefit.</p>
+<p>There’s one real change in the controller. So far, <code>z</code> has always been written together with A. For a compare it’s written by itself.</p>
+
+
+<figure class="listing" id="lst-writez"><figcaption><span><b>Listing 10.2</b> A and <code>z</code> now have a write signal each.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/10_cpu.rb#L81-L83">10_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="81"><code>    changes_a = loads | now | works | inverts
+    write_a &lt;= (state == EXECUTE) &amp; changes_a
+    write_z &lt;= (state == EXECUTE) &amp; (changes_a | compares)</code></pre></figure>
+
+
+<h2 id="trying-them"><span class="number">10.2</span> Trying them</h2>
+<p>The lab gives each instruction a pair of numbers for which we know the answer. This is what it prints.</p>
+<pre data-lang="out"><code>ADD 14  254 with   2 -&gt;   0  Z=1  4 cycles
+SUB 14    3 with   4 -&gt; 255  Z=0  4 cycles
+AND 14  170 with  15 -&gt;  10  Z=0  4 cycles
+OR 14   170 with  15 -&gt; 175  Z=0  4 cycles
+XOR 14  170 with 255 -&gt;  85  Z=0  4 cycles
+NOT     255 with   0 -&gt;   0  Z=1  3 cycles
+MUL 14    7 with   6 -&gt;  42  Z=0  5 cycles
+MUL 14   32 with   8 -&gt;   0  Z=1  5 cycles
+DIV 14  255 with   8 -&gt;  31  Z=0  4 cycles
+DIV 14  255 with   0 -&gt;   0  Z=1  4 cycles
+CMP 14   37 with  37 -&gt;  37  Z=1  5 cycles
+CMP 14    0 with  37 -&gt;   0  Z=0  5 cycles
+NOP       5 with   0 -&gt;   5  Z=0  3 cycles</code></pre>
+<p>A few of them deserve a second look.</p>
+<p><em>254 + 2 is 0.</em> The true answer is 256, which doesn’t fit. The ALU has a carry output that would have told us, but our processor doesn’t keep it. We’ll be sorry about that in Chapters 21 and 22.</p>
+<p><em>3 − 4 is 255.</em> It’s −1, in two’s complement.</p>
+<p><em>32 × 8 is 0 and Z is 1.</em> The answer is 256 again. If you multiply two numbers and find <code>z</code> set, you can’t conclude that one of them was 0.</p>
+<p><em>255 ÷ 0 is 0.</em> There’s no right answer, so the ALU’s designers chose one. If it matters, a program must look for the 0 itself before it divides.</p>
+<p><em>The last CMP.</em> A was 0, and compare finds that 0 isn’t 37, so <code>z</code> goes to 0. Now A is 0 and <code>z</code> is 0 as well! Until this chapter, <code>z</code> always told you about A. From now on, it tells you about the <em>result of the last instruction that wrote it</em>, and that may have been a compare.</p>
+<h2 id="multiplying-at-last"><span class="number">10.3</span> Multiplying at last</h2>
+<p>In <a href="../going-somewhere-else/">Chapter 6</a> it took 94 cycles to multiply 3 by 7. With <code>MUL</code> it takes 5. The ALU’s multiplier is a large lump of gates (<a href="../../digital-logic/one-box-many-jobs/">Volume 1, Chapter 11</a>), and this is what we get for it.</p>
+<p>It isn’t quite free. The signal has to get through the multiplier in a single clock cycle, in execute, so the clock can’t be faster than the multiplier allows. Every instruction pays for that, including those that never multiply. You could spread a multiplication over eight short cycles, adding one shifted copy of the number in each. Many small processors do that, and others leave multiplication out and let programs do it with a loop, as ours did.</p>
+<h2 id="useful-tricks"><span class="number">10.4</span> Useful tricks</h2>
+<p>With these instructions you can do several things that have no instruction of their own.</p>
+<p><em>Pick out some of the bits.</em> <code>AND</code> with <code>0F</code> keeps the lower four bits and clears the rest. <code>AND</code> with <code>80</code> leaves only the leftmost bit, so <code>z</code> tells you whether a signed number is negative. That’s a <em>mask</em>, as in <a href="../../digital-logic/carrying-numbers/">Chapter 5 of Volume 1</a>.</p>
+<p><em>Change the sign.</em> In two’s complement you turn over the bits and add 1. So <code>NOT</code> followed by <code>ADD one</code> gives −A.</p>
+<p><em>Get the remainder.</em> Divide, multiply back, and subtract what you get from the number you started with.</p>
+<p><em>Clear A.</em> <code>LDI 0</code> does it. So does <code>XOR</code> with a box that holds the same number as A.</p>
+<h2 id="exercises"><span class="number">10.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-10-1"><p><a href="#ex-10-1" class="exercise-number">10.1</a> A holds <code>B6</code> and box 14 holds <code>3C</code>. What do <code>AND 14</code>, <code>OR 14</code> and <code>XOR 14</code> leave in A?</p>
+</div><div class="exercise" id="ex-10-2"><p><a href="#ex-10-2" class="exercise-number">10.2</a> What does A hold after <code>LDI 5</code>, <code>NOT</code>, <code>ADD one</code>? What does it stand for as a signed number?</p>
+</div><div class="exercise" id="ex-10-3"><p><a href="#ex-10-3" class="exercise-number">10.3</a> Write the instructions that jump to <code>small</code> if A is less than 16. (Mask or divide.) A may be lost.</p>
+</div><div class="exercise" id="ex-10-4"><p><a href="#ex-10-4" class="exercise-number">10.4</a> After <code>CMP</code>, can you tell which of the two numbers was larger? What would you need?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-10-5"><p><a href="#ex-10-5" class="exercise-number">10.5</a> Write a program that works out the remainder of box 10 divided by box 11, and run it on 200 and 7. How many cycles does it take?</p>
+</div><div class="exercise" id="ex-10-6"><p><a href="#ex-10-6" class="exercise-number">10.6</a> Write a program that puts 1 in box 12 if box 10 holds an odd number of 1s. (You’ll need to look at one bit at a time. Dividing by 2 moves every bit one place to the right.)</p>
+</div><div class="exercise" id="ex-10-7"><p><a href="#ex-10-7" class="exercise-number">10.7</a> Make CMP change A as well as <code>z</code>. Which line of <code>10_instructions.rb</code> finds out? Would you have found out from the first CMP line alone?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-10-8"><p><a href="#ex-10-8" class="exercise-number">10.8</a> Give the processor a third flag register, <code>c</code>, which keeps the ALU’s carry (its <code>cout</code> output) whenever ADD or SUB is executed, and a jump that looks at it, with the opcode <code>F6</code>. How will you test it, now that CPU8 can’t help you?</p>
+</div></div>

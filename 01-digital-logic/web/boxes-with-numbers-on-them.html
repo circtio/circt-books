@@ -1,0 +1,85 @@
+<p>In <a href="../adding-up-a-list/">Chapter 1</a>, the list was in a memory, a row of numbered boxes. Up to now the testbench has been playing the part of the memory. In this chapter we’ll replace it with a circuit.</p>
+<h2 id="whats-inside"><span class="number">15.1</span> What’s inside</h2>
+<p>You could build a memory from parts you already have. Use a register for each box. To <em>write</em> a byte into a box, bring the byte to all the registers on a bus, and use a decoder to enable just the one you want. (That’s the circuit from <a href="../choosing/">Chapter 6</a>.) To <em>read</em> a box, connect all the registers to a big multiplexer, and let the address choose which one gets through.</p>
+<figure id="fig-inside"><svg viewBox="-35.0 -17.0 434.8 166.4" width="707" height="271" role="img" aria-label="A memory with four boxes, made of parts we know."><path d="M31.0,63.2 L67.8,63.2 L67.8,4.0 L136.0,4.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M136.0,4.0 L130.5,6.4 L130.5,1.6 z" fill="#1b1b1b"></path><path d="M31.0,73.2 L88.8,73.2 L88.8,38.0 L136.0,38.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M136.0,38.0 L130.5,40.4 L130.5,35.6 z" fill="#1b1b1b"></path><path d="M31.0,83.2 L109.8,83.2 L109.8,72.0 L136.0,72.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M136.0,72.0 L130.5,74.4 L130.5,69.6 z" fill="#1b1b1b"></path><path d="M31.0,93.2 L88.8,93.2 L88.8,106.0 L136.0,106.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M136.0,106.0 L130.5,108.4 L130.5,103.6 z" fill="#1b1b1b"></path><path d="M10.0,-3.4 L136.0,-4.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M136.0,-4.0 L130.5,-1.5 L130.5,-6.4 z" fill="#1b1b1b"></path><path d="M212.0,0.0 L283.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M283.6,0.0 L278.1,2.4 L278.1,-2.4 z" fill="#1b1b1b"></path><path d="M212.0,34.0 L283.6,34.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M283.6,34.0 L278.1,36.4 L278.1,31.6 z" fill="#1b1b1b"></path><path d="M212.0,68.0 L283.6,68.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M283.6,68.0 L278.1,70.4 L278.1,65.6 z" fill="#1b1b1b"></path><path d="M212.0,102.0 L283.6,102.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M283.6,102.0 L278.1,104.4 L278.1,99.6 z" fill="#1b1b1b"></path><path d="M319.6,51.0 L369.8,51.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M369.8,51.0 L364.3,53.4 L364.3,48.6 z" fill="#1b1b1b"></path><path d="M0.0,133.4 L0.0,101.2" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,101.2 L2.4,106.7 L-2.4,106.7 z" fill="#1b1b1b"></path><path d="M13.0,139.4 L301.6,139.4 L301.6,115.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M301.6,115.0 L304.0,120.5 L299.2,120.5 z" fill="#1b1b1b"></path><text x="0.0" y="-0.3" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">din</tspan></text><rect x="-31.0" y="55.2" width="62.0" height="46.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="81.3" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Decoder</tspan></text><text x="0.0" y="142.5" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">addr</tspan></text><rect x="136.0" y="-13.0" width="76.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M141.0,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="174.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Box 0</tspan></text><rect x="136.0" y="21.0" width="76.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M141.0,47.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="174.0" y="37.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Box 1</tspan></text><rect x="136.0" y="55.0" width="76.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M141.0,81.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="174.0" y="71.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Box 2</tspan></text><rect x="136.0" y="89.0" width="76.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M141.0,115.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="174.0" y="105.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Box 3</tspan></text><rect x="283.6" y="-13.0" width="36.0" height="128.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="301.6" y="54.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><text x="382.8" y="54.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">dout</tspan></text></svg><figcaption><b>Figure 15.1</b> A memory with four boxes, made of parts we know.</figcaption></figure>
+<p>(To keep the drawing readable, <code>din</code> is shown going only to box 0. It goes to all four.)</p>
+<p>Real memories use a much more compact arrangement, because a chip may hold billions of bits. But they do the same job, and if you’re ever unsure what a memory would do, think of this picture.</p>
+<p>The number of boxes is called the <em>depth</em> of the memory. The one we’ll use has 256 boxes with a byte in each. Eight bits are enough for its addresses, from <code>00</code> to <code>FF</code>. We’ll call a block of 256 bytes a <em>page</em>.</p>
+<h2 id="a-memory-you-can-write-to"><span class="number">15.2</span> A memory you can write to</h2>
+<p>The library’s memory is called <em>RAM</em>, which stands for <em>random access memory</em>. The name means that you can go to any box you like, in any order.</p>
+
+
+<figure class="listing" id="lst-ram"><figcaption><span><b>Listing 15.1</b> The library’s RAM.</span><span class="file">memory/ram.rb</span></figcaption><pre data-lang="ruby" data-start="16"><code>input :clk
+input :we       # Write enable
+input :addr, width: 8
+input :din, width: 8
+output :dout, width: 8
+
+# Define memory array (256 x 8-bit)
+memory :mem, depth: 256, width: 8
+
+# Synchronous write
+sync_write :mem, clock: :clk, enable: :we, addr: :addr, data: :din
+
+# Asynchronous read
+async_read :dout, from: :mem, addr: :addr</code></pre></figure>
+
+
+<p><code>memory :mem, depth: 256, width: 8</code> sets out 256 boxes, eight bits wide, and calls them <code>mem</code>. The other two lines are circt’s words for the two halves of <a href="#fig-inside">Figure 15.1</a>. <code>sync_write</code> says how a box is written, at a clock edge. <code>async_read</code> says how a box is read, without waiting for one. (You met both of those words in <a href="../remembering-a-bit/">Chapter 12</a>.)</p>
+<p><code>we</code> is the <em>write enable</em>. If it’s 1 at a rising edge, the byte on <code>din</code> is stored in the box chosen by <code>addr</code>. If it’s 0, nothing is stored.</p>
+<p>Reading is different. It doesn’t wait for the clock. Whatever <code>addr</code> says, the byte in that box is on <code>dout</code> as soon as the signals have settled, as you’d expect from the big multiplexer.</p>
+<figure id="fig-ramw"><svg viewBox="0.0 0.0 276.6 109.0" width="479" height="189" role="img" aria-label="Writing F8 into box 0, and then looking in boxes 1 and 0."><path d="M73.6,0 V107" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M153.6,0 V107" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><text x="26.6" y="15.0" text-anchor="end" font-size="8.5" class="mono">clk</text><path d="M33.6,18 H73.6 M73.6,18 V6 M73.6,6 H113.6 M113.6,6 V18 M113.6,18 H153.6 M153.6,18 V6 M153.6,6 H193.6 M193.6,6 V18 M193.6,18 H233.6 M233.6,18 V6 M233.6,6 H273.6" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="26.6" y="36.0" text-anchor="end" font-size="8.5" class="mono">we</text><path d="M33.6,27 H73.6 M73.6,27 H113.6 M113.6,27 V39 M113.6,39 H153.6 M153.6,39 H193.6 M193.6,39 H233.6 M233.6,39 H273.6" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="26.6" y="57.0" text-anchor="end" font-size="8.5" class="mono">addr</text><path d="M33.6,54.0 L35.8,48 H111.4 L113.6,54.0 L111.4,60 H35.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="73.6" y="56.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M193.6,54.0 L195.8,48 H271.4 L273.6,54.0 L271.4,60 H195.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="233.6" y="56.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M113.6,60 H193.6" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="26.6" y="78.0" text-anchor="end" font-size="8.5" class="mono">din</text><path d="M33.6,75.0 L35.8,69 H71.4 L73.6,75.0 L71.4,81 H35.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="53.6" y="77.8" text-anchor="middle" font-size="8.0" class="mono">F8</text><path d="M73.6,75.0 L75.8,69 H271.4 L273.6,75.0 L271.4,81 H75.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="173.6" y="77.8" text-anchor="middle" font-size="8.0" class="mono">FF</text><text x="26.6" y="99.0" text-anchor="end" font-size="8.5" class="mono">dout</text><path d="M33.6,96.0 L35.8,90 H71.4 L73.6,96.0 L71.4,102 H35.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="53.6" y="98.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M73.6,96.0 L75.8,90 H111.4 L113.6,96.0 L111.4,102 H75.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="93.6" y="98.8" text-anchor="middle" font-size="8.0" class="mono">F8</text><path d="M113.6,96.0 L115.8,90 H191.4 L193.6,96.0 L191.4,102 H115.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="153.6" y="98.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M193.6,96.0 L195.8,90 H271.4 L273.6,96.0 L271.4,102 H195.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="233.6" y="98.8" text-anchor="middle" font-size="8.0" class="mono">F8</text></svg><figcaption><b>Figure 15.2</b> Writing <code>F8</code> into box 0, and then looking in boxes 1 and 0.</figcaption></figure>
+<p>Before the first edge, <code>F8</code> is waiting on <code>din</code>, but <code>dout</code> still shows what’s in the box now, which is 0. After the edge it shows <code>F8</code>. Then <code>din</code> changes to <code>FF</code>, but there’s no rising edge, so nothing is written.</p>
+<p>There are other memories in which reading waits for the clock as well, and the byte appears after the <em>next</em> edge. We’ll meet them in a later volume. For now, just remember that it’s a question to ask about any memory you use.</p>
+<h2 id="a-memory-you-can-only-read"><span class="number">15.3</span> A memory you can only read</h2>
+<p>Sometimes the contents never need to change. Then you can leave out <code>we</code> and <code>din</code>, and settle what’s in the boxes when the circuit is built. That’s a <em>ROM</em>, for <em>read-only memory</em>. The other sort, RAM, usually forgets everything when the power goes off, but a ROM doesn’t.</p>
+
+
+<figure class="listing" id="lst-rom"><figcaption><span><b>Listing 15.2</b> The library’s ROM.</span><span class="file">memory/rom.rb</span></figcaption><pre data-lang="ruby" data-start="16"><code>parameter :contents, default: []
+
+input :addr, width: 8
+input :en
+output :dout, width: 8
+
+# Define memory array (256 x 8-bit)
+memory :mem, depth: 256, width: 8
+
+# Asynchronous read with enable
+async_read :dout, from: :mem, addr: :addr, enable: :en</code></pre></figure>
+
+
+<p>It has an enable. When <code>en</code> is 0, the output is 0.</p>
+<h2 id="copying"><span class="number">15.4</span> Copying</h2>
+<p>The lab copies our three bytes from a ROM to a RAM.</p>
+
+
+<figure class="listing" id="lst-copy"><figcaption><span><b>Listing 15.3</b> Copying three bytes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/15_memory.rb#L7-L16">15_memory.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>[0xf8, 0x19, 0x19].each_with_index do |value, i|
+  drive(rom, addr: i, en: 1)
+  check(rom, dout: value)
+  edge(ram, we: 1, addr: i, din: rom.get_output(:dout)) do
+    check(ram, dout: 0)
+  end
+  check(ram, dout: value)
+  drive(ram, clk: 1, din: 0xff)
+  check(ram, dout: value)
+end</code></pre></figure>
+
+
+<div class="note"><p class="title">Ruby: `each_with_index`</p>
+<p><code>list.each_with_index do |value, i|</code> goes through the list like <code>each</code>, and also counts. <code>value</code> is the item and <code>i</code> is its position, starting from 0.</p>
+</div>
+<p>For each byte, the test puts the address on the ROM and checks what comes out. It gives that byte to the RAM and checks that the box is 0 before the edge and holds the byte afterwards. Line 14 changes <code>din</code> while the clock is high, to make sure that nothing is written without an edge.</p>
+<p>(The check for 0 works because our simulator’s memory starts out full of zeros. A real RAM starts out full of rubbish. Always write to a box before you rely on what’s in it.)</p>
+<pre data-lang="out"><code>[248, 25, 25]</code></pre>
+<h2 id="going-past-the-end"><span class="number">15.5</span> Going past the end</h2>
+<p>What happens if you count past the last address? The address is eight bits wide, so it wraps, like any other number: after <code>FF</code> comes <code>00</code>. If a list starts in box 254 and has three bytes, they’re in boxes 254, 255 and 0. That will be quite useful to us, as it means that a list can start anywhere.</p>
+<p>The end of the lab tries out two ways in which a <em>testbench</em> can fill the library’s ROM with too many bytes. One of them wraps round to box 0, and the other quietly throws the extra bytes away. Neither gives any warning. So if you ever find that box 0 holds something strange, look for a list that ran off the other end.</p>
+<h2 id="exercises"><span class="number">15.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-15-1"><p><a href="#ex-15-1" class="exercise-number">15.1</a> A memory has 4,096 boxes. How wide is its address? How many does it take for 65,536 boxes?</p>
+</div><div class="exercise" id="ex-15-2"><p><a href="#ex-15-2" class="exercise-number">15.2</a> In <a href="#fig-inside">Figure 15.1</a>, <code>addr</code> is 2 and <code>we</code> is 1. What is on each of the dashed wires? What’s on <code>dout</code> before the edge? After it?</p>
+</div><div class="exercise" id="ex-15-3"><p><a href="#ex-15-3" class="exercise-number">15.3</a> How many two-way multiplexers of bytes does it take to read a memory of 256 boxes, if you make it as in <a href="#fig-inside">Figure 15.1</a>?</p>
+</div><div class="exercise" id="ex-15-4"><p><a href="#ex-15-4" class="exercise-number">15.4</a> Redraw <code>dout</code> in <a href="#fig-ramw">Figure 15.2</a> for a memory whose reading waits for the clock.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-15-5"><p><a href="#ex-15-5" class="exercise-number">15.5</a> In <a href="#lst-copy">Listing 15.3</a>, set <code>we</code> to 0 in line 10. Which check fails, and what does it say?</p>
+</div><div class="exercise" id="ex-15-6"><p><a href="#ex-15-6" class="exercise-number">15.6</a> The test writes three bytes and reads them back. Suppose that the RAM ignored bit 7 of its address. Would the test notice? Add something that would.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-15-7"><p><a href="#ex-15-7" class="exercise-number">15.7</a> Make a memory with 1,024 boxes out of four with 256. Two of the ten address bits choose which of the four to use. Test it by writing a different byte in each of some well-chosen boxes and then reading them all back.</p>
+</div><div class="exercise" id="ex-15-8"><p><a href="#ex-15-8" class="exercise-number">15.8</a> Build the memory in <a href="#fig-inside">Figure 15.1</a> with 16 boxes, using registers, a decoder and multiplexers from the library, but with <em>separate</em> addresses for reading and writing. Now you can read one box while you write to another. What comes out if they’re the same box?</p>
+</div></div>

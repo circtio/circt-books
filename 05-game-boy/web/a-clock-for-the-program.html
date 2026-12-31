@@ -1,0 +1,79 @@
+<p>If a game counts its pictures, it knows how much time has gone by, as long as every picture is finished in time. For music that isn’t good enough. A note has to begin when it’s time for it, even if the game is just now painting a new landscape. So the console has a circuit that does nothing but count.</p>
+<h2 id="two-counters"><span class="number">25.1</span> Two counters</h2>
+<p>You built something like this in <a href="../../mos-6502/">Volume 3</a>, a counter that a program can set and that interrupts when it’s done. The Game Boy has it in a very economical form.</p>
+<p>The first counter has 16 bits, goes up by one in every tick, and never stops. A program can read its upper eight bits at <code>FF04</code>. They change every 256 ticks, 16,384 times a second. You can’t set it, except to 0. Writing anything to <code>FF04</code> does that.</p>
+<p>The second one has only eight bits, and it’s the useful one. It gets one step at certain times, and when it goes over 255, it makes an interrupt and begins again with a number that the program has put into <code>again</code>.</p>
+<div class="table-wrap" id="tab-timer25"><table>
+<caption><b>Table 25.1</b> The registers of the timer.</caption><thead>
+<tr>
+<th scope="col">Address</th>
+<th scope="col">Name</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FF04</code></td>
+<td><code>time</code></td>
+<td>the upper half of the long counter</td>
+</tr>
+<tr>
+<td><code>FF05</code></td>
+<td><code>count</code></td>
+<td>the counter that a program can set</td>
+</tr>
+<tr>
+<td><code>FF06</code></td>
+<td><code>again</code></td>
+<td>where it begins after each round</td>
+</tr>
+<tr>
+<td><code>FF07</code></td>
+<td><code>how</code></td>
+<td>bit 2: on or off, bits 1 and 0: how fast</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="listening-to-a-bit"><span class="number">25.2</span> Listening to a bit</h2>
+<p>The four speeds aren’t made by four dividers. The long counter is already there. Its bit 3 goes down every 16 ticks, bit 5 every 64, bit 7 every 256, and bit 9 every 1024. So the second counter just watches one of these bits, and goes on by one when it falls from 1 to 0.</p>
+
+
+<figure class="listing" id="lst-bit25"><figcaption><span><b>Listing 25.1</b> Which bit do we listen to?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/25_timer.rb#L24-L26">25_timer.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>    bit = case_select(how[1..0], {1 =&gt; time[3], 2 =&gt; time[5], 3 =&gt; time[7]},
+                      default: time[9])
+    level &lt;= bit &amp; how[2]</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-count25"><figcaption><span><b>Listing 25.2</b> A step whenever the bit falls, and a new beginning when the counter runs over.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/25_timer.rb#L37-L44">25_timer.rb</a></figcaption><pre data-lang="ruby" data-start="37"><code>    before &lt;= mux(enable, level, before)
+    falls = before &amp; ~level
+    sum = cat(lit(0, width: 1), count) + falls
+    over &lt;= mux(enable, sum[8], over)
+    count &lt;= mux(enable, mux(we &amp; (addr == 5), din,
+             mux(over, again, sum[7..0])), count)
+    again &lt;= mux(we &amp; (addr == 6), din, again)
+    how &lt;= mux(we &amp; (addr == 7), din[2..0], how)</code></pre></figure>
+
+
+<p><code>sum</code> has nine bits. The ninth says that it’s gone over 255, and in the next cycle <code>again</code> is loaded and the interrupt is sent.</p>
+<p>For a rhythm of 64 times a second, we choose the speed with 16,384 steps and let it do all 256 of them: <code>again</code> = 0. For 100 steps for each round, <code>again</code> is 256 − 100 = 156.</p>
+<pre data-lang="out"><code>how = 1, 100 steps: every 400 cycles, 2621.4 times a second
+how = 2, 100 steps: every 1600 cycles, 655.4 times a second
+how = 3, 100 steps: every 6400 cycles, 163.8 times a second
+how = 0, 10 steps: every 2560 cycles, 409.6 times a second</code></pre>
+<p>It’s always exactly the same number of cycles. The time that the program spends in the handler doesn’t matter, because the counter goes on by itself. If you did this with a loop, every instruction that you add would change the rhythm.</p>
+<p>(The lab uses the finished console from <a href="../four-voices-together/">Chapter 29</a>, as do all the others in this part.)</p>
+<h2 id="a-side-effect"><span class="number">25.3</span> A side effect</h2>
+<p>The design saves a few flip-flops, and it has a consequence. What happens to the short counter if the program sets the long one to 0? If the bit that we’re listening to was just 1, it falls. To the short counter that looks like any other step.</p>
+<pre data-lang="out"><code>LDH ($04),A: 2 steps
+LDH ($10),A: 1 steps</code></pre>
+<p>Both programs wait for about 400 cycles, long enough for one step. The first one then sets the long counter to 0, and gets a second step for it. The other writes to a register that doesn’t matter.</p>
+<p>Real Game Boys do it too. The people who write emulators, programs that imitate the machine, puzzled over such things for years. They measured and wrote down hundreds of odd cases. If you know the circuit, there’s nothing odd about it. It’s the shortest way to build the thing, and what happens then, happens.</p>
+<h2 id="exercises"><span class="number">25.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-25-1"><p><a href="#ex-25-1" class="exercise-number">25.1</a> Which values for <code>how</code> and <code>again</code> give you an interrupt 1024 times a second? And is 60 times a second possible?</p>
+</div><div class="exercise" id="ex-25-2"><p><a href="#ex-25-2" class="exercise-number">25.2</a> What’s the longest time between two interrupts of the timer? How can a program measure a minute?</p>
+</div><div class="exercise" id="ex-25-3"><p><a href="#ex-25-3" class="exercise-number">25.3</a><code>count</code> is 250 and <code>again</code> is 200. After how many steps is the first interrupt, and after how many more the second?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-25-4"><p><a href="#ex-25-4" class="exercise-number">25.4</a> Write a stopwatch that counts sixteenths of a second in tens. Use <code>DAA</code>. Watch out for <code>INC</code>.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-25-5"><p><a href="#ex-25-5" class="exercise-number">25.5</a> A handler is delayed, because another one was just running. Does the rhythm get out of step? What would have to happen for a beat to be lost?</p>
+</div><div class="exercise" id="ex-25-6"><p><a href="#ex-25-6" class="exercise-number">25.6</a> Many games use the long counter as dice: they read <code>FF04</code> whenever they need a number that nobody can guess. When does that work well, and when doesn’t it?</p>
+</div></div>

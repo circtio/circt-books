@@ -1,0 +1,97 @@
+<p>When you turn on the machine from the last chapter, it does nothing sensible. We had to put a program into its RAM first. A real RAM is full of rubbish when the power comes on, and the processor would fetch its reset vector out of the rubbish. So there has to be a memory that keeps its contents, with the vectors in it. We had one on the board in <a href="../../mos-6502/">Volume 3</a>. The Apple II has 12K of ROM, at the top of the memory, from <code>D000</code> to <code>FFFF</code>.</p>
+<h2 id="dividing-up-the-addresses"><span class="number">8.1</span> Dividing up the addresses</h2>
+<p>The highest four bits of an address, its first digit in hexadecimal, say which 4K it belongs to.</p>
+<div class="table-wrap" id="tab-map8"><table>
+<caption><b>Table 8.1</b> The first digit decides.</caption><thead>
+<tr>
+<th scope="col">First digit</th>
+<th scope="col">Bits</th>
+<th scope="col">What answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code> to <code>B</code></td>
+<td><code>0000</code> to <code>1011</code></td>
+<td>RAM, 48K</td>
+</tr>
+<tr>
+<td><code>C</code></td>
+<td><code>1100</code></td>
+<td>devices, from <a href="../a-box-that-changes-when-you-look-at-it/">Chapter 12</a> on</td>
+</tr>
+<tr>
+<td><code>D</code>, <code>E</code>, <code>F</code></td>
+<td><code>1101</code>, <code>1110</code>, <code>1111</code></td>
+<td>ROM, 12K</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>RAM is everything that doesn’t begin with <code>11</code>. ROM is everything from <code>D</code> up.</p>
+
+
+<figure class="listing" id="lst-decode8"><figcaption><span><b>Listing 8.1</b> Address decoding, with two memories.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/08_board.rb#L65-L71">08_board.rb</a></figcaption><pre data-lang="ruby" data-start="65"><code>    # Who's at this address?
+    in_ram = ~(addr[15] &amp; addr[14])
+    in_rom = (addr[15..12] &gt;= 13)
+    ram_we &lt;= last &amp; in_ram &amp; ~rw
+    rom_addr &lt;= cat(addr[13] &amp; addr[12], addr[13] &amp; ~addr[12], addr[11..0])
+    to_cpu &lt;= mux(in_ram, from_ram,
+                  mux(in_rom, from_rom, lit(0, width: 8)))</code></pre></figure>
+
+
+<p>All the memories look at the address, and all of them give an answer. The multiplexer picks the right one for the processor. (In a computer with chips, each memory has a pin that tells it whether it may drive the shared wires. A multiplexer does the same job, and it’s what an FPGA has inside.) What must <em>not</em> happen is that the wrong memory gets written. That’s why <code>ram_we</code> has <code>in_ram</code> in it now.</p>
+<p>The ROM has 12,288 boxes, with addresses from 0. <code>D000</code> has to become 0, <code>E000</code> has to become <code>1000</code>, and <code>F000</code> has to become <code>2000</code>. We could subtract <code>D000</code>. But only two bits really change, and you can find out how with a small table.</p>
+<pre data-lang="out"><code>first digit    bits 13 and 12    wanted
+     D              0 1            0 0
+     E              1 0            0 1
+     F              1 1            1 0</code></pre>
+<p>The left bit is 1 only when both are 1, and the right one when bit 13 is 1 and bit 12 isn’t. That’s two AND gates and an inverter instead of a subtractor, and it’s the line with <code>rom_addr</code>.</p>
+<h2 id="hello"><span class="number">8.2</span> Hello</h2>
+
+
+<figure class="listing" id="lst-hello8"><figcaption><span><b>Listing 8.2</b> The first program in our ROM.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/08_hello.rb#L6-L23">08_hello.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>  START:  LDX #0           ; fill the screen with spaces
+          LDA #$A0
+  CLEAR:  STA $0400,X
+          STA $0500,X
+          STA $0600,X
+          STA $0700,X
+          INX
+          BNE CLEAR
+  NEXT:   LDA TEXT,X       ; X is 0 again
+          BEQ DONE
+          ORA #$80
+          STA $0400,X
+          INX
+          BNE NEXT
+  DONE:   STA $D000        ; try to write into the ROM
+          LDA $D000
+          STA $0480
+  STOP:   JMP STOP</code></pre></figure>
+
+
+<p>The program clears the screen and then takes one letter after the other from the table <code>TEXT</code> until it finds a 0. <code>ORA #$80</code> sets bit 7, so that the letters are light on dark. It writes them to <code>0400</code> and the boxes after it, which is the first line of the screen.</p>
+<p>At <code>DONE</code> it tries something that shouldn’t work: it stores a byte in box <code>D000</code>. Then it reads that box again and puts what it finds on the second line.</p>
+<pre data-lang="out"><code>HELLO FROM D000
+"</code></pre>
+<p><code>"</code> is <code>22</code> in ASCII. The byte in <code>D000</code> is <code>A2</code>, the opcode of <code>LDX #</code>, which begins the program. Without bit 7 that’s <code>22</code>. So the ROM still has what it had before. The store went nowhere.</p>
+<p>That’s what you’d expect, since nothing in the circuit can write to the ROM. But it’s worth a test, because if the decoding were wrong, the byte might have landed in the RAM.</p>
+<h2 id="loading-without-compiling"><span class="number">8.3</span> Loading without compiling</h2>
+<p>In <a href="../../mos-6502/">Volume 3</a> the ROM’s contents were part of the design: they stood behind <code>initial:</code>. If you changed the program, the whole computer had to be compiled again. We’ll write a lot of programs in this book, so now the ROM is empty in the design, and we fill it when we switch on. It’s as if you pulled a ROM chip out of its socket and put in another one.</p>
+
+
+<figure class="listing" id="lst-romof8"><figcaption><span><b>Listing 8.3</b> From the text of a program to 12,288 bytes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/08_memory.rb#L26-L29">08_memory.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code># What to put into the ROM for a program
+def rom_of(text, names = {})
+  fill(assemble(text, names))[0xd000, 12_288]
+end</code></pre></figure>
+
+
+<p><code>rom_of</code> calls the assembler from <a href="../../mos-6502/">Volume 3</a>. The hash <code>names</code> is filled with the addresses of all the labels, and sometimes we’ll want to look at them.</p>
+<h2 id="exercises"><span class="number">8.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-8-1"><p><a href="#ex-8-1" class="exercise-number">8.1</a> Which memory answers at <code>BFFF</code>, <code>C000</code>, <code>D000</code> and <code>CFFF</code>?</p>
+</div><div class="exercise" id="ex-8-2"><p><a href="#ex-8-2" class="exercise-number">8.2</a> What does the processor read at <code>C123</code> now?</p>
+</div><div class="exercise" id="ex-8-3"><p><a href="#ex-8-3" class="exercise-number">8.3</a> Work out <code>rom_addr</code> for <code>FFFC</code>, where the reset vector is.</p>
+</div><div class="exercise" id="ex-8-4"><p><a href="#ex-8-4" class="exercise-number">8.4</a> The program clears the screen in 256 rounds of a loop. How long does that take, in thousandths of a second?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-8-5"><p><a href="#ex-8-5" class="exercise-number">8.5</a> Put the message in the middle of the screen.</p>
+</div><div class="exercise" id="ex-8-6"><p><a href="#ex-8-6" class="exercise-number">8.6</a> Write a program for the ROM that finds out how much RAM there is. It should write a byte into the first box of each page and see whether it’s still there. Which pages have to be left alone, and what does it print on our machine?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-8-7"><p><a href="#ex-8-7" class="exercise-number">8.7</a> If two memories answered at the same address, what would go wrong in our design, and what in a computer in which they share wires?</p>
+</div></div>

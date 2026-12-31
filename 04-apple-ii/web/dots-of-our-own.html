@@ -1,0 +1,105 @@
+<p>With letters you can draw a square of stars. For a curve, or a face, or a landscape, we want to decide about every dot. There are 280 × 192 of them, which makes 53,760, so it takes 53,760 bits or 6,720 bytes to say which ones are light. The Apple II sets aside 8K for this, from <code>2000</code> to <code>3FFF</code>, and another 8K behind it for a second page.</p>
+<p>We have nearly everything already. In text mode, the screen fetches one letter in each cycle, looks it up in the font, and gets seven dots. Now it should fetch a byte and take the seven dots right out of that. The byte is the dots.</p>
+<h2 id="the-byte-is-the-dots"><span class="number">15.1</span> The byte is the dots</h2>
+
+
+<figure class="listing" id="lst-seven15"><figcaption><span><b>Listing 15.1</b> Seven dots, from the font or directly from the memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/15_screen.rb#L56">15_screen.rb</a></figcaption><pre data-lang="ruby" data-start="56"><code>    seven = mux(letters, glyph[6..0] ^ dark.replicate(7), byte[6..0])</code></pre></figure>
+
+
+<p>That’s the whole difference in the path of the data: one multiplexer. The lowest bit is the dot on the left, just as in the font, and bit 7 isn’t shown. We’ll find out what it’s for in the next chapter.</p>
+<h2 id="finding-the-byte"><span class="number">15.2</span> Finding the byte</h2>
+<p>In text mode, all eight rows of a letter come from the same box, so there are 24 different lines of addresses. Now there have to be 192. Each row of dots needs 40 bytes of its own.</p>
+<div class="table-wrap" id="tab-addr15"><table>
+<caption><b>Table 15.1</b> How the two addresses are put together.</caption><thead>
+<tr>
+<td></td>
+<th scope="col">Highest bits</th>
+<th scope="col">Next three bits</th>
+<th scope="col">Lowest ten bits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Letters</td>
+<td><code>0000 01</code></td>
+<td></td>
+<td>the place that we worked out in <a href="../forty-letters-twenty-four-lines/">Chapter 5</a></td>
+</tr>
+<tr>
+<td>Dots</td>
+<td><code>001</code></td>
+<td><code>line[2..0]</code>, the row within a letter</td>
+<td>the same place</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The lowest ten bits are the same as before! The circuit with the two adders is used again, and the row within the letter, which used to go to the font, goes into the address instead. So the 8K are eight pieces of 1K, and each of them is laid out like a page of text.</p>
+
+
+<figure class="listing" id="lst-addr15"><figcaption><span><b>Listing 15.2</b> The two addresses.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/15_screen.rb#L40-L44">15_screen.rb</a></figcaption><pre data-lang="ruby" data-start="40"><code>    letters &lt;= text | (mixed &amp; (line &gt;= 160))
+    # Pictures begin at 2000 or 4000, letters at 0400 or 0800.
+    addr &lt;= mux(hires &amp; ~letters,
+                cat(lit(0, width: 1), page2, ~page2, line[2..0], here[9..0]),
+                cat(lit(0, width: 4), page2, ~page2, here[9..0]))</code></pre></figure>
+
+
+<p>It’s a wonderful saving, and it makes the order of the rows even stranger. Row 0 begins at <code>2000</code>, row 1 at <code>2400</code>, row 2 at <code>2800</code>, up to row 7 at <code>3C00</code>. Then row 8 is back at <code>2080</code>. If you’ve ever seen an Apple II load a picture from a disk, you’ll remember that it came in like a blind that’s being closed: thin lines first, all over the screen, and then the gaps filled up. Now you know why.</p>
+<p><code>letters</code> also takes care of the switch at <code>C053</code>. If it’s on, the lines from 160 downwards are text, so there are four lines of letters at the bottom.</p>
+<h2 id="one-dot"><span class="number">15.3</span> One dot</h2>
+<p>Which bit of which box belongs to the dot at <em>x</em>, <em>y</em>? We’ll write the routine <code>PLOT</code>, and it’s a good exercise in reading an address layout backwards.</p>
+<p>The row <em>y</em> gives us the first box of the row. The text line is <em>y</em> ÷ 8, and <code>FIND</code> from <a href="../printing-at-the-bottom-of-the-page/">Chapter 9</a> already knows where that begins, for the text page at <code>0400</code>. To get to the picture, take away <code>0400</code> and add <code>2000</code>, which makes <code>1C00</code>. And for each row within the line, add <code>0400</code>.</p>
+<p>Then <em>x</em>. There are seven dots in a byte, so we need <em>x</em> ÷ 7 for the box and the remainder for the bit. Seven is an awkward number. There’s no way round a real division, and the simplest is to subtract 7 until it doesn’t go any more.</p>
+
+
+<figure class="listing" id="lst-plot15"><figcaption><span><b>Listing 15.3</b> Make the dot in column X and row A light.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/15_plot.rb#L9-L38">15_plot.rb</a></figcaption><pre data-lang="asm" data-start="9"><code>  PLOT:   PHA
+          LSR A
+          LSR A
+          LSR A
+          JSR FIND         ; where would a letter be, eight times higher?
+          LDA BASE
+          STA DOTS
+          PLA
+          AND #7           ; go on by 1024 boxes for each row
+          ASL A
+          ASL A
+          ADC BASE+1
+          ADC #$1C
+          STA DOTS+1
+          TXA              ; seven dots to a byte
+          LDY #$FF
+          SEC
+  SEVEN:  INY
+          SBC #7
+          BCS SEVEN
+          ADC #7
+          STX KEEPX
+          TAX
+          LDA (DOTS),Y
+          ORA BITS,X
+          STA (DOTS),Y
+          LDX KEEPX
+          RTS
+  BITS:   .BYTE 1, 2, 4, 8, 16, 32, 64
+  KEEPX = $30</code></pre></figure>
+
+
+<p>At the end, <code>ORA</code> puts a 1 into the byte and leaves the other dots as they are. It’s called with X as the column, so it only gets to 255, and the 24 dots on the right are out of reach. A larger column would need two bytes. The original routine does it like that.</p>
+<div class="example" id="exa-plot15"><p class="title"><b>Example 15.1</b> The dot at 100, 77</p>
+<p>77 is <code>0100 1101</code>. Row 77 is in line 9 (72 to 79), and it’s row 5 of that line. Line 9 begins at <code>04A8</code>. Without <code>0400</code> and with <code>2000</code> that’s <code>20A8</code>, and five times <code>0400</code> more makes <code>34A8</code>. 100 ÷ 7 is 14, and 2 is left over. So it’s bit 2 of box <code>34B6</code>.</p>
+</div>
+<p><code>PLOT</code> is slow. For a dot on the right, the division alone goes round 36 times, which takes about 250 cycles, and the rest takes another hundred. Real programs had tables with 280 entries for the box and the bit, which cost half a kilobyte and brought it down to less than half.</p>
+<h2 id="a-curve"><span class="number">15.4</span> A curve</h2>
+<p>The lab draws a wave that fades away, 256 dots, and a line through the middle. The heights are in a table that Ruby has worked out. The text below comes from <code>COUT</code>, as usual, with the cursor on line 22.</p>
+<figure id="fig-plot15"><img src="../images/15_plot.png" alt="A picture of dots, with room for text." style="width:74%" loading="lazy"><figcaption><b>Figure 15.1</b> A picture of dots, with room for text.</figcaption></figure>
+<p>The program has to clear the 8K first. That alone takes about 90,000 cycles, or five pictures. You can watch it happen on a real Apple II.</p>
+<p>This also shows what page flipping costs in this mode. To draw everything anew for each picture you’d have to move 8K in 17,000 cycles, and that’s not possible. Games had to find out which few bytes really change and leave the rest alone.</p>
+<h2 id="exercises"><span class="number">15.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-15-1"><p><a href="#ex-15-1" class="exercise-number">15.1</a> Which box and bit belong to the dot at 0, 191? And at 279, 0?</p>
+</div><div class="exercise" id="ex-15-2"><p><a href="#ex-15-2" class="exercise-number">15.2</a> A program stores <code>7F</code> in all the boxes from <code>2000</code> to <code>23FF</code>. What do you see?</p>
+</div><div class="exercise" id="ex-15-3"><p><a href="#ex-15-3" class="exercise-number">15.3</a> What do you see if you do the same with <code>01</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-15-4"><p><a href="#ex-15-4" class="exercise-number">15.4</a> Write a routine that draws a level line from one column to another in a given row, a byte at a time in the middle. How much faster is it than <code>PLOT</code>?</p>
+</div><div class="exercise" id="ex-15-5"><p><a href="#ex-15-5" class="exercise-number">15.5</a> Draw a small picture, 14 dots wide and 16 rows high, at any row and any <em>byte</em>. Then think about what it takes to put it at any dot.</p>
+</div><div class="exercise" id="ex-15-6"><p><a href="#ex-15-6" class="exercise-number">15.6</a> Give <code>PLOT</code> two tables for the division, and measure the difference.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-15-7"><p><a href="#ex-15-7" class="exercise-number">15.7</a><code>PLOT</code> makes a dot light. For something that moves, we’d also like to take it away again, and get back whatever was behind it. If you use XOR instead of OR, drawing the same thing twice brings back the old picture. When is that a good solution, and what does it look like when two things cross?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-15-8"><p><a href="#ex-15-8" class="exercise-number">15.8</a> Make <code>PLOT</code> work for all 280 columns. Where do you put the ninth bit?</p>
+</div></div>

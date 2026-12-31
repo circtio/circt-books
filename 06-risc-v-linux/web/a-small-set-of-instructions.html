@@ -1,0 +1,124 @@
+<p>In this chapter we get to know the instructions of the processor that we’ll build. There are 37 of them. The 6502 had 151, and the SM83 had 501, if we count every way of finding the operand. You’d expect that a processor with fewer instructions can do less, and for a single instruction that’s true. It’s the point of the whole design.</p>
+<h2 id="risc-v"><span class="number">2.1</span> RISC-V</h2>
+<p>Around 1980, several groups of people looked at what programs really do all day. Most of the time they used a small part of the instructions that their processors offered. The rest was hardly ever needed, but it made the circuit large and the clock slow. So they built processors that had only the simple ones, and did them quickly. This way of building is called <em>RISC</em>, for <em>reduced instruction set computer</em>.</p>
+<p>RISC-V, where the V is a five, was designed at the University of California in Berkeley from 2010 on. It’s a document and not a chip: it says what each instruction does and which bits it’s made of, and anybody may build a processor for it. That’s useful for us, because there are compilers, tools and operating systems for it that we don’t have to write.</p>
+<p>The document has a base and a number of extensions. We begin with the base for 32 bits. It’s called <code>rv32i</code>, with an i for <em>integer</em>, which means whole number.</p>
+<h2 id="the-registers"><span class="number">2.2</span> The registers</h2>
+<p>There are 32 registers with 32 bits, <code>x0</code> to <code>x31</code>. They’re all alike, with one exception. <code>x0</code> is always 0. You can read it as often as you like, and whatever you write into it is gone.</p>
+<p>There are no flags. In the 6502 a comparison left its result in Z and C, and a branch looked there. Here a branch compares two registers by itself. For a design in which several instructions are in the works at once, that’s a relief, since the flags were something that nearly every instruction wrote and nobody could keep track of.</p>
+<p>There’s no register for the stack either, and none for the address to go back to. Any register will do. So that programs of different people can work together, there’s an agreement about who uses which, and the assembler has names for them.</p>
+<div class="table-wrap" id="tab-names2"><table>
+<caption><b>Table 2.1</b> What the registers are used for, by agreement.</caption><thead>
+<tr>
+<th scope="col">Register</th>
+<th scope="col">Name</th>
+<th scope="col">Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>x0</code></td>
+<td><code>zero</code></td>
+<td>always 0</td>
+</tr>
+<tr>
+<td><code>x1</code></td>
+<td><code>ra</code></td>
+<td>the address to return to</td>
+</tr>
+<tr>
+<td><code>x2</code></td>
+<td><code>sp</code></td>
+<td>the stack</td>
+</tr>
+<tr>
+<td><code>x3</code>, <code>x4</code></td>
+<td><code>gp</code>, <code>tp</code></td>
+<td>we don’t need these for now</td>
+</tr>
+<tr>
+<td><code>x10</code> to <code>x17</code></td>
+<td><code>a0</code> to <code>a7</code></td>
+<td>what’s handed to a subroutine, and its answer in <code>a0</code></td>
+</tr>
+<tr>
+<td><code>x5</code> to <code>x7</code>, <code>x28</code> to <code>x31</code></td>
+<td><code>t0</code> to <code>t6</code></td>
+<td>anything; a subroutine may destroy them</td>
+</tr>
+<tr>
+<td><code>x8</code>, <code>x9</code>, <code>x18</code> to <code>x27</code></td>
+<td><code>s0</code> to <code>s11</code></td>
+<td>anything; a subroutine must leave them as they were</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="sums"><span class="number">2.3</span> Sums</h2>
+<p>Most instructions have three registers. <code>add a2, a0, a1</code> adds <code>a0</code> and <code>a1</code> and writes the sum into <code>a2</code>. The place for the result comes first, as in Ruby.</p>
+<div class="table-wrap" id="tab-sums2"><table>
+<caption><b>Table 2.2</b> The ten sums.</caption><thead>
+<tr>
+<td></td>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>add</code>, <code>sub</code></td>
+<td>plus, minus</td>
+</tr>
+<tr>
+<td><code>and</code>, <code>or</code>, <code>xor</code></td>
+<td>bit by bit</td>
+</tr>
+<tr>
+<td><code>sll</code>, <code>srl</code></td>
+<td>shift to the left, or to the right with zeros coming in</td>
+</tr>
+<tr>
+<td><code>sra</code></td>
+<td>shift to the right and keep the sign</td>
+</tr>
+<tr>
+<td><code>slt</code></td>
+<td>1 if the first number is smaller than the second, and otherwise 0</td>
+</tr>
+<tr>
+<td><code>sltu</code></td>
+<td>the same for numbers without a sign</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A shift can go over any distance from 0 to 31 places at once. In the 6502 it was one place at a time.</p>
+<p>Except for <code>sub</code>, each of them has a sister with a small number instead of the third register: <code>addi a0, a0, 1</code> adds 1. The number has 12 bits and a sign, so it goes from −2048 to 2047. A <code>subi</code> isn’t needed, because you can add −1.</p>
+<p>For large numbers there’s <code>lui</code>, <em>load upper immediate</em>. It puts 20 bits into the upper part of a register and zeros into the rest. Together with an <code>addi</code> for the lower 12 bits you get any number in two instructions. <code>auipc</code> does nearly the same, but adds the address of the instruction itself, the PC. With it, a program can find things that are at a certain distance from it, wherever the program happens to be.</p>
+<h2 id="memory"><span class="number">2.4</span> Memory</h2>
+<p>And here’s the largest difference from everything we’ve built so far. <em>No sum ever touches the memory.</em> There are instructions that fetch a number into a register, there are instructions that put a register away, and all the others work on registers only.</p>
+<p><code>lw t0, 8(s0)</code> takes the number in <code>s0</code>, adds 8, and loads the word at that address into <code>t0</code>. A <em>word</em> is 32 bits from here on, so it takes four bytes. <code>sw t0, 8(s0)</code> stores it. This is the only way of giving an address. The 6502 had ten.</p>
+<p>There are smaller ones as well, <code>lh</code> and <code>sh</code> for two bytes, a <em>half word</em>, and <code>lb</code> and <code>sb</code> for one. If you load a byte into a register of 32 bits, what should be in the other 24? <code>lb</code> fills them with copies of the sign, so that −1 stays −1. <code>lbu</code> fills them with zeros.</p>
+<h2 id="going-somewhere-else"><span class="number">2.5</span> Going somewhere else</h2>
+<p>A branch compares two registers and goes to a label if the answer is yes: <code>beq</code> if they’re equal, <code>bne</code> if they aren’t, <code>blt</code> if the first is less, <code>bge</code> if it’s greater or equal, and <code>bltu</code> and <code>bgeu</code> for numbers without a sign.</p>
+<p><code>jal ra, LABEL</code> jumps there and writes the address behind itself into <code>ra</code>. That’s a call. <code>jalr zero, ra, 0</code> jumps to where <code>ra</code> points and writes the address behind itself into <code>zero</code>, which means nowhere. That’s the way back. Nothing is put on a stack, unless the program does it.</p>
+<h2 id="is-that-enough"><span class="number">2.6</span> Is that enough?</h2>
+<p>That’s all of them.</p>
+<pre data-lang="out"><code>r     add sub sll slt sltu xor srl sra or and
+i     addi slti sltiu xori ori andi lb lh lw lbu lhu jalr
+shift slli srli srai
+u     lui auipc
+s     sb sh sw
+b     beq bne blt bge bltu bgeu
+j     jal
+37 instructions</code></pre>
+<p>What the letters in front mean, we’ll see in the next chapter. But where’s the instruction that copies one register into another? Where’s the one that does nothing? They aren’t there, because they’re special cases of others: <code>addi a0, a1, 0</code> copies, and <code>addi zero, zero, 0</code> does nothing. An assembler can offer convenient words for such cases, and ours will.</p>
+<div class="example" id="exm-abs2"><p class="title"><b>Example 2.1</b> The size of a number</p>
+<p>How do you get rid of a sign, so that −7 becomes 7? With a branch it’s <code>bge a0, zero, DONE</code> and then <code>sub a0, zero, a0</code>.</p>
+<p>It works without a branch too. <code>srai t0, a0, 31</code> shifts the sign through the whole register, so <code>t0</code> is 0 for a positive number and −1 for a negative one. Now <code>xor a0, a0, t0</code> leaves a positive number alone and turns over all the bits of a negative one, and <code>sub a0, a0, t0</code> subtracts 0 or −1. For −7 that’s −7, then 6, then 7.</p>
+</div>
+<h2 id="exercises"><span class="number">2.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-2-1"><p><a href="#ex-2-1" class="exercise-number">2.1</a> Write one instruction each that sets <code>a0</code> to 0, sets <code>a0</code> to −1, turns over all the bits of <code>a0</code>, and sets <code>a0</code> to 1 if <code>a1</code> is 0 and otherwise to 0.</p>
+</div><div class="exercise" id="ex-2-2"><p><a href="#ex-2-2" class="exercise-number">2.2</a> There’s no carry flag. How do you find out if <code>add a2, a0, a1</code> had a carry, using one more instruction? How do you add two numbers of 64 bits, with each in two registers?</p>
+</div><div class="exercise" id="ex-2-3"><p><a href="#ex-2-3" class="exercise-number">2.3</a> Which two instructions put 305,419,896, which is <code>12345678</code> in hexadecimal, into <code>a0</code>? And what goes wrong with <code>12345fff</code>, if you do it the same way?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-2-4"><p><a href="#ex-2-4" class="exercise-number">2.4</a> Why is there a <code>lbu</code>, but no <code>sbu</code>?</p>
+</div><div class="exercise" id="ex-2-5"><p><a href="#ex-2-5" class="exercise-number">2.5</a> The 6502 could do <code>INC $20</code>, which is a single instruction with two bytes. What does it take here? In which cases is that a loss, and in which is it a gain?</p>
+</div></div>

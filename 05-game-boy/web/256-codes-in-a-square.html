@@ -1,0 +1,127 @@
+<p>The 6502 has 151 instructions, and we typed them into a chart. The SM83 has 500. Nobody wants to type 500 lines, and it isn’t necessary. The codes follow a pattern so regular that a page of Ruby can produce the whole list, and later the same pattern will save us most of the work in the hardware.</p>
+<h2 id="three-digits"><span class="number">9.1</span> Three digits</h2>
+<p>You see the pattern if you cut a code into three pieces: two bits, three bits and three bits. We’ll call them <code>x</code>, <code>y</code> and <code>z</code>.</p>
+<blockquote>
+<p><code>01 000 111</code> : x = 1, y = 0, z = 7</p>
+</blockquote>
+<p>Each group of three bits is a digit from 0 to 7, and numbers written like that are called <em>octal</em>. The code above is <code>47</code> in hexadecimal, where you can’t see much, and <code>107</code> in octal. In the time of the 8080 many people wrote codes in octal, and they knew why.</p>
+<p>Three bits are also just enough to choose one of eight registers. This is the order in which this family counts them:</p>
+<div class="table-wrap" id="tab-regs9"><table>
+<caption><b>Table 9.1</b> A number for each register.</caption><thead>
+<tr>
+<th scope="col">0</th>
+<th scope="col">1</th>
+<th scope="col">2</th>
+<th scope="col">3</th>
+<th scope="col">4</th>
+<th scope="col">5</th>
+<th scope="col">6</th>
+<th scope="col">7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B</td>
+<td>C</td>
+<td>D</td>
+<td>E</td>
+<td>H</td>
+<td>L</td>
+<td><code>(HL)</code></td>
+<td>A</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>There are only seven registers, and number 6 is the box that HL points at.</p>
+<p>Now look at all codes with x = 1. They’re the copying instructions. y says where to, and z says where from.</p>
+<div class="example" id="exm-octal9"><p class="title"><b>Example 9.1</b> Reading a code</p>
+<p><code>47</code> is <code>01 000 111</code>, or <code>107</code>. x is 1, so it copies. y is 0, which is B, and z is 7, which is A. So it’s <code>LD B,A</code>.</p>
+<p><code>7E</code> is <code>01 111 110</code>, or <code>176</code>. That’s <code>LD A,(HL)</code>.</p>
+<p>And <code>76</code> is <code>01 110 110</code>, or <code>166</code>: <code>LD (HL),(HL)</code>. Copying a box to itself would be of no use, so this code was given to something else. It’s <code>HALT</code>, and we’ll come to it in <a href="../asleep-until-something-happens/">Chapter 19</a>.</p>
+</div>
+<p>With x = 2 it’s just as simple: they are the sums. y says which one (add, add with carry, subtract, subtract with borrow, AND, XOR, OR, compare), and z says with what.</p>
+<p>That’s already 128 of the 256 codes, half of the chart, with two sentences.</p>
+<h2 id="the-other-two-quarters"><span class="number">9.2</span> The other two quarters</h2>
+<p>The other half isn’t quite as tidy, but nearly.</p>
+
+
+<figure class="listing" id="lst-first9"><figcaption><span><b>Listing 9.1</b> The codes with x = 0.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/09_chart.rb#L11-L27">09_chart.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>def first_quarter(y, z)
+  pair = PAIRS[y / 2]
+  even = y.even?
+  case z
+  when 0
+    ['NOP', 'LD (nn),SP', 'STOP', 'JR e'][y] || "JR #{CONDITIONS[y - 4]},e"
+  when 1 then even ? "LD #{pair},nn" : "ADD HL,#{pair}"
+  when 2
+    box = ['(BC)', '(DE)', '(HL+)', '(HL-)'][y / 2]
+    even ? "LD #{box},A" : "LD A,#{box}"
+  when 3 then even ? "INC #{pair}" : "DEC #{pair}"
+  when 4 then "INC #{REGS[y]}"
+  when 5 then "DEC #{REGS[y]}"
+  when 6 then "LD #{REGS[y]},n"
+  when 7 then ON_A[y]
+  end
+end</code></pre></figure>
+
+
+<p>In this quarter z decides what kind of instruction it is, and y says for which register. If it’s about pairs, only two bits of y are needed for the pair, and the third one says which of two instructions is meant: <code>LD BC,nn</code> is <code>001</code> and <code>ADD HL,BC</code> is <code>011</code>.</p>
+<p>The last quarter has the jumps, the calls and the stack. It’s done in the same way, in <code>last_quarter</code>.</p>
+
+
+<figure class="listing" id="lst-meaning9"><figcaption><span><b>Listing 9.2</b> All 256, from three numbers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/09_chart.rb#L50-L58">09_chart.rb</a></figcaption><pre data-lang="ruby" data-start="50"><code>def meaning(code)
+  x, y, z = code / 64, code / 8 % 8, code % 8
+  case x
+  when 0 then first_quarter(y, z)
+  when 1 then code == 0x76 ? 'HALT' : "LD #{REGS[y]},#{REGS[z]}"
+  when 2 then "#{SUMS[y]}#{REGS[z]}"
+  when 3 then last_quarter(y, z)
+  end
+end</code></pre></figure>
+
+
+<h2 id="a-second-page"><span class="number">9.3</span> A second page</h2>
+<p>256 codes weren’t enough. When Zilog wanted to add instructions that shift any register and look at single bits, they used a trick. The code <code>CB</code> means “turn the page”. The byte behind it is looked up in a second chart with another 256 codes, and this one is perfectly regular. There are eight ways to shift, and then <code>BIT</code>, <code>RES</code> and <code>SET</code>, which look at a bit, clear it, or set it.</p>
+
+
+<figure class="listing" id="lst-cb9"><figcaption><span><b>Listing 9.3</b> The second page in three lines.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/09_chart.rb#L60-L65">09_chart.rb</a></figcaption><pre data-lang="ruby" data-start="60"><code>def meaning_behind_cb(code)
+  x, y, z = code / 64, code / 8 % 8, code % 8
+  return "#{SHIFTS[y]} #{REGS[z]}" if x == 0
+
+  "#{%w[BIT RES SET][x - 1]} #{y},#{REGS[z]}"
+end</code></pre></figure>
+
+
+<p><code>BIT 7,H</code> is <code>CB 7C</code>: x is 1, y is 7 for the bit, and z is 4 for H.</p>
+<h2 id="the-whole-chart"><span class="number">9.4</span> The whole chart</h2>
+<pre data-lang="out"><code>244 and 256 instructions
+not used: D3 DB DD E3 E4 EB EC ED F4 FC FD</code></pre>
+<p>The lab prints the four quarters. Here’s the beginning of the third one, the sums.</p>
+<pre data-lang="out"><code>80  ADD A,B    ADD A,C    ADD A,D    ADD A,E    ADD A,H    ADD A,L   ...
+88  ADC A,B    ADC A,C    ADC A,D    ADC A,E    ADC A,H    ADC A,L   ...
+90  SUB B      SUB C      SUB D      SUB E      SUB H      SUB L     ...</code></pre>
+<p>(For some reason it’s <code>ADD A,B</code> but <code>SUB B</code>. That’s how Zilog wrote it, and everybody else since.)</p>
+<p>Eleven codes don’t have a meaning. In the Z80 there are instructions there that the designers of the SM83 left out. If the real processor meets one of them, it stops and doesn’t do anything until you turn it off. We’ll have a use for one of the eleven later.</p>
+<h2 id="a-model"><span class="number">9.5</span> A model</h2>
+<p>As in <a href="../../mos-6502/">Volume 3</a>, we want a model of the processor in ordinary Ruby, so that we have something to compare our circuit with. It’s in <code>09_model.rb</code>. It takes the <em>name</em> of an instruction from the chart, cuts it into words, and does what it says, and it writes down what happens in each cycle on the way to the memory.</p>
+
+
+<figure class="listing" id="lst-model9"><figcaption><span><b>Listing 9.4</b> The model reads the names.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/09_model.rb#L115-L121">09_model.rb</a></figcaption><pre data-lang="ruby" data-start="115"><code>    when 'INC', 'DEC' then one_more_or_less(name, to)
+    when 'ADD'
+      to == 'A' ? sum(name, value(from)) : add_pair(to, from)
+    when 'ADC', 'SBC' then sum(name, value(from))
+    when 'SUB', 'AND', 'XOR', 'OR', 'CP' then sum(name, value(to))
+    when 'JR', 'JP', 'CALL', 'RET', 'RETI', 'RST' then jump(name, to, from)
+    when 'PUSH' then push(pair(to))</code></pre></figure>
+
+
+<p><code>value(from)</code> gives a register, the next byte of the program, or a box, depending on what the name says.</p>
+<p>The model and the circuit share the chart, so if there’s a mistake in the chart, both will have it. That’s a weakness, and it’s the reason why <a href="../ask-a-stranger/">Chapter 32</a> brings in somebody else.</p>
+<h2 id="exercises"><span class="number">9.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-9-1"><p><a href="#ex-9-1" class="exercise-number">9.1</a> Take the codes <code>57</code>, <code>B1</code>, <code>3C</code> and <code>CB 87</code> apart and say what they do.</p>
+</div><div class="exercise" id="ex-9-2"><p><a href="#ex-9-2" class="exercise-number">9.2</a> What’s the code for <code>LD H,(HL)</code>? And for <code>BIT 3,B</code>?</p>
+</div><div class="exercise" id="ex-9-3"><p><a href="#ex-9-3" class="exercise-number">9.3</a> How many of the 64 codes with x = 1 do nothing at all? (Not counting <code>HALT</code>.)</p>
+</div><div class="exercise" id="ex-9-4"><p><a href="#ex-9-4" class="exercise-number">9.4</a> Which two codes with one byte always put a 0 into A?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-9-5"><p><a href="#ex-9-5" class="exercise-number">9.5</a> Write a program in Ruby that does the opposite of the assembler: it takes bytes and prints the instructions.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-9-6"><p><a href="#ex-9-6" class="exercise-number">9.6</a> The 6502’s chart is much less regular. Why did we not mind in <a href="../../mos-6502/">Volume 3</a>, and why are we glad about the order now? Think of the circuit that picks the register.</p>
+</div><div class="exercise" id="ex-9-7"><p><a href="#ex-9-7" class="exercise-number">9.7</a> Every instruction on the second page costs a byte and a cycle more. Which instructions would you have put there?</p>
+</div></div>

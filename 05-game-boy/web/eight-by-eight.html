@@ -1,0 +1,95 @@
+<p>Before we can put a picture together from tiles, we have to agree on how a tile is written down.</p>
+<h2 id="two-bits-for-each-dot"><span class="number">3.1</span> Two bits for each dot</h2>
+<p>A tile has eight rows of eight dots. In <a href="../../apple-ii/">Volume 4</a> each dot of a letter was one bit, so a row was a byte. Now a dot has one of four shades and needs two bits. There are two obvious ways to store a row of eight dots in 16 bits.</p>
+<ul>
+<li>Side by side: the two bits of the first dot, then the two of the second, and so on.</li>
+<li>In two layers: first a byte with the <em>low</em> bits of all eight dots, then a byte with the <em>high</em> bits.</li>
+</ul>
+<p>The Game Boy does it the second way. The two layers are called <em>bit planes</em>. It looks clumsy, but it’s convenient for a circuit. To get one dot after the other out of a byte, we have the shift register. With planes we take two of them, one for the low bits and one for the high bits, and shift both. At the end of each there’s a bit, and the two together are the dot.</p>
+<figure id="fig-planes3"><svg viewBox="-69.0 -18.0 283.0 90.0" width="491" height="156" role="img" aria-label="Two bytes in two shift registers. In every tick one dot comes out."><path d="M65.0,0.0 L107.5,0.0 L107.5,21.0 L150.0,21.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M150.0,21.0 L144.5,23.4 L144.5,18.6 z" fill="#1b1b1b"></path><path d="M65.0,54.0 L107.5,54.0 L107.5,33.0 L150.0,33.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M150.0,33.0 L144.5,35.4 L144.5,30.6 z" fill="#1b1b1b"></path><rect x="-65.0" y="-14.0" width="130.0" height="28.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-60.0,14.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">low bits</tspan></text><rect x="-65.0" y="40.0" width="130.0" height="28.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-60.0,68.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="57.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">high bits</tspan></text><rect x="150.0" y="9.0" width="60.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="180.0" y="25.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">dot</tspan></text><text x="180.0" y="35.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">0 to 3</tspan></text><text x="128.8" y="17.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">bit 0</tspan></text><text x="128.8" y="29.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">bit 1</tspan></text></svg><figcaption><b>Figure 3.1</b> Two bytes in two shift registers. In every tick one dot comes out.</figcaption></figure>
+<p>The leftmost dot is bit 7 of each byte. (In the Apple II it was bit 0. There’s no reason for either, so everybody who wants to draw has to look it up.)</p>
+<div class="example" id="exm-leaf3"><p class="title"><b>Example 3.1</b> A row by hand</p>
+<p>Take the row <code>. . # # - - o #</code>, with <code>.</code> for 0, <code>-</code> for 1, <code>o</code> for 2 and <code>#</code> for 3.</p>
+<pre data-lang="out"><code>dot        0  0  3  3  1  1  2  3
+low bit    0  0  1  1  1  1  0  1     = 3D
+high bit   0  0  1  1  0  0  1  1     = 33</code></pre>
+<p>So the two bytes are <code>3D</code> and <code>33</code>.</p>
+</div>
+<p>A whole tile is 8 × 2 = 16 bytes: low and high byte of the first row, low and high byte of the second, down to the eighth.</p>
+<h2 id="drawing-with-a-typewriter"><span class="number">3.2</span> Drawing with a typewriter</h2>
+<p>We’ll need a few dozen tiles, and we don’t want to work out the bytes by hand. In the labs a tile is drawn with the four signs from the example. Ruby makes the bytes.</p>
+
+
+<figure class="listing" id="lst-tilebytes3"><figcaption><span><b>Listing 3.1</b> From signs to bytes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/03_tiles.rb#L1-L10">03_tiles.rb</a></figcaption><pre data-lang="ruby" data-start="1"><code># A tile is drawn with four signs, from light to dark.
+SIGNS = '.-o#'
+
+# Eight rows of eight signs become 16 bytes: for each row a byte with
+# the low bits of its dots, and one with the high bits.
+def tile_bytes(rows)
+  rows.flat_map do |row|
+    colors = row.chars.map { |sign| SIGNS.index(sign) }
+    [0, 1].map { |i| colors.reduce(0) { |byte, color| byte * 2 + color[i] } }
+  end</code></pre></figure>
+
+
+<p><code>reduce</code> goes through the eight dots and collects their bits, as we’ve done before: double what you have and add the next bit. It does it for bit 0 of all the dots and then for bit 1. <code>flat_map</code> puts the pairs of bytes into one long list.</p>
+<p><code>tile_rows</code> does the opposite, and the lab draws a leaf, turns it into bytes and back.</p>
+<pre data-lang="out"><code>....####   low 00001111 = 0F   high 00001111 = 0F
+..##--o#   low 00111101 = 3D   high 00110011 = 33
+.#----o#   low 01111101 = 7D   high 01000011 = 43
+.#--o-o#   low 01110101 = 75   high 01001011 = 4B
+#--o--o#   low 11101101 = ED   high 10010011 = 93
+#-o--o#.   low 11011010 = DA   high 10100110 = A6
+#o--o##.   low 10110110 = B6   high 11001110 = CE
+######..   low 11111100 = FC   high 11111100 = FC
+16 bytes: 0F 0F 3D 33 7D 43 75 4B ED 93 DA A6 B6 CE FC FC</code></pre>
+<p>The second row is the one that we did by hand.</p>
+<h2 id="a-shade-isnt-a-color-yet"><span class="number">3.3</span> A shade isn’t a color yet</h2>
+<p>What comes out of the two shift registers is a number from 0 to 3. We could send it straight to the glass. The Game Boy puts a small table in between, called a <em>palette</em>. It’s one byte with four entries of two bits, and it says which shade the numbers 0, 1, 2 and 3 should have.</p>
+<div class="table-wrap" id="tab-palette3"><table>
+<caption><b>Table 3.1</b> The palette <code>E4</code>, which leaves everything as it is.</caption><thead>
+<tr>
+<th scope="col">Number of the dot</th>
+<th scope="col">Bits of the palette</th>
+<th scope="col">In <code>E4</code></th>
+<th scope="col">Shade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>7 and 6</td>
+<td><code>11</code></td>
+<td>dark</td>
+</tr>
+<tr>
+<td>2</td>
+<td>5 and 4</td>
+<td><code>10</code></td>
+<td></td>
+</tr>
+<tr>
+<td>1</td>
+<td>3 and 2</td>
+<td><code>01</code></td>
+<td></td>
+</tr>
+<tr>
+<td>0</td>
+<td>1 and 0</td>
+<td><code>00</code></td>
+<td>light</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With <code>1B</code>, which is <code>00 01 10 11</code>, light becomes dark and dark becomes light, everywhere at once. A program that writes four palettes in a row, each a bit darker than the one before, lets the picture fade away. The whole effect costs four bytes. It’s the idea from <a href="../a-machine-for-moving-pictures/">Chapter 1</a> again: a small number that stands in front of a lot of data.</p>
+<p>In circt a palette is a multiplexer with four inputs. We’ll see it in the next chapter.</p>
+<h2 id="exercises"><span class="number">3.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-3-1"><p><a href="#ex-3-1" class="exercise-number">3.1</a> Work out the two bytes for the row <code># o - . . - o #</code>.</p>
+</div><div class="exercise" id="ex-3-2"><p><a href="#ex-3-2" class="exercise-number">3.2</a> The bytes of a row are <code>18</code> and <code>FF</code>. Draw it.</p>
+</div><div class="exercise" id="ex-3-3"><p><a href="#ex-3-3" class="exercise-number">3.3</a> How many bytes do 384 tiles take? The Game Boy has room for exactly that many.</p>
+</div><div class="exercise" id="ex-3-4"><p><a href="#ex-3-4" class="exercise-number">3.4</a> Which palette makes 0 light and all other dots dark?</p>
+</div><div class="exercise" id="ex-3-5"><p><a href="#ex-3-5" class="exercise-number">3.5</a> What does a tile look like if both of its bytes are the same in every row?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-3-6"><p><a href="#ex-3-6" class="exercise-number">3.6</a> Draw an arrow that points to the left. How do you get one that points to the right out of its 16 bytes, and one that’s upside down, without drawing it again?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-3-7"><p><a href="#ex-3-7" class="exercise-number">3.7</a> With bits side by side, what would the circuit look like that takes out one dot in each tick? Is it worse?</p>
+</div></div>

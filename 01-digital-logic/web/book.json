@@ -1,0 +1,1181 @@
+{
+ "number": 1,
+ "slug": "digital-logic",
+ "title": "Building Digital Logic",
+ "subtitle": "From gates and binary arithmetic to registers, memory and a program counter",
+ "pdf": "CIRCT-01-digital-logic.pdf",
+ "source": "01-digital-logic",
+ "edition": "<p>The labs in this book were run with Ruby 3.3.6 and firtool 1.143.0 on 64-bit Linux, against these source revisions.</p>\n<p><code>circt-workspace</code> 2955f0cee99118559d8b091dca342403f3cd1bb8<br>\n<code>circt-rb</code> 1c29acabbc1332e6102735008eb1dfbd899cdfc6<br>\n<code>circt-rb-examples</code> 88449f9de409c981f65048ed559c11bd273030cb</p>\n<p>Program listings quoted from the CIRCT project are used under the MIT License. The full notice is in the file <code>LICENSES/circt-MIT.txt</code> that accompanies the book.</p>\n<p>The circuits here are simulated designs. Nothing in the text is a measurement of a physical chip unless it says so.</p>",
+ "parts": [
+  {
+   "number": "I",
+   "title": "Numbers and decisions",
+   "text": "<p>We start with a pencil. The first two chapters explain the job that our machine is going to do, and how a row of switches can stand for a number.</p>\n<p>Then we begin to build. The rest of this part covers the circuits that make decisions and do arithmetic. They have no memory at all. Their answers depend only on what they are being told at that moment, which makes them the easiest circuits to understand.</p>"
+  },
+  {
+   "number": "II",
+   "title": "Memory and time",
+   "text": "<p>Everything we’ve built so far has an opinion only about the present. Change its inputs and it forgets what they used to be. Our machine can’t work like that. It has to remember a running total, and its place in the list, and how far there is to go.</p>\n<p>In this part we’ll build circuits that remember. Remembering brings a new question with it, which is <em>when</em>: when should the old value be replaced by the new one? The answer is a clock. By the end of this part, the total on the sheet of paper from <a href=\"adding-up-a-list/\">Chapter 1</a> will have become a circuit.</p>"
+  },
+  {
+   "number": "III",
+   "title": "Memory",
+   "text": "<p>A register holds one number, and you always know where it is. In the next four chapters we’ll store many numbers at once, which means that we have to be able to say which one we want.</p>\n<p>First we build up the memory from <a href=\"adding-up-a-list/\">Chapter 1</a>, the long row of numbered boxes. Then we’ll see what happens when the boxes hold instructions and not just numbers, and look at two special kinds of memory that help a machine to follow them.</p>"
+  },
+  {
+   "number": "IV",
+   "title": "The whole machine",
+   "text": "<p>We have a memory, an adder, somewhere to keep the total, a finger to keep our place and a way of counting. That’s everything on the list in <a href=\"adding-up-a-list/\">Chapter 1</a>. What’s missing is somebody in charge.</p>\n<p>In the next three chapters we’ll design the controller, connect the parts, give the machine a memory which it has to share with somebody else, and then do our best to break it.</p>"
+  },
+  {
+   "number": "V",
+   "title": "Beyond the simulator",
+   "text": "<p>The machine is finished. Two questions remain. Could it be turned into a real chip? And how does it compare with a processor doing the same job by following a program? The last two chapters take them in turn.</p>"
+  }
+ ],
+ "pages": [
+  {
+   "slug": "preface",
+   "kind": "front",
+   "number": "",
+   "title": "Preface",
+   "part": 0,
+   "sections": [
+    {
+     "id": "how-to-read-it",
+     "number": "",
+     "title": "How to read it"
+    },
+    {
+     "id": "the-exercises",
+     "number": "",
+     "title": "The exercises"
+    },
+    {
+     "id": "the-files",
+     "number": "",
+     "title": "The files"
+    }
+   ],
+   "summary": "This is a book about how machines that compute are built, and it starts from nothing."
+  },
+  {
+   "slug": "adding-up-a-list",
+   "kind": "chapter",
+   "number": "1",
+   "title": "Adding Up a List",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-numbers-and-where-theyre-kept",
+     "number": "1.1",
+     "title": "The numbers and where they’re kept"
+    },
+    {
+     "id": "doing-it-by-hand",
+     "number": "1.2",
+     "title": "Doing it by hand"
+    },
+    {
+     "id": "making-the-answer-fit",
+     "number": "1.3",
+     "title": "Making the answer fit"
+    },
+    {
+     "id": "what-use-is-a-sum-that-wraps",
+     "number": "1.4",
+     "title": "What use is a sum that wraps?"
+    },
+    {
+     "id": "what-the-machine-will-need",
+     "number": "1.5",
+     "title": "What the machine will need"
+    },
+    {
+     "id": "exercises",
+     "number": "1.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A computer is built from switches. Each switch is either on or off, and there’s no in-between."
+  },
+  {
+   "slug": "numbers-made-of-bits",
+   "kind": "chapter",
+   "number": "2",
+   "title": "Numbers Made of Bits",
+   "part": 1,
+   "sections": [
+    {
+     "id": "counting-with-two-digits",
+     "number": "2.1",
+     "title": "Counting with two digits"
+    },
+    {
+     "id": "what-each-place-is-worth",
+     "number": "2.2",
+     "title": "What each place is worth"
+    },
+    {
+     "id": "a-shorter-way-to-write-it",
+     "number": "2.3",
+     "title": "A shorter way to write it"
+    },
+    {
+     "id": "adding-in-binary",
+     "number": "2.4",
+     "title": "Adding in binary"
+    },
+    {
+     "id": "where-the-wrap-comes-from",
+     "number": "2.5",
+     "title": "Where the wrap comes from"
+    },
+    {
+     "id": "exercises",
+     "number": "2.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A byte is eight bits, and it can stand for any number from 0 to 255. In this chapter we’ll see how."
+  },
+  {
+   "slug": "the-first-circuit",
+   "kind": "chapter",
+   "number": "3",
+   "title": "The First Circuit",
+   "part": 1,
+   "sections": [
+    {
+     "id": "wires-and-gates",
+     "number": "3.1",
+     "title": "Wires and gates"
+    },
+    {
+     "id": "is-there-a-byte-to-add",
+     "number": "3.2",
+     "title": "Is there a byte to add?"
+    },
+    {
+     "id": "describing-it",
+     "number": "3.3",
+     "title": "Describing it"
+    },
+    {
+     "id": "trying-it-out",
+     "number": "3.4",
+     "title": "Trying it out"
+    },
+    {
+     "id": "trying-everything",
+     "number": "3.5",
+     "title": "Trying everything"
+    },
+    {
+     "id": "breaking-it-on-purpose",
+     "number": "3.6",
+     "title": "Breaking it on purpose"
+    },
+    {
+     "id": "exercises",
+     "number": "3.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In Chapter 1 we listed what our machine needs: a memory, an adder, somewhere to keep the total, and so on."
+  },
+  {
+   "slug": "more-gates",
+   "kind": "chapter",
+   "number": "4",
+   "title": "More Gates",
+   "part": 1,
+   "sections": [
+    {
+     "id": "or-and-not",
+     "number": "4.1",
+     "title": "OR and NOT"
+    },
+    {
+     "id": "from-a-table-to-a-circuit",
+     "number": "4.2",
+     "title": "From a table to a circuit"
+    },
+    {
+     "id": "xor-and-xnor",
+     "number": "4.3",
+     "title": "XOR and XNOR"
+    },
+    {
+     "id": "some-tools-for-testing",
+     "number": "4.4",
+     "title": "Some tools for testing"
+    },
+    {
+     "id": "building-everything-from-one-gate",
+     "number": "4.5",
+     "title": "Building everything from one gate"
+    },
+    {
+     "id": "exercises",
+     "number": "4.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The AND gate tells us that a byte is being taken. In this chapter we meet the rest of the gates, and a method that turns any table of decisions into a circuit."
+  },
+  {
+   "slug": "carrying-numbers",
+   "kind": "chapter",
+   "number": "5",
+   "title": "Carrying Numbers",
+   "part": 1,
+   "sections": [
+    {
+     "id": "buses",
+     "number": "5.1",
+     "title": "Buses"
+    },
+    {
+     "id": "taking-a-bus-apart",
+     "number": "5.2",
+     "title": "Taking a bus apart"
+    },
+    {
+     "id": "testing-all-the-bytes",
+     "number": "5.3",
+     "title": "Testing all the bytes"
+    },
+    {
+     "id": "a-number-that-doesnt-fit",
+     "number": "5.4",
+     "title": "A number that doesn’t fit"
+    },
+    {
+     "id": "gates-for-buses",
+     "number": "5.5",
+     "title": "Gates for buses"
+    },
+    {
+     "id": "exercises",
+     "number": "5.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "One wire was enough for a yes or a no. The byte itself needs eight."
+  },
+  {
+   "slug": "choosing",
+   "kind": "chapter",
+   "number": "6",
+   "title": "Choosing",
+   "part": 1,
+   "sections": [
+    {
+     "id": "the-multiplexer",
+     "number": "6.1",
+     "title": "The multiplexer"
+    },
+    {
+     "id": "choosing-a-whole-byte",
+     "number": "6.2",
+     "title": "Choosing a whole byte"
+    },
+    {
+     "id": "the-librarys-multiplexer",
+     "number": "6.3",
+     "title": "The library’s multiplexer"
+    },
+    {
+     "id": "choosing-among-four",
+     "number": "6.4",
+     "title": "Choosing among four"
+    },
+    {
+     "id": "the-decoder",
+     "number": "6.5",
+     "title": "The decoder"
+    },
+    {
+     "id": "trying-both-together",
+     "number": "6.6",
+     "title": "Trying both together"
+    },
+    {
+     "id": "exercises",
+     "number": "6.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Our machine will add up the bytes in a memory. But somebody has to put the bytes there first."
+  },
+  {
+   "slug": "adding-one-column",
+   "kind": "chapter",
+   "number": "7",
+   "title": "Adding One Column",
+   "part": 1,
+   "sections": [
+    {
+     "id": "two-bits",
+     "number": "7.1",
+     "title": "Two bits"
+    },
+    {
+     "id": "components-inside-components",
+     "number": "7.2",
+     "title": "Components inside components"
+    },
+    {
+     "id": "three-bits",
+     "number": "7.3",
+     "title": "Three bits"
+    },
+    {
+     "id": "testing-it",
+     "number": "7.4",
+     "title": "Testing it"
+    },
+    {
+     "id": "exercises",
+     "number": "7.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In Chapter 2 we added two bytes on paper by working from the right, a column at a time. In this chapter we’ll build a circuit that does one column."
+  },
+  {
+   "slug": "adding-two-bytes",
+   "kind": "chapter",
+   "number": "8",
+   "title": "Adding Two Bytes",
+   "part": 1,
+   "sections": [
+    {
+     "id": "eight-columns-in-a-row",
+     "number": "8.1",
+     "title": "Eight columns in a row"
+    },
+    {
+     "id": "letting-ruby-do-the-typing",
+     "number": "8.2",
+     "title": "Letting Ruby do the typing"
+    },
+    {
+     "id": "watching-the-carries-go-by",
+     "number": "8.3",
+     "title": "Watching the carries go by"
+    },
+    {
+     "id": "gates-take-time",
+     "number": "8.4",
+     "title": "Gates take time"
+    },
+    {
+     "id": "testing",
+     "number": "8.5",
+     "title": "Testing"
+    },
+    {
+     "id": "the-plus-sign",
+     "number": "8.6",
+     "title": "The plus sign"
+    },
+    {
+     "id": "exercises",
+     "number": "8.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We have a circuit that adds one column. A byte has eight columns, so eight of those in a row should add two bytes."
+  },
+  {
+   "slug": "numbers-below-zero",
+   "kind": "chapter",
+   "number": "9",
+   "title": "Numbers Below Zero",
+   "part": 1,
+   "sections": [
+    {
+     "id": "counting-backwards",
+     "number": "9.1",
+     "title": "Counting backwards"
+    },
+    {
+     "id": "changing-the-sign",
+     "number": "9.2",
+     "title": "Changing the sign"
+    },
+    {
+     "id": "making-a-number-wider",
+     "number": "9.3",
+     "title": "Making a number wider"
+    },
+    {
+     "id": "which-is-larger",
+     "number": "9.4",
+     "title": "Which is larger?"
+    },
+    {
+     "id": "testing",
+     "number": "9.5",
+     "title": "Testing"
+    },
+    {
+     "id": "exercises",
+     "number": "9.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "A thermometer reads 8 degrees below zero. How do we store that in a byte?"
+  },
+  {
+   "slug": "taking-away",
+   "kind": "chapter",
+   "number": "10",
+   "title": "Taking Away",
+   "part": 1,
+   "sections": [
+    {
+     "id": "subtracting-with-an-adder",
+     "number": "10.1",
+     "title": "Subtracting with an adder"
+    },
+    {
+     "id": "when-the-answer-is-below-zero",
+     "number": "10.2",
+     "title": "When the answer is below zero"
+    },
+    {
+     "id": "when-a-signed-answer-doesnt-fit",
+     "number": "10.3",
+     "title": "When a signed answer doesn’t fit"
+    },
+    {
+     "id": "flags",
+     "number": "10.4",
+     "title": "Flags"
+    },
+    {
+     "id": "the-tests",
+     "number": "10.5",
+     "title": "The tests"
+    },
+    {
+     "id": "exercises",
+     "number": "10.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Our machine has to count down the number of boxes left, so it must be able to subtract. We could build a new circuit for it."
+  },
+  {
+   "slug": "one-box-many-jobs",
+   "kind": "chapter",
+   "number": "11",
+   "title": "One Box, Many Jobs",
+   "part": 1,
+   "sections": [
+    {
+     "id": "a-small-alu",
+     "number": "11.1",
+     "title": "A small ALU"
+    },
+    {
+     "id": "moving-bits-along",
+     "number": "11.2",
+     "title": "Moving bits along"
+    },
+    {
+     "id": "the-librarys-alu",
+     "number": "11.3",
+     "title": "The library’s ALU"
+    },
+    {
+     "id": "reading-the-small-print",
+     "number": "11.4",
+     "title": "Reading the small print"
+    },
+    {
+     "id": "exercises",
+     "number": "11.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "We now have circuits that add, subtract and do the bitwise operations. Our adding-up machine needs only the first of these."
+  },
+  {
+   "slug": "remembering-a-bit",
+   "kind": "chapter",
+   "number": "12",
+   "title": "Remembering a Bit",
+   "part": 2,
+   "sections": [
+    {
+     "id": "a-multiplexer-that-listens-to-itself",
+     "number": "12.1",
+     "title": "A multiplexer that listens to itself"
+    },
+    {
+     "id": "one-moment-not-a-stretch-of-time",
+     "number": "12.2",
+     "title": "One moment, not a stretch of time"
+    },
+    {
+     "id": "the-clock",
+     "number": "12.3",
+     "title": "The clock"
+    },
+    {
+     "id": "a-flip-flop-in-circt",
+     "number": "12.4",
+     "title": "A flip-flop in circt"
+    },
+    {
+     "id": "enable-and-reset",
+     "number": "12.5",
+     "title": "Enable and reset"
+    },
+    {
+     "id": "a-tool-for-giving-edges",
+     "number": "12.6",
+     "title": "A tool for giving edges"
+    },
+    {
+     "id": "does-the-reset-wait",
+     "number": "12.7",
+     "title": "Does the reset wait?"
+    },
+    {
+     "id": "how-fast-can-the-clock-go",
+     "number": "12.8",
+     "title": "How fast can the clock go?"
+    },
+    {
+     "id": "exercises",
+     "number": "12.9",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Put F8 and 19 into an adder and 11 comes out. Take the F8 away and the 11 is gone. The adder has no idea that it was ever there."
+  },
+  {
+   "slug": "a-running-total",
+   "kind": "chapter",
+   "number": "13",
+   "title": "A Running Total",
+   "part": 2,
+   "sections": [
+    {
+     "id": "a-register",
+     "number": "13.1",
+     "title": "A register"
+    },
+    {
+     "id": "the-loop",
+     "number": "13.2",
+     "title": "The loop"
+    },
+    {
+     "id": "only-when-theres-a-byte",
+     "number": "13.3",
+     "title": "Only when there’s a byte"
+    },
+    {
+     "id": "what-if-everything-happens-at-once",
+     "number": "13.4",
+     "title": "What if everything happens at once?"
+    },
+    {
+     "id": "in-circt",
+     "number": "13.5",
+     "title": "In circt"
+    },
+    {
+     "id": "the-sum-from-chapter-1",
+     "number": "13.6",
+     "title": "The sum from Chapter 1"
+    },
+    {
+     "id": "before-the-edge-and-after-it",
+     "number": "13.7",
+     "title": "Before the edge and after it"
+    },
+    {
+     "id": "drawing-pictures-of-signals",
+     "number": "13.8",
+     "title": "Drawing pictures of signals"
+    },
+    {
+     "id": "exercises",
+     "number": "13.9",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Chapter 1 asked for “somewhere to write the running total, where it stays until you change it”. We can now build it."
+  },
+  {
+   "slug": "one-bit-at-a-time",
+   "kind": "chapter",
+   "number": "14",
+   "title": "One Bit at a Time",
+   "part": 2,
+   "sections": [
+    {
+     "id": "a-register-that-slides",
+     "number": "14.1",
+     "title": "A register that slides"
+    },
+    {
+     "id": "a-counter",
+     "number": "14.2",
+     "title": "A counter"
+    },
+    {
+     "id": "trying-the-parts",
+     "number": "14.3",
+     "title": "Trying the parts"
+    },
+    {
+     "id": "whos-in-charge",
+     "number": "14.4",
+     "title": "Who’s in charge?"
+    },
+    {
+     "id": "the-whole-link",
+     "number": "14.5",
+     "title": "The whole link"
+    },
+    {
+     "id": "being-a-nuisance",
+     "number": "14.6",
+     "title": "Being a nuisance"
+    },
+    {
+     "id": "exercises",
+     "number": "14.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Our machine takes in a byte on eight wires. Inside a chip that’s fine. But suppose the bytes come from another machine across the room."
+  },
+  {
+   "slug": "boxes-with-numbers-on-them",
+   "kind": "chapter",
+   "number": "15",
+   "title": "Boxes with Numbers on Them",
+   "part": 3,
+   "sections": [
+    {
+     "id": "whats-inside",
+     "number": "15.1",
+     "title": "What’s inside"
+    },
+    {
+     "id": "a-memory-you-can-write-to",
+     "number": "15.2",
+     "title": "A memory you can write to"
+    },
+    {
+     "id": "a-memory-you-can-only-read",
+     "number": "15.3",
+     "title": "A memory you can only read"
+    },
+    {
+     "id": "copying",
+     "number": "15.4",
+     "title": "Copying"
+    },
+    {
+     "id": "going-past-the-end",
+     "number": "15.5",
+     "title": "Going past the end"
+    },
+    {
+     "id": "exercises",
+     "number": "15.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "In Chapter 1, the list was in a memory, a row of numbered boxes. Up to now the testbench has been playing the part of the memory."
+  },
+  {
+   "slug": "boxes-full-of-instructions",
+   "kind": "chapter",
+   "number": "16",
+   "title": "Boxes Full of Instructions",
+   "part": 3,
+   "sections": [
+    {
+     "id": "following-a-list-of-orders",
+     "number": "16.1",
+     "title": "Following a list of orders"
+    },
+    {
+     "id": "keeping-your-place",
+     "number": "16.2",
+     "title": "Keeping your place"
+    },
+    {
+     "id": "boxes-that-arent-there",
+     "number": "16.3",
+     "title": "Boxes that aren’t there"
+    },
+    {
+     "id": "walking-through-the-program",
+     "number": "16.4",
+     "title": "Walking through the program"
+    },
+    {
+     "id": "turning-a-code-into-signals",
+     "number": "16.5",
+     "title": "Turning a code into signals"
+    },
+    {
+     "id": "exercises",
+     "number": "16.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "So far we’ve thought of the bytes in a memory as numbers to be added. A byte is only eight bits, though, and it means whatever we decide it should mean."
+  },
+  {
+   "slug": "a-few-boxes-close-at-hand",
+   "kind": "chapter",
+   "number": "17",
+   "title": "A Few Boxes Close at Hand",
+   "part": 3,
+   "sections": [
+    {
+     "id": "looking-in-two-boxes-at-once",
+     "number": "17.1",
+     "title": "Looking in two boxes at once"
+    },
+    {
+     "id": "registers-and-an-alu",
+     "number": "17.2",
+     "title": "Registers and an ALU"
+    },
+    {
+     "id": "trying-it",
+     "number": "17.3",
+     "title": "Trying it"
+    },
+    {
+     "id": "what-tells-it-what-to-do",
+     "number": "17.4",
+     "title": "What tells it what to do?"
+    },
+    {
+     "id": "exercises",
+     "number": "17.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "When you work at a desk, you keep the things you’re using on the desk and the rest in a cupboard. Machines do the same."
+  },
+  {
+   "slug": "a-pile-of-plates",
+   "kind": "chapter",
+   "number": "18",
+   "title": "A Pile of Plates",
+   "part": 3,
+   "sections": [
+    {
+     "id": "a-pointer-to-the-top",
+     "number": "18.1",
+     "title": "A pointer to the top"
+    },
+    {
+     "id": "too-many-and-too-few",
+     "number": "18.2",
+     "title": "Too many and too few"
+    },
+    {
+     "id": "trying-to-break-it",
+     "number": "18.3",
+     "title": "Trying to break it"
+    },
+    {
+     "id": "exercises",
+     "number": "18.4",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Here’s a problem that turns up in programs. Suppose there’s a piece of work that you need in several places, such as adding up a list."
+  },
+  {
+   "slug": "putting-someone-in-charge",
+   "kind": "chapter",
+   "number": "19",
+   "title": "Putting Someone in Charge",
+   "part": 4,
+   "sections": [
+    {
+     "id": "an-agreement",
+     "number": "19.1",
+     "title": "An agreement"
+    },
+    {
+     "id": "how-wide-is-the-count",
+     "number": "19.2",
+     "title": "How wide is the count?"
+    },
+    {
+     "id": "what-the-machine-has-to-remember",
+     "number": "19.3",
+     "title": "What the machine has to remember"
+    },
+    {
+     "id": "three-parts-in-step",
+     "number": "19.4",
+     "title": "Three parts in step"
+    },
+    {
+     "id": "watching-it",
+     "number": "19.5",
+     "title": "Watching it"
+    },
+    {
+     "id": "what-is-always-true",
+     "number": "19.6",
+     "title": "What is always true"
+    },
+    {
+     "id": "exercises",
+     "number": "19.7",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Until now the testbench has decided when there’s a byte to add and when the list is finished. We’re going to hand that over to the machine."
+  },
+  {
+   "slug": "sharing-the-memory",
+   "kind": "chapter",
+   "number": "20",
+   "title": "Sharing the Memory",
+   "part": 4,
+   "sections": [
+    {
+     "id": "whose-turn-is-it",
+     "number": "20.1",
+     "title": "Whose turn is it?"
+    },
+    {
+     "id": "the-machine",
+     "number": "20.2",
+     "title": "The machine"
+    },
+    {
+     "id": "trying-it",
+     "number": "20.3",
+     "title": "Trying it"
+    },
+    {
+     "id": "a-puzzle",
+     "number": "20.4",
+     "title": "A puzzle"
+    },
+    {
+     "id": "exercises",
+     "number": "20.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The scanner asks for bytes, and it’s time to give it a real memory to ask. That sounds like a matter of a few wires."
+  },
+  {
+   "slug": "trying-to-break-it",
+   "kind": "chapter",
+   "number": "21",
+   "title": "Trying to Break It",
+   "part": 4,
+   "sections": [
+    {
+     "id": "knowing-the-right-answer",
+     "number": "21.1",
+     "title": "Knowing the right answer"
+    },
+    {
+     "id": "checking-every-step",
+     "number": "21.2",
+     "title": "Checking every step"
+    },
+    {
+     "id": "choosing-the-numbers",
+     "number": "21.3",
+     "title": "Choosing the numbers"
+    },
+    {
+     "id": "a-mistake-that-the-answer-doesnt-show",
+     "number": "21.4",
+     "title": "A mistake that the answer doesn’t show"
+    },
+    {
+     "id": "exercises",
+     "number": "21.5",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "The machine has added up three bytes and got the right answer. Does that mean it works?"
+  },
+  {
+   "slug": "towards-a-real-chip",
+   "kind": "chapter",
+   "number": "22",
+   "title": "Towards a Real Chip",
+   "part": 5,
+   "sections": [
+    {
+     "id": "translating-a-circuit",
+     "number": "22.1",
+     "title": "Translating a circuit"
+    },
+    {
+     "id": "the-same-inputs-to-both",
+     "number": "22.2",
+     "title": "The same inputs to both"
+    },
+    {
+     "id": "trying-everything",
+     "number": "22.3",
+     "title": "Trying everything"
+    },
+    {
+     "id": "reading-some-verilog",
+     "number": "22.4",
+     "title": "Reading some Verilog"
+    },
+    {
+     "id": "what-happens-next",
+     "number": "22.5",
+     "title": "What happens next"
+    },
+    {
+     "id": "exercises",
+     "number": "22.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "All our circuits have lived in a simulator. We describe a component, the simulator works out what it would do, and we check the answer."
+  },
+  {
+   "slug": "the-same-sum-by-following-orders",
+   "kind": "chapter",
+   "number": "23",
+   "title": "The Same Sum, by Following Orders",
+   "part": 5,
+   "sections": [
+    {
+     "id": "whats-inside",
+     "number": "23.1",
+     "title": "What’s inside"
+    },
+    {
+     "id": "one-thing-at-a-time",
+     "number": "23.2",
+     "title": "One thing at a time"
+    },
+    {
+     "id": "following-one-instruction",
+     "number": "23.3",
+     "title": "Following one instruction"
+    },
+    {
+     "id": "counting-the-cycles",
+     "number": "23.4",
+     "title": "Counting the cycles"
+    },
+    {
+     "id": "do-they-agree",
+     "number": "23.5",
+     "title": "Do they agree?"
+    },
+    {
+     "id": "exercises",
+     "number": "23.6",
+     "title": "Exercises"
+    }
+   ],
+   "summary": "Our machine does one job. If you’d rather have the largest byte than the sum, you have to change the circuit."
+  },
+  {
+   "slug": "setting-up",
+   "kind": "appendix",
+   "number": "A",
+   "title": "Setting Up",
+   "part": 0,
+   "sections": [
+    {
+     "id": "what-you-need",
+     "number": "A.1",
+     "title": "What you need"
+    },
+    {
+     "id": "fetching-the-project",
+     "number": "A.2",
+     "title": "Fetching the project"
+    },
+    {
+     "id": "changing-a-lab",
+     "number": "A.3",
+     "title": "Changing a lab"
+    },
+    {
+     "id": "for-chapter-22",
+     "number": "A.4",
+     "title": "For Chapter 22"
+    },
+    {
+     "id": "what-you-should-see",
+     "number": "A.5",
+     "title": "What you should see"
+    }
+   ],
+   "summary": "You need this appendix before you run the first program in Chapter 3."
+  },
+  {
+   "slug": "answers-to-selected-exercises",
+   "kind": "appendix",
+   "number": "B",
+   "title": "Answers to Selected Exercises",
+   "part": 0,
+   "sections": [
+    {
+     "id": "chapter-1",
+     "number": "B.1",
+     "title": "Chapter 1"
+    },
+    {
+     "id": "chapter-2",
+     "number": "B.2",
+     "title": "Chapter 2"
+    },
+    {
+     "id": "chapter-3",
+     "number": "B.3",
+     "title": "Chapter 3"
+    },
+    {
+     "id": "chapter-4",
+     "number": "B.4",
+     "title": "Chapter 4"
+    },
+    {
+     "id": "chapter-5",
+     "number": "B.5",
+     "title": "Chapter 5"
+    },
+    {
+     "id": "chapter-6",
+     "number": "B.6",
+     "title": "Chapter 6"
+    },
+    {
+     "id": "chapter-7",
+     "number": "B.7",
+     "title": "Chapter 7"
+    },
+    {
+     "id": "chapter-8",
+     "number": "B.8",
+     "title": "Chapter 8"
+    },
+    {
+     "id": "chapter-9",
+     "number": "B.9",
+     "title": "Chapter 9"
+    },
+    {
+     "id": "chapter-10",
+     "number": "B.10",
+     "title": "Chapter 10"
+    },
+    {
+     "id": "chapter-11",
+     "number": "B.11",
+     "title": "Chapter 11"
+    },
+    {
+     "id": "chapter-12",
+     "number": "B.12",
+     "title": "Chapter 12"
+    },
+    {
+     "id": "chapter-13",
+     "number": "B.13",
+     "title": "Chapter 13"
+    },
+    {
+     "id": "chapter-14",
+     "number": "B.14",
+     "title": "Chapter 14"
+    },
+    {
+     "id": "chapter-15",
+     "number": "B.15",
+     "title": "Chapter 15"
+    },
+    {
+     "id": "chapter-16",
+     "number": "B.16",
+     "title": "Chapter 16"
+    },
+    {
+     "id": "chapter-17",
+     "number": "B.17",
+     "title": "Chapter 17"
+    },
+    {
+     "id": "chapter-18",
+     "number": "B.18",
+     "title": "Chapter 18"
+    },
+    {
+     "id": "chapter-19",
+     "number": "B.19",
+     "title": "Chapter 19"
+    },
+    {
+     "id": "chapter-20",
+     "number": "B.20",
+     "title": "Chapter 20"
+    },
+    {
+     "id": "chapter-21",
+     "number": "B.21",
+     "title": "Chapter 21"
+    },
+    {
+     "id": "chapter-22",
+     "number": "B.22",
+     "title": "Chapter 22"
+    },
+    {
+     "id": "chapter-23",
+     "number": "B.23",
+     "title": "Chapter 23"
+    }
+   ],
+   "summary": "Try the exercise before you look here. If your answer is different, don’t assume that yours is wrong until you’ve found out where the two part company."
+  },
+  {
+   "slug": "port-reference",
+   "kind": "appendix",
+   "number": "C",
+   "title": "Port Reference",
+   "part": 0,
+   "sections": [],
+   "summary": "These are the ports of the library components used in the book, at their default widths."
+  },
+  {
+   "slug": "lab-files",
+   "kind": "appendix",
+   "number": "D",
+   "title": "Lab Files",
+   "part": 0,
+   "sections": [],
+   "summary": ""
+  }
+ ]
+}

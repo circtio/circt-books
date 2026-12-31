@@ -1,0 +1,201 @@
+<p>We have a circuit that draws pictures and a processor. They’ve never met. In this chapter we put them on a board together with some memory, and add a small program that runs when the power comes on.</p>
+<h2 id="who-lives-where"><span class="number">17.1</span> Who lives where</h2>
+<p>The processor sees 65,536 boxes, and somebody has to decide which chip answers for which of them. You did this in <a href="../../apple-ii/">Volume 4</a>, and it’s no different here.</p>
+<div class="table-wrap" id="tab-map17"><table>
+<caption><b>Table 17.1</b> The addresses of the Game Boy.</caption><thead>
+<tr>
+<th scope="col">Boxes</th>
+<th scope="col">Who answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0000</code> to <code>7FFF</code></td>
+<td>the ROM in the cartridge</td>
+</tr>
+<tr>
+<td><code>8000</code> to <code>9FFF</code></td>
+<td>the picture memory, 8K</td>
+</tr>
+<tr>
+<td><code>A000</code> to <code>BFFF</code></td>
+<td>the cartridge again: some have a RAM</td>
+</tr>
+<tr>
+<td><code>C000</code> to <code>DFFF</code></td>
+<td>the working memory, 8K</td>
+</tr>
+<tr>
+<td><code>E000</code> to <code>FDFF</code></td>
+<td>the working memory once more</td>
+</tr>
+<tr>
+<td><code>FE00</code> to <code>FE9F</code></td>
+<td>the figures of Part IV</td>
+</tr>
+<tr>
+<td><code>FF00</code> to <code>FF7F</code></td>
+<td>the devices</td>
+</tr>
+<tr>
+<td><code>FF80</code> to <code>FFFE</code></td>
+<td>127 boxes of quick memory</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The working memory shows up a second time at <code>E000</code> because nobody looks at that address bit. Leaving out the comparison saved a few gates, and as long as no program uses it, no harm is done.</p>
+
+
+<figure class="listing" id="lst-bus17"><figcaption><span><b>Listing 17.1</b> Selecting a chip, by the highest bits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/17_board.rb#L113-L123">17_board.rb</a></figcaption><pre data-lang="ruby" data-start="113"><code>    in_video = local(:in_video, bus[15..13] == 4, width: 1)
+    in_work = local(:in_work, bus[15..14] == 3, width: 1)
+    boot_box &lt;= bus[7..0]
+    work_box &lt;= bus[12..0]
+    work_we &lt;= writes &amp; in_work
+    video_box &lt;= mux(drawing, screen_box, bus[12..0])
+    video_we &lt;= writes &amp; in_video &amp; ~drawing
+    on_boot = booting &amp; (bus[15..8] == 0)
+    on_bus = local(:on_bus, mux(on_boot, from_boot,
+                   mux(in_video, from_video | drawing.replicate(8),
+                   mux(in_work, from_work, from_cart))), width: 8)</code></pre></figure>
+
+
+<p>As with the tiles, everything works at the pace of the memory: it’s asked in one tick and answers in the next. The processor has four ticks for a cycle. It puts the address on the wires in the first, has the answer in the second, and uses it in the fourth. Nothing is tight. In the fourth tick it also writes.</p>
+<h2 id="two-who-want-the-same-memory"><span class="number">17.2</span> Two who want the same memory</h2>
+<p>The picture memory is shared by the processor and the screen circuit, and it has only one set of address wires. In the Apple II we solved this by taking turns, a cycle for each. Here the screen needs the memory more often, and so the rule is a harsh one: while a line is being drawn, the memory belongs to the screen. The processor’s writes are ignored, and if it reads, it gets <code>FF</code>.</p>
+<p><code>drawing.replicate(8)</code> in the listing does the second part. An OR with eight ones is <code>FF</code>.</p>
+<p>So a program may write there only when nothing is being drawn. That’s after the end of each line for a moment, and in the ten lines below the picture. In <a href="../the-picture-can-be-interrupted-too/">Chapter 20</a> we’ll see how a program finds out.</p>
+<h2 id="the-registers-of-the-picture"><span class="number">17.3</span> The registers of the picture</h2>
+<p><code>scx</code>, <code>scy</code>, <code>control</code>, the palette and the others were inputs until now, and Ruby put numbers there. They become registers that a program can write to.</p>
+
+
+<figure class="listing" id="lst-video17"><figcaption><span><b>Listing 17.2</b> What can be read from <code>FF40</code> to <code>FF4B</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/17_video.rb#L22-L25">17_video.rb</a></figcaption><pre data-lang="ruby" data-start="22"><code>    dout &lt;= case_select(addr, {
+      0x40 =&gt; control, 0x42 =&gt; scy, 0x43 =&gt; scx, 0x44 =&gt; line,
+      0x47 =&gt; bgp, 0x4a =&gt; wy, 0x4b =&gt; wx
+    }, default: lit(0xff, width: 8))</code></pre></figure>
+
+
+<div class="table-wrap" id="tab-video17"><table>
+<caption><b>Table 17.2</b> The numbers for the picture.</caption><thead>
+<tr>
+<th scope="col">Address</th>
+<th scope="col">Name</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FF40</code></td>
+<td><code>control</code></td>
+<td>the eight switches of <a href="../a-window-on-top/">Chapter 7</a></td>
+</tr>
+<tr>
+<td><code>FF42</code>, <code>FF43</code></td>
+<td><code>scy</code>, <code>scx</code></td>
+<td>where the screen lies on the map</td>
+</tr>
+<tr>
+<td><code>FF44</code></td>
+<td><code>line</code></td>
+<td>the line that’s being drawn (only for reading)</td>
+</tr>
+<tr>
+<td><code>FF47</code></td>
+<td><code>bgp</code></td>
+<td>the palette of the background</td>
+</tr>
+<tr>
+<td><code>FF4A</code>, <code>FF4B</code></td>
+<td><code>wy</code>, <code>wx</code></td>
+<td>the corner of the window</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>One thing you write to changes the picture at the next dot. It isn’t necessary to wait for anything.</p>
+<h2 id="what-happens-first"><span class="number">17.4</span> What happens first?</h2>
+<p>When the power comes on, PC is 0. All the memories are full of rubbish. Something has to be there that clears up and starts the program on the cartridge. In the Apple II it was the Monitor. Here it’s a ROM of 256 bytes inside the processor chip, and it covers the first 256 boxes of the cartridge.</p>
+<p>When it’s finished, it has to disappear, because the cartridge wants to use these boxes for itself. So there’s a flip-flop, <code>booting</code>, that’s 1 after a reset. If a program writes a 1 to <code>FF50</code>, it goes to 0.</p>
+
+
+<figure class="listing" id="lst-booting17"><figcaption><span><b>Listing 17.3</b> Once it’s 0, there’s no way back, except by switching off.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/17_board.rb#L134">17_board.rb</a></figcaption><pre data-lang="ruby" data-start="134"><code>    booting &lt;= booting &amp; ~(io_we &amp; (low == 0x50) &amp; from_cpu[0])</code></pre></figure>
+
+
+<p>Now there’s a puzzle. The program in this ROM switches off the ROM that it’s in. Where does the next instruction come from? It comes from the cartridge, from the following address. The designers put the last instruction of the boot ROM at <code>00FE</code>. After it PC is <code>0100</code>, and that’s where every cartridge begins.</p>
+
+
+<figure class="listing" id="lst-leave17"><figcaption><span><b>Listing 17.4</b> The end of our boot program: <code>LD A,1</code> and <code>LDH ($50),A</code> in the last four boxes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/17_boot_rom.rb#L63">17_boot_rom.rb</a></figcaption><pre data-lang="ruby" data-start="63"><code>              " .ORG $FC\nLEAVE: LD A,1\n LDH ($50),A\n", {}, size: 256)</code></pre></figure>
+
+
+<h2 id="our-own-boot-program"><span class="number">17.5</span> Our own boot program</h2>
+<p>The program in the real machine belongs to Nintendo. It lets their name slide down the screen, plays two notes, and compares the name with a copy that has to be in the cartridge. If they aren’t the same, it stops. That way nobody could sell a game without using the name, and the lawyers could deal with the rest.</p>
+<p>We write our own. It clears the picture memory, puts ten letters into it, and lets them slide down.</p>
+
+
+<figure class="listing" id="lst-boot17"><figcaption><span><b>Listing 17.5</b> Clearing 8K, from the top down, and unpacking the letters.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/17_boot_rom.rb#L10-L25">17_boot_rom.rb</a></figcaption><pre data-lang="asm" data-start="10"><code>  START:  LD SP,$FFFE
+          XOR A
+          LD HL,$9FFF
+  CLEAR:  LD (HL-),A       ; 8192 boxes, from the top down
+          BIT 7,H
+          JR NZ,CLEAR
+
+          LD HL,$8010      ; tiles 1 to 10
+          LD DE,LETTERS
+  UNPACK: LD A,(DE)        ; each byte twice: only light and dark
+          INC DE
+          LD (HL+),A
+          LD (HL+),A
+          LD A,L
+          CP $B0
+          JR NZ,UNPACK</code></pre></figure>
+
+
+<p>The first loop is a nice trick with the addresses. HL goes down from <code>9FFF</code>. As soon as it reaches <code>7FFF</code>, bit 7 of H is 0, and that’s how the loop knows that it’s done. No counter is necessary.</p>
+<p>The letters are stored with a single byte for each row, since a letter has only two shades. The loop writes each byte twice, for both planes.</p>
+
+
+<figure class="listing" id="lst-slide17"><figcaption><span><b>Listing 17.6</b> Wait until the picture is finished, then move it by a line.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/17_boot_rom.rb#L40-L48">17_boot_rom.rb</a></figcaption><pre data-lang="asm" data-start="40"><code>  SLIDE:  LDH A,(LINE)     ; wait for the end of the picture
+          CP 144
+          JR NZ,SLIDE
+          LD B,30          ; and then for the next line
+  LINGER: DEC B
+          JR NZ,LINGER
+          LDH A,(SCY)
+          DEC A
+          LDH (SCY),A</code></pre></figure>
+
+
+<p>This is how you wait for a circuit without interrupts: you ask again and again, until <code>line</code> is 144. Then the picture has just been finished. <code>LINGER</code> passes the time until line 145, or the loop would come round and see 144 a second time.</p>
+<figure id="fig-slide17"><img src="../images/17_slide.png" alt="On its way down." style="width:60%" loading="lazy"><figcaption><b>Figure 17.1</b> On its way down.</figcaption></figure>
+<h2 id="the-cartridge-has-its-turn"><span class="number">17.6</span> The cartridge has its turn</h2>
+<p>For a cartridge we take a ROM of 32K. The program in the lab adds a line below the ten letters.</p>
+
+
+<figure class="listing" id="lst-hello17"><figcaption><span><b>Listing 17.7</b> The first program on a cartridge.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/17_start.rb#L7-L21">17_start.rb</a></figcaption><pre data-lang="asm" data-start="7"><code>          LD HL,$9A05
+          LD DE,TEXT
+  WAIT:   LDH A,($44)      ; write only while the picture rests
+          CP 145
+          JR NZ,WAIT
+  NEXT:   LD A,(DE)
+          AND A
+          JR Z,STOP
+          LD (HL+),A
+          INC DE
+          JR NEXT
+  STOP:   JR STOP
+  TEXT:   .BYTE 1,2,3,4,0
+END
+</code></pre></figure>
+
+
+<pre data-lang="out"><code>the cartridge has its turn after 130 pictures</code></pre>
+<figure id="fig-hello17"><img src="../images/17_hello.png" alt="The program on the cartridge has written the second word." style="width:60%" loading="lazy"><figcaption><b>Figure 17.2</b> The program on the cartridge has written the second word.</figcaption></figure>
+<p>The letters are still in the picture memory as tiles 1 to 10, so the cartridge only needs to write the numbers 1 to 4.</p>
+<p>A processor, a screen, five memories and a program: it’s a computer. For our experiments two seconds of sliding letters are too long, so there’s <code>quick_boot</code>, a boot program with two instructions. And <code>console</code> makes such a machine from a program, in one line.</p>
+<h2 id="exercises"><span class="number">17.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-17-1"><p><a href="#ex-17-1" class="exercise-number">17.1</a> Which chip answers for <code>A123</code>, <code>D800</code>, <code>FF44</code> and <code>F800</code>? For the last one, which box is it?</p>
+</div><div class="exercise" id="ex-17-2"><p><a href="#ex-17-2" class="exercise-number">17.2</a> How many cycles does it take to clear 8192 boxes with the loop in the boot ROM? <code>LD (HL-),A</code> and <code>BIT 7,H</code> take 2 each, the jump 3. How long is that in pictures?</p>
+</div><div class="exercise" id="ex-17-3"><p><a href="#ex-17-3" class="exercise-number">17.3</a> The boot program writes 100 to <code>scy</code> and counts down to 0. Where are the letters at the beginning?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-17-4"><p><a href="#ex-17-4" class="exercise-number">17.4</a> Change the boot program so that another word comes in from the side.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-17-5"><p><a href="#ex-17-5" class="exercise-number">17.5</a> In the time of the Game Boy people read the contents of the boot ROM by opening the chip and photographing it, bit by bit. Why couldn’t they just use a program?</p>
+</div><div class="exercise" id="ex-17-6"><p><a href="#ex-17-6" class="exercise-number">17.6</a> What would happen if a program wrote 1 to <code>FF50</code> from somewhere in the middle of the boot ROM?</p>
+</div></div>

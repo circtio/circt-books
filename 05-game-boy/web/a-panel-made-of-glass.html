@@ -1,0 +1,100 @@
+<p>The Apple II sent its picture over one wire to a television, and we built a television to see it. The Game Boy has its own screen, a flat piece of glass with 23,040 dots that can turn dark. It’s called a <em>liquid crystal display</em>. There’s no spot that flies over the glass. Each dot has a place, with a row and a column, and it’s switched by wires that run along the rows and columns. So the signal can be simpler too. We don’t need gaps in it to tell the panel where a line ends. We can just say so.</p>
+<h2 id="four-wires"><span class="number">2.1</span> Four wires</h2>
+<p>The panel in this machine takes a row of dots, one after the other, pushes them into a long shift register, and when the row is complete, it puts all of it on the glass at once. That needs four signals.</p>
+<div class="table-wrap" id="tab-panel2"><table>
+<caption><b>Table 2.1</b> What the panel wants to know.</caption><thead>
+<tr>
+<th scope="col">Signal</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dot</code></td>
+<td>the shade of a dot, from 0 (light) to 3 (dark)</td>
+</tr>
+<tr>
+<td><code>shift</code></td>
+<td>there’s a dot now: push it in</td>
+</tr>
+<tr>
+<td><code>latch</code></td>
+<td>the row is complete: put it on the glass and go to the next one</td>
+</tr>
+<tr>
+<td><code>top</code></td>
+<td>the next row is the first one</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With <code>shift</code>, the circuit in front of it may take its time. If it hasn’t got the next dot yet, it leaves <code>shift</code> at 0 for a few ticks, and nothing goes wrong. The television of the Apple II would have drawn a black gap. Keep this in mind, because later on we’ll make good use of it.</p>
+<h2 id="a-panel-in-circt"><span class="number">2.2</span> A panel in circt</h2>
+<p>The real panel is a thing of glass, and we can’t describe that. Our <code>Panel</code> does what our television did in <a href="../../apple-ii/">Volume 4</a>: it writes what it sees into a notebook, which is the memory outside, where Ruby can read it. A byte has room for four dots.</p>
+
+
+<figure class="listing" id="lst-panelbyte2"><figcaption><span><b>Listing 2.1</b> Four dots make a byte.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/02_panel.rb#L22-L26">02_panel.rb</a></figcaption><pre data-lang="ruby" data-start="22"><code>  behavior do
+    write &lt;= shift &amp; (count[1..0] == 3) &amp; (count &lt; 160)
+    place &lt;= row_start + count[7..2]
+    byte &lt;= cat(three, dot)
+  end</code></pre></figure>
+
+
+<p><code>three</code> holds the last three dots. When the fourth is on the wires, the lowest two bits of <code>count</code> are 3, and then the byte goes into the notebook. A row has 40 of them, so <code>row_start</code> grows by 40 at every <code>latch</code>.</p>
+
+
+<figure class="listing" id="lst-panelcount2"><figcaption><span><b>Listing 2.2</b> What the panel remembers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/02_panel.rb#L30-L34">02_panel.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>    three &lt;= mux(shift, cat(three[3..0], dot), three)
+    count &lt;= mux(latch | top, lit(0, width: 8),
+             mux(shift &amp; (count != 255), count + 1, count))
+    row_start &lt;= mux(top, lit(0, width: 13),
+                 mux(latch &amp; (row_start &lt; 5720), row_start + 40, row_start))</code></pre></figure>
+
+
+<p>On the outside we use the same desk as in <a href="../../apple-ii/">Volume 4</a>. <code>Pocket</code> is a small extension of it: it puts a machine and the panel on one table, and it has a method <code>save</code> that makes a picture file out of the notebook, with three dots of the file for each dot of the glass. We won’t go through it here. What you need to know is how it’s used:</p>
+<pre data-lang="out"><code>desk = Pocket.new(Stripes)    # Stripes is our machine
+desk.pictures(2)              # run for two pictures
+desk.save('02_stripes')       # and look at the glass</code></pre>
+<h2 id="counting-ticks-and-lines"><span class="number">2.3</span> Counting ticks and lines</h2>
+<p>Now we need a machine that sends something. As in <a href="../../apple-ii/">Volume 4</a> it has to know where it is, so it begins with counters. A line of the Game Boy takes 456 ticks, and there are 154 lines in a picture. The glass has only 144 rows. In the other ten lines nothing is drawn.</p>
+
+
+<figure class="listing" id="lst-scan2"><figcaption><span><b>Listing 2.3</b> <code>tick</code> counts to 455, <code>line</code> to 153.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/02_scan.rb#L14-L22">02_scan.rb</a></figcaption><pre data-lang="ruby" data-start="14"><code>  behavior do
+    last &lt;= (tick == 455)
+  end
+
+  sequential clock: :clk, reset: :rst, reset_values: {tick: 0, line: 0} do
+    tick &lt;= mux(~on | last, lit(0, width: 9), tick + 1)
+    line &lt;= mux(~on, lit(0, width: 8),
+            mux(last, mux(line == 153, lit(0, width: 8), line + 1), line))
+  end</code></pre></figure>
+
+
+<p>If <code>on</code> is 0, both counters stay at the beginning. A program will use that later to switch the picture off.</p>
+<blockquote>
+<p>456 × 154 = 70,224 ticks, and 4,194,304 ÷ 70,224 = 59.7 pictures in a second</p>
+</blockquote>
+<p>A row has 160 dots, and at one dot per tick that takes 160 ticks. Why does a line last 456? The Apple II needed some time at the end of each line for the television. Here nobody needs it, or not yet. We’ll find out what the designers used it for: 80 ticks at the beginning of a line are reserved for something in Part IV, so our drawing begins at tick 80. The rest is a reserve, and it will turn out to be good to have.</p>
+<h2 id="stripes"><span class="number">2.4</span> Stripes</h2>
+<p>Our first machine has no memory at all. It works out the shade of each dot from its position.</p>
+
+
+<figure class="listing" id="lst-stripes2"><figcaption><span><b>Listing 2.4</b> Four stripes, 32 dots wide, with a frame.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/02_stripes.rb#L26-L32">02_stripes.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code>    x = local(:x, (tick - 80)[7..0], width: 8)
+    shift &lt;= (tick &gt;= 80) &amp; (tick &lt; 240) &amp; (line &lt; 144)
+    latch &lt;= (tick == 240) &amp; (line &lt; 144)
+    top &lt;= (line == 153)
+    frame = (x == 0) | (x == 159) | (line == 0) | (line == 143)
+    dot &lt;= mux(frame, 3, case_select(x[7..5], {0 =&gt; 0, 1 =&gt; 1, 2 =&gt; 2, 3 =&gt; 3},
+                                     default: 0))</code></pre></figure>
+
+
+<p><code>x[7..5]</code> is the position divided by 32, so it’s 0 for the first stripe, 1 for the second, and so on. The fifth stripe is light again. Around everything there’s a frame, one dot wide.</p>
+<figure id="fig-stripes2"><img src="../images/02_stripes.png" alt="The first picture. The frame shows that no row and no column is missing." style="width:50%" loading="lazy"><figcaption><b>Figure 2.1</b> The first picture. The frame shows that no row and no column is missing.</figcaption></figure>
+<p>The frame isn’t there for beauty. If we had started one tick too late, or counted one line too few, a side of it would be missing. It’s a good first test for any screen.</p>
+<h2 id="exercises"><span class="number">2.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-2-1"><p><a href="#ex-2-1" class="exercise-number">2.1</a> In which tick of a line is the dot with column 100 sent, in our machine?</p>
+</div><div class="exercise" id="ex-2-2"><p><a href="#ex-2-2" class="exercise-number">2.2</a> How long does a line take, in millionths of a second? And the ten lines in which nothing is drawn?</p>
+</div><div class="exercise" id="ex-2-3"><p><a href="#ex-2-3" class="exercise-number">2.3</a> The byte in the notebook for four dots with the shades 0, 1, 2, 3 is <code>1B</code>. Why? Which byte is it for 3, 3, 0, 0?</p>
+</div><div class="exercise" id="ex-2-4"><p><a href="#ex-2-4" class="exercise-number">2.4</a> Without the frame, what would you see if <code>shift</code> were 1 for 161 ticks instead of 160? Look at how <code>Panel</code> handles it.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-2-5"><p><a href="#ex-2-5" class="exercise-number">2.5</a> Draw a chessboard with squares of 16 by 16 dots. It takes one XOR.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-2-6"><p><a href="#ex-2-6" class="exercise-number">2.6</a> Why does the panel need <code>top</code>, if it could count to 144 by itself?</p>
+</div><div class="exercise" id="ex-2-7"><p><a href="#ex-2-7" class="exercise-number">2.7</a> A television has to be fed sixty times in a second or the picture disappears. The glass dots fade more slowly. What could a pocket machine gain from drawing fewer pictures?</p>
+</div></div>

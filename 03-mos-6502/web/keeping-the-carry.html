@@ -1,0 +1,106 @@
+<p>A byte holds numbers up to 255, and that isn’t much. The score in a game goes higher, and so does the number of cents in your pocket.</p>
+<p>You know what to do about it, because you learnt it at school. If a column’s sum has two digits, write down the right one and carry the other into the next column. A digit goes from 0 to 9 there. Here each “digit” is a byte, and it goes from 0 to 255, but the method is the same.</p>
+<h2 id="two-bytes-at-a-time"><span class="number">4.1</span> Two bytes at a time</h2>
+<p>Let’s add <code>03F8</code> and <code>0119</code>, which are 1016 and 281.</p>
+<pre data-lang="out"><code>        high   low
+          03    F8
+        + 01    19
+        + 1            carried
+        ----------
+          05    11</code></pre>
+<p><code>F8</code> + <code>19</code> = <code>111</code>: write down <code>11</code>, carry 1. Then <code>03</code> + <code>01</code> + 1 = <code>05</code>. The answer is <code>0511</code>, which is 1297.</p>
+<p>In <a href="../../digital-logic/">Volume 1</a> the carry went along a wire from one full adder to the next, within one sum. Here there are two sums, one after the other, on the same adder. Between them the carry has to be <em>kept</em>, and that’s what the C flag is for: it’s a register of one bit that holds the carry-out of the last sum until the next one needs it.</p>
+
+
+<figure class="listing" id="lst-add16"><figcaption><span><b>Listing 4.1</b> Adding two numbers of sixteen bits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/04_sixteen.rb#L9-L15">04_sixteen.rb</a></figcaption><pre data-lang="asm" data-start="9"><code>          CLC
+          LDA FIRST
+          ADC SECOND
+          STA TOTAL
+          LDA FIRST+1
+          ADC SECOND+1
+          STA TOTAL+1</code></pre></figure>
+
+
+<p>Clear the carry before the first sum, since there’s nothing to its right. After that, <code>ADC</code> does everything. <code>LDA</code> and <code>STA</code> come in between, and they mustn’t touch C. That’s why loads set N and Z but leave C as it is.</p>
+<p>For 32 bits, do it four times. There’s no limit. This takes 20 cycles where our own processor needed about 100.</p>
+<h2 id="subtracting"><span class="number">4.2</span> Subtracting</h2>
+<p>In <a href="../../digital-logic/taking-away/">Chapter 10 of Volume 1</a> we took a number away by inverting its bits and adding it with a carry-in of 1. What should the 6502 do with the C flag, then? It could turn it round, so that 1 means “borrow”. Some processors do. The 6502 does the simplest thing: it feeds C straight into the adder.</p>
+<blockquote>
+<p>A − M − (1 − C) = A + ~M + C</p>
+</blockquote>
+<p>So for a subtraction you must <em>set</em> the carry first, with <code>SEC</code>, and then <code>SBC</code> subtracts. Afterwards, C tells you whether there was a borrow, but the other way round from what you might expect: 1 means that there was <em>no</em> borrow.</p>
+<p>Take <code>11</code> − <code>19</code> with C = 1. <code>~19</code> is <code>E6</code>. <code>11</code> + <code>E6</code> + 1 = <code>F8</code>, with no carry out. So the answer is <code>F8</code> and C is 0: there was a borrow, since 17 is smaller than 25. If that was the low half of a larger number, the high half is next, and it starts with C = 0, which takes away one more. It works out by itself.</p>
+
+
+<figure class="listing" id="lst-sub16"><figcaption><span><b>Listing 4.2</b> Subtracting two numbers of sixteen bits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/04_sixteen.rb#L16-L22">04_sixteen.rb</a></figcaption><pre data-lang="asm" data-start="16"><code>          SEC
+          LDA FIRST
+          SBC SECOND
+          STA LEFT
+          LDA FIRST+1
+          SBC SECOND+1
+          STA LEFT+1</code></pre></figure>
+
+
+<h2 id="the-circuit"><span class="number">4.3</span> The circuit</h2>
+
+
+<figure class="listing" id="lst-carryadder"><figcaption><span><b>Listing 4.3</b> An adder for both, with a carry in and a carry out.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/04_carry.rb#L3-L18">04_carry.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class CarryAdder &lt; CIRCT::Component
+  input :a, width: 8
+  input :m, width: 8
+  input :c
+  input :subtract
+  output :sum, width: 8
+  output :carry
+
+  behavior do
+    right = local(:right, mux(subtract, ~m, m), width: 8)
+    total = local(:total, cat(lit(0, width: 1), a) +
+                          cat(lit(0, width: 1), right) + c, width: 9)
+    sum &lt;= total[7..0]
+    carry &lt;= total[8]
+  end
+end</code></pre></figure>
+
+
+<p>It’s <code>ArithUnit</code> from <a href="../../digital-logic/">Volume 1</a> with a different <code>carry_in</code>. There, a subtraction always began with 1. Here, whatever comes in on <code>c</code> is used for both.</p>
+<p>The sum is made nine bits wide, by putting a 0 in front of each number, so that the carry has somewhere to go. That’s the trick from <a href="../../digital-logic/adding-two-bytes/">Chapter 8 of Volume 1</a>.</p>
+<pre data-lang="out"><code>F8 + 19, carry in 0: 11, carry out 1
+03 + 01, carry in 1: 05, carry out 0
+11 - 19, carry in 1: F8, carry out 0
+05 - 01, carry in 0: 03, carry out 1
+05 - 01, carry in 1: 04, carry out 1</code></pre>
+<p>The first two lines are the sum that we did by hand. In the last two you can see what happens if you forget the <code>SEC</code>: 5 − 1 is 3 if C was 0, and 4 if it was 1.</p>
+<h2 id="in-the-model"><span class="number">4.4</span> In the model</h2>
+
+
+<figure class="listing" id="lst-addm"><figcaption><span><b>Listing 4.4</b> How the model adds.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L136-L142">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="136"><code>  def add(byte)
+    total = @a + byte + @c
+    signed_total = signed(@a) + signed(byte) + @c
+    @v = signed_total.between?(-128, 127) ? 0 : 1
+    @c = total / 256
+    @a = seen(total % 256)
+  end</code></pre></figure>
+
+
+<p>The model uses ordinary numbers. <code>total</code> is the sum, <code>@c</code> is what’s over after dividing by 256, and <code>seen</code> sets the other flags. The two lines about <code>signed_total</code> are for the V flag, in the next chapter.</p>
+<p>And how does it subtract?</p>
+
+
+<figure class="listing" id="lst-sbcm"><figcaption><span><b>Listing 4.5</b> How the model subtracts.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L114">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="114"><code>    when 'SBC' then @d == 1 ? subtract_in_tens(byte) : add(255 - byte)</code></pre></figure>
+
+
+<p><code>255 - byte</code> is the same number as inverting all the bits, so the model subtracts by calling <code>add</code>. (The question about <code>@d</code> is for <a href="../counting-in-tens/">Chapter 7</a>.)</p>
+<h2 id="trying-it"><span class="number">4.5</span> Trying it</h2>
+<p><code>04_sixteen.rb</code> runs both programs on the model.</p>
+<pre data-lang="out"><code>1000 + 24 = 1024, 1000 - 24 = 976, 43 cycles
+1016 + 281 = 1297, 1016 - 281 = 735, 43 cycles
+255 + 1 = 256, 255 - 1 = 254, 43 cycles
+5 + 6 = 11, 5 - 6 = 65535, 43 cycles</code></pre>
+<p>The last one goes below zero, and comes out as 65535. It’s the same as in <a href="../../digital-logic/">Volume 1</a>, where 5 − 6 was 255, except that the wheel has 65,536 places now. If you read it as a signed number of sixteen bits, it’s −1.</p>
+<h2 id="exercises"><span class="number">4.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-4-1"><p><a href="#ex-4-1" class="exercise-number">4.1</a> Add <code>12C8</code> and <code>00FF</code> by hand, in two steps, and write down C after each.</p>
+</div><div class="exercise" id="ex-4-2"><p><a href="#ex-4-2" class="exercise-number">4.2</a> Work out <code>0400</code> − <code>0001</code> in the same way. What is C after the low halves?</p>
+</div><div class="exercise" id="ex-4-3"><p><a href="#ex-4-3" class="exercise-number">4.3</a> What does <code>SBC</code> do if you forget the <code>SEC</code>, and C happens to be 1? And if it happens to be 0? Why is that a hard mistake to find?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-4-4"><p><a href="#ex-4-4" class="exercise-number">4.4</a> Write a program that adds two numbers of 32 bits, with a loop. What must the instructions that count the rounds leave alone? Does <code>CPX</code> leave it alone? Do <code>INX</code> and <code>DEX</code>?</p>
+</div><div class="exercise" id="ex-4-5"><p><a href="#ex-4-5" class="exercise-number">4.5</a> Write a program that changes the sign of a 16-bit number.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-4-6"><p><a href="#ex-4-6" class="exercise-number">4.6</a> Some processors have a flag that means “borrow”, and set it to 1 when a subtraction needed one. Draw the extra gates that you need for that. Why might the makers of the 6502 have left them out?</p>
+</div></div>

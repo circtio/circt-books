@@ -1,0 +1,94 @@
+<p>To load from <code>0320</code> plus X, the processor has to do a 16-bit sum. It has an adder for eight bits. It could do the low half in one cycle and the high half in the next. That would take two cycles, and nearly always the second would be for nothing, since if there’s no carry the high half stays as it is.</p>
+<p>The people who made the 6502 found a way to save that cycle most of the time.</p>
+<h2 id="time-to-add"><span class="number">12.1</span> Time to add</h2>
+<p>Here’s <code>LDA $0320,X</code>, cycle by cycle.</p>
+<ol>
+<li>Fetch the opcode.</li>
+<li>Read <code>20</code>, the low half.</li>
+<li>Read <code>03</code>, the high half. <em>While that’s happening</em>, add X to the low half.</li>
+<li>Now we have the high half, and the sum of the low half and X. Put them on the pins and read.</li>
+</ol>
+<p>This is where it pays that the low half comes first. If the address were stored the other way round, there’d be nothing to add in cycle 3.</p>
+<p>But there may have been a carry. If X is <code>F0</code>, then <code>20</code> + <code>F0</code> is <code>110</code>: the low half is <code>10</code>, and the high half should go up from <code>03</code> to <code>04</code>. In cycle 4 the processor has <code>03</code> and <code>10</code> on its pins. It’s reading box <code>0310</code> when it ought to be reading <code>0410</code>.</p>
+<p>So it’s a guess: <em>let’s hope that it’s in the same page</em>. If it was right, we have the number after four cycles. If it was wrong, throw the number away, put the high half right, and read again. That’s the fifth cycle that we saw in <a href="../saying-where-the-number-is/">Chapter 2</a>.</p>
+<blockquote>
+<p>four cycles if the list stays in one page, five if it goes over the edge</p>
+</blockquote>
+<h2 id="the-circuit"><span class="number">12.2</span> The circuit</h2>
+<p>We’ll call the new state <code>GUESS</code>.</p>
+
+
+<figure class="listing" id="lst-near"><figcaption><span><b>Listing 12.1</b> Adding X or Y to the low half.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/12_cpu.rb#L80-L81">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="80"><code>    index &lt;= mux(by_y, y, x)
+    near &lt;= cat(lit(0, width: 1), lo) + cat(lit(0, width: 1), index)</code></pre></figure>
+
+
+<p><code>near</code> has nine bits. The leftmost one is the carry, and it says that the guess is wrong. The adder is a separate one. We could borrow the ALU, as the real chip does, since the ALU isn’t busy at that moment. But then its inputs would need more multiplexers, and it would be harder to follow.</p>
+
+
+<figure class="listing" id="lst-lohi12"><figcaption><span><b>Listing 12.2</b> The address, with an index.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/12_cpu.rb#L135-L144">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="135"><code>    lo &lt;= case_select(state, {
+      SECOND =&gt; data_in,
+      THIRD =&gt; mux(way == ABSOLUTE_I, near[7..0], lo),
+      INDEX =&gt; near[7..0]
+    }, default: lo)
+    hi &lt;= case_select(state, {
+      SECOND =&gt; lit(0, width: 8), THIRD =&gt; data_in,
+      GUESS =&gt; hi + crossed
+    }, default: hi)
+    crossed &lt;= near[8]</code></pre></figure>
+
+
+<p>In <code>THIRD</code>, <code>lo</code> takes the sum, and <code>crossed</code> takes the carry. In <code>GUESS</code>, <code>hi</code> goes up by 1 if there was a carry, and by 0 if there wasn’t.</p>
+
+
+<figure class="listing" id="lst-next12"><figcaption><span><b>Listing 12.3</b> After the guess.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/12_cpu.rb#L94-L96">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="94"><code>      THIRD =&gt; mux(way == ABSOLUTE_I, GUESS, act),
+      INDEX =&gt; act,
+      GUESS =&gt; mux(stores, WRITE, mux(crossed, READ, FETCH))</code></pre></figure>
+
+
+<p>If the guess was right, <code>data</code> already has the number, and it goes back to <code>FETCH</code>. If not, it goes to <code>READ</code>, and by then <code>hi</code> has been put right.</p>
+<h2 id="a-store-cant-guess"><span class="number">12.3</span> A store can’t guess</h2>
+<p>What about <code>STA $0320,X</code>? It has a guess to make too. But if it wrote A into the wrong box, that couldn’t be put right. The old number in that box would be gone.</p>
+<p>So a store never writes on a guess. It does the read in <code>GUESS</code>, throws away whatever comes, and writes in the next cycle, whether the guess was right or not. <code>STA $0320,X</code> always takes five cycles.</p>
+<p>That’s a rule worth keeping. You can guess as long as it does no harm to be wrong. Reading is harmless, nearly always. Writing isn’t.</p>
+<h2 id="page-zero"><span class="number">12.4</span> Page zero</h2>
+<p><code>LDA $20,X</code> stays in page zero, so there’s nothing to guess. But the address has only one byte, so there’s no cycle in which the processor is waiting for the high half and could add at the same time. It needs one of its own. That’s the state <code>INDEX</code>. What’s on the pins meanwhile? The processor has to read something, and it reads box <code>20</code>, without the X.</p>
+<p>The carry is dropped, since <code>hi</code> stays 0. That’s why it goes round and round in page zero.</p>
+<h2 id="what-it-looks-like"><span class="number">12.5</span> What it looks like</h2>
+<p><code>12_run.rb</code> loads from <code>02FE</code> with X = 1 and then with X = 2, and then stores.</p>
+<pre data-lang="out"><code>  2 *  R 0202 BD     A=00 X=00 Y=00 S=FD P=24
+  3    R 0203 FE     A=00 X=01 Y=00 S=FD P=24
+  4    R 0204 02     A=00 X=01 Y=00 S=FD P=24
+  5    R 02FF 01     A=00 X=01 Y=00 S=FD P=24
+  6 *  R 0205 E8     A=00 X=01 Y=00 S=FD P=24
+  7    R 0206 BD     A=01 X=01 Y=00 S=FD P=24
+  8 *  R 0206 BD     A=01 X=01 Y=00 S=FD P=24
+  9    R 0207 FE     A=01 X=02 Y=00 S=FD P=24
+ 10    R 0208 02     A=01 X=02 Y=00 S=FD P=24
+ 11    R 0200 A2     A=01 X=02 Y=00 S=FD P=24
+ 12    R 0300 AA     A=01 X=02 Y=00 S=FD P=24
+ 13 *  R 0209 9D     A=01 X=02 Y=00 S=FD P=24
+ 14    R 020A FE     A=AA X=02 Y=00 S=FD P=A4
+ 15    R 020B 02     A=AA X=02 Y=00 S=FD P=A4
+ 16    R 0200 A2     A=AA X=02 Y=00 S=FD P=A4
+ 17    W 0300 AA     A=AA X=02 Y=00 S=FD P=A4</code></pre>
+<p>The first load is right at the first guess, in cycle 5. The second guesses <code>0200</code> in cycle 11, which is <code>FE</code> + 2 without the carry, and gets a byte of the program. In cycle 12 it reads <code>0300</code>. The store reads the wrong box in cycle 16, to no purpose, and then writes to the right one.</p>
+<p>Remember the list <code>7F</code>, <code>01</code>, <code>AA</code> in <a href="../a-model-in-ruby/">Chapter 3</a>, with its last number in the next page? This is why. A program with such a list takes 49 cycles on a processor that does this right, and 48 or 51 on one that doesn’t.</p>
+<p>In the model this is the one line that we skipped.</p>
+
+
+<figure class="listing" id="lst-guessm"><figcaption><span><b>Listing 12.4</b> The guess, in the model.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L70-L71">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="70"><code>    guess = base / 256 * 256 + address % 256
+    look(guess) if sure || guess != address</code></pre></figure>
+
+
+<p>(<code>sure</code> is true for stores, which read the box whether the guess is right or not.)</p>
+<h2 id="reads-that-do-something"><span class="number">12.6</span> Reads that do something</h2>
+<p>A read that nobody wants is harmless if it’s a box in a memory. It isn’t always. In <a href="../../cpu8/">Volume 2</a> we had a mailbox at a certain address, and there are devices where <em>reading</em> does something: it takes the next letter, or tells the device that you’ve seen it. If a guess hits such an address, the device will do whatever it does.</p>
+<p>Real programs had trouble with this, and other programs made use of it on purpose. In the Apple II, a program can move the head of the disk drive with a single instruction that reads and throws away. So the model and our processor do the useless reads as well, at the same addresses as the real one, and our comparison checks them.</p>
+<pre data-lang="out"><code>chapter 12: 93 instructions, 38843 cycles, no difference</code></pre>
+<h2 id="exercises"><span class="number">12.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-12-1"><p><a href="#ex-12-1" class="exercise-number">12.1</a> How many cycles do these take, and which boxes are read? <code>LDA $12F0,Y</code> with Y = <code>0F</code>, with Y = <code>10</code>, and <code>LDX $FE,Y</code> with Y = 4.</p>
+</div><div class="exercise" id="ex-12-2"><p><a href="#ex-12-2" class="exercise-number">12.2</a> A list of 100 bytes begins at <code>0380</code>. A loop reads all of them with <code>LDA $0380,X</code>. How many of the loads take five cycles? Where would you put the list?</p>
+</div><div class="exercise" id="ex-12-3"><p><a href="#ex-12-3" class="exercise-number">12.3</a> When is the carry in <code>crossed</code> 1 for <code>STA $0300,X</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-12-4"><p><a href="#ex-12-4" class="exercise-number">12.4</a> In <code>12_cpu.rb</code>, let <code>GUESS</code> go to <code>FETCH</code> always, as a careless designer might. Add a number from another page to A, with <code>ADC $02FE,X</code> and <code>Bench</code>, and look at the answer. (There are no branches yet, so you can’t use the program from <a href="../a-model-in-ruby/">Chapter 3</a>.) Then try the opposite: always go to <code>READ</code>.</p>
+</div><div class="exercise" id="ex-12-5"><p><a href="#ex-12-5" class="exercise-number">12.5</a> Write a loop that puts 0 in the 256 boxes from <code>0400</code> to <code>04FF</code>. How many cycles does it take for each box? Can you make it quicker by storing twice in each round?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-12-6"><p><a href="#ex-12-6" class="exercise-number">12.6</a> Suppose the processor worked out both possible high halves, <code>03</code> and <code>04</code>, before it knew which was right. Could it then always do it in four cycles? What stands in the way? (Think about when <code>03</code> comes in.)</p>
+</div></div>

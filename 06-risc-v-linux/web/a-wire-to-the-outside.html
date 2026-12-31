@@ -1,0 +1,125 @@
+<p>Our board prints on paper, and nobody can answer. In this chapter it gets a serial port, with a terminal at the other end of the wire.</p>
+<p>We’ve had serial links before. In <a href="../../digital-logic/">Volume 1</a> both ends shared a clock. The keyboard in <a href="../../apple-ii/">Volume 4</a> sent its clock along. This time there’s no clock at all. There are only two wires, one for each direction, and the two ends have agreed on how long a bit takes.</p>
+<h2 id="one-letter-on-the-wire"><span class="number">22.1</span> One letter on the wire</h2>
+<p>When nothing is being sent, the wire is 1. A letter begins with a 0, the start bit. Then come eight bits, the lowest first, and then a 1, the stop bit.</p>
+<figure id="fig-serial22"><svg viewBox="0.0 0.0 407.0 46.0" width="705" height="80" role="img" aria-label="The letter A, 41 in hexadecimal, on the wire. Each step is 16 ticks long."><text x="26.6" y="15.0" text-anchor="end" font-size="8.5" class="mono">wire</text><path d="M33.6,6 H64.5 M64.5,6 V18 M64.5,18 H95.3 M95.3,18 V6 M95.3,6 H126.2 M126.2,6 V18 M126.2,18 H280.5 M280.5,18 V6 M280.5,6 H311.4 M311.4,6 V18 M311.4,18 H342.3 M342.3,18 V6 M342.3,6 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="26.6" y="36.0" text-anchor="end" font-size="8.5" class="mono">what</text><path d="M33.6,33.0 L35.8,27 H62.3 L64.5,33.0 L62.3,39 H35.8 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="49.0" y="35.8" text-anchor="middle" font-size="8.0" class="mono">-</text><path d="M64.5,33.0 L66.7,27 H93.1 L95.3,33.0 L93.1,39 H66.7 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="79.9" y="35.8" text-anchor="middle" font-size="8.0" class="mono">start</text><path d="M95.3,33.0 L97.5,27 H124.0 L126.2,33.0 L124.0,39 H97.5 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="110.8" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b0</text><path d="M126.2,33.0 L128.4,27 H154.9 L157.1,33.0 L154.9,39 H128.4 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="141.6" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b1</text><path d="M157.1,33.0 L159.3,27 H185.7 L187.9,33.0 L185.7,39 H159.3 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="172.5" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b2</text><path d="M187.9,33.0 L190.1,27 H216.6 L218.8,33.0 L216.6,39 H190.1 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="203.4" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b3</text><path d="M218.8,33.0 L221.0,27 H247.5 L249.7,33.0 L247.5,39 H221.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="234.2" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b4</text><path d="M249.7,33.0 L251.9,27 H278.3 L280.5,33.0 L278.3,39 H251.9 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="265.1" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b5</text><path d="M280.5,33.0 L282.7,27 H309.2 L311.4,33.0 L309.2,39 H282.7 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="296.0" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b6</text><path d="M311.4,33.0 L313.6,27 H340.1 L342.3,33.0 L340.1,39 H313.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="326.8" y="35.8" text-anchor="middle" font-size="8.0" class="mono">b7</text><path d="M342.3,33.0 L344.5,27 H370.9 L373.1,33.0 L370.9,39 H344.5 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="357.7" y="35.8" text-anchor="middle" font-size="8.0" class="mono">stop</text><path d="M373.1,33.0 L375.3,27 H401.8 L404.0,33.0 L401.8,39 H375.3 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="388.6" y="35.8" text-anchor="middle" font-size="8.0" class="mono">-</text></svg><figcaption><b>Figure 22.1</b> The letter A, 41 in hexadecimal, on the wire. Each step is 16 ticks long.</figcaption></figure>
+<p>The receiver waits for the wire to go to 0. Then it waits one and a half bits and looks. That’s the middle of the first bit. After that it looks once in every bit. The clocks of the two ends never agree exactly, but they only have to be good enough for ten bits, because with each start bit they begin anew.</p>
+
+
+<figure class="listing" id="lst-in22"><figcaption><span><b>Listing 22.1</b> Receiving. <code>line</code> holds the wire’s last two values. We’ve met it in <a href="../../apple-ii/">Volume 4</a>: a signal from outside goes through two flip-flops first.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/22_serial.rb#L98-L106">22_serial.rb</a></figcaption><pre data-lang="ruby" data-start="98"><code>    # In: wait for a start bit, then look in the middle of each bit
+    line &lt;= cat(line[0], rx)
+    starts = (in_left == 0) &amp; ~line[1]
+    looks = (in_left != 0) &amp; (in_time == 0)
+    in_left &lt;= mux(starts, lit(9, width: 4), in_left - looks)
+    in_time &lt;= mux(starts, lit(BIT + BIT / 2 - 2, width: 5),
+               mux(in_time == 0, lit(BIT - 1, width: 5), in_time - 1))
+    into &lt;= mux(looks &amp; (in_left != 1), cat(line[1], into[7..1]), into)
+    lost &lt;= (arrives &amp; in_full) | (lost &amp; ~(re &amp; (at == 5)))</code></pre></figure>
+
+
+<p>For us a bit takes 16 ticks, so a letter takes 160. On a real wire of this kind it would be several thousand. We’d rather not simulate those.</p>
+<h2 id="queues"><span class="number">22.2</span> Queues</h2>
+<p>A program can write letters much faster than the wire can carry them. So there’s a queue for 16 letters in each direction. It’s the queue from <a href="../../game-boy/">Volume 5</a>: a small memory, a place where the next one goes in, a place where the next one comes out, and a count.</p>
+<p>What if the queue is full and the program goes on writing? Then letters get lost. The program has to ask first, and there’s a register for it.</p>
+<h2 id="the-registers"><span class="number">22.3</span> The registers</h2>
+<p>There was a chip for all this in the 1980s, the 16550. It became so common that every operating system knows it, and even now, when nobody makes the chip any more, its eight registers are still built into other chips. We do the same, because that way xv6 and Linux will be able to print something without anybody telling them how.</p>
+<div class="table-wrap" id="tab-serial22"><table>
+<caption><b>Table 22.1</b> The registers of the serial port, one byte each, from <code>10000000</code>.</caption><thead>
+<tr>
+<td></td>
+<th scope="col">Reading</th>
+<th scope="col">Writing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>the next letter that has come</td>
+<td>a letter to send</td>
+</tr>
+<tr>
+<td>1</td>
+<td>when to call for an interrupt</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>2</td>
+<td>why it has called</td>
+<td>the queues</td>
+</tr>
+<tr>
+<td>3, 4</td>
+<td>format, modem</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>5</td>
+<td>bit 0: something has come. bit 5: the queue for sending is empty</td>
+<td></td>
+</tr>
+<tr>
+<td>6, 7</td>
+<td>not of interest</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The interrupts have to wait until <a href="../who-rang/">Chapter 31</a>. Until then we ask register 5.</p>
+
+
+<figure class="listing" id="lst-put22"><figcaption><span><b>Listing 22.2</b> Two functions, one for each direction. <code>while (…) {}</code> does nothing until the condition fails.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/serial.c#L7-L15">programs/serial.c</a></figcaption><pre data-lang="c" data-start="7"><code>void put(char letter) {
+  while ((STATE &amp; QUEUE_EMPTY) == 0) {}
+  DATA = letter;
+}
+
+char get(void) {
+  while ((STATE &amp; SOMETHING_CAME) == 0) {}
+  return DATA;
+}</code></pre></figure>
+
+
+<div class="note"><p class="title">A letter that's gone</p>
+<p>Look at <code>get</code>. Reading register 0 takes a letter out of the queue. If anything reads it twice, a letter is lost. That’s a load that changes something, and it’s the reason why the processor must never do a load from a device just to see what’s there, on a wrong path for example. Ours only goes to the memory in M, and what gets that far is certain.</p>
+</div>
+<h2 id="the-terminal"><span class="number">22.4</span> The terminal</h2>
+<p>At the other end of the wire there’s a component that writes down everything that comes, and sends what we type. It isn’t a part of the board. It’s there so that we have somebody to talk to.</p>
+
+
+<figure class="listing" id="lst-run22"><figcaption><span><b>Listing 22.3</b> Typing something, and printing what comes back.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/22_run.rb#L6-L14">22_run.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>computer = Computer.new(Board, {0x8000_0000 =&gt; program('echo', march: 'rv32im', from: WITH_SERIAL)})
+computer.go(5000)
+print computer.news
+computer.type("A man, a plan\n")
+until computer.look(:stopped) == 1
+  computer.go(1000)
+  print computer.news
+end
+computer.go(5000)</code></pre></figure>
+
+
+<p><code>echo</code> reads a line and writes it back to front.</p>
+
+
+<figure class="listing" id="lst-echo22"><figcaption><span><b>Listing 22.4</b> <code>for (;;)</code> goes on forever, and <code>break</code> leaves it. <code>line[length++]</code> uses <code>length</code> first and then adds 1, and <code>--length</code> does it the other way around.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/echo.c#L5-L15">programs/echo.c</a></figcaption><pre data-lang="c" data-start="5"><code>  char line[80];
+  int length = 0;
+  print("Type something: ");
+  for (;;) {
+    char letter = get();
+    put(letter);
+    if (letter == '\n') break;
+    if (length &lt; 80) line[length++] = letter;
+  }
+  while (length &gt; 0) put(line[--length]);
+  put('\n');</code></pre></figure>
+
+
+<pre data-lang="out"><code>Type something: A man, a plan
+nalp a ,nam A
+19000 ticks, 15370 instructions</code></pre>
+<p>Most of the instructions went into waiting. The processor asked thousands of times if a key had been pressed. That’s how our Apple did it as well. A computer that has something better to do needs another way, and that’s the subject of the next part.</p>
+<h2 id="exercises"><span class="number">22.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-22-1"><p><a href="#ex-22-1" class="exercise-number">22.1</a> Draw the wire for the letter <code>m</code>, which is 6D.</p>
+</div><div class="exercise" id="ex-22-2"><p><a href="#ex-22-2" class="exercise-number">22.2</a> The receiver’s clock is 3 percent too slow. How far from the middle does it look at the stop bit? At how many percent does it go wrong?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-22-3"><p><a href="#ex-22-3" class="exercise-number">22.3</a> Take the test for a full queue out of <code>put</code> and print a long text. What comes out? How many letters get through?</p>
+</div><div class="exercise" id="ex-22-4"><p><a href="#ex-22-4" class="exercise-number">22.4</a> Write a small calculator in C: it reads a line such as <code>12*7</code> and prints the result. Use it on the board.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-22-5"><p><a href="#ex-22-5" class="exercise-number">22.5</a> The queue has 16 places, and <code>put</code> waits until it’s completely empty. Why is that wasteful, and how would you do better with what register 5 tells you?</p>
+</div></div>

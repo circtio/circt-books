@@ -1,0 +1,134 @@
+<p>We get bytes from the keyboard now. Press the key with the <code>A</code> on it, and <code>1C</code> arrives. That isn’t ASCII, or anything like it.</p>
+<h2 id="scan-codes"><span class="number">11.1</span> Scan codes</h2>
+<p>The keyboard doesn’t know what’s printed on its keys. It only knows which key it was, and each key has a number, its <em>scan code</em>. The numbers were given out in the 1980s, more or less from left to right and with many exceptions. There’s no rule that would get us from <code>1C</code> to <code>A</code>. We need a table.</p>
+<p>And the keyboard tells us two things: when a key goes down, and when it comes up again. When you press <code>A</code> and let it go, this is what arrives:</p>
+<div class="table-wrap" id="tab-codes11"><table>
+<caption><b>Table 11.1</b> Typing a small word.</caption><thead>
+<tr>
+<th scope="col">What you do</th>
+<th scope="col">What arrives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>press <code>A</code></td>
+<td><code>1C</code></td>
+</tr>
+<tr>
+<td>let it go</td>
+<td><code>F0 1C</code></td>
+</tr>
+<tr>
+<td>hold the shift key and press <code>1</code></td>
+<td><code>12 16</code></td>
+</tr>
+<tr>
+<td>let go of <code>1</code>, and then of shift</td>
+<td><code>F0 16 F0 12</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>F0</code> means that the key in the next byte was released. If you hold a key down, its code comes again and again, about ten times in a second, and there’s no <code>F0</code> until the end.</p>
+<p>So there are two things that our circuit has to remember from one byte to the next. One is whether the last byte was an <code>F0</code>. The other is whether the shift key is down at the moment.</p>
+<figure id="fig-kbd11"><svg viewBox="-44.0 -17.0 446.8 98.0" width="707" height="155" role="img" aria-label="The keyboard circuit. Two flip-flops remember what came before, and a table does the translating."><path d="M40.0,24.0 L59.8,24.0 L59.8,0.0 L79.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M79.6,0.0 L74.1,2.4 L74.1,-2.4 z" fill="#1b1b1b"></path><path d="M40.0,40.0 L59.8,40.0 L59.8,64.0 L79.6,64.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M79.6,64.0 L74.1,66.4 L74.1,61.6 z" fill="#1b1b1b"></path><path d="M40.0,32.0 L199.2,32.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M199.2,32.0 L193.7,34.4 L193.7,29.6 z" fill="#1b1b1b"></path><path d="M159.6,64.0 L179.4,64.0 L179.4,46.0 L199.2,46.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M199.2,46.0 L193.7,48.4 L193.7,43.6 z" fill="#1b1b1b"></path><path d="M279.2,32.0 L318.8,32.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M318.8,32.0 L313.3,34.4 L313.3,29.6 z" fill="#1b1b1b"></path><rect x="-40.0" y="13.0" width="80.0" height="38.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="35.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Receiver</tspan></text><rect x="79.6" y="-13.0" width="80.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M84.6,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="119.6" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">released</tspan></text><rect x="79.6" y="51.0" width="80.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M84.6,77.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="119.6" y="67.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">shift</tspan></text><rect x="199.2" y="7.0" width="80.0" height="50.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="239.2" y="30.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Table</tspan></text><text x="239.2" y="40.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">512 bytes</tspan></text><rect x="318.8" y="10.0" width="80.0" height="44.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M323.8,54.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="358.8" y="30.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">letter</tspan></text><text x="358.8" y="40.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">waiting</tspan></text><text x="69.7" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">F0?</tspan></text><text x="69.7" y="60.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">12?</tspan></text><text x="119.6" y="28.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">code</tspan></text><text x="299.0" y="28.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">7 bits</tspan></text></svg><figcaption><b>Figure 11.1</b> The keyboard circuit. Two flip-flops remember what came before, and a table does the translating.</figcaption></figure>
+<h2 id="the-table"><span class="number">11.2</span> The table</h2>
+<p>The Apple II’s keyboard had keys for the capital letters, the digits and some signs. For each of them there are up to two letters, one without shift and one with it. In the file they’re written in pairs.</p>
+
+
+<figure class="listing" id="lst-codes11"><figcaption><span><b>Listing 11.1</b> What the keys mean. The first of each pair is without shift.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/11_keyboard.rb#L6-L16">11_keyboard.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>SCAN_CODES = {
+  '1!' =&gt; 0x16, '2"' =&gt; 0x1e, '3#' =&gt; 0x26, '4$' =&gt; 0x25, '5%' =&gt; 0x2e,
+  '6&amp;' =&gt; 0x36, "7'" =&gt; 0x3d, '8(' =&gt; 0x3e, '9)' =&gt; 0x46, '00' =&gt; 0x45,
+  ':*' =&gt; 0x52, '-=' =&gt; 0x4e, 'QQ' =&gt; 0x15, 'WW' =&gt; 0x1d, 'EE' =&gt; 0x24,
+  'RR' =&gt; 0x2d, 'TT' =&gt; 0x2c, 'YY' =&gt; 0x35, 'UU' =&gt; 0x3c, 'II' =&gt; 0x43,
+  'OO' =&gt; 0x44, 'P@' =&gt; 0x4d, 'AA' =&gt; 0x1c, 'SS' =&gt; 0x1b, 'DD' =&gt; 0x23,
+  'FF' =&gt; 0x2b, 'GG' =&gt; 0x34, 'HH' =&gt; 0x33, 'JJ' =&gt; 0x3b, 'KK' =&gt; 0x42,
+  'LL' =&gt; 0x4b, ';+' =&gt; 0x4c, 'ZZ' =&gt; 0x1a, 'XX' =&gt; 0x22, 'CC' =&gt; 0x21,
+  'VV' =&gt; 0x2a, 'BB' =&gt; 0x32, 'N^' =&gt; 0x31, 'MM' =&gt; 0x3a, ',&lt;' =&gt; 0x41,
+  '.&gt;' =&gt; 0x49, '/?' =&gt; 0x4a, '  ' =&gt; 0x29, "\r\r" =&gt; 0x5a, "\b\b" =&gt; 0x66
+}</code></pre></figure>
+
+
+<p>The signs are where the Apple II had them, with <code>"</code> above the 2 and <code>*</code> above the colon, so they don’t all agree with what’s printed on a modern keyboard. Letters give capitals with and without shift, because we have no others.</p>
+
+
+<figure class="listing" id="lst-table11"><figcaption><span><b>Listing 11.2</b> A ROM with 512 boxes, filled by Ruby.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/11_keyboard.rb#L18-L23">11_keyboard.rb</a></figcaption><pre data-lang="ruby" data-start="18"><code># 512 boxes: the upper half is for when the shift key is down.
+KEY_TABLE = Array.new(512, 0)
+SCAN_CODES.each do |letters, code|
+  KEY_TABLE[code] = letters[0].ord
+  KEY_TABLE[256 + code] = letters[1].ord
+end</code></pre></figure>
+
+
+<p>The address in the table is the scan code with the shift bit in front. For a key that we don’t use, the box holds 0. That’s a good way to say “no letter”, because nothing on the keyboard has the ASCII code 0.</p>
+<h2 id="what-to-do-with-each-byte"><span class="number">11.3</span> What to do with each byte</h2>
+
+
+<figure class="listing" id="lst-rules11"><figcaption><span><b>Listing 11.3</b> The rules. <code>fresh</code> is 1 in the one tick in which there’s a new byte.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/11_keyboard.rb#L62-L68">11_keyboard.rb</a></figcaption><pre data-lang="ruby" data-start="62"><code>    # F0 says that the key in the next byte has been let go.
+    released &lt;= mux(fresh, code == 0xf0, released)
+    is_shift = (code == 0x12) | (code == 0x59)
+    shift &lt;= mux(fresh &amp; is_shift, ~released, shift)
+    typed = fresh &amp; ~released &amp; (found != 0)
+    letter &lt;= mux(typed, found[6..0], letter)
+    waiting &lt;= typed | (waiting &amp; ~taken)</code></pre></figure>
+
+
+<p>Go through the typing of <code>!</code>, which is shift and 1. First comes <code>12</code>. It’s a shift key and <code>released</code> is 0, so <code>shift</code> becomes 1. The table has nothing for <code>12</code>, so there’s no letter. Then comes <code>16</code>. With <code>shift</code> in front, the table’s box 256 + <code>16</code> has a <code>!</code>, and <code>typed</code> is 1. Then <code>F0</code> comes, and <code>released</code> becomes 1. The next <code>16</code> finds <code>released</code> at 1, so it isn’t typed again, and <code>released</code> goes back to 0. Then another <code>F0</code>, and <code>12</code>: it’s the shift key, and now <code>~released</code> is 0, so <code>shift</code> goes to 0.</p>
+<p>The first line is a little careless. <em>Every</em> byte that isn’t <code>F0</code> sets <code>released</code> back to 0. That’s all right, because an <code>F0</code> is always followed by exactly one code. Some keys on a modern keyboard send an <code>E0</code> first, for instance the arrows. When you let one of them go, the bytes are <code>E0 F0</code> and its code, so the <code>F0</code> still comes right before the code.</p>
+<h2 id="waiting-to-be-read"><span class="number">11.4</span> Waiting to be read</h2>
+<p>The processor may be busy when a letter comes. So the letter is kept in a register, and a flip-flop, <code>waiting</code>, says that it’s a new one.</p>
+
+
+<figure class="listing" id="lst-wait11"><figcaption><span><b>Listing 11.4</b> A letter stays until it’s taken or until the next one comes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/11_keyboard.rb#L67-L68">11_keyboard.rb</a></figcaption><pre data-lang="ruby" data-start="67"><code>    letter &lt;= mux(typed, found[6..0], letter)
+    waiting &lt;= typed | (waiting &amp; ~taken)</code></pre></figure>
+
+
+<p><code>taken</code> is a pulse from the processor’s side: “I have it”. We’ve met this pattern several times, in the mailbox of <a href="../../cpu8/">Volume 2</a> and with the timer in <a href="../../mos-6502/">Volume 3</a>. One side sets the flag, the other clears it. If a letter arrives in the same tick in which the old one is taken, <code>typed</code> wins and nothing is lost.</p>
+<p>If you type two letters before the program takes the first one, the first is lost. There’s room for only one. That’s how it was in the Apple II, and it’s the reason why some people who typed fast had to wait for their computer.</p>
+
+
+<figure class="listing" id="lst-key11"><figcaption><span><b>Listing 11.5</b> What the processor will see: the flag in bit 7, and the letter in the other seven.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/11_keyboard.rb#L56">11_keyboard.rb</a></figcaption><pre data-lang="ruby" data-start="56"><code>    key &lt;= cat(waiting, letter)</code></pre></figure>
+
+
+<p>Both are in one byte. A program can find out with a single read whether there’s a letter and which one it is. Bit 7 is the N flag after a load, so <code>BPL</code> and <code>BMI</code> can test it without a comparison. We’ll use that in the next chapter.</p>
+<h2 id="the-test"><span class="number">11.5</span> The test</h2>
+<p>Let’s send some keys as bytes and see what the circuit makes of them.</p>
+
+
+<figure class="listing" id="lst-keys11"><figcaption><span><b>Listing 11.6</b> The keys go in as scan codes and come out as letters.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/11_keys.rb#L11-L27">11_keys.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>    say = lambda do |codes, take: true|
+      codes.each { |code| send_keys(s, frame(code)) }
+      key = s.peek(:key)
+      s.poke(:taken, 1).step(:clk).poke(:taken, 0).evaluate if take
+      key &gt; 127 ? (key - 128).chr : 'nothing'
+    end
+
+    puts "press A:          #{say.([0x1c])}"
+    puts "let it go:        #{say.([0xf0, 0x1c])}"
+    puts "press shift:      #{say.([0x12])}"
+    puts "press 1:          #{say.([0x16])}"
+    puts "let 1 go:         #{say.([0xf0, 0x16])}"
+    puts "let shift go:     #{say.([0xf0, 0x12])}"
+    puts "press 1 again:    #{say.([0x16])}"
+    puts "press F1:         #{say.([0x05])}"
+    say.([0x1b], take: false)
+    puts "S, and D at once: #{say.([0x23])}"</code></pre></figure>
+
+
+<pre data-lang="out"><code>press A:          A
+let it go:        nothing
+press shift:      nothing
+press 1:          !
+let 1 go:         nothing
+let shift go:     nothing
+press 1 again:    1
+press F1:         nothing
+S, and D at once: D</code></pre>
+<h2 id="exercises"><span class="number">11.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-11-1"><p><a href="#ex-11-1" class="exercise-number">11.1</a> Which bytes arrive if you press shift, then <code>A</code>, let go of shift, and then let go of <code>A</code>? What does our circuit do with each?</p>
+</div><div class="exercise" id="ex-11-2"><p><a href="#ex-11-2" class="exercise-number">11.2</a> In which box of the table is the <code>?</code>?</p>
+</div><div class="exercise" id="ex-11-3"><p><a href="#ex-11-3" class="exercise-number">11.3</a> Someone has a keyboard with two shift keys and holds both down. Then they let one go. What does our circuit think?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-11-4"><p><a href="#ex-11-4" class="exercise-number">11.4</a> Add the <em>control</em> key, scan code <code>14</code>. While it’s down, a letter gives its ASCII code minus 64. So control and <code>C</code> make 3. Does it need a third set of 256 boxes?</p>
+</div><div class="exercise" id="ex-11-5"><p><a href="#ex-11-5" class="exercise-number">11.5</a> The Apple II had two arrow keys. The left one sent 8, which we’ve put on the backspace key, and the right one sent 21. A modern keyboard sends <code>E0 74</code> for its right arrow. Add it.</p>
+</div><div class="exercise" id="ex-11-6"><p><a href="#ex-11-6" class="exercise-number">11.6</a> Fix the problem in Exercise 3.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-11-7"><p><a href="#ex-11-7" class="exercise-number">11.7</a> A key that’s held down repeats. Would you rather have that done by the keyboard, by our circuit or by the program? What if a game wants to know whether a key is down <em>now</em>?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-11-8"><p><a href="#ex-11-8" class="exercise-number">11.8</a> Make room for eight letters, so that fast typing isn’t lost. A queue like that was the subject of an exercise in <a href="../../digital-logic/">Volume 1</a>. What should happen when it’s full?</p>
+</div></div>

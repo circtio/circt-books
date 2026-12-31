@@ -1,0 +1,105 @@
+<p>An instruction such as <code>ADC</code> needs a number to add. In <a href="../../cpu8/">Volume 2</a>, we found two ways of saying where a number is: it can come right after the opcode, or the instruction can give the number of a box. Then, in <a href="../to-the-memory-and-back/">Chapter 11</a>, we had a third way, in which the instruction names a box that holds the <em>address</em> of the number.</p>
+<p>A way of saying where the number is, is called an <em>addressing mode</em>. The 6502 has a lot of them. This chapter goes through them all, because more than half of what makes the 6502 different from our processor is here.</p>
+<h2 id="the-number-itself"><span class="number">2.1</span> The number itself</h2>
+<p><code>LDA #$20</code> puts the number <code>20</code> in A. The <code>#</code> says <em>this number</em>, as opposed to <em>what’s in box <code>20</code></em>. It’s the immediate mode that you know from <a href="../../cpu8/">Volume 2</a>. Two bytes, two cycles.</p>
+<p>If you forget the <code>#</code>, you get a perfectly good instruction that does something else. That’s the second most common mistake.</p>
+<h2 id="two-sizes-of-address"><span class="number">2.2</span> Two sizes of address</h2>
+<p><code>LDA $0320</code> loads A from box <code>0320</code>. The address takes two bytes, so any of the 65,536 boxes can be reached. It’s called <em>absolute addressing</em>.</p>
+<p><code>LDA $20</code> loads A from box <code>0020</code>. It has only one byte of address, and the other half is always <code>00</code>. So it can reach only the first 256 boxes, the page that’s called <em>page zero</em>. It’s one byte shorter than the absolute kind, and one cycle quicker, since there’s one byte less to fetch.</p>
+<p>That makes page zero precious. It works almost like 256 extra registers, and programs keep the things that they use most in it. We had the same idea in <a href="../../cpu8/">Volume 2</a>, where boxes 2 to 15 could be named in the opcode itself.</p>
+<h2 id="adding-an-index"><span class="number">2.3</span> Adding an index</h2>
+<p>Suppose there’s a list of numbers beginning at <code>0320</code>, and X holds 4. Then <code>LDA $0320,X</code> loads from box <code>0324</code>, number 4 in the list. The processor adds X to the address that’s in the instruction. This is <em>indexed addressing</em>, and X is the index register that we wished for.</p>
+<p>To go through a list, count X up:</p>
+<pre data-lang="out"><code>        LDX #0
+NEXT:   LDA $0320,X
+        ...
+        INX
+        CPX #10
+        BNE NEXT</code></pre>
+<p><code>LDX #0</code> puts 0 in X. <code>INX</code> adds 1 to X. <code>CPX #10</code> compares X with 10, which sets Z if they’re the same, and <code>BNE</code> is a jump if Z is 0: <em>branch if not equal</em>. Compare that with the mess of pointers in <a href="../../cpu8/boxes-that-hold-addresses/">Chapter 11 of Volume 2</a>.</p>
+<p>You can use Y instead, <code>LDA $0320,Y</code>. There’s also a short form for lists in page zero, <code>LDA $20,X</code>. With that one, the sum stays in page zero: if the address is <code>F0</code> and X is <code>20</code>, the box is <code>0010</code>, and not <code>0110</code>. Whether that was a decision or just what the hardware did, it’s how it is, and programs use it.</p>
+<h2 id="the-address-in-a-box"><span class="number">2.4</span> The address in a box</h2>
+<p>Lists are fine if you know where the list is when you write the program. A subroutine that works on <em>any</em> list has to be told where it is, and for that you need a pointer: an address that’s kept in memory.</p>
+<p>The 6502 has two ways of following pointers. Both keep the pointer in page zero, in two boxes, with the low half first.</p>
+<p><code>LDA ($20),Y</code> takes the address from boxes <code>20</code> and <code>21</code>, and <em>then</em> adds Y. If box <code>20</code> holds <code>10</code> and box <code>21</code> holds <code>03</code>, the pointer is <code>0310</code>, and with 2 in Y we load from box <code>0312</code>. It’s the one you’ll see most. Put the beginning of the list in the pointer, and count Y up. It’s called <em>indirect indexed addressing</em>, a name that nobody can remember, and most people say “indirect Y”.</p>
+<p><code>LDA ($20,X)</code> adds X <em>first</em>, to <code>20</code>, and takes the address from the boxes there. With 4 in X, it would use the pointer in boxes <code>24</code> and <code>25</code>, and load from wherever that points. So it chooses one from a table of pointers. This one is <em>indexed indirect addressing</em>, or “indirect X”. It’s less useful, but in <a href="../programs-made-of-addresses/">Chapter 26</a> we’ll see a program that keeps numbers there.</p>
+<p>The brackets show you what’s done first.</p>
+<h2 id="eight-loads"><span class="number">2.5</span> Eight loads</h2>
+<p>The lab <code>02_ways.rb</code> does a load in all eight ways, with 4 in X and 2 in Y. Pointers to <code>0310</code> and <code>0330</code> are waiting in boxes <code>20</code> and <code>24</code>, and every box from <code>0300</code> to <code>03FF</code> holds the low half of its own address, so that you can see where the number came from.</p>
+<pre data-lang="out"><code>LDA #$20     A9 20     from 0201: 20  2 cycles
+LDA $20      A5 20     from 0020: 10  3 cycles
+LDA $20,X    B5 20     from 0024: 30  4 cycles
+LDA $0320    AD 20 03  from 0320: 20  4 cycles
+LDA $0320,X  BD 20 03  from 0324: 24  4 cycles
+LDA $0320,Y  B9 20 03  from 0322: 22  4 cycles
+LDA ($20,X)  A1 20     from 0330: 30  6 cycles
+LDA ($20),Y  B1 20     from 0312: 12  5 cycles</code></pre>
+<p>Work out each address yourself before you look at it.</p>
+<p>The cycles nearly follow from the number of bytes to be read. <code>LDA $0320</code> reads four: opcode, two halves of the address, and the number. <code>LDA ($20),Y</code> reads five: the opcode, the <code>20</code>, two halves of the pointer and the number. But then there are oddities. <code>LDA $20,X</code> reads four bytes in four cycles, and one of them isn’t wanted. We’ll see why when we build it. And <code>LDA $0320,X</code> takes four cycles if the list stays inside one page and <em>five</em> if adding X takes it into the next. That one has a very good reason, and <a href="../guessing-the-page/">Chapter 12</a> is about it.</p>
+<h2 id="eight-opcodes"><span class="number">2.6</span> Eight opcodes</h2>
+<p>Each way has a code of its own. Look at them in a different order, and in binary:</p>
+<div class="table-wrap" id="tab-lda"><table>
+<caption><b>Table 2.1</b> The eight kinds of <code>LDA</code>.</caption><thead>
+<tr>
+<td></td>
+<th scope="col">Code</th>
+<th scope="col">In binary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LDA ($20,X)</code></td>
+<td><code>A1</code></td>
+<td><code>101 000 01</code></td>
+</tr>
+<tr>
+<td><code>LDA $20</code></td>
+<td><code>A5</code></td>
+<td><code>101 001 01</code></td>
+</tr>
+<tr>
+<td><code>LDA #$20</code></td>
+<td><code>A9</code></td>
+<td><code>101 010 01</code></td>
+</tr>
+<tr>
+<td><code>LDA $0320</code></td>
+<td><code>AD</code></td>
+<td><code>101 011 01</code></td>
+</tr>
+<tr>
+<td><code>LDA ($20),Y</code></td>
+<td><code>B1</code></td>
+<td><code>101 100 01</code></td>
+</tr>
+<tr>
+<td><code>LDA $20,X</code></td>
+<td><code>B5</code></td>
+<td><code>101 101 01</code></td>
+</tr>
+<tr>
+<td><code>LDA $0320,Y</code></td>
+<td><code>B9</code></td>
+<td><code>101 110 01</code></td>
+</tr>
+<tr>
+<td><code>LDA $0320,X</code></td>
+<td><code>BD</code></td>
+<td><code>101 111 01</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Only the three bits in the middle change, and they count from 0 to 7. The first three say <em>load A</em>, and the middle three say where. For <code>ADC</code> the first three are <code>011</code>, and the middle three mean the same as here. The makers did that so that their decoder would be small, and ours will be small for the same reason.</p>
+<h2 id="three-more"><span class="number">2.7</span> Three more</h2>
+<p>Three other modes finish the list. <code>CLC</code> and <code>INX</code> don’t need a number from anywhere, or the opcode says it all. That’s called <em>implied addressing</em>, and it takes one byte. Some instructions work on A itself, as in <code>LSR A</code>, and that’s sometimes counted as a mode of its own, <em>accumulator</em>.</p>
+<p><code>JMP ($1234)</code> jumps to the address that’s found in boxes <code>1234</code> and <code>1235</code>. No other instruction does that with a pointer outside page zero.</p>
+<p>And jumps with a condition, such as <code>BNE</code>, don’t say where to go but <em>how far</em>. The byte after the opcode is a signed number, as in <a href="../../digital-logic/numbers-below-zero/">Chapter 9 of Volume 1</a>. If it’s <code>05</code>, go five bytes forwards from the next instruction. If it’s <code>FB</code>, which is −5, go five bytes back. This is <em>relative addressing</em>. It reaches 127 bytes forwards and 128 back, and that’s nearly always enough, since most loops are short. On this processor such an instruction is always called a <em>branch</em>, and only <code>JMP</code> is called a jump. We’ll stick to that.</p>
+<h2 id="exercises"><span class="number">2.8</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-2-1"><p><a href="#ex-2-1" class="exercise-number">2.1</a> X is <code>05</code> and Y is <code>F0</code>. Which box does each of these use? <code>LDA $30,X</code>, <code>LDA $FE,X</code>, <code>LDA $1234,Y</code>, <code>STA $0300,X</code>.</p>
+</div><div class="exercise" id="ex-2-2"><p><a href="#ex-2-2" class="exercise-number">2.2</a> Box <code>40</code> holds <code>80</code>, box <code>41</code> holds <code>02</code>, box <code>42</code> holds <code>00</code> and box <code>43</code> holds <code>03</code>. X is 2 and Y is 7. Which box does <code>LDA ($40),Y</code> use? And <code>LDA ($40,X)</code>?</p>
+</div><div class="exercise" id="ex-2-3"><p><a href="#ex-2-3" class="exercise-number">2.3</a> A <code>BNE</code> stands at <code>0210</code>, and its second byte is <code>F6</code>. Where does it go to? What byte would make it jump to itself?</p>
+</div><div class="exercise" id="ex-2-4"><p><a href="#ex-2-4" class="exercise-number">2.4</a> Using <a href="#tab-lda">Table 2.1</a> and the code <code>65</code> for <code>ADC $20</code>, work out the codes for the other seven kinds of <code>ADC</code>.</p>
+</div><div class="exercise" id="ex-2-5"><p><a href="#ex-2-5" class="exercise-number">2.5</a> Why is there no <code>STA #$20</code>? Which code would it have had? (For <code>STA</code> the first three bits are <code>100</code>.)</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-2-6"><p><a href="#ex-2-6" class="exercise-number">2.6</a> Set X to <code>F0</code> in <code>02_ways.rb</code> and explain what happens to each of the lines that use it.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-2-7"><p><a href="#ex-2-7" class="exercise-number">2.7</a> Write a loop that copies ten bytes from a list at <code>0320</code> to one at <code>0400</code>. Then write one that does the same but begins with the last byte. You can run them when you’ve read the next chapter.</p>
+</div></div>

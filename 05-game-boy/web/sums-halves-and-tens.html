@@ -1,0 +1,93 @@
+<p>The ALU of this processor has to do 26 things. Most of them you know from earlier volumes, and we’ll go through those quickly. Two of them are new. One is a carry in the middle of a byte, and the other is what it’s good for.</p>
+<h2 id="a-row-of-numbers"><span class="number">11.1</span> A row of numbers</h2>
+
+
+<figure class="listing" id="lst-ops11"><figcaption><span><b>Listing 11.1</b> Every operation gets a number.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/11_alu.rb#L4-L6">11_alu.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>ADD, ADC, SUB, SBC, AND, XOR, OR, CP,
+  RLC, RRC, RL, RR, SLA, SRA, SWAP, SRL,
+  INC, DEC, PASS, DAA, CPL, SCF, CCF, BIT, RES, SET = (0..25).to_a</code></pre></figure>
+
+
+<p>The order isn’t arbitrary. The first eight are the sums in the order in which they stand in the chart, and the next eight are the shifts. So if the code is a sum, its <code>y</code> part is already the number of the operation. In the plan for a whole row of the chart we can write <code>op: y</code>.</p>
+<h2 id="two-halves"><span class="number">11.2</span> Two halves</h2>
+
+
+<figure class="listing" id="lst-halves11"><figcaption><span><b>Listing 11.2</b> An adder in two halves.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/11_alu.rb#L24-L39">11_alu.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>    # Adding and taking away, in two halves, because H is the carry
+    # in the middle
+    minus = local(:minus, (op == SUB) | (op == SBC) | (op == CP) | (op == DEC),
+                  width: 1)
+    ones = local(:ones, (op == INC) | (op == DEC), width: 1)
+    a = local(:a, mux(ones, right, left), width: 8)
+    b = local(:b, mux(ones, lit(1, width: 8), right) ^ minus.replicate(8),
+              width: 8)
+    with_c = local(:with_c, ((op == ADC) | (op == SBC)) &amp; c_in, width: 1)
+    low = local(:low, cat(lit(0, width: 1), a[3..0]) +
+                      cat(lit(0, width: 1), b[3..0]) +
+                      cat(lit(0, width: 4), with_c ^ minus), width: 5)
+    high = local(:high, cat(lit(0, width: 1), a[7..4]) +
+                        cat(lit(0, width: 1), b[7..4]) +
+                        cat(lit(0, width: 4), low[4]), width: 5)
+    sum = cat(high[3..0], low[3..0])</code></pre></figure>
+
+
+<p>To subtract, we flip the bits of <code>b</code> and add 1, as in <a href="../../digital-logic/">Volume 1</a>. <code>minus</code> says that it’s a subtraction. <code>INC</code> and <code>DEC</code> are additions with the number 1, and there it’s the <em>right</em> input that counts, because the left one is always A.</p>
+<p>The adder is cut in two. <code>low</code> adds the lower four bits and has a fifth bit for the carry. This carry goes into <code>high</code>, and it also goes out, to the flag H. That’s all that H is: the carry from bit 3 to bit 4. It’s called the <em>half carry</em>.</p>
+<p><code>with_c ^ minus</code> takes care of the borrow. For a subtraction we have to add 1, unless something is to be borrowed. And at the end both carries are flipped if it was a subtraction, because in this family C and H mean “borrowed”.</p>
+<div class="example" id="exm-half11"><p class="title"><b>Example 11.1</b> H and C by hand</p>
+<p>Add <code>3A</code> and <code>28</code>. The lower halves are 10 and 8, together 18, which is 2 and a carry. So H is 1. The upper halves are 3 and 2 and the carry, together 6. C is 0 and the result is <code>62</code>.</p>
+<p>Subtract <code>28</code> from <code>35</code>. In the lower half, 5 minus 8 doesn’t work, so we borrow: H is 1. In the upper half it’s 3 − 2 − 1 = 0, and nothing is borrowed. The result is <code>0D</code>.</p>
+</div>
+<h2 id="counting-in-tens"><span class="number">11.3</span> Counting in tens</h2>
+<p>In <a href="../../mos-6502/">Volume 3</a> we met numbers where each half of a byte is a decimal digit. <code>38</code> means thirty-eight, and nothing else. The 6502 had a special mode for them, and its adder corrected the digits while it added. This family does it afterwards, with an instruction of its own: <code>DAA</code>. The name means “decimal adjust A”.</p>
+<p>Suppose we add 38 and 45. The adder doesn’t know that they’re decimal, and gives <code>7D</code>. The right answer would be <code>83</code>. The lower digit was 8 + 5 = 13, and what’s too much for a digit is 10. But a half of a byte only runs over at 16. So we’re short of 6. Adding 6 repairs it:</p>
+<blockquote>
+<p><code>7D</code> + <code>06</code> = <code>83</code></p>
+</blockquote>
+<p>When do we need the 6? If the lower digit is more than 9, obviously. But there’s a second case. 38 and 49 give <code>81</code>, and it should be <code>87</code>. The digit looks fine, but 8 + 9 = 17 has already run over at 16. You can’t see it from the result. That’s what H is for: it remembers that there was a carry.</p>
+
+
+<figure class="listing" id="lst-daa11"><figcaption><span><b>Listing 11.3</b> The correction for both digits.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/11_alu.rb#L48-L53">11_alu.rb</a></figcaption><pre data-lang="ruby" data-start="48"><code>    # Back to tens after an addition or a subtraction
+    six = local(:six, h_in | (~n_in &amp; (left[3..0] &gt; 9)), width: 1)
+    sixty = local(:sixty, c_in | (~n_in &amp; (left &gt; 0x99)), width: 1)
+    fix = local(:fix, cat(lit(0, width: 1), sixty.replicate(2),
+                          lit(0, width: 2), six.replicate(2),
+                          lit(0, width: 1)), width: 8)</code></pre></figure>
+
+
+<p>The upper digit works in the same way, with C and <code>60</code>. After a subtraction we take 6 away instead of adding it, and there H and C alone decide. That’s what the flag N is for. No other instruction looks at N or H. They’re there so that <code>DAA</code> can know what happened one instruction ago.</p>
+<p>For a game it’s just what we need. A score is counted in tens, because it has to be shown, and showing a number like this needs no division.</p>
+<h2 id="the-rest"><span class="number">11.4</span> The rest</h2>
+<p>Shifting left or right, <code>AND</code>, <code>OR</code>, <code>XOR</code>, setting one bit out of eight: these are the multiplexers and gates that you’ve built before, and they’re in <code>11_alu.rb</code>. <code>SWAP</code> is worth a word. It exchanges the two halves of a byte. In a circuit that’s no more than crossing eight wires. On a 6502 it took four shifts.</p>
+<h2 id="a-test"><span class="number">11.5</span> A test</h2>
+<p>An ALU is easy to test, since it has no memory. For the sums we take pairs of numbers with and without a carry, and compare with Ruby.</p>
+
+
+<figure class="listing" id="lst-test11"><figcaption><span><b>Listing 11.4</b> A third of all pairs, for two operations.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/11_test.rb#L18-L33">11_test.rb</a></figcaption><pre data-lang="ruby" data-start="18"><code>  tried = 0
+  [ADC, SBC].each do |op|
+    s.poke(:op, op)
+    [0, 1].each do |c|
+      s.poke(:c_in, c)
+      256.times do |a|
+        s.poke(:left, a)
+        # a third of the pairs, another third for each a
+        (a % 3).step(255, 3) do |b|
+          s.poke(:right, b).evaluate
+          raise "#{op}: #{a} #{b} #{c}" unless look.() == sum_in_ruby(op, a, b, c)
+
+          tried += 1
+        end
+      end
+    end</code></pre></figure>
+
+
+<p><code>step(255, 3)</code> goes on in threes, and since the start is different for each <code>a</code>, we get other pairs each time. It’s a third of the work, and any mistake in a carry shows up in thousands of pairs.</p>
+<p>And for <code>DAA</code> there are only a hundred times a hundred sums, so we do them all, and the subtractions too.</p>
+<pre data-lang="out"><code>87384 sums are right
+20000 sums in tens are right</code></pre>
+<h2 id="exercises"><span class="number">11.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-11-1"><p><a href="#ex-11-1" class="exercise-number">11.1</a> Which result and which flags do you get for <code>F8</code> + <code>08</code>? And for <code>10</code> − <code>01</code>?</p>
+</div><div class="exercise" id="ex-11-2"><p><a href="#ex-11-2" class="exercise-number">11.2</a> Add 47 and 36 the way the processor does it, first the plain addition and then <code>DAA</code>.</p>
+</div><div class="exercise" id="ex-11-3"><p><a href="#ex-11-3" class="exercise-number">11.3</a> 92 + 19: what comes out of the addition, what does <code>DAA</code> make of it, and what’s C afterwards?</p>
+</div><div class="exercise" id="ex-11-4"><p><a href="#ex-11-4" class="exercise-number">11.4</a> What does <code>SUB A</code> do? And <code>XOR A</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-11-5"><p><a href="#ex-11-5" class="exercise-number">11.5</a> Build an ALU in which <code>DAA</code> doesn’t look at H. How many of the 10,000 sums are wrong, and which is the first?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-11-6"><p><a href="#ex-11-6" class="exercise-number">11.6</a><code>INC</code> doesn’t change C. The model and the circuit agree on that. Why is it useful? Think of a loop that adds up long numbers.</p>
+</div><div class="exercise" id="ex-11-7"><p><a href="#ex-11-7" class="exercise-number">11.7</a> Compare the two ways to count in tens: a mode, as in the 6502, and an instruction, as here. What happens in each if an interrupt comes in between?</p>
+</div></div>

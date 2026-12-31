@@ -1,0 +1,101 @@
+<p>The Apple II has 1K of RAM for the letters on the screen, and right behind it, from <code>0800</code> to <code>0BFF</code>, there’s a second page that’s laid out in the same way. The screen can show the one or the other. So there must be a switch somewhere, and since the 6502 can only talk to addresses, the switch is an address too. Or rather it’s two: <code>C054</code> shows page 1, and <code>C055</code> shows page 2.</p>
+<p>As with the keyboard, touching the address is enough. <code>LDA $C055</code> turns the switch on, and what ends up in A is of no interest to anybody. Switches like this are called <em>soft switch</em>.</p>
+<h2 id="four-switches-and-their-addresses"><span class="number">14.1</span> Four switches and their addresses</h2>
+<p>There are four of them, and we’ll build them all now, though two have to wait for the next chapters before they do anything.</p>
+<div class="table-wrap" id="tab-switch14"><table>
+<caption><b>Table 14.1</b> The switches of the screen.</caption><thead>
+<tr>
+<th scope="col">Off</th>
+<th scope="col">On</th>
+<th scope="col">What it does when it’s on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>C050</code></td>
+<td><code>C051</code></td>
+<td>text, instead of a picture</td>
+</tr>
+<tr>
+<td><code>C052</code></td>
+<td><code>C053</code></td>
+<td>four lines of text below the picture</td>
+</tr>
+<tr>
+<td><code>C054</code></td>
+<td><code>C055</code></td>
+<td>page 2</td>
+</tr>
+<tr>
+<td><code>C056</code></td>
+<td><code>C057</code></td>
+<td>the picture is made of small dots, not of large blocks</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Look at the addresses in binary. <code>C050</code> to <code>C057</code> all begin with the same thirteen bits. The next two bits say which switch it is, and the last bit is what goes into it. So the <em>address</em> carries the data. It’s a store without a data bus.</p>
+
+
+<figure class="listing" id="lst-switches14"><figcaption><span><b>Listing 14.1</b> The lowest bit of the address goes into the switch that the two others choose.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/14_switches.rb#L21-L25">14_switches.rb</a></figcaption><pre data-lang="ruby" data-start="21"><code>    ours = touched &amp; (addr[7..3] == 0b01010)
+    text &lt;= mux(ours &amp; (addr[2..1] == 0), addr[0], text)
+    mixed &lt;= mux(ours &amp; (addr[2..1] == 1), addr[0], mixed)
+    page2 &lt;= mux(ours &amp; (addr[2..1] == 2), addr[0], page2)
+    hires &lt;= mux(ours &amp; (addr[2..1] == 3), addr[0], hires)</code></pre></figure>
+
+
+<p><code>touched</code> is 1 for one tick when the processor uses any address in the page <code>C0</code>. The board makes it with <code>last</code>, and we’ll see right away why that matters.</p>
+<p>In the screen, one line changes. <code>0400</code> is <code>0000 0100 …</code> and <code>0800</code> is <code>0000 1000 …</code>, so two bits of the address are <code>page2</code> and its opposite.</p>
+
+
+<figure class="listing" id="lst-page14"><figcaption><span><b>Listing 14.2</b> Page 1 or page 2.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/14_screen.rb#L36">14_screen.rb</a></figcaption><pre data-lang="ruby" data-start="36"><code>    addr &lt;= cat(lit(0, width: 4), page2, ~page2, here[9..0])</code></pre></figure>
+
+
+<h2 id="a-switch-without-a-position"><span class="number">14.2</span> A switch without a position</h2>
+<p>There’s one more thing in this circuit, and it’s stranger.</p>
+
+
+<figure class="listing" id="lst-toggle14"><figcaption><span><b>Listing 14.3</b> Every touch turns it over.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/14_switches.rb#L27-L28">14_switches.rb</a></figcaption><pre data-lang="ruby" data-start="27"><code>    # Any address from C030 to C03F moves the loudspeaker.
+    speaker &lt;= speaker ^ (touched &amp; (addr[7..4] == 3))</code></pre></figure>
+
+
+<p>This is the <em>toggle flip-flop</em> from <a href="../../digital-logic/">Volume 1</a>. Each time the program touches <code>C030</code>, <code>speaker</code> changes from 0 to 1 or from 1 to 0. It’s for the loudspeaker, and we’ll use it in <a href="../one-bit-of-sound/">Chapter 18</a>.</p>
+<p>Here it matters that a touch counts only once. If <code>touched</code> were 1 for all fourteen ticks of the cycle, the flip-flop would turn over fourteen times, and an even number of turns brings it back to where it was. The loudspeaker would never move. And think of the instructions that touch an address twice, such as <code>INC</code>, which writes twice, or <code>STA $C030,X</code>, which reads first. We learned about them in <a href="../../mos-6502/">Volume 3</a> because our processor had to copy them exactly. In an Apple II you can hear them.</p>
+<h2 id="why-anyone-wants-two-pages"><span class="number">14.3</span> Why anyone wants two pages</h2>
+<p>Suppose that a program shows something that moves: a square of 8 × 8 stars, which goes one place to the right all the time. The program wipes the screen, draws the square in its new place, and starts again.</p>
+<figure id="fig-onepage14"><img src="../images/14_one_page.png" alt="One picture from a program that draws on the page that’s being shown." style="width:74%" loading="lazy"><figcaption><b>Figure 14.1</b> One picture from a program that draws on the page that’s being shown.</figcaption></figure>
+<p>That’s what the television shows at some moment. The square isn’t whole, because the program was still busy with it when the spot came by. The lab looks at 60 pictures and counts the stars in each. There should be 64.</p>
+<pre data-lang="out"><code>one page: 60 pictures out of 60 aren't right
+two pages: 11 pictures out of 60 aren't right</code></pre>
+<p>With one page, not a single picture is right. In most of them the screen is empty or half empty. You’d see a pale, flickering square.</p>
+<p>With two pages, the program draws on the page that nobody’s looking at. When it’s finished, it touches the switch, and the new picture is there all at once. Then it draws the next one on the page that’s now free. This is called <em>page flipping</em>, and every game does it to this day.</p>
+
+
+<figure class="listing" id="lst-flip14"><figcaption><span><b>Listing 14.4</b> Take the other page. <code>FLIP</code> is 4, the difference between the high halves of <code>0400</code> and <code>0800</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/14_flip.rb#L16-L18">14_flip.rb</a></figcaption><pre data-lang="asm" data-start="16"><code>  AGAIN:  LDA PAGE
+          EOR #FLIP        ; take the page that nobody's looking at
+          STA PAGE</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-show14"><figcaption><span><b>Listing 14.5</b> When the picture is finished, show it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/14_flip.rb#L58-L63">14_flip.rb</a></figcaption><pre data-lang="asm" data-start="58"><code>  FIRST1: LDA $C054,Y      ; and now show this page
+          INC PLACE
+          LDA PLACE
+          AND #$1F
+          STA PLACE
+          JMP AGAIN</code></pre></figure>
+
+
+<h2 id="the-eleven-others"><span class="number">14.4</span> The eleven others</h2>
+<p>And why aren’t they all right? Here’s one that isn’t.</p>
+<figure id="fig-twopages14"><img src="../images/14_two_pages.png" alt="The switch was touched while the spot was in the middle of the square." style="width:74%" loading="lazy"><figcaption><b>Figure 14.2</b> The switch was touched while the spot was in the middle of the square.</figcaption></figure>
+<p>The upper part comes from one page and the lower part from the other. Every row is whole, but they don’t belong together. The switch works at once, and the spot was halfway down the screen. This is called <em>tearing</em>.</p>
+<p>The program should wait until the spot is below the picture, in lines 192 to 261, and touch the switch there. That’s plenty of time: 70 lines are 4550 cycles. But how can it know where the spot is? In the Apple II it can’t. There’s no address that says so. Programmers tried all sorts of things to find out, and some of them are very clever. In the model of 1983, Apple added an address, <code>C019</code>, whose bit 7 tells you whether the spot is in the dark. <a href="#ex-14-4">Exercise 14.4</a> asks you to do that. It costs one more input for a multiplexer.</p>
+<h2 id="exercises"><span class="number">14.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-14-1"><p><a href="#ex-14-1" class="exercise-number">14.1</a> Which switches does this program touch? <code>LDX #$04</code>, <code>LDA $C050,X</code>, <code>INX</code>, <code>STA $C050,X</code>. Mind the useless reads.</p>
+</div><div class="exercise" id="ex-14-2"><p><a href="#ex-14-2" class="exercise-number">14.2</a> After a reset, <code>text</code> is 1 and the other three are 0. Why is that a good choice?</p>
+</div><div class="exercise" id="ex-14-3"><p><a href="#ex-14-3" class="exercise-number">14.3</a> In which box of page 2 does line 9 begin?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-14-4"><p><a href="#ex-14-4" class="exercise-number">14.4</a> Give the machine the address <code>C019</code>, with 1 in bit 7 while the spot is in one of the dark lines at the bottom or top. Use it in the program with the two pages, and count again.</p>
+</div><div class="exercise" id="ex-14-5"><p><a href="#ex-14-5" class="exercise-number">14.5</a> While the picture is being drawn, a program can touch the switch at the right moment and show the upper half of page 1 above the lower half of page 2. Try it. How does it find the right moment, now that you have <code>C019</code>?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-14-6"><p><a href="#ex-14-6" class="exercise-number">14.6</a><code>last</code> made sure that a touch counts once. Look at Chapters 7 and 12: where else would something go wrong without it, and where not?</p>
+</div><div class="exercise" id="ex-14-7"><p><a href="#ex-14-7" class="exercise-number">14.7</a> Programs for the Apple II are full of instructions such as <code>LDA $C050</code>, although nobody wants the byte. Why did people prefer <code>LDA</code>, or even <code>BIT</code>, to <code>STA</code>?</p>
+</div></div>

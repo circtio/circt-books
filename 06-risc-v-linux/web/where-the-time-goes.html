@@ -1,0 +1,106 @@
+<p><code>ls</code> takes 22.7 million ticks to print nineteen lines. At 50 million ticks in a second that’s nearly half a second, and you’d notice it. Why does it take so long, and what could we do about it?</p>
+<p>Before you make anything faster, find out where the time goes. Everybody has an idea about that, and it’s usually wrong. So let’s guess first. The disk? The memory with its 24 ticks? The serial port?</p>
+<h2 id="asking-every-now-and-then"><span class="number">40.1</span> Asking every now and then</h2>
+<p>We could count every instruction, but that makes the simulation slow, and it isn’t necessary. The lab stops every 101 ticks and looks which instruction has just been finished. From its address we know the function. If we find a function in a quarter of all looks, then about a quarter of the time is spent there. This is called a <em>profile</em>.</p>
+
+
+<figure class="listing" id="lst-profile40"><figcaption><span><b>Listing 40.1</b> One look every 101 ticks.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/40_profile.rb#L11-L15">40_profile.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>    1000.times do
+      computer.go(101)
+      at = computer.look(:done_pc)
+      seen[at &lt; 0x8000_0000 ? 'the programs' : function(at)] += 1
+    end</code></pre></figure>
+
+
+<p>(Why 101 and not 100? Many loops take a number of ticks like 10 or 20. With 100 we might always hit the same place in a loop. 101 is a prime, so that hardly ever happens.)</p>
+<pre data-lang="out"><code>$ ls
+22725 thousand ticks, 1.36 for each instruction
+  28.8%  mycpu
+  21.7%  push_off
+  14.4%  pop_off
+   8.9%  holding
+   6.5%  acquire
+   4.3%  release
+   3.8%  memset
+   2.4%  wakeup</code></pre>
+<p>It’s none of the three. It isn’t even anything that has to do with files. The first six lines are all parts of the same thing, the locks, and together they’re 85 percent.</p>
+<h2 id="why-so-many-locks"><span class="number">40.2</span> Why so many locks?</h2>
+<p>Let’s count this time. A second lab watches every tick and writes down how often each function is called. It takes ten minutes.</p>
+<pre data-lang="out"><code>  36919  acquire
+  36920  release
+  73854  holding
+ 116786  push_off
+ 116785  pop_off
+ 432417  mycpu
+    520  wakeup
+    456  releasesleep
+    310  brelse
+    480  sys_write</code></pre>
+<p>480 letters are printed, and for each of them the kernel does something. But 37,000 locks? Look at <code>wakeup</code>. It’s called 520 times. xv6 has a list with room for 64 processes, and each place has its own lock. <code>wakeup</code> goes through all 64, takes the lock, looks if somebody’s sleeping there with the right number, and gives the lock back. There are three processes, and 61 places are empty. 520 times 64 is 33,280, and that’s nine tenths of all the locks.</p>
+<p>One <code>wakeup</code> takes 32,600 ticks. That’s also most of the 59,000 that went by in the last chapter between a key and the shell. We just didn’t know what it was. The rest is the scheduler, which goes through the same list.</p>
+<p>Who calls <code>wakeup</code> all the time? <code>releasesleep</code> does. When the kernel works with a block from the disk or with a file, it reserves it, so that no other process gets in between. When it gives it back, it wakes up everybody who has been waiting for it. There’s never anybody waiting here, but it has to look. To find a name in a directory, xv6 reads one entry after the other, sixteen bytes each, and for every single one it reserves the block and gives it back. <code>ls</code> opens each file, so it goes through the directory nineteen times.</p>
+<p>And why does a lock take so long? <code>acquire</code> switches the interrupts off, checks that we don’t have the lock already, swaps, and writes down who has it. <code>release</code> does it all backwards. For nearly all of it the kernel has to know which processor it’s running on, and that’s what <code>mycpu</code> is for. It’s a function of 15 instructions, and only one of them has anything to do with the question. It’s called nearly twelve times for each lock.</p>
+<p><code>push_off</code> and <code>pop_off</code> read and write <code>sstatus</code>. After such an instruction our core empties the pipeline, since everything behind it could depend on the new value. In <code>push_off</code> there are three of them, and <code>push_off</code> is called three times for each lock.</p>
+<h2 id="what-would-help"><span class="number">40.3</span> What would help?</h2>
+<p>Now we can calculate what a change would bring, before we make it.</p>
+<div class="example" id="exm-gain40"><p class="title"><b>Example 40.1</b> Half as long</p>
+<p>Suppose we make <code>mycpu</code> twice as fast. It has 28.8 percent of the time, so we’d save 14.4. The rest stays as it is. <code>ls</code> then takes 85.6 percent of the time that it takes now, and it’s 1.17 times as fast.</p>
+<p>And if <code>mycpu</code> took no time at all? Then 71.2 percent would be left, and we’d be 1.4 times as fast. We can’t get more than that out of it, whatever we do.</p>
+</div>
+<p>That’s a sober rule. What you gain is limited by the part that you don’t touch. If we made the disk ten times as fast, we wouldn’t notice it here, because the disk isn’t in the list at all.</p>
+<div class="table-wrap" id="tab-gain40"><table>
+<caption><b>Table 40.1</b> What some changes would bring for <code>ls</code>, worked out from the profile.</caption><thead>
+<tr>
+<th scope="col">Change</th>
+<th scope="col">Time that’s left</th>
+<th scope="col">Times as fast</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mycpu</code> without a function call, a third of the time</td>
+<td>80.8%</td>
+<td>1.24</td>
+</tr>
+<tr>
+<td>all lock functions twice as fast</td>
+<td>57.7%</td>
+<td>1.73</td>
+</tr>
+<tr>
+<td><code>wakeup</code> skips the 61 places that are empty</td>
+<td>about 27%</td>
+<td>about 3.6</td>
+</tr>
+<tr>
+<td>a disk that takes no time</td>
+<td>nearly 100%</td>
+<td>1.0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For the third line, we took the locks of <code>wakeup</code> as nine tenths of the 84.6 percent, and 61 of 64 of those. That’s a rough sum, but it’s clear where you’d have to begin. It isn’t the processor. It’s a loop in C that goes through 64 places although three are in use. No change in our core would bring as much.</p>
+<p>Is it a mistake in xv6? No. It was written so that you can understand it, and a loop through all places is the simplest thing that works. On a fast processor nobody notices. Linux keeps the processes that are ready in a list of their own, and those that wait for something in another.</p>
+<h2 id="a-different-command"><span class="number">40.4</span> A different command</h2>
+<pre data-lang="out"><code>$ wc README
+4343 thousand ticks, 1.32 for each instruction
+  22.4%  mycpu
+  20.7%  memset
+  16.6%  push_off
+  11.2%  pop_off
+   7.4%  holding
+   5.1%  acquire
+   3.7%  memmove
+   3.3%  release</code></pre>
+<p>This one prints a single line, so it takes a fifth of the time. The locks are still there, but <code>memset</code> has come up. It clears each new page, and also fills each old one before it goes back to the free pages. It stores a byte at a time, 4096 times. With words it would be nearly four times as quick, and this is something that a processor could help with.</p>
+<p>So the answer to “what’s slow?” depends on what you do. It’s worth having several programs to measure, and they should be the ones that people really use.</p>
+<h2 id="the-numbers-of-our-core"><span class="number">40.5</span> The numbers of our core</h2>
+<p>1.36 ticks for each instruction isn’t bad. <code>sort</code> got along with 1.14 in <a href="../numbers-in-a-cache/">Chapter 20</a>, but it stays in a small loop. A kernel jumps about, calls many small functions, and reads and writes control registers.</p>
+<p>There’s still something to gain. F guesses that a <code>ret</code> goes where it went the last time. If a function is called from many places, like <code>mycpu</code>, that’s often wrong. It would be nearly always right if F kept the last few return addresses in a small pile of its own. An instruction that only reads <code>sstatus</code> needn’t empty anything. Each of these would bring a few percent. We’ve come to the point where it gets harder with every step, and where people who build processors for a living spend years.</p>
+<h2 id="exercises"><span class="number">40.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-40-1"><p><a href="#ex-40-1" class="exercise-number">40.1</a><code>memset</code> has 20.7 percent in <code>wc README</code>. How much faster does the command get if <code>memset</code> is four times as fast?</p>
+</div><div class="exercise" id="ex-40-2"><p><a href="#ex-40-2" class="exercise-number">40.2</a> A processor does half of its work twice as fast, and the other half as before. What’s the whole gain? What if it does the first half a thousand times as fast?</p>
+</div><div class="exercise" id="ex-40-3"><p><a href="#ex-40-3" class="exercise-number">40.3</a><code>ls</code> prints 480 letters, and all these system calls for writing take 1.9 million ticks. How many is that for each letter? Which part of the whole time is it?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-40-4"><p><a href="#ex-40-4" class="exercise-number">40.4</a> Make a profile of the start of xv6, from the reset to the dollar sign.</p>
+</div><div class="exercise" id="ex-40-5"><p><a href="#ex-40-5" class="exercise-number">40.5</a> How often does our F guess a <code>ret</code> wrong while <code>ls</code> is running? How many ticks would you save if it always guessed right?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-40-6"><p><a href="#ex-40-6" class="exercise-number">40.6</a> You’re allowed to add one instruction to the processor to make xv6’s locks faster. Which one?</p>
+</div></div>

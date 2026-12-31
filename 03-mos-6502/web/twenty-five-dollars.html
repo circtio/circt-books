@@ -1,0 +1,118 @@
+<p>Our own processor adds up <code>F8</code>, <code>19</code> and <code>19</code> with a program of five bytes. Here’s a program that does the same on a 6502.</p>
+<pre data-lang="out"><code>0200  A5 0A     LDA $0A
+0202  18        CLC
+0203  65 0B     ADC $0B
+0205  18        CLC
+0206  65 0C     ADC $0C
+0208  85 0D     STA $0D
+020A  4C 0A 02  STOP: JMP STOP</code></pre>
+<p>It takes more bytes, but you can read most of it already. <code>LDA $0A</code> loads A from box <code>0A</code>. (On this machine, people write a <code>$</code> in front of a number to say that it’s in hexadecimal. It’s the same as our <code>0x</code>.) <code>STA $0D</code> stores A in box <code>0D</code>. In between come two additions, which are called <code>ADC</code> here, and something named <code>CLC</code> that we’ll get to in a moment.</p>
+<p>But the bytes are different. <code>A5</code> means <em>load A</em>, <code>65</code> means <em>add</em> and <code>85</code> means <em>store</em>. The numbers were chosen by the people who made the 6502, and we’ll have to use theirs.</p>
+<h2 id="the-registers"><span class="number">1.1</span> The registers</h2>
+<div class="table-wrap" id="tab-regs"><table>
+<caption><b>Table 1.1</b> What a program can see of the 6502.</caption><thead>
+<tr>
+<th scope="col">Register</th>
+<th scope="col">Bits</th>
+<th scope="col">What it’s for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>8</td>
+<td>the accumulator, where sums are done</td>
+</tr>
+<tr>
+<td>X, Y</td>
+<td>8 each</td>
+<td>two more registers, mostly for counting and for finding things in lists</td>
+</tr>
+<tr>
+<td>S</td>
+<td>8</td>
+<td>the stack pointer</td>
+</tr>
+<tr>
+<td>PC</td>
+<td>16</td>
+<td>the program counter</td>
+</tr>
+<tr>
+<td>P</td>
+<td>8</td>
+<td>the flags, each one bit</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The first and the fourth are old friends. Our processor had an A, and it had a PC. It had an <code>sp</code>, which is called S here. X and Y are new, and they’re what we wished for in the last chapter of <a href="../../cpu8/">Volume 2</a>: with a second and a third register, A needn’t do everything.</p>
+<p>Our processor had one flag, <code>z</code>. The 6502 has six, and it keeps them together in a register called P, the <em>status register</em>.</p>
+<div class="table-wrap" id="tab-flags"><table>
+<caption><b>Table 1.2</b> The six flags in P.</caption><thead>
+<tr>
+<th scope="col">Flag</th>
+<th scope="col">It’s 1 if</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N</td>
+<td>the last result was negative, which means that its leftmost bit was 1</td>
+</tr>
+<tr>
+<td>V</td>
+<td>the last sum went wrong as a signed sum (it overflowed)</td>
+</tr>
+<tr>
+<td>D</td>
+<td>sums are to be done in tens</td>
+</tr>
+<tr>
+<td>I</td>
+<td>interrupts are to be left waiting</td>
+</tr>
+<tr>
+<td>Z</td>
+<td>the last result was zero</td>
+</tr>
+<tr>
+<td>C</td>
+<td>the last addition had a carry</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Z and N are simple. Almost every instruction that puts a number in A, X or Y sets both of them to suit. C and V are about sums, and Part II of this book is mostly about those two and D. The I flag has to wait until Part IV.</p>
+<h2 id="adding-with-the-carry"><span class="number">1.2</span> Adding with the carry</h2>
+<p>The 6502 has no instruction that just adds. It has <code>ADC</code>, <em>add with carry</em>, which adds a number to A, and <em>also</em> adds C.</p>
+<p>Why would you want that? Because of large numbers. If a number is too large for a byte, you use two bytes, add the low halves first, and then add the high halves together with the carry from the low ones. We’ll do that in <a href="../keeping-the-carry/">Chapter 4</a>. Here we have only small numbers, and we don’t want any carry from before, so we clear it first. That’s what <code>CLC</code> does: <em>clear carry</em>.</p>
+<p>Let’s follow it. A is <code>F8</code>. Clear the carry, and add <code>19</code>: <code>F8</code> + <code>19</code> = <code>111</code>, which doesn’t fit in a byte. A becomes <code>11</code> and C becomes 1. If we now added the second <code>19</code> straight away, we’d get <code>11</code> + <code>19</code> + 1 = <code>2B</code>, and that’s one too many. So there’s another <code>CLC</code> before the second addition.</p>
+<p>Leaving out a <code>CLC</code> is probably the commonest mistake that people make on this processor. The program works most of the time, because most of the time C happens to be 0.</p>
+<h2 id="low-byte-first"><span class="number">1.3</span> Low byte first</h2>
+<p>Look at the last instruction, <code>4C 0A 02</code>. It’s a jump, and the address it jumps to is <code>020A</code>, which is its own address. The two bytes of the address are the other way round: first <code>0A</code>, the low half, and then <code>02</code>.</p>
+<p>In our own processor the high half came first, as you’d write it. The 6502 does it the other way, everywhere: in jumps, in the addresses of boxes, and in every address that’s kept in memory. A machine that puts the low half first is called <em>little-endian</em>, and one that puts the high half first is <em>big-endian</em>. (The names come from <em>Gulliver’s Travels</em>, where two nations go to war over which end of an egg to open.)</p>
+<p>It isn’t just to annoy you. Think of a processor that has to add something to an address. It needs the low half first, because the carry goes from the low half to the high half. We’ll make good use of that in <a href="../guessing-the-page/">Chapter 12</a>.</p>
+<h2 id="stopping"><span class="number">1.4</span> Stopping</h2>
+<p>Our processor had an instruction that stopped it. The 6502 hasn’t. It always does another instruction, for as long as it has a clock. In a real computer that’s right, because there’s always something to go back to. When a small program like this one has finished, all it can do is go round in a circle, and the smallest circle is an instruction that jumps to itself. In the listing it has the label <code>STOP</code>, but it doesn’t stop anything. It keeps the processor in one place, where it can do no harm.</p>
+<h2 id="counting-the-cycles"><span class="number">1.5</span> Counting the cycles</h2>
+<p>Here’s what the program does, one instruction at a time. The lab is <code>01_meet.rb</code>.</p>
+<pre data-lang="out"><code>0200  LDA  A=F8 X=00 Y=00  N=1 Z=0 C=0  3 cycles
+0202  CLC  A=F8 X=00 Y=00  N=1 Z=0 C=0  2 cycles
+0203  ADC  A=11 X=00 Y=00  N=0 Z=0 C=1  3 cycles
+0205  CLC  A=11 X=00 Y=00  N=0 Z=0 C=0  2 cycles
+0206  ADC  A=2A X=00 Y=00  N=0 Z=0 C=0  3 cycles
+0208  STA  A=2A X=00 Y=00  N=0 Z=0 C=0  3 cycles
+020A  JMP  A=2A X=00 Y=00  N=0 Z=0 C=0  3 cycles
+box 000D holds 42, after 19 cycles</code></pre>
+<p><code>2A</code> is 42, as it was in the last two volumes. The first <code>LDA</code> has set N, since <code>F8</code> begins with a 1.</p>
+<p>It’s the last column that should surprise you. An <code>LDA</code> with two bytes takes three cycles. Ours took five: fetch, decode, operand, read, execute. The 6502 has to read three bytes, the opcode, the address and the number, and it takes three cycles. There’s no cycle in which it isn’t using the memory.</p>
+<p>How can it do that? When does it decode, and when does it do the sum? That’s the most interesting question in this book, and it’ll take us until <a href="../two-cycles/">Chapter 10</a> to answer it. What we’ll do until then is to accept the number of cycles as part of the description. Programmers relied on it. There are programs that draw on a screen, make sounds or read a disk, and they work only because an instruction takes exactly as many cycles as the book says.</p>
+<h2 id="exercises"><span class="number">1.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-1-1"><p><a href="#ex-1-1" class="exercise-number">1.1</a> What would be in box <code>0D</code> if both <code>CLC</code>s were left out, and C was 0 at the start?</p>
+</div><div class="exercise" id="ex-1-2"><p><a href="#ex-1-2" class="exercise-number">1.2</a> Write out the bytes of <code>LDA $0E</code>, <code>ADC $0F</code>, <code>STA $10</code>.</p>
+</div><div class="exercise" id="ex-1-3"><p><a href="#ex-1-3" class="exercise-number">1.3</a> What are the three bytes of a jump to <code>1234</code>? Where does <code>4C 00 C0</code> jump to?</p>
+</div><div class="exercise" id="ex-1-4"><p><a href="#ex-1-4" class="exercise-number">1.4</a> After <code>LDA $20</code>, N is 1 and Z is 0. What can you say about the number in box <code>20</code>? Can N and Z both be 1?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-1-5"><p><a href="#ex-1-5" class="exercise-number">1.5</a> Change <code>01_meet.rb</code> so that it adds four numbers. How many more cycles does it take?</p>
+</div><div class="exercise" id="ex-1-6"><p><a href="#ex-1-6" class="exercise-number">1.6</a> Put <code>00</code> in box <code>0A</code> instead of <code>F8</code>, and look at the flags after the first instruction.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-1-7"><p><a href="#ex-1-7" class="exercise-number">1.7</a> The makers could have made <code>CLC</code> part of the add instruction, so that there’d be an <code>ADD</code> as well as an <code>ADC</code>. What would they have gained and what would it have cost?</p>
+</div></div>

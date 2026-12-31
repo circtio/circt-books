@@ -1,0 +1,66 @@
+<p><code>CB</code> turns a page. In this chapter we write the plans for the 256 codes behind it. It’s the shortest chapter of this part, because of the order in the chart.</p>
+<h2 id="turning-the-page"><span class="number">15.1</span> Turning the page</h2>
+
+
+<figure class="listing" id="lst-turn15"><figcaption><span><b>Listing 15.1</b> <code>CB</code> is an instruction that does nothing but fetch.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/15_plans.rb#L4">15_plans.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>PLANS[0xcb] = [finish(extra: :prefix)]</code></pre></figure>
+
+
+<p><code>extra: :prefix</code> tells the processor to look up the next code in the second half of the ROM. The flip-flop <code>second</code> gets a 1, and it’s the highest bit of the ROM’s address. After the next fetch it’s 0 again.</p>
+<p>In our picture <code>CB</code> is a complete instruction with a plan of one step. In only one place does it matter that it isn’t really one: nobody may interrupt between <code>CB</code> and the code that belongs to it. We’ll remember that in <a href="../asleep-until-something-happens/">Chapter 19</a>.</p>
+<h2 id="256-plans"><span class="number">15.2</span> 256 plans</h2>
+
+
+<figure class="listing" id="lst-cbplans15"><figcaption><span><b>Listing 15.2</b> All of them.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/15_plans.rb#L6-L19">15_plans.rb</a></figcaption><pre data-lang="ruby" data-start="6"><code>256.times do |code|
+  x, y, z = code / 64, code / 8 % 8, code % 8
+  job = case x
+        when 0 then {op: RLC + y, flags: ZNHC}
+        when 1 then {op: BIT, flags: ZNH}
+        when 2 then {op: RES}
+        when 3 then {op: SET}
+        end
+  PLANS[256 + code] =
+    if z != 6 then [finish(job.merge(right: :reg_z, to: x == 1 ? :nowhere : :reg_z))]
+    elsif x == 1 then [get(:hl), finish(job.merge(right: :z))]
+    else [get(:hl), put(:hl, :z, job), finish]
+    end
+end</code></pre></figure>
+
+
+<p>In a quarter of the page <code>y</code> chooses one of the eight shifts. In the others it’s the number of a bit, from 0 to 7, and x says whether the bit is looked at, cleared or set. The ALU gets the number of the bit straight from the code.</p>
+<p><code>BIT</code> only looks, so nothing is stored and it takes a cycle less if it’s about a box: <code>BIT 0,(HL)</code> reads, and <code>SET 0,(HL)</code> reads and writes.</p>
+<h2 id="the-short-ones"><span class="number">15.3</span> The short ones</h2>
+<p>There are four shifts on the first page too: <code>RLCA</code>, <code>RRCA</code>, <code>RLA</code> and <code>RRA</code>. They’re copies of <code>RLC A</code> and so on that take one byte instead of two. They were in the 8080, and the second page came later. In one point they’re different: they always set Z to 0. You can’t ask them whether A has become 0.</p>
+<h2 id="a-multiplication"><span class="number">15.4</span> A multiplication</h2>
+<p>This processor can’t multiply, and neither could the 6502. In <a href="../../mos-6502/">Volume 3</a> we wrote a program that does it by shifting and adding. With pairs and with the second page we can write a shorter one.</p>
+
+
+<figure class="listing" id="lst-mul15"><figcaption><span><b>Listing 15.3</b> B times C, with the answer in HL.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/15_multiply.rb#L7-L19">15_multiply.rb</a></figcaption><pre data-lang="asm" data-start="7"><code>          LD HL,0
+          LD D,0
+          LD E,C
+          LD A,8
+  NEXT:   SRL B            ; the lowest bit of B falls into C
+          JR NC,SKIP
+          ADD HL,DE
+  SKIP:   SLA E            ; twice as much the next time
+          RL D
+          DEC A
+          JR NZ,NEXT
+  DONE:   NOP
+END</code></pre></figure>
+
+
+<p>It’s multiplication as you learned it on paper, only in binary. For each digit of B, from the right, if it’s a 1, add what’s in DE. Then move DE one place to the left, because the next digit is worth twice as much.</p>
+<p><code>SRL B</code> moves the lowest digit of B into C, where <code>JR</code> can test it. <code>SLA E</code> and <code>RL D</code> together shift 16 bits: the bit that falls out of E goes through C into D.</p>
+<pre data-lang="out"><code>13 x 11 = 143, 114 cycles
+255 x 255 = 65025, 119 cycles
+0 x 99 = 0, 111 cycles
+100 x 200 = 20000, 114 cycles</code></pre>
+<p>Even 0 times 99 takes 111 cycles, because the loop always goes around eight times.</p>
+<p>With this, 497 of 501 codes have a plan. The four that are missing are <code>HALT</code>, <code>STOP</code>, <code>DI</code> and <code>EI</code>. All of them are about waiting and being interrupted.</p>
+<h2 id="exercises"><span class="number">15.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-15-1"><p><a href="#ex-15-1" class="exercise-number">15.1</a> What do <code>CB 37</code>, <code>CB 46</code> and <code>CB FF</code> do?</p>
+</div><div class="exercise" id="ex-15-2"><p><a href="#ex-15-2" class="exercise-number">15.2</a> A is <code>C5</code>. What’s in A after <code>RLCA</code>, and what after <code>RLA</code> if C was 0? What’s <code>SWAP A</code>?</p>
+</div><div class="exercise" id="ex-15-3"><p><a href="#ex-15-3" class="exercise-number">15.3</a><code>SLA A</code> and <code>ADD A,A</code> do the same. Which one would you use?</p>
+</div><div class="exercise" id="ex-15-4"><p><a href="#ex-15-4" class="exercise-number">15.4</a> The longest time in the multiplication is 119 cycles, the shortest 111. Where do the 8 cycles come from?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-15-5"><p><a href="#ex-15-5" class="exercise-number">15.5</a> Write a division: HL divided by C, with the answer in HL and what’s left over in A.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-15-6"><p><a href="#ex-15-6" class="exercise-number">15.6</a> We have a 20-kilobyte ROM for the plans, and half of it is for this page with its few different plans. How would you make it smaller without changing any instruction?</p>
+</div></div>

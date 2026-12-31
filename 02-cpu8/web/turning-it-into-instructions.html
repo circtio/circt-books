@@ -1,0 +1,239 @@
+<p>Now we’ll write it for the processor. The finished program is about two hundred instructions long. You’ll see all of it, a piece at a time. Every piece is something that you’ve done before.</p>
+<h2 id="where-things-go"><span class="number">19.1</span> Where things go</h2>
+<div class="table-wrap" id="tab-map19"><table>
+<caption><b>Table 19.1</b> The memory map of the picture program.</caption><thead>
+<tr>
+<th scope="col">Addresses</th>
+<th scope="col">What’s there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0000</code>–<code>000F</code></td>
+<td>Numbers used by one-byte instructions, and the pointer</td>
+</tr>
+<tr>
+<td><code>0040</code>–<code>005B</code></td>
+<td>Other numbers</td>
+</tr>
+<tr>
+<td><code>0100</code>–<code>01FF</code></td>
+<td>The table of classes</td>
+</tr>
+<tr>
+<td><code>0200</code>–<code>024F</code></td>
+<td><em>cx</em> for each column</td>
+</tr>
+<tr>
+<td><code>0300</code>–<code>0317</code></td>
+<td><em>cy</em> for each row</td>
+</tr>
+<tr>
+<td><code>0400</code>–<code>0588</code></td>
+<td>The program</td>
+</tr>
+<tr>
+<td><code>0800</code>–<code>0F7F</code></td>
+<td>The screen</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each table starts at the beginning of a page. That makes looking something up very easy: put the number of the page in <code>page</code>, and the thing you’re looking up in <code>slot</code>, and do an indirect load. There’s nothing to add.</p>
+<p>The program is 393 bytes long, so it wouldn’t fit in page 0, and that means no subroutines. (We saw in <a href="../going-away-and-coming-back/">Chapter 12</a> that calls work only in page 0.) That’s a nuisance, because some pieces are needed over and over again.</p>
+<h2 id="letting-ruby-write-some-of-it"><span class="number">19.2</span> Letting Ruby write some of it</h2>
+<p>But there’s another way of not writing the same thing twice. The program is a piece of text, and Ruby is good at making text. So let’s have Ruby methods that give back a few lines of assembly language.</p>
+
+
+<figure class="listing" id="lst-set"><figcaption><span><b>Listing 19.1</b> A piece of text that sets a box to a number.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L4-L6">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>def set(box, value)
+  "LDI #{value}\nSTA #{box}\n"
+end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-copy"><figcaption><span><b>Listing 19.2</b> Copying one box to another.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L8-L10">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>def copy(from, to)
+  "LDA #{from}\nSTA #{to}\n"
+end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-lookup"><figcaption><span><b>Listing 19.3</b> Looking up a number in a table.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L16-L18">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code>def look_up(table, index, to)
+  copy(table, 'page') + copy(index, 'slot') + "LDA (page, slot)\nSTA #{to}\n"
+end</code></pre></figure>
+
+
+<p><code>copy('x', 'left')</code> gives the two lines <code>LDA x</code> and <code>STA left</code>. <code>look_up('classes', 'sum', 'class')</code> gives six lines that find the class of the number in <code>sum</code>. Many assemblers can do this by themselves, and call such a thing a <em>macro</em>.</p>
+<p>A macro isn’t a subroutine. Every time you use it, the instructions are written out again. It makes the program easier to write, but no shorter. On the other hand, there’s no call and no return, so it’s a little quicker.</p>
+<p>One more helps with the arithmetic. ADD, SUB and the others can reach only boxes 2 to 15, or 0 and 1, and most of our numbers are at <code>40</code> and above. So <code>combine</code> first copies the two numbers to the boxes <code>left</code> and <code>right</code>.</p>
+
+
+<figure class="listing" id="lst-combine"><figcaption><span><b>Listing 19.4</b> Doing something with two far-away numbers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L20-L22">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="20"><code>def combine(a, instruction, b, to)
+  copy(a, 'left') + copy(b, 'right') + "LDA left\n#{instruction} right\nSTA #{to}\n"
+end</code></pre></figure>
+
+
+<h2 id="the-outer-loops"><span class="number">19.3</span> The outer loops</h2>
+
+
+<figure class="listing" id="lst-loops"><figcaption><span><b>Listing 19.5</b> Two loops, one inside the other.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L117-L131">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="117"><code>  next_row:
+          LDA row
+          SUB rows
+          JZ finished
+          #{look_up('y_table', 'row', 'cy')}
+          #{set('column', 0)}
+  next_column:
+          LDA column
+          SUB columns
+          JZ end_of_row
+          #{look_up('x_table', 'column', 'cx')}
+          LDI 0
+          STA x
+          STA y
+          STA count</code></pre></figure>
+
+
+<p>There’s a loop for the rows and, inside it, a loop for the columns. For each letter we look up <em>cx</em> and set <em>x</em>, <em>y</em> and the count of hops to 0. The end of a loop is found by subtracting: when <code>row</code> minus 24 is 0, we’ve finished.</p>
+<h2 id="is-it-out"><span class="number">19.4</span> Is it out?</h2>
+
+
+<figure class="listing" id="lst-isout"><figcaption><span><b>Listing 19.6</b> Three reasons for leaving the loop.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L135-L150">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="135"><code>  again:  LDA count
+          SUB limit
+          JZ inside
+          #{size_of('x', 'size_x')}
+          #{size_of('y', 'size_y')}
+          LDA size_x
+          MUL size_x
+          STA xx
+          LDA size_y
+          MUL size_y
+          STA yy
+          #{combine('xx', 'ADD', 'yy', 'sum')}
+          #{look_up('classes', 'sum', 'class')}
+          LDA class
+          SUB zero
+          JZ outside</code></pre></figure>
+
+
+<p>Before each hop we ask three questions. Have we done twelve? Then the point stays, and we go to <code>inside</code>. Is <em>x</em> or <em>y</em> too large to be squared? Then it’s outside. Is the sum of the squares more than 64? Outside again.</p>
+<p><code>size_of</code> is another macro. It makes a negative number positive, in the way we saw in <a href="../doing-more-with-the-alu/">Chapter 10</a>, and looks up its class. If the class isn’t 2, it goes straight to <code>outside</code>.</p>
+
+
+<figure class="listing" id="lst-size"><figcaption><span><b>Listing 19.7</b> The size of a number, whatever its sign.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L26-L38">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code>            LDA #{v}
+            AND top_bit
+            JZ plus_#{v}
+            LDA #{v}
+            NOT
+            ADD one
+            JMP keep_#{v}
+    plus_#{v}: LDA #{v}
+    keep_#{v}: STA #{size}
+            #{look_up('classes', size, 'class')}
+            LDA class
+            SUB two
+            JNZ outside</code></pre></figure>
+
+
+<p>The labels in it have <code>v</code> as part of their name, so that <code>size_of('x', ...)</code> makes <code>plus_x</code> and <code>size_of('y', ...)</code> makes <code>plus_y</code>. If they were both called <code>plus</code>, the assembler wouldn’t know which we meant.</p>
+<h2 id="the-hop"><span class="number">19.5</span> The hop</h2>
+<p>The new <em>x</em> is <em>xx</em> − <em>yy</em>, divided by 4, plus <em>cx</em>. We already have the squares. But <em>xx</em> − <em>yy</em> may be negative, and <code>DIV</code> knows nothing about signs. So we remember the sign, make the number positive, divide, and put the sign back.</p>
+
+
+<figure class="listing" id="lst-newx"><figcaption><span><b>Listing 19.8</b> The new <em>x</em>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L154-L174">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="154"><code>          #{combine('xx', 'SUB', 'yy', 'diff')}
+          LDA diff
+          AND top_bit
+          STA minus
+          LDA minus
+          JZ positive
+          LDA diff
+          NOT
+          ADD one
+          JMP divide
+  positive:
+          LDA diff
+  divide: DIV four
+          STA new_x
+          LDA minus
+          JZ add_cx
+          LDA new_x
+          NOT
+          ADD one
+          STA new_x
+  add_cx: #{combine('new_x', 'ADD', 'cx', 'new_x')}</code></pre></figure>
+
+
+<p>For the new <em>y</em> we need 2 × <em>x</em> × <em>y</em> ÷ 4, plus <em>cy</em>. Multiply the sizes, double the product by adding it to itself, and divide by 4. The answer is negative if just one of <em>x</em> and <em>y</em> was, and that’s an XOR of their leftmost bits.</p>
+
+
+<figure class="listing" id="lst-newy"><figcaption><span><b>Listing 19.9</b> The new <em>y</em>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L177-L202">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="177"><code>NEW_Y = &lt;&lt;~END
+          LDA x
+          AND top_bit
+          STA sign
+          LDA y
+          AND top_bit
+          STA left
+          #{copy('sign', 'right')}
+          LDA left
+          XOR right
+          STA sign
+          LDA size_x
+          MUL size_y
+          STA product
+          #{copy('product', 'left')}
+          LDA left
+          ADD left
+          DIV four
+          STA new_y
+          LDA sign
+          JZ add_cy
+          LDA new_y
+          NOT
+          ADD one
+          STA new_y
+  add_cy: #{combine('new_y', 'ADD', 'cy', 'new_y')}</code></pre></figure>
+
+
+<p>Is there room? The largest sizes that get this far are such that <em>xx</em> + <em>yy</em> is no more than 64. Then neither square is more than 64, their difference can’t be less than −64 or more than 64, and twice the product is never more than the sum of the squares. (That last one is a small theorem. Try a few numbers.) So everything fits in a byte.</p>
+<h2 id="drawing"><span class="number">19.6</span> Drawing</h2>
+
+
+<figure class="listing" id="lst-draw"><figcaption><span><b>Listing 19.10</b> The end of the loop, and the letter on the screen.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/19_program.rb#L205-L228">19_program.rb</a></figcaption><pre data-lang="ruby" data-start="205"><code>HOP_AND_DRAW = &lt;&lt;~END
+          #{copy('new_x', 'x')}
+          #{copy('new_y', 'y')}
+          #{add_one('count')}
+          JMP again
+  outside:
+          #{copy('hash', 'letter')}
+          JMP draw
+  inside: #{copy('dot', 'letter')}
+  draw:   #{copy('at_page', 'page')}
+          #{copy('at_slot', 'slot')}
+          LDA letter
+          STA (page, slot)
+          #{add_one('at_slot')}
+          JNZ same_page
+          #{add_one('at_page')}
+  same_page:
+          #{add_one('column')}
+          JMP next_column
+  end_of_row:
+          #{add_one('row')}
+          JMP next_row
+  finished:
+          HLT</code></pre></figure>
+
+
+<p><code>at_page</code> and <code>at_slot</code> say where the next letter goes. After each letter we move on by one, and turn the page when the slot has wrapped, as in <a href="../boxes-that-hold-addresses/">Chapter 11</a>.</p>
+<h2 id="assembling-it"><span class="number">19.7</span> Assembling it</h2>
+<p>The pieces are put together with a plus sign, and assembled.</p>
+<pre data-lang="out"><code>393 bytes of instructions, up to 588
+the same as the image that comes with circt: true</code></pre>
+<p>The second line needs explaining. Among circt’s examples for CPU8 there’s a program that draws this picture, as a file of 2,048 bytes. We’ve written ours so that it does the same things in the same order, and it comes out the same, byte for byte. The people who made that file used an assembler of their own. So this is a good test of ours.</p>
+<h2 id="exercises"><span class="number">19.8</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-19-1"><p><a href="#ex-19-1" class="exercise-number">19.1</a> Write out the lines that <code>look_up('x_table', 'column', 'cx')</code> gives, and the bytes that they become.</p>
+</div><div class="exercise" id="ex-19-2"><p><a href="#ex-19-2" class="exercise-number">19.2</a> Why does <a href="#lst-newy">Listing 19.9</a> do <code>AND top_bit</code> on <em>x</em> and <em>y</em> before the XOR? Would it work to XOR first and then do one AND?</p>
+</div><div class="exercise" id="ex-19-3"><p><a href="#ex-19-3" class="exercise-number">19.3</a> How many cycles does <code>combine</code> take? How many would it take if all three numbers were in boxes 2 to 15?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-19-4"><p><a href="#ex-19-4" class="exercise-number">19.4</a> The box <code>zero</code> holds 0, and is used in <code>SUB zero</code>. What is that for? What could take its place?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-19-5"><p><a href="#ex-19-5" class="exercise-number">19.5</a> Find a place where the program loads a number that’s already in A. Take out the useless instruction and check that the picture is the same. How many cycles does it save?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-19-6"><p><a href="#ex-19-6" class="exercise-number">19.6</a> You could use subroutines if the calls and the subroutines were all in page 0. How much of this program would you move there? Remember that boxes <code>F0</code> to <code>FF</code> are for the stack.</p>
+</div></div>

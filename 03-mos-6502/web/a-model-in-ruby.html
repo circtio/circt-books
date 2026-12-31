@@ -1,0 +1,250 @@
+<p>In <a href="../../cpu8/">Volume 2</a> we could always ask CPU8 what the right answer was. We need something like that here, and it has to be something that we trust. So we’ll write it ourselves, as plainly as we can: a Ruby program that does what a 6502 does. It’s the third time we’ve made a reference model, after <a href="../../digital-logic/trying-to-break-it/">Chapter 21 of Volume 1</a> and <a href="../../cpu8/two-processors-one-answer/">Chapter 13 of Volume 2</a>, and it’s the largest.</p>
+<p>The labs of the last two chapters used it already. Now we’ll look inside.</p>
+<h2 id="a-thing-with-a-memory-of-its-own"><span class="number">3.1</span> A thing with a memory of its own</h2>
+
+
+<figure class="listing" id="lst-model"><figcaption><span><b>Listing 3.1</b> The registers and the memory of the model.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L4-L31">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>  attr_accessor :a, :x, :y, :s, :pc, :n, :v, :d, :i, :z, :c
+  attr_reader :memory, :log, :last
+
+  STORES = %w[STA STX STY]
+  CHANGES = %w[ASL LSR ROL ROR INC DEC]
+
+  def initialize(memory, start)
+    @memory = memory
+    @log = []
+    @a = @x = @y = 0
+    @n = @v = @d = @z = @c = 0
+    @i = 1
+    @s = 0xfd
+    @pc = start
+  end
+
+  # ---- The memory. Each of these takes one cycle.
+
+  def look(address)
+    byte = @memory[address]
+    @log &lt;&lt; ['R', address, byte]
+    byte
+  end
+
+  def put(address, byte)
+    @memory[address] = byte
+    @log &lt;&lt; ['W', address, byte]
+  end</code></pre></figure>
+
+
+<div class="note"><p class="title">Ruby: classes of your own</p>
+<p>You’ve seen <code>class</code> in every circt file. In ordinary Ruby it describes a kind of thing that remembers something and can do something. <code>Model.new(memory, 0x0200)</code> makes one, and Ruby runs its <code>initialize</code> at that moment.</p>
+<p>A name with <code>@</code> in front belongs to the thing itself. It keeps its value for as long as the thing exists, and every <code>def</code> inside the class can use it. So <code>@a</code> is the model’s A register. <code>attr_accessor :a</code> lets people outside look at it and change it, by writing <code>model.a</code>, while <code>attr_reader</code> only lets them look. <code>@a = @x = @y = 0</code> sets all three to 0.</p>
+<p><code>%w[STA STX STY]</code> is a short way to write a list of words, <code>['STA', 'STX', 'STY']</code>.</p>
+</div>
+<p>You can make several models, and each has its own registers.</p>
+<p><code>look</code> reads a box and <code>put</code> writes one, and they do something else as well. Each adds a row to <code>@log</code>, saying what was read or written, where, and what the byte was. In <a href="../twenty-five-dollars/">Chapter 1</a> we noticed that the 6502 uses the memory in every cycle. So a row in the log <em>is</em> a cycle, and the length of the log is the time. We don’t have to count cycles separately, as long as the model reads and writes just what a 6502 does, including the odd reads that nobody needs.</p>
+<p>Those odd reads are described in books about the 6502, and in measurements that people have made with real ones. We’ll meet each of them when we build the part that it belongs to.</p>
+<h2 id="finding-the-number"><span class="number">3.2</span> Finding the number</h2>
+
+
+<figure class="listing" id="lst-next"><figcaption><span><b>Listing 3.2</b> The next byte of the program, and the next two.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L33-L41">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="33"><code>  def next_byte
+    byte = look(@pc)
+    @pc = (@pc + 1) % 65_536
+    byte
+  end
+
+  def next_address
+    low = next_byte
+    next_byte * 256 + low</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-place"><figcaption><span><b>Listing 3.3</b> Where is the number?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L46-L78">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="46"><code>  def place(way, sure)
+    case way
+    when :imm
+      @pc = (@pc + 1) % 65_536
+      (@pc - 1) % 65_536
+    when :zp then next_byte
+    when :zpx then in_page_zero(@x)
+    when :zpy then in_page_zero(@y)
+    when :abs then next_address
+    when :absx then indexed(next_address, @x, sure)
+    when :absy then indexed(next_address, @y, sure)
+    when :indx then follow(in_page_zero(@x))
+    when :indy then indexed(follow(next_byte), @y, sure)
+    end
+  end
+
+  def in_page_zero(index)
+    base = next_byte
+    look(base)
+    (base + index) % 256
+  end
+
+  def indexed(base, index, sure)
+    address = (base + index) % 65_536
+    guess = base / 256 * 256 + address % 256
+    look(guess) if sure || guess != address
+    address
+  end
+
+  def follow(box)
+    low = look(box)
+    look((box + 1) % 256) * 256 + low
+  end</code></pre></figure>
+
+
+<p>This is <a href="../saying-where-the-number-is/">Chapter 2</a> in Ruby. <code>place</code> gives back the address of the number, whatever the mode. The names are short: <code>:zp</code> is page zero, <code>:zpx</code> is page zero with X, <code>:abs</code> is absolute, <code>:absx</code> is absolute with X, <code>:indx</code> is indirect X and <code>:indy</code> is indirect Y.</p>
+<p>Look at <code>:indy</code>. It reads the byte after the opcode, follows the pointer that it finds there, and adds Y. And <code>:indx</code> adds X in page zero first, and then follows the pointer. The brackets in <code>LDA ($20),Y</code> and <code>LDA ($20,X)</code> have turned into the order in which Ruby does things.</p>
+<p><code>% 256</code> in the last line but one keeps the sum in page zero. Leave out the rest of <code>in_page_zero</code> and all of <code>indexed</code> for now, except to see that they work out an address from a base and an index. They do a little more than that, and what the extra line in each is for will be the subject of <a href="../guessing-the-page/">Chapter 12</a>.</p>
+<h2 id="doing-the-instruction"><span class="number">3.3</span> Doing the instruction</h2>
+
+
+<figure class="listing" id="lst-step3"><figcaption><span><b>Listing 3.4</b> One instruction.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L83-L101">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="83"><code>    code = next_byte
+    @last = code
+    name, way = MEANING.fetch(code, ['NOP', :imp])
+    if way == :imp then alone(name)
+    elsif way == :rel then branch(name)
+    elsif way == :acc
+      look(@pc)
+      @a = change(name, @a)
+    elsif name == 'JMP' then jump(way)
+    elsif name == 'JSR' then call
+    elsif STORES.include?(name)
+      put(place(way, true), {'STA' =&gt; @a, 'STX' =&gt; @x, 'STY' =&gt; @y}[name])
+    elsif CHANGES.include?(name)
+      address = place(way, true)
+      byte = look(address)
+      put(address, byte)
+      put(address, change(name, byte))
+    else use(name, look(place(way, false)))
+    end</code></pre></figure>
+
+
+<p><code>MEANING</code> is a table that says what each code means. <code>MEANING[0xA5]</code> is <code>['LDA', :zp]</code>. It’s made from a chart in <code>03_chart.rb</code> with a line for each of the 56 instructions, and in the chart there’s a code for each way it can be used. Altogether there are 151. A byte can have 256 values, so 105 of them have no meaning. Our model treats those as instructions that do nothing, and we’ll come back to them in <a href="../a-second-opinion/">Chapter 22</a>.</p>
+<p>After that, it depends. Instructions with nothing after the opcode go to <code>alone</code>, and branches go to <code>branch</code>. Those that store put a register in the box. Those that <em>change</em> a box, such as adding 1 to it, read it, and write it back twice. (Twice? We’ll see.) All the rest take a number and do something with it.</p>
+
+
+<figure class="listing" id="lst-use"><figcaption><span><b>Listing 3.5</b> Some of the instructions that take a number.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L105-L115">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="105"><code>  def use(name, byte)
+    case name
+    when 'LDA' then @a = seen(byte)
+    when 'LDX' then @x = seen(byte)
+    when 'LDY' then @y = seen(byte)
+    when 'AND' then @a = seen(@a &amp; byte)
+    when 'ORA' then @a = seen(@a | byte)
+    when 'EOR' then @a = seen(@a ^ byte)
+    when 'ADC' then @d == 1 ? add_in_tens(byte) : add(byte)
+    when 'SBC' then @d == 1 ? subtract_in_tens(byte) : add(255 - byte)
+    when 'CMP' then compare(@a, byte)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-seen"><figcaption><span><b>Listing 3.6</b> The two flags that nearly everything sets.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L126-L130">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="126"><code>  def seen(byte)
+    @n = byte / 128
+    @z = byte == 0 ? 1 : 0
+    byte
+  end</code></pre></figure>
+
+
+<p><code>seen</code> sets N and Z to suit a number, and gives the number back. So <code>@a = seen(byte)</code> means “put it in A and set the flags”.</p>
+<p>We’ll stop here. The rest of the model is about sums, jumps, the stack and interrupts. Each of the next chapters explains a part of the 6502 and then shows you the piece of the model that goes with it. The whole file is about 300 lines.</p>
+<h2 id="an-assembler-for-real-programs"><span class="number">3.4</span> An assembler for real programs</h2>
+<p>We’d also like to write programs with names instead of bytes. The assembler in <a href="../../cpu8/getting-the-computer-to-help/">Chapter 9 of Volume 2</a> was made for our own processor. <code>03_asm.rb</code> is one for the 6502, and it works in the same way, in two passes. You needn’t read it, but you do need to know how to write for it.</p>
+
+
+<figure class="listing" id="lst-sum"><figcaption><span><b>Listing 3.7</b> Three numbers again, with a loop.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_sum.rb#L5-L17">03_sum.rb</a></figcaption><pre data-lang="asm" data-start="5"><code>  ANSWER = $40
+          .ORG $0200
+          LDX #0
+          TXA              ; A starts at 0 too
+  NEXT:   CLC
+          ADC LIST,X
+          INX
+          CPX #3
+          BNE NEXT
+          STA ANSWER
+  STOP:   JMP STOP
+          .ORG $02FE
+  LIST:   .BYTE $7F, 1, $AA</code></pre></figure>
+
+
+<div class="table-wrap" id="tab-asm"><table>
+<caption><b>Table 3.1</b> What you can write.</caption><thead>
+<tr>
+<th scope="col">You write</th>
+<th scope="col">It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ANSWER = $40</code></td>
+<td>a name for a number</td>
+</tr>
+<tr>
+<td><code>NEXT:</code></td>
+<td>a label: the address of what follows</td>
+</tr>
+<tr>
+<td><code>.ORG $0200</code></td>
+<td>carry on from this address</td>
+</tr>
+<tr>
+<td><code>.BYTE $7F, 1, "HELLO"</code></td>
+<td>put these bytes here</td>
+</tr>
+<tr>
+<td><code>.WORD NEXT, 1000</code></td>
+<td>put these numbers here, in two bytes each, low half first</td>
+</tr>
+<tr>
+<td><code>$7F</code>, <code>%1010</code>, <code>127</code>, <code>'A'</code></td>
+<td>numbers in hexadecimal, binary and decimal, and a letter</td>
+</tr>
+<tr>
+<td><code>LIST+1</code>, <code>*-3</code></td>
+<td>small sums; <code>*</code> is the address of this line</td>
+</tr>
+<tr>
+<td><code>#&lt;LIST</code>, <code>#&gt;LIST</code></td>
+<td>the low half and the high half of an address</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>These ways of writing are the usual ones for the 6502, so that programs in books and magazines will need few changes.</p>
+<p>If a label can be in page zero, the assembler uses the short form. <code>STA ANSWER</code> becomes <code>85 40</code>. It does that only if it knows the address already when it gets there, because the length of the instruction depends on it.</p>
+<div class="note"><p class="title">Ruby: quotes round END</p>
+<p>In <a href="../../cpu8/">Volume 2</a> we wrote <code>&lt;&lt;~END</code>. Here it’s <code>&lt;&lt;~'END'</code>, with quotes. Without them, Ruby looks for <code>#{ }</code> and a few other things in the text and puts something else in their place. And <code>#$</code> is one of them, so <code>LDA #$20</code> would come out as nonsense.</p>
+</div>
+<h2 id="the-program-with-a-loop"><span class="number">3.5</span> The program with a loop</h2>
+<p>The program in <a href="#lst-sum">Listing 3.7</a> adds a list of three numbers, with X as the index. The numbers are <code>7F</code>, <code>01</code> and <code>AA</code>, and they’re at <code>02FE</code>, <code>02FF</code> and <code>0300</code>, so that the last one is in another page. Those numbers aren’t as random as they look, and we’ll use them again.</p>
+<pre data-lang="out"><code>0200  A2 00             LDX #0
+0202  8A                TXA              ; A starts at 0 too
+0203  18        NEXT:   CLC
+0204  7D FE 02          ADC LIST,X
+0207  E8                INX
+0208  E0 03             CPX #3
+020A  D0 F7             BNE NEXT
+020C  85 40             STA ANSWER
+020E  4C 0E 02  STOP:   JMP STOP
+02FE  7F 01 AA  LIST:   .BYTE $7F, 1, $AA</code></pre>
+<p><code>TXA</code> copies X to A. It’s one byte shorter than <code>LDA #0</code>. The branch at <code>020A</code> has <code>F7</code> as its second byte, which is −9. The next instruction is at <code>020C</code>, and <code>020C</code> − 9 is <code>0203</code>. That’s <code>NEXT</code>.</p>
+<p><code>7F</code> + <code>01</code> + <code>AA</code> is <code>12A</code>, so the byte that’s left is <code>2A</code>.</p>
+<pre data-lang="out"><code>0200  LDX  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0202  TXA  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0203  CLC  A=00 X=00 Y=00  N=0 Z=1 C=0  2 cycles
+0204  ADC  A=7F X=00 Y=00  N=0 Z=0 C=0  4 cycles
+0207  INX  A=7F X=01 Y=00  N=0 Z=0 C=0  2 cycles
+0208  CPX  A=7F X=01 Y=00  N=1 Z=0 C=0  2 cycles
+020A  BNE  A=7F X=01 Y=00  N=1 Z=0 C=0  3 cycles
+answer 42, 49 cycles</code></pre>
+<p>A helper called <code>finish</code> runs a model until an instruction jumps to itself, and gives back the number of cycles. The program takes 49. Is that right? Two for <code>LDX</code>, two for <code>TXA</code>. A round takes 2 + 4 + 2 + 2 + 3 = 13. The last round takes one less, because the branch isn’t taken, and one more, because the third number is in another page. So 4 + 39 + 3 for the store and 3 for the jump is 49.</p>
+<h2 id="can-we-trust-it"><span class="number">3.6</span> Can we trust it?</h2>
+<p>The model is a program that we wrote. If we misunderstood something about the 6502, then the model has it wrong, and a processor that agrees with it is wrong in the same way. What can we do?</p>
+<p>First, keep the two apart. The model does its sums in ordinary numbers, with remainders and comparisons. The circuit will do them with bits. It isn’t likely that we’d make the same slip in both. Second, look for other opinions. In <a href="../a-second-opinion/">Chapter 22</a> we’ll compare with a processor that somebody else made, and in <a href="../a-strangers-program/">Chapter 27</a> we’ll run a program that somebody else wrote. If there’s a mistake, those are what will find it.</p>
+<h2 id="exercises"><span class="number">3.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-3-1"><p><a href="#ex-3-1" class="exercise-number">3.1</a> What does the model’s log hold after <code>LDA $20</code>, if the instruction is at <code>0200</code> and box <code>20</code> holds <code>07</code>? Write down the three rows.</p>
+</div><div class="exercise" id="ex-3-2"><p><a href="#ex-3-2" class="exercise-number">3.2</a> Which mode is <code>:zpy</code>, and which instructions use it? Look in <code>03_chart.rb</code>.</p>
+</div><div class="exercise" id="ex-3-3"><p><a href="#ex-3-3" class="exercise-number">3.3</a> In <code>03_sum.rb</code>, what would the program do if the <code>CPX #3</code> came before the <code>INX</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-3-4"><p><a href="#ex-3-4" class="exercise-number">3.4</a> Run your two copying loops from <a href="../saying-where-the-number-is/#ex-2-7">Exercise 2.7</a>, with <code>fill</code>, <code>Model.new</code> and <code>finish</code>. How many cycles does each take?</p>
+</div><div class="exercise" id="ex-3-5"><p><a href="#ex-3-5" class="exercise-number">3.5</a> Which is the longest instruction, in cycles? Try all 151, by putting each at <code>0200</code> with a few zeros after it, doing one <code>step</code>, and looking at the length of the log. Try different values of X and Y too.</p>
+</div><div class="exercise" id="ex-3-6"><p><a href="#ex-3-6" class="exercise-number">3.6</a> Write a program that finds the largest number in a list of sixteen. (You’ll need to compare: <code>CMP $0320,X</code> sets C if A is at least as large as the number in the box, and <code>BCS</code> is a branch if C is 1.)</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-3-7"><p><a href="#ex-3-7" class="exercise-number">3.7</a> Our model reads a byte from the memory even when it’s of no use, because the real one does. Think of a box where a useless read <em>would</em> do something. (Remember <a href="../../cpu8/writing-on-a-screen/">Chapter 14 of Volume 2</a>.)</p>
+</div></div>

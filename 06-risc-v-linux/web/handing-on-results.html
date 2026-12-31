@@ -1,0 +1,85 @@
+<p>The <code>addi</code> in D reads an old value of <code>a0</code>, while the new one has long been worked out. It’s on its way through the pipeline. In this chapter we fetch it from there.</p>
+<h2 id="look-ahead"><span class="number">13.1</span> Look ahead</h2>
+<p>When an instruction arrives in X, its two numbers may be out of date. The one before it is in M now, and the one before that is in W. If one of them writes the register that we want, its value is the right one and what we’ve read isn’t.</p>
+<p>So we compare. We take the number of the register and look in M first and then in W.</p>
+
+
+<figure class="listing" id="lst-newest13"><figcaption><span><b>Listing 13.1</b> <code>newest</code> is asked once for each of the two operands.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/13_core.rb#L93-L101">13_core.rb</a></figcaption><pre data-lang="ruby" data-start="93"><code>    # Is there a newer value than the one that was read in D?
+    m_rd = m_inst[11..7]
+    newest = lambda do |rs, old|
+      in_m = m_valid &amp; m_writes &amp; (m_rd == rs)
+      in_w = w_valid &amp; w_writes &amp; (w_rd == rs)
+      mux((rs != 0) &amp; in_m, m_result, mux((rs != 0) &amp; in_w, w_value, old))
+    end
+    x_now_a &lt;= newest.(x_inst[19..15], x_a)
+    x_now_b &lt;= newest.(x_inst[24..20], x_b)</code></pre></figure>
+
+
+<p>This is called <em>forwarding</em>: a result is handed on before it’s in its place. The order matters. If the instructions in M and W both write <code>a0</code>, the one in M came later in the program, so it’s the one that counts.</p>
+<p>And <code>x0</code> has to be left out. An instruction may well have <code>x0</code> as its destination, and then its result is something, but the value of <code>x0</code> is still 0.</p>
+<p>What about an instruction that’s three behind? It’s in D while the one that it waits for is in W. In that tick the register is being written and read at once, and our small memory gives back the old number. We put a way around it into the registers.</p>
+
+
+<figure class="listing" id="lst-bypass13"><figcaption><span><b>Listing 13.2</b> Who reads the register that’s being written gets the new value.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/13_registers.rb#L23-L26">13_registers.rb</a></figcaption><pre data-lang="ruby" data-start="23"><code>    really &lt;= writes &amp; (rd != 0)
+    # What's being written in this tick can already be read.
+    a &lt;= mux(really &amp; (rd == rs1), value, cell_a)
+    b &lt;= mux(really &amp; (rd == rs2), value, cell_b)</code></pre></figure>
+
+
+<figure id="fig-forward13"><svg viewBox="-46.0 -40.0 540.0 80.0" width="707" height="105" role="img" aria-label="X can choose between what was read in D, what’s in M, and what’s in W."><path d="M42.0,0.0 L82.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M82.0,0.0 L76.5,2.4 L76.5,-2.4 z" fill="#1b1b1b"></path><path d="M142.0,0.0 L182.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M182.0,0.0 L176.5,2.4 L176.5,-2.4 z" fill="#1b1b1b"></path><path d="M266.0,0.0 L294.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M294.0,0.0 L288.5,2.4 L288.5,-2.4 z" fill="#1b1b1b"></path><path d="M378.0,0.0 L406.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M406.0,0.0 L400.5,2.4 L400.5,-2.4 z" fill="#1b1b1b"></path><path d="M336.0,-20.0 L336.0,-36.0 L112.0,-36.0 L112.0,-20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M112.0,-20.0 L109.6,-25.5 L114.4,-25.5 z" fill="#1b1b1b"></path><path d="M448.0,20.0 L448.0,36.0 L112.0,36.0 L112.0,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M112.0,20.0 L114.4,25.5 L109.6,25.5 z" fill="#1b1b1b"></path><rect x="-42.0" y="-20.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">D</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">registers</tspan></text><rect x="82.0" y="-20.0" width="60.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="112.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">choose</tspan></text><rect x="182.0" y="-20.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="224.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">X</tspan></text><text x="224.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">ALU</tspan></text><rect x="294.0" y="-20.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="336.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">M</tspan></text><rect x="406.0" y="-20.0" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="448.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">W</tspan></text></svg><figcaption><b>Figure 13.1</b> X can choose between what was read in D, what’s in M, and what’s in W.</figcaption></figure>
+<h2 id="the-case-in-which-it-cant-be-done"><span class="number">13.2</span> The case in which it can’t be done</h2>
+<p>There’s one kind of result that isn’t there yet when the next instruction needs it. A load has only an address when it leaves X. The number comes from the memory in M. The next instruction would need it at the beginning of the same tick in which the memory is still looking for it.</p>
+<p>Here nothing helps but waiting. The instruction in D has to stay there for one tick longer. And if D waits, F must wait too. Meanwhile an empty place moves on to X.</p>
+
+
+<figure class="listing" id="lst-waits13"><figcaption><span><b>Listing 13.3</b> Does D have to wait? <code>x_late</code> says that the instruction in X is one whose result comes late.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/13_core.rb#L87-L90">13_core.rb</a></figcaption><pre data-lang="ruby" data-start="87"><code>    # A value that comes from M is too late for the next instruction.
+    x_rd = x_inst[11..7]
+    needs = (d_reads_a &amp; (d_rs1 == x_rd)) | (d_reads_b &amp; (d_rs2 == x_rd))
+    waits &lt;= d_valid &amp; x_valid &amp; x_writes &amp; x_late &amp; (x_rd != 0) &amp; needs</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-hold13"><figcaption><span><b>Listing 13.4</b> If <code>waits</code> is 1, these registers keep what they have.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/13_core.rb#L139-L144">13_core.rb</a></figcaption><pre data-lang="ruby" data-start="139"><code>    # If D waits, F waits too, and an empty place goes on to X.
+    pc &lt;= mux(started, mux(waits, pc, pc + 4), start)
+    # F to D
+    d_valid &lt;= mux(waits, d_valid, started)
+    d_pc &lt;= mux(waits, d_pc, pc)
+    d_inst &lt;= mux(waits, d_inst, i_word)</code></pre></figure>
+
+
+<p>And in front of X there’s one line that turns the instruction into an empty place: <code>x_valid &lt;= d_valid &amp; ~waits</code>. Its other registers may hold what they like. If <code>valid</code> is 0, nobody looks.</p>
+<p>An empty place that moves through a pipeline is called a <em>bubble</em>.</p>
+<h2 id="look-at-it"><span class="number">13.3</span> Look at it</h2>
+<pre data-lang="out"><code>        li   a0, 5
+        addi a1, a0, 1
+        add  a2, a0, a1
+        sw   a2, 0x100(zero)
+        lw   a3, 0x100(zero)
+        addi a4, a3, 1
+        add  a5, a4, a3
+
+tick  F           D           X           M           W
+   0  00 addi a0  -           -           -           -
+   1  04 addi a1  00 addi a0  -           -           -
+   2  08 add a2   04 addi a1  00 addi a0  -           -
+   3  0c sw       08 add a2   04 addi a1  00 addi a0  -
+   4  10 lw a3    0c sw       08 add a2   04 addi a1  00 addi a0
+   5  14 addi a4  10 lw a3    0c sw       08 add a2   04 addi a1
+   6  18 add a5   14 addi a4  10 lw a3    0c sw       08 add a2
+   7  18 add a5   14 addi a4  -           10 lw a3    0c sw
+   8  -           18 add a5   14 addi a4  -           10 lw a3
+   9  -           -           18 add a5   14 addi a4  -
+  10  -           -           -           18 add a5   14 addi a4
+  11  -           -           -           -           18 add a5
+a0 = 5  a1 = 6  a2 = 11  a3 = 11  a4 = 12  a5 = 23</code></pre>
+<p>In tick 7, the <code>addi a4</code> is still in D, and there’s the bubble in X. In tick 8 the load is in W and <code>addi a4</code> gets its number from there. All results are right, and one tick was lost.</p>
+<div class="example" id="exm-forward13"><p class="title"><b>Example 13.1</b> Where does each number come from?</p>
+<p>Take <code>add a2, a0, a1</code> in tick 4. It’s in X. <code>li a0</code> is in W, and <code>addi a1</code> is in M. So <code>x_now_a</code> comes from W and <code>x_now_b</code> from M. What was read in D is of no use for either.</p>
+</div>
+<h2 id="exercises"><span class="number">13.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-13-1"><p><a href="#ex-13-1" class="exercise-number">13.1</a> For each instruction in the program above, write down where its operands come from: from D, M or W.</p>
+</div><div class="exercise" id="ex-13-2"><p><a href="#ex-13-2" class="exercise-number">13.2</a> A compiler can often avoid the lost tick by changing the order. Do it with <code>lw a0, 0(s0)</code>, <code>addi a0, a0, 1</code>, <code>lw a1, 4(s0)</code>, <code>add a2, a0, a1</code>. How many ticks do you save?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-13-3"><p><a href="#ex-13-3" class="exercise-number">13.3</a> Without forwarding, D could simply wait until all earlier results are in the registers. Build it that way, and count the ticks for the test programs.</p>
+</div><div class="exercise" id="ex-13-4"><p><a href="#ex-13-4" class="exercise-number">13.4</a> Take the test for <code>rs != 0</code> out of <code>newest</code>. Which program shows that it’s missing? Write the shortest that you can.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-13-5"><p><a href="#ex-13-5" class="exercise-number">13.5</a> A store needs its number only in M, and not in X. Could <code>lw a0, 0(s0)</code> followed by <code>sw a0, 4(s0)</code> run without a bubble? What would you have to add?</p>
+</div></div>

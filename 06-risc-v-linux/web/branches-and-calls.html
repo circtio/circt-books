@@ -1,0 +1,75 @@
+<p>With branches, the processor is complete. The question for this chapter is a short one: where’s the next instruction?</p>
+<p>There are three answers. It’s at <code>pc + 4</code>, or it’s at <code>pc</code> plus the number in the instruction, or, for a <code>jalr</code>, it’s where the ALU says.</p>
+
+
+<figure class="listing" id="lst-next8"><figcaption><span><b>Listing 8.1</b> Choosing the next PC.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/08_cpu.rb#L80-L85">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="80"><code>    # ---- Where next?
+    after = pc + 4
+    truth = case_select(f3[2..1], {0 =&gt; equal, 2 =&gt; less}, default: below)
+    goes = jal | (branch &amp; (truth ^ f3[0]))
+    next_pc &lt;= mux(jalr, cat(result[31..1], lit(0, width: 1)), mux(goes, pc + imm, after))
+    value &lt;= mux(load, loaded, mux(jal | jalr, after, result))</code></pre></figure>
+
+
+<p>The ALU compares the two registers all the time and says <code>equal</code>, <code>less</code> and <code>below</code>. The upper two bits of <code>f3</code> choose which of them matters. The lowest bit turns the answer over, and that’s how <code>beq</code> becomes <code>bne</code> and <code>blt</code> becomes <code>bge</code>. The people who chose the codes thought of this.</p>
+<p><code>jalr</code> clears the lowest bit of the address. The rules of RISC-V demand it, and it doesn’t matter much, since no instruction begins at an odd address anyway.</p>
+<p><code>jal</code> and <code>jalr</code> also write into <code>rd</code>, and what they write is <code>after</code>, the address of the instruction behind them. So one more line has to choose between what was loaded, <code>after</code> and the result of the ALU.</p>
+
+
+<figure class="listing" id="lst-value8"><figcaption><span><b>Listing 8.2</b> What goes back into the registers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/08_cpu.rb#L85">08_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="85"><code>    value &lt;= mux(load, loaded, mux(jal | jalr, after, result))</code></pre></figure>
+
+
+<h2 id="the-longer-numbers"><span class="number">8.1</span> The longer numbers</h2>
+<p>The distances of branches and jumps have to be put together from their pieces. It’s the table from <a href="../instructions-as-numbers/">Chapter 3</a> read backwards.</p>
+
+
+<figure class="listing" id="lst-imm8"><figcaption><span><b>Listing 8.3</b> Bit 0 of the distance is always 0, so we add it here.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/08_decoder.rb#L39-L43">08_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="39"><code>    b = cat(sign.replicate(20), inst[7], inst[30..25], inst[11..8], lit(0, width: 1))
+    j = cat(sign.replicate(12), inst[19..12], inst[20], inst[30..21], lit(0, width: 1))
+    imm &lt;= case_select(op, {
+      0b01101 =&gt; u, 0b00101 =&gt; u, 0b01000 =&gt; s, 0b11000 =&gt; b, 0b11011 =&gt; j
+    }, default: i)</code></pre></figure>
+
+
+<h2 id="the-largest-of-a-list"><span class="number">8.2</span> The largest of a list</h2>
+
+
+<figure class="listing" id="lst-prog8"><figcaption><span><b>Listing 8.4</b> A subroutine that keeps to the agreement from <a href="../a-small-set-of-instructions/">Chapter 2</a>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/08_run.rb#L7-L26">08_run.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>          la   a0, LIST
+          li   a1, 7
+          jal  ra, LARGEST
+  DONE:   j    DONE
+
+  # a0: where the list is, a1: how many.  The answer comes in a0.
+  LARGEST: lw   t0, 0(a0)
+  NEXT:   addi a0, a0, 4
+          addi a1, a1, -1
+          beq  a1, zero, OUT
+          lw   t1, 0(a0)
+          bge  t0, t1, NEXT
+          addi t0, t1, 0
+          j    NEXT
+  OUT:    addi a0, t0, 0
+          jalr zero, ra, 0
+
+  LIST:   .word 12, -5, 3000, 70000, 69999, 1, -70000
+END
+</code></pre></figure>
+
+
+<p><code>a0</code> and <code>a1</code> carry what the subroutine needs, and the answer comes back in <code>a0</code>. It only uses <code>t0</code> and <code>t1</code>, which it’s allowed to destroy.</p>
+<pre data-lang="out"><code>a0 = 70000 after 44 ticks
+00-0c  14-28  18-30  18-30  18-28  18-28  18-28  18-20  34-38</code></pre>
+<p>The second line shows where the program went, piece by piece. Two pieces go up to <code>30</code>. That’s where a new largest number was found, and the program ran through to the <code>j</code>.</p>
+<h2 id="a-stack"><span class="number">8.3</span> A stack</h2>
+<p>What if a subroutine calls another one? Then the second call writes over <code>ra</code>, and the first can’t find its way back. So it has to put <code>ra</code> away first, and for this we use a stack, as always. <code>sp</code> points at the last thing that was put there, and the stack grows downwards.</p>
+<pre data-lang="out"><code>FIRST:  addi sp, sp, -16      # make room
+        sw   ra, 12(sp)
+        jal  ra, SECOND
+        lw   ra, 12(sp)
+        addi sp, sp, 16
+        jalr zero, ra, 0</code></pre>
+<p>In the 6502 this was built into <code>JSR</code> and <code>RTS</code>. Here you have to write it out. But the many subroutines that don’t call anybody don’t need it, and for them a call doesn’t touch the memory at all. By agreement <code>sp</code> always moves by a multiple of 16.</p>
+<h2 id="exercises"><span class="number">8.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-8-1"><p><a href="#ex-8-1" class="exercise-number">8.1</a> What are <code>truth</code> and <code>f3[0]</code> for <code>bgeu a0, a1, …</code> with 5 in <code>a0</code> and −1 in <code>a1</code>? Does it jump?</p>
+</div><div class="exercise" id="ex-8-2"><p><a href="#ex-8-2" class="exercise-number">8.2</a> Count the instructions of <a href="#lst-prog8">Listing 8.4</a> along the trail that was printed, and check the 44 ticks.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-8-3"><p><a href="#ex-8-3" class="exercise-number">8.3</a> Write a subroutine that calls itself: the sum of all numbers from 1 to n, as n plus the sum up to n − 1. How deep does the stack get for n = 100?</p>
+</div><div class="exercise" id="ex-8-4"><p><a href="#ex-8-4" class="exercise-number">8.4</a> Sort the list in <a href="#lst-prog8">Listing 8.4</a>. How many ticks does it take?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-8-5"><p><a href="#ex-8-5" class="exercise-number">8.5</a><code>jal zero</code> and <code>jal ra</code> are the same instruction with another number in <code>rd</code>. What could you do with <code>jal t0</code>? The agreement says that <code>t0</code> may be used as a second return address. When would you want one?</p>
+</div></div>

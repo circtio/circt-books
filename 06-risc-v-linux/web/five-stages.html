@@ -1,0 +1,122 @@
+<p>Let’s go back to the laundry. If you have a lot of shirts, you put the second load into the washing machine as soon as the first one has gone into the dryer. Each shirt takes as long as before. But at the end of the line, a finished one comes out much more often.</p>
+<p>In <a href="../../game-boy/">Volume 5</a> we built such a pipeline for the dots of a picture. In this chapter we do it with instructions.</p>
+<h2 id="where-to-cut"><span class="number">12.1</span> Where to cut</h2>
+<p>We cut the long way from the last chapter into five pieces, and give each a letter.</p>
+<div class="table-wrap" id="tab-stages12"><table>
+<caption><b>Table 12.1</b> The five stages.</caption><thead>
+<tr>
+<td></td>
+<th scope="col">Name</th>
+<th scope="col">What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F</td>
+<td>fetch</td>
+<td>the instruction comes from the memory</td>
+</tr>
+<tr>
+<td>D</td>
+<td>decode</td>
+<td>the decoder looks at it, and the registers are read</td>
+</tr>
+<tr>
+<td>X</td>
+<td>execute</td>
+<td>the ALU does its work</td>
+</tr>
+<tr>
+<td>M</td>
+<td>memory</td>
+<td>a load or a store goes to the memory</td>
+</tr>
+<tr>
+<td>W</td>
+<td>write</td>
+<td>the result goes into the registers</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Between two stages there’s a row of flip-flops. They hold everything that the instruction still needs further on. While one instruction is in X, the next is in D and the one after that in F.</p>
+<figure id="fig-stages12"><svg viewBox="-30.0 -34.0 524.0 84.0" width="707" height="113" role="img" aria-label="The registers between the stages carry an instruction along, together with all that belongs to it."><path d="M26.0,0.0 L50.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M50.0,0.0 L44.5,2.4 L44.5,-2.4 z" fill="#1b1b1b"></path><path d="M66.0,0.0 L88.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M88.0,0.0 L82.5,2.4 L82.5,-2.4 z" fill="#1b1b1b"></path><path d="M144.0,0.0 L166.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M166.0,0.0 L160.5,2.4 L160.5,-2.4 z" fill="#1b1b1b"></path><path d="M182.0,0.0 L206.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M206.0,0.0 L200.5,2.4 L200.5,-2.4 z" fill="#1b1b1b"></path><path d="M258.0,0.0 L282.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M282.0,0.0 L276.5,2.4 L276.5,-2.4 z" fill="#1b1b1b"></path><path d="M298.0,0.0 L322.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M322.0,0.0 L316.5,2.4 L316.5,-2.4 z" fill="#1b1b1b"></path><path d="M374.0,0.0 L398.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M398.0,0.0 L392.5,2.4 L392.5,-2.4 z" fill="#1b1b1b"></path><path d="M414.0,0.0 L438.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M438.0,0.0 L432.5,2.4 L432.5,-2.4 z" fill="#1b1b1b"></path><path d="M464.0,20.0 L464.0,46.0 L116.0,46.0 L116.0,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M116.0,20.0 L118.4,25.5 L113.6,25.5 z" fill="#1b1b1b"></path><rect x="-26.0" y="-20.0" width="52.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">F</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">fetch</tspan></text><rect x="50.0" y="-30.0" width="16.0" height="60.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M55.0,30.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="58.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50"> </tspan></text><rect x="88.0" y="-20.0" width="56.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="116.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">D</tspan></text><text x="116.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">registers</tspan></text><rect x="166.0" y="-30.0" width="16.0" height="60.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M171.0,30.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="174.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50"> </tspan></text><rect x="206.0" y="-20.0" width="52.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="232.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">X</tspan></text><text x="232.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">ALU</tspan></text><rect x="282.0" y="-30.0" width="16.0" height="60.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M287.0,30.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="290.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50"> </tspan></text><rect x="322.0" y="-20.0" width="52.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="348.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">M</tspan></text><text x="348.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">memory</tspan></text><rect x="398.0" y="-30.0" width="16.0" height="60.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M403.0,30.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="406.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50"> </tspan></text><rect x="438.0" y="-20.0" width="52.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="464.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">W</tspan></text><text x="464.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">write</tspan></text><text x="290.0" y="42.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">result</tspan></text></svg><figcaption><b>Figure 12.1</b> The registers between the stages carry an instruction along, together with all that belongs to it.</figcaption></figure>
+<h2 id="names"><span class="number">12.2</span> Names</h2>
+<p>Now the same thing exists several times. There’s the number of the destination register for the instruction in X, and another for the one in M. To keep them apart, every name begins with the letter of the stage in which the value is used. <code>x_pc</code> is the address of the instruction in X, and <code>m_pc</code> that of the one in M.</p>
+
+
+<figure class="listing" id="lst-names12"><figcaption><span><b>Listing 12.1</b> The registers in front of X. <code>WANTS</code> is the list of what the decoder says, and all of it travels along.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/12_core.rb#L50-L55">12_core.rb</a></figcaption><pre data-lang="ruby" data-start="50"><code>  # ---- X, execute
+  X = {
+    x_valid: 1, x_pc: 32, x_inst: 32, x_a: 32, x_b: 32,
+    **WANTS.transform_keys { |name| :"x_#{name}" }
+  }
+  wires X</code></pre></figure>
+
+
+<p><code>**</code> puts the pairs of one hash into another. So <code>x_writes</code>, <code>x_load</code>, <code>x_imm</code> and the others are all there, each with its width, and we don’t have to write them out.</p>
+<p>Each of these groups has a wire with <code>valid</code> in its name. It says if there’s an instruction in the stage at all. After the reset, there’s nothing in four of them.</p>
+<p>At the end of a tick, everything moves one stage further.</p>
+
+
+<figure class="listing" id="lst-move12"><figcaption><span><b>Listing 12.2</b> From D to X.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/12_core.rb#L127-L134">12_core.rb</a></figcaption><pre data-lang="ruby" data-start="127"><code>    # D to X
+    x_valid &lt;= d_valid
+    x_pc &lt;= d_pc
+    x_inst &lt;= d_inst
+    x_a &lt;= d_a
+    x_b &lt;= d_b
+    WANTS.each_key { |name| send(:"x_#{name}") &lt;= send(:"is_#{name}") }
+    # X to M</code></pre></figure>
+
+
+<p>What the stages do in between is what it was before. The decoder, the registers and the ALU haven’t changed at all.</p>
+<h2 id="look-at-it"><span class="number">12.3</span> Look at it</h2>
+<p><code>12_watch</code> prints who’s in which stage, tick by tick. For a moment we take a program in which nobody needs a result before it has reached the registers.</p>
+
+
+<figure class="listing" id="lst-prog12"><figcaption><span><b>Listing 12.3</b> Nobody’s in a hurry here.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/12_run.rb#L7-L17">12_run.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>          li   a0, 5
+          li   a1, 7
+          li   a2, 9
+          li   a3, 11
+          li   a4, 13
+          add  a5, a0, a1
+          add  a6, a1, a2
+          sub  a7, a0, a3
+          li   s2, 1
+          sw   a5, 0x100(zero)
+          lw   s3, 0x100(zero)</code></pre></figure>
+
+
+<pre data-lang="out"><code>tick  F           D           X           M           W
+   0  00 addi a0  -           -           -           -
+   1  04 addi a1  00 addi a0  -           -           -
+   2  08 addi a2  04 addi a1  00 addi a0  -           -
+   3  0c addi a3  08 addi a2  04 addi a1  00 addi a0  -
+   4  10 addi a4  0c addi a3  08 addi a2  04 addi a1  00 addi a0
+   5  14 add a5   10 addi a4  0c addi a3  08 addi a2  04 addi a1
+   6  18 add a6   14 add a5   10 addi a4  0c addi a3  08 addi a2
+   7  1c sub a7   18 add a6   14 add a5   10 addi a4  0c addi a3
+   8  20 addi s2  1c sub a7   18 add a6   14 add a5   10 addi a4
+   9  24 sw       20 addi s2  1c sub a7   18 add a6   14 add a5
+  10  28 lw s3    24 sw       20 addi s2  1c sub a7   18 add a6
+  11  -           28 lw s3    24 sw       20 addi s2  1c sub a7
+  12  -           -           28 lw s3    24 sw       20 addi s2
+  13  -           -           -           28 lw s3    24 sw
+  14  -           -           -           -           28 lw s3
+a5 = 12  a6 = 16  a7 = -6  s3 = 12</code></pre>
+<p>Read it along the diagonals. The <code>lw</code> at <code>28</code> is fetched in tick 10 and is done in tick 14. It takes five ticks. But in every tick from the fourth on, an instruction comes out on the right.</p>
+<h2 id="and-a-program-that-is-in-a-hurry"><span class="number">12.4</span> And a program that is in a hurry</h2>
+<pre data-lang="out"><code>        li   a0, 5
+        addi a1, a0, 1
+        addi a2, a0, 2
+        addi a3, a0, 3
+        addi a4, a0, 4
+
+a0 = 5  a1 = 1  a2 = 2  a3 = 3  a4 = 9</code></pre>
+<p><code>a1</code> should be 6. Look at the ticks above to see what went wrong. When <code>addi a1</code> is in D and reads <code>a0</code>, the <code>li</code> is in X. Its result will be in the registers three ticks later. So the <code>addi</code> reads the old value, which is 0, and nobody tells it. The same happens to the next two. Only the last one comes late enough.</p>
+<p>This isn’t a rare case. Hardly any instruction in a real program doesn’t need something that one of the three before it has made. A processor like this one is useless, although it’s fast.</p>
+<h2 id="exercises"><span class="number">12.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-12-1"><p><a href="#ex-12-1" class="exercise-number">12.1</a> How many ticks do 100 instructions take in a pipeline with five stages? And 1,000,000? How many ticks is it for each?</p>
+</div><div class="exercise" id="ex-12-2"><p><a href="#ex-12-2" class="exercise-number">12.2</a> A compiler could put instructions that do nothing between two that depend on each other. How many are needed here at most? How long would the second program be?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-12-3"><p><a href="#ex-12-3" class="exercise-number">12.3</a> Write a program that puts enough <code>nop</code>s into every program that <code>Nonsense</code> makes, and let it run on this processor. (Leave out the branches.) How many ticks does each instruction take that isn’t a <code>nop</code>?</p>
+</div><div class="exercise" id="ex-12-4"><p><a href="#ex-12-4" class="exercise-number">12.4</a> How many flip-flops are there between the stages? Add up the widths in <code>D</code>, <code>X</code>, <code>M</code> and <code>W</code>.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-12-5"><p><a href="#ex-12-5" class="exercise-number">12.5</a> Why does the instruction carry its own PC with it through all the stages? Which instructions need it, and what else might need it later?</p>
+</div></div>

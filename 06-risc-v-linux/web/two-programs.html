@@ -1,0 +1,100 @@
+<p>Now we can do the first thing that an operating system is for. Two programs run on one processor, and neither knows of the other.</p>
+<h2 id="whats-a-program-while-it-runs"><span class="number">26.1</span> What’s a program, while it runs?</h2>
+<p>Suppose the timer has interrupted program A. If we want to go on with A later, what do we need? The PC, the 31 registers, and its memory. If all of that is as it was, A can’t tell that anything has happened.</p>
+<p>The memory stays where it is. A and B have different places in it, and we make sure that they have two stacks. So only the registers have to be put away. We give each program a box with 32 words. The PC goes to where <code>x0</code> would be, since that one needs no place.</p>
+<p>In C you can put different things together and give the whole a name. That’s a <em>struct</em>.</p>
+
+
+<figure class="listing" id="lst-struct26"><figcaption><span><b>Listing 26.1</b> <code>programs[0].kept[2]</code> is the stack pointer of the first program. <code>struct</code> describes the box, and the line behind it makes two of them.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/two.c#L6-L11">programs/two.c</a></figcaption><pre data-lang="c" data-start="6"><code>struct program {
+  unsigned kept[32];                   // the pc, and then x1 to x31
+  unsigned stack[256];
+};
+struct program programs[2];
+int turns = 0;</code></pre></figure>
+
+
+<p>If you only have a pointer to such a box, you write <code>program-&gt;kept</code> for the thing inside.</p>
+<h2 id="putting-everything-away"><span class="number">26.2</span> Putting everything away</h2>
+<p>At the beginning of the handler, all registers belong to the program. You can’t use a single one. But to store them somewhere you need an address in a register. This is what <code>mscratch</code> is good for. While a program runs, it holds the address of its box.</p>
+
+
+<figure class="listing" id="lst-save26"><figcaption><span><b>Listing 26.2</b> <code>csrrw a0, mscratch, a0</code> exchanges the two. Now <code>a0</code> has the box, and the old <code>a0</code> is safe in <code>mscratch</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/switch.S#L6-L19">programs/switch.S</a></figcaption><pre data-lang="riscv" data-start="6"><code>called: csrrw a0, mscratch, a0      # now a0 is the box
+        .irp  n, 1,2,3,4,5,6,7,8,9
+        sw    x\n, 4*\n(a0)
+        .endr
+        .irp  n, 11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+        sw    x\n, 4*\n(a0)
+        .endr
+        csrr  t0, mscratch
+        sw    t0, 4*10(a0)
+        csrr  t0, mepc
+        sw    t0, 0(a0)
+        la    sp, stack_top         # the kernel has a stack of its own
+        call  choose                # give it the box, and get one back
+</code></pre></figure>
+
+
+<p>(<code>.irp</code> repeats the lines up to <code>.endr</code>, once for each number in the list. It saves us from writing 30 lines by hand.)</p>
+<p>Then the handler takes a stack of its own and calls a C function. It gets the box of the program that was interrupted, and gives back the box of the one that should go on.</p>
+
+
+<figure class="listing" id="lst-choose26"><figcaption><span><b>Listing 26.3</b> Whose turn is it? The other one’s.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/two.c#L16-L23">programs/two.c</a></figcaption><pre data-lang="c" data-start="16"><code>// The timer has called. Whose turn is it now?
+unsigned *choose(unsigned *kept) {
+  ALARM += PAUSE;
+  turns++;
+  if (turns == 12) *(volatile unsigned *)0x100000 = 0;
+  if (kept == programs[0].kept) return programs[1].kept;
+  return programs[0].kept;
+}</code></pre></figure>
+
+
+<p>The way back is the same in the other direction. All registers come from the new box, <code>a0</code> last of all, and then there’s an <code>mret</code>.</p>
+
+
+<figure class="listing" id="lst-goon26"><figcaption><span><b>Listing 26.4</b> Going on, with whichever program belongs to this box.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/switch.S#L22-L32">programs/switch.S</a></figcaption><pre data-lang="riscv" data-start="22"><code>go_on:  csrw  mscratch, a0
+        lw    t0, 0(a0)
+        csrw  mepc, t0
+        .irp  n, 1,2,3,4,5,6,7,8,9
+        lw    x\n, 4*\n(a0)
+        .endr
+        .irp  n, 11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+        lw    x\n, 4*\n(a0)
+        .endr
+        lw    x10, 4*10(a0)
+        mret</code></pre></figure>
+
+
+<p>It took us a moment to believe that this is all. A goes into the handler, and B comes out.</p>
+<h2 id="starting"><span class="number">26.3</span> Starting</h2>
+<p>How does a program start that has never been interrupted? We fill its box as if it had been. The PC is the address of its first instruction, and the stack pointer points to the end of its stack. Then <code>go_on</code> does the rest.</p>
+
+
+<figure class="listing" id="lst-prepare26"><figcaption><span><b>Listing 26.5</b> A box for a program that hasn’t run yet.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/two.c#L39-L42">programs/two.c</a></figcaption><pre data-lang="c" data-start="39"><code>void prepare(struct program *program, void (*start)(void)) {
+  program-&gt;kept[0] = (unsigned)start;
+  program-&gt;kept[2] = (unsigned)(program-&gt;stack + 256);
+}</code></pre></figure>
+
+
+<p>The two programs are endless loops. One prints the letter a, and the other counts.</p>
+
+
+<figure class="listing" id="lst-a26"><figcaption><span><b>Listing 26.6</b> Neither of them ever gives back the processor of its own free will.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/two.c#L25-L30">programs/two.c</a></figcaption><pre data-lang="c" data-start="25"><code>void a_program(void) {
+  for (;;) {
+    put('a');
+    for (volatile int i = 0; i &lt; 50; i++) {}
+  }
+}</code></pre></figure>
+
+
+<pre data-lang="out"><code>aaaaaaaaaaaa0123456789aaaaaaaaaaa0123456789aaaaaaaaaaaa...</code></pre>
+<p>Each gets a thousand units of the timer, which is 5000 ticks, and then it’s the other’s turn. If it went a thousand times faster, you’d say that they run at the same time.</p>
+<p>A program that’s running, with everything that belongs to it, is called a <em>process</em>. The same program can run twice, and then it’s two processes. And the change from one to the other is called a <em>context switch</em>.</p>
+<h2 id="what-it-costs"><span class="number">26.4</span> What it costs</h2>
+<p>A switch is about 80 instructions, with 31 stores and 31 loads. If the boxes aren’t in the cache, there are some misses as well. With 5000 ticks for each turn, that’s a few percent. Make the turns ten times as short, and it would be a third.</p>
+<h2 id="exercises"><span class="number">26.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-26-1"><p><a href="#ex-26-1" class="exercise-number">26.1</a> Why does <code>lw x10, 4*10(a0)</code> have to come last?</p>
+</div><div class="exercise" id="ex-26-2"><p><a href="#ex-26-2" class="exercise-number">26.2</a> What would happen if both programs had the same stack?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-26-3"><p><a href="#ex-26-3" class="exercise-number">26.3</a> Let three programs run, and give one of them two turns out of four.</p>
+</div><div class="exercise" id="ex-26-4"><p><a href="#ex-26-4" class="exercise-number">26.4</a> Measure how many ticks a switch takes, from the trap to the first instruction of the other program. How much longer is it the first time?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-26-5"><p><a href="#ex-26-5" class="exercise-number">26.5</a> Both programs use <code>put</code>. Program A finds that there’s room in the queue, and is interrupted. B fills the queue. Then A goes on. What happens to its letter? Does that ever happen in our program?</p>
+</div><div class="exercise" id="ex-26-6"><p><a href="#ex-26-6" class="exercise-number">26.6</a> A program could switch off the interrupts with one instruction, <code>csrc mstatus, …</code>. What does that mean for the other one?</p>
+</div></div>

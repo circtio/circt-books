@@ -1,0 +1,125 @@
+<p>The datapath of the last chapter had three controls, and the testbench set them. In a processor they have to be set by the instruction that’s being carried out. When the byte is <code>4C</code>, somebody has to notice the 4 and tell the ALU to subtract.</p>
+<p>That’s the decoder’s job. In <a href="../../digital-logic/">Volume 1</a> you saw what CPU8’s decoder says about a few bytes. Now we’ll make one.</p>
+<h2 id="two-parts-of-a-byte"><span class="number">3.1</span> Two parts of a byte</h2>
+<p>Each instruction is a byte with two parts. The upper four bits are the opcode, which says what to do. The lower four say which box to do it with. In general, the thing that an instruction works on is called its <em>operand</em>. In <code>3B</code> the opcode is 3 and the operand is the number in box B.</p>
+<p>Taking the parts out needs no gates. It’s just a matter of which wires go where: <code>ir[7..4]</code> and <code>ir[3..0]</code>. (<code>ir</code> is short for the instruction register, which will be holding the byte.)</p>
+<h2 id="what-the-rest-of-the-machine-needs-to-know"><span class="number">3.2</span> What the rest of the machine needs to know</h2>
+<p>What does each kind of instruction need? Let’s make a table with a column for each control signal.</p>
+<div class="table-wrap" id="tab-decode"><table>
+<caption><b>Table 3.1</b> What the decoder has to say about each instruction.</caption><thead>
+<tr>
+<th scope="col">Byte</th>
+<th scope="col"><code>job</code></th>
+<th scope="col"><code>loads</code></th>
+<th scope="col"><code>stores</code></th>
+<th scope="col"><code>stops</code></th>
+<th scope="col"><code>reads</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code><em>n</em> load</td>
+<td>–</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>2</code><em>n</em> store</td>
+<td>–</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>3</code><em>n</em> add</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>4</code><em>n</em> subtract</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>F0</code> stop</td>
+<td>–</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td>–</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>loads</code> works the multiplexer in the datapath, and <code>job</code> tells the ALU what to do. <code>stores</code> and <code>stops</code> speak for themselves. <code>reads</code> means “this instruction needs a number from the memory”. Loads, adds and subtracts all do, and those are also the three that change the accumulator.</p>
+<p>The dashes mean “it doesn’t matter”. When the accumulator isn’t going to be written, the ALU can work out whatever it likes.</p>
+<p>The last row is important. A byte can have 256 values, and we’ve given a meaning to 65 of them. What should the machine do if it comes across <code>57</code>? We have to decide, since the circuit will do <em>something</em>. We’ll have it do nothing and go on to the next instruction. An instruction that does nothing isn’t as silly as it sounds, and <code>00</code> is the usual one. It’s called a <em>no-operation</em>.</p>
+<h2 id="a-table-in-circt"><span class="number">3.3</span> A table in circt</h2>
+<p>We could write each output with gates or with a row of <code>==</code> signs. But it’s a table, and circt has a way of writing one.</p>
+
+
+<figure class="listing" id="lst-decoder"><figcaption><span><b>Listing 3.1</b> The decoder.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/03_decoder.rb#L12-L20">03_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="12"><code>  behavior do
+    code = ir[7..4]
+    box &lt;= ir[3..0]
+    job &lt;= case_select(code, {3 =&gt; 0, 4 =&gt; 1}, default: 0)
+    loads &lt;= (code == 1)
+    stores &lt;= (code == 2)
+    stops &lt;= (ir == 0xf0)
+    reads &lt;= case_select(code, {1 =&gt; 1, 3 =&gt; 1, 4 =&gt; 1}, default: 0)
+  end</code></pre></figure>
+
+
+<p>Look at <code>reads</code>. <code>case_select(code, {...})</code> says: look up <code>code</code> in the table between the curly brackets. Each entry has the value to look for, an arrow <code>=&gt;</code>, and the answer. If the value isn’t in the table, the answer is the <code>default</code>. So <code>reads</code> is 1 when <code>code</code> is 1, 3 or 4, and otherwise it’s 0. Inside, it’s a decoder and some OR gates, or a row of multiplexers. Circt will work that out.</p>
+<p>There’s something else that’s new. In <a href="../../digital-logic/">Volume 1</a> we wrote constants with their width, as in <code>lit(2, width: 4)</code>. Here we’ve written <code>code == 1</code>. When a plain number is compared with a bus, or is an answer in a table, circt can see how wide it has to be, so you may leave <code>lit</code> out. We’ll do so from now on when the width is plain.</p>
+<p><code>stops</code> compares the whole byte. Only <code>F0</code> means stop. The other bytes that begin with F will get meanings of their own later.</p>
+<div class="note"><p class="title">Ruby: brackets round a comparison</p>
+<p>Why are there brackets in <code>loads &lt;= (code == 1)</code>? Ruby reads <code>&lt;=</code> before it reads <code>==</code>. Without the brackets, it would take the line to mean <code>(loads &lt;= code) == 1</code>: connect <code>code</code> to <code>loads</code>, and then compare something with 1 and forget the answer. There’s no complaint. You just get the wrong circuit. So when you connect a comparison straight to an output, put brackets round it.</p>
+</div>
+<h2 id="trying-every-byte"><span class="number">3.4</span> Trying every byte</h2>
+<p>The first part of the lab prints a few instructions.</p>
+<pre data-lang="out"><code>ir box job loads stores stops reads
+1A 10 0 1 0 0 1
+2D 13 0 0 1 0 0
+3B 11 0 0 0 0 1
+4C 12 1 0 0 0 1
+F0 0 0 0 0 1 0
+00 0 0 0 0 0 0</code></pre>
+<p>The second part tries all 256 bytes.</p>
+
+
+<figure class="listing" id="lst-decoder-all"><figcaption><span><b>Listing 3.2</b> Counting over all 256 bytes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/03_decoder.rb#L32-L37">03_decoder.rb</a></figcaption><pre data-lang="ruby" data-start="32"><code>  counts = [0, 0, 0, 0]
+  256.times do |ir|
+    drive(unit, ir: ir)
+    row = read(unit, :loads, :stores, :stops, :reads)
+    row.each_with_index { |bit, i| counts[i] += bit }
+    raise "#{ir} asks for too much" if row[1] + row[2] + row[3] &gt; 1</code></pre></figure>
+
+
+<p>It does two things. It counts how many bytes set each signal. There should be sixteen loads, one for each box, sixteen stores, one stop and forty-eight reads. And it makes sure that no instruction both reads and writes, or stops and does something else as well. An instruction that says two contradictory things is a sure sign of a mistake in the table.</p>
+<pre data-lang="out"><code>loads 16, stores 16, stops 1, reads 48</code></pre>
+<p>A decoder has no memory, so trying every input settles the matter. We’ll do the same when it’s four times as complicated.</p>
+<h2 id="exercises"><span class="number">3.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-3-1"><p><a href="#ex-3-1" class="exercise-number">3.1</a> Which signals does the decoder set for <code>12</code>? For <code>2F</code>? For <code>F1</code>? For <code>35</code>?</p>
+</div><div class="exercise" id="ex-3-2"><p><a href="#ex-3-2" class="exercise-number">3.2</a> How many of the 256 bytes set none of the signals?</p>
+</div><div class="exercise" id="ex-3-3"><p><a href="#ex-3-3" class="exercise-number">3.3</a> Write <code>reads</code> with gates, starting from the four bits of <code>code</code>. You may use <code>loads</code>.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-3-4"><p><a href="#ex-3-4" class="exercise-number">3.4</a> Take the brackets out of <code>loads &lt;= (code == 1)</code> and run the lab. What does it print for <code>1A</code>, and what is the count of loads? Explain both.</p>
+</div><div class="exercise" id="ex-3-5"><p><a href="#ex-3-5" class="exercise-number">3.5</a> Change the 4 in <code>job</code>’s table to a 5. Does the lab complain? What does this tell you about the lab?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-3-6"><p><a href="#ex-3-6" class="exercise-number">3.6</a> Suppose you were free to choose the opcodes for our five instructions. Choose four-bit codes that make the decoder as small as possible. Can every output be a single wire?</p>
+</div><div class="exercise" id="ex-3-7"><p><a href="#ex-3-7" class="exercise-number">3.7</a> Some processors stop when they come to a byte that has no meaning. Give the decoder an output called <code>unknown</code>. What are the arguments for and against?</p>
+</div></div>

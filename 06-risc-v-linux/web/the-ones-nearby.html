@@ -1,0 +1,86 @@
+<p>Look at the addresses from which a program fetches its instructions. Most of the time, the next one is right behind the last one. And if it isn’t, it’s usually one that was used a moment ago, because programs spend their time in loops.</p>
+<p>So we put a small, fast memory next to the processor and keep in it what was used last. It’s called a <em>cache</em>, from a French word for a hiding place. If the instruction is there, F gets it at once. If it isn’t, we fetch it from the large memory, and put it into the cache for the next time.</p>
+<h2 id="lines"><span class="number">19.1</span> Lines</h2>
+<p>When we fetch from the large memory, the first word takes seven ticks and each one after it only one more. So we’d be foolish to fetch one word. We take 16 at a time, and call them a <em>line</em>. Since instructions follow each other, we’ll need the others soon.</p>
+<p>Our cache has 64 lines with 16 words each, which makes 4K. The large memory has two million of them. Where do we put a line, and how do we find it again?</p>
+<p>The simplest rule is to give each line one place where it may be. We cut the address into pieces.</p>
+<div class="table-wrap" id="tab-pieces19"><table>
+<caption><b>Table 19.1</b> How the cache reads an address.</caption><thead>
+<tr>
+<th scope="col">Bits</th>
+<th scope="col">Number of bits</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>31–12</td>
+<td>20</td>
+<td>which 4K of the large memory is it from?</td>
+</tr>
+<tr>
+<td>11–6</td>
+<td>6</td>
+<td>which of the 64 lines in the cache?</td>
+</tr>
+<tr>
+<td>5–2</td>
+<td>4</td>
+<td>which word of the line?</td>
+</tr>
+<tr>
+<td>1–0</td>
+<td>2</td>
+<td>which byte of the word?</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So the lines from <code>80000040</code>, <code>80001040</code> and <code>80002040</code> all have to go to the same place, number 1. To know which of them is there at the moment, we keep the upper 20 bits next to the line. It’s the same thing that we did with the table of branches in <a href="../a-better-guess/">Chapter 15</a>. In most books these bits are called the <em>tag</em>.</p>
+<figure id="fig-cache19"><svg viewBox="-52.0 -21.0 488.0 158.0" width="707" height="229" role="img" aria-label="Looking for a word in the cache. The middle of the address chooses a line, and the upper part is compared with the tag."><path d="M0.0,41.0 L0.0,0.0 L80.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M80.0,0.0 L74.5,2.4 L74.5,-2.4 z" fill="#1b1b1b"></path><path d="M0.0,75.0 L0.0,116.0 L80.0,116.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M80.0,116.0 L74.5,118.4 L74.5,113.6 z" fill="#1b1b1b"></path><path d="M48.0,58.0 L256.0,58.0 L256.0,17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M256.0,17.0 L258.4,22.5 L253.6,22.5 z" fill="#1b1b1b"></path><path d="M176.0,0.0 L236.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M236.0,0.0 L230.5,2.4 L230.5,-2.4 z" fill="#1b1b1b"></path><path d="M276.0,0.0 L336.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M336.0,0.0 L330.5,2.4 L330.5,-2.4 z" fill="#1b1b1b"></path><path d="M176.0,116.0 L336.0,116.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M336.0,116.0 L330.5,118.4 L330.5,113.6 z" fill="#1b1b1b"></path><rect x="-48.0" y="41.0" width="96.0" height="34.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-43.0,75.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="61.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">address</tspan></text><rect x="80.0" y="-17.0" width="96.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="128.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">tags</tspan></text><text x="128.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">64 × 20 bits</tspan></text><rect x="80.0" y="99.0" width="96.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="128.0" y="114.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">words</tspan></text><text x="128.0" y="124.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">1024 × 32 bits</tspan></text><rect x="236.0" y="-17.0" width="40.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="256.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">=</tspan></text><text x="384.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">is it here?</tspan></text><text x="384.0" y="119.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">the word</tspan></text><text x="40.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">bits 11–6</tspan></text><text x="40.0" y="112.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">bits 11–2</tspan></text><text x="152.0" y="54.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">bits 31–12</tspan></text><text x="206.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">tag</tspan></text></svg><figcaption><b>Figure 19.1</b> Looking for a word in the cache. The middle of the address chooses a line, and the upper part is compared with the tag.</figcaption></figure>
+
+
+<figure class="listing" id="lst-found19"><figcaption><span><b>Listing 19.1</b> Is it here? The line has to be valid, and the upper bits have to agree.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/19_cache.rb#L35-L38">19_cache.rb</a></figcaption><pre data-lang="ruby" data-start="35"><code>    line &lt;= addr[11..6]
+    page &lt;= addr[31..12]
+    found &lt;= (valid &gt;&gt; line)[0] &amp; (old_page == page)
+    ok &lt;= found &amp; ~filling &amp; fresh &amp; (looked == addr[11..2])</code></pre></figure>
+
+
+<p>When it’s there, that’s called a <em>hit</em>, and when it isn’t, a <em>miss</em>.</p>
+<h2 id="one-tick-too-late"><span class="number">19.2</span> One tick too late</h2>
+<p>The words of the cache are in a memory of the kind that reads when the clock rises. It takes the address in one tick and answers in the next. We could use the other kind, but for 4K it would be large and slow, and we’ve just counted in <a href="../what-does-it-buy/">Chapter 17</a> that F has no gates to spare.</p>
+<p>So the cache has to know a tick ahead what will be wanted. That’s not as strange as it sounds. F knows the next PC already, because it’s about to put it into the PC when the clock rises. So it tells the cache at the same time.</p>
+
+
+<figure class="listing" id="lst-look19"><figcaption><span><b>Listing 19.2</b> <code>look</code> is where F will be in the next tick. <code>looked</code> is where we’ve really looked.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/19_cache.rb#L38-L40">19_cache.rb</a></figcaption><pre data-lang="ruby" data-start="38"><code>    ok &lt;= found &amp; ~filling &amp; fresh &amp; (looked == addr[11..2])
+    # If we've looked at the wrong place, we have to look again.
+    place &lt;= mux(ok, look[11..2], addr[11..2])</code></pre></figure>
+
+
+<h2 id="a-miss"><span class="number">19.3</span> A miss</h2>
+<p>When a line is missing, the cache asks the large memory for 16 words. While they arrive, it writes them into place, one with each <code>beat</code>.</p>
+
+
+<figure class="listing" id="lst-fill19"><figcaption><span><b>Listing 19.3</b> Filling a line. <code>missing</code> holds the address of the line that’s on its way.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/19_cache.rb#L53-L58">19_cache.rb</a></figcaption><pre data-lang="ruby" data-start="53"><code>    looked &lt;= place
+    fresh &lt;= ~filling            # what's being written can't be read yet
+    filling &lt;= mux(filling, ~ends, ~found)
+    missing &lt;= mux(filling, missing, addr[31..6])
+    count &lt;= mux(beat, count + 1, count)
+    valid &lt;= mux(ends, valid | (lit(1, width: 64) &lt;&lt; fill_line), valid)</code></pre></figure>
+
+
+<p>With the last word, the line gets its tag and becomes valid. F has kept asking all the time, and now it gets its answer.</p>
+<pre data-lang="out"><code>primes   75100 ticks,  2.69 for each instruction
+sort    155700 ticks,  2.48 for each instruction
+matrix  189200 ticks, 12.85 for each instruction</code></pre>
+<p>From 11.59 to 2.69. The whole of <code>primes</code> has 340 bytes, which is six lines. After six misses, no instruction ever comes from the large memory again.</p>
+<div class="example" id="exm-tag19"><p class="title"><b>Example 19.1</b> Where does it go?</p>
+<p>Take the address <code>80001b34</code>. In binary the lower 12 bits are <code>1011 0011 0100</code>. The lowest two, <code>00</code>, are the byte. The next four, <code>1101</code>, say word 13. The six above, <code>101100</code>, are line 44. The tag is <code>80001</code>.</p>
+<p>The cache looks at line 44. If it’s valid and its tag is <code>80001</code>, word 13 is what we want.</p>
+</div>
+<h2 id="exercises"><span class="number">19.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-19-1"><p><a href="#ex-19-1" class="exercise-number">19.1</a> For the addresses <code>80000000</code>, <code>80000ffc</code> and <code>80001000</code>, find the tag, the line and the word. Which two can’t be in the cache at the same time?</p>
+</div><div class="exercise" id="ex-19-2"><p><a href="#ex-19-2" class="exercise-number">19.2</a> A loop of 40 instructions begins at <code>80000034</code>. How many lines does it touch? How many misses are there if it runs a thousand times?</p>
+</div><div class="exercise" id="ex-19-3"><p><a href="#ex-19-3" class="exercise-number">19.3</a> How many bits does the cache need in total, with the tags and <code>valid</code>? How much of that isn’t data?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-19-4"><p><a href="#ex-19-4" class="exercise-number">19.4</a> Write a program with a loop that calls two functions, and place them so that they’re exactly 4K apart. Measure it. Then move one of them by 64 bytes.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-19-5"><p><a href="#ex-19-5" class="exercise-number">19.5</a> When a program runs straight on, it misses once in every 16 instructions. Could the cache fetch the next line before anybody asks? What if nobody ever does?</p>
+</div></div>

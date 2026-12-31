@@ -1,0 +1,146 @@
+<p>How can a program show us something? The processor has only one way of reaching the outside. It puts an address on its pins and says that it’s reading or writing. It has no instruction for “print a letter”.</p>
+<p>It doesn’t need one. The processor doesn’t know what’s at the other end of its wires. If we attach a screen that listens for certain addresses, a program can write to the screen with an ordinary store.</p>
+<p>This is called <em>memory-mapped</em> input and output. To the program, the screen is just some boxes.</p>
+<h2 id="letters-as-numbers"><span class="number">14.1</span> Letters as numbers</h2>
+<p>A box holds a number, so first we have to agree which number stands for which letter. There’s an agreement that nearly every computer keeps to, called <em>ASCII</em>. It dates from the 1960s.</p>
+<div class="table-wrap" id="tab-ascii"><table>
+<caption><b>Table 14.1</b> Part of the ASCII code, in hex.</caption><thead>
+<tr>
+<th scope="col">Characters</th>
+<th scope="col">Numbers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>space</td>
+<td><code>20</code></td>
+</tr>
+<tr>
+<td><code>#</code></td>
+<td><code>23</code></td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td><code>2E</code></td>
+</tr>
+<tr>
+<td><code>0</code> to <code>9</code></td>
+<td><code>30</code> to <code>39</code></td>
+</tr>
+<tr>
+<td><code>A</code> to <code>Z</code></td>
+<td><code>41</code> to <code>5A</code></td>
+</tr>
+<tr>
+<td><code>a</code> to <code>z</code></td>
+<td><code>61</code> to <code>7A</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The letters are in order, so if you know that A is <code>41</code>, you can count on to any other. (E is the fifth letter, so it’s <code>45</code>.) The small letters are the capitals plus <code>20</code>, which is a single bit. Whoever drew up the table was thinking of the people who’d have to build circuits for it.</p>
+<p>In our assembler, <code>'E'</code> in quotes means the number for E.</p>
+<h2 id="which-boxes"><span class="number">14.2</span> Which boxes?</h2>
+<p>Our screen has 24 rows of 80 characters, 1,920 in all. We’ll give it the addresses from <code>0800</code> to <code>0F7F</code>, one for each character, row by row. So the first row is <code>0800</code> to <code>084F</code>, the second starts at <code>0850</code>, and so on. For the character in row <em>r</em> and column <em>c</em> the address is</p>
+<blockquote>
+<p><code>0800</code> + 80 × <em>r</em> + <em>c</em></p>
+</blockquote>
+<p>Row 10, column 10 is 810 characters from the start, and <code>0800</code> + 810 is <code>0B2A</code>.</p>
+<figure id="fig-board"><svg viewBox="-46.0 -28.9 479.6 161.8" width="707" height="239" role="img" aria-label="A small computer. Every write goes to both the memory and the screen, and the screen takes only those that are meant for it."><path d="M42.0,52.0 L118.0,52.0 L118.0,29.1 L194.0,29.1" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M194.0,29.1 L188.5,31.5 L188.5,26.7 z" fill="#1b1b1b"></path><path d="M42.0,80.0 L118.0,80.0 L118.0,108.9 L194.0,108.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M194.0,108.9 L188.5,111.3 L188.5,106.5 z" fill="#1b1b1b"></path><path d="M236.0,3.1 L236.0,-12.9 L0.0,-12.9 L0.0,31.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,31.0 L-2.4,25.5 L2.4,25.5 z" fill="#1b1b1b"></path><path d="M278.0,108.9 L325.6,108.9" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M325.6,108.9 L320.1,111.3 L320.1,106.5 z" fill="#1b1b1b"></path><rect x="-42.0" y="31.0" width="84.0" height="70.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="69.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Processor</tspan></text><rect x="194.0" y="3.1" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="236.0" y="26.2" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Memory</tspan></text><rect x="194.0" y="88.9" width="84.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="236.0" y="112.0" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Screen</tspan></text><text x="115.6" y="67.7" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">address, byte,</tspan></text><text x="115.6" y="77.5" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="7.36" class="mono">writing</tspan></text><text x="377.6" y="112.0" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">fresh</tspan><tspan font-size="9.50">, </tspan><tspan font-size="8.74" class="mono">place</tspan><tspan font-size="9.50">, </tspan><tspan font-size="8.74" class="mono">letter</tspan></text><text x="118.0" y="-16.9" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">byte that was read</tspan></text></svg><figcaption><b>Figure 14.1</b> A small computer. Every write goes to both the memory and the screen, and the screen takes only those that are meant for it.</figcaption></figure>
+<h2 id="the-screen"><span class="number">14.3</span> The screen</h2>
+
+
+<figure class="listing" id="lst-screen"><figcaption><span><b>Listing 14.1</b> A screen that listens on the memory wires.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/14_board.rb#L24-L49">14_board.rb</a></figcaption><pre data-lang="ruby" data-start="24"><code>class Screen &lt; CIRCT::SequentialComponent
+  include CIRCT::DSL::Behavior
+  include CIRCT::DSL::Sequential
+  input :clk
+  input :rst
+  input :address, width: 16
+  input :writing
+  input :byte, width: 8
+  output :fresh
+  output :place, width: 11
+  output :letter, width: 8
+  wire :mine
+
+  behavior do
+    inside = (address &gt;= lit(0x0800, width: 16)) &amp;
+             (address &lt; lit(0x0f80, width: 16))
+    mine &lt;= writing &amp; inside
+  end
+
+  sequential clock: :clk, reset: :rst,
+             reset_values: {fresh: 0, place: 0, letter: 0} do
+    fresh &lt;= mine
+    place &lt;= mux(mine, address[10..0], place)
+    letter &lt;= mux(mine, byte, letter)
+  end
+end</code></pre></figure>
+
+
+<p>The first part of the <code>behavior</code> block answers the question “is this for me?” It compares the address with the two ends of the screen’s range. That’s called <em>address decoding</em>, and every device on a set of shared wires has to do it.</p>
+<p>If the write is meant for it, the screen remembers where and what, and holds <code>fresh</code> at 1 for one cycle. Whatever is on the other side, a real display or our testbench, can see that a new letter has come and where it goes.</p>
+<p><code>place</code> is the lowest eleven bits of the address. That works because the range begins at <code>0800</code>, whose lowest eleven bits are all 0. If the screen had begun at <code>0900</code>, we’d have needed a subtractor. It pays to put things at round addresses.</p>
+<p>The end of the range is the part to be careful with, so the lab tries the addresses on either side of both ends.</p>
+<pre data-lang="out"><code>07FF 0 0
+0800 1 0
+0851 1 81
+0F7F 1 1919
+0F80 0 1919</code></pre>
+<p><code>0F7F</code> is the last character, number 1919. <code>0F80</code> isn’t on the screen, so nothing is fresh, and <code>place</code> stays as it was.</p>
+<h2 id="the-board"><span class="number">14.4</span> The board</h2>
+<p>The memory is the one from <a href="../../digital-logic/boxes-with-numbers-on-them/">Chapter 15 of Volume 1</a>, made as large as the processor can address. Now it’s a circuit too, and not a list in the testbench.</p>
+
+
+<figure class="listing" id="lst-store"><figcaption><span><b>Listing 14.2</b> The memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/14_board.rb#L10-L12">14_board.rb</a></figcaption><pre data-lang="ruby" data-start="10"><code>  memory :bytes, depth: 65_536, width: 8
+  sync_write :bytes, clock: :clk, enable: :we, addr: :addr, data: :din
+  async_read :dout, from: :bytes, addr: :addr</code></pre></figure>
+
+
+<p>A <code>Board</code> has the three of them, with wires between. It’s a long list of connections, but there’s no logic in it at all. The processor’s address, byte and <code>writing</code> go to both the memory and the screen. A letter for the screen is written in the memory as well, which costs nothing and lets the program read it back.</p>
+<p><code>play(board)</code> runs the clock. Whenever <code>fresh</code> is 1, it puts the letter in its place on an 80 × 24 page of text, and at the end it gives us the page.</p>
+<h2 id="yes-or-no"><span class="number">14.5</span> Yes or no</h2>
+<p>Here’s a program that prints one letter. It adds two numbers and writes a Y if the sum is 0 and an N if it isn’t.</p>
+
+
+<figure class="listing" id="lst-verdict"><figcaption><span><b>Listing 14.3</b> One letter at row 10, column 10.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/14_verdict.rb#L13-L27">14_verdict.rb</a></figcaption><pre data-lang="ruby" data-start="13"><code>    start:  LDI 0x0b         ; row 10, column 10
+            STA page
+            LDI 0x2a
+            STA slot
+            LDI #{first}
+            STA data
+            LDI #{second}
+            ADD data
+            STA sum
+            JZ good
+            LDI 'N'
+            JMP print
+    good:   LDI 'Y'
+    print:  STA (page, slot)
+            HLT</code></pre></figure>
+
+
+<p>(<code>#{first}</code> is Ruby’s way of putting a number into a piece of text. We build the program afresh for each pair of numbers.)</p>
+<pre data-lang="out"><code>FD + 03: sum 00, "Y" at row 10, 56 cycles
+FD + 02: sum FF, "N" at row 10, 61 cycles
+00 + 00: sum 00, "Y" at row 10, 56 cycles</code></pre>
+<p>It’s the sort of thing the checksums in <a href="../../digital-logic/">Volume 1</a> were for. If the bytes of a message, with the check byte, add up to 0, the message has probably arrived intact.</p>
+<p>The lab also checks that the other 1,919 places on the screen are still blank. When you test that something has been written in the right place, make sure as well that nothing has been written anywhere else.</p>
+<h2 id="hello"><span class="number">14.6</span> Hello</h2>
+<p>The program in <code>14_hello.rb</code> prints a word. The word is kept after the program, as a list of letters with a 0 at the end:</p>
+
+
+<figure class="listing" id="lst-words"><figcaption><span><b>Listing 14.4</b> A list that says for itself where it ends.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/14_hello.rb#L44">14_hello.rb</a></figcaption><pre data-lang="ruby" data-start="44"><code>  words:  BYTES 'H' 'E' 'L' 'L' 'O' 0</code></pre></figure>
+
+
+<p>With a 0 at the end we don’t need to know how long the list is. The program loads a letter, and if it’s 0, it stops. That’s why the <code>JZ done</code> comes straight after the load.</p>
+<p>There’s one awkward thing in this program. To copy a letter you need two pointers, one to where it comes from and one to where it’s going. We’ve only got one pair of handy boxes, so the program sets up <code>page</code> and <code>slot</code> twice for every letter. It prints <code>HELLO</code> in 505 cycles, about a hundred for each letter. The two pointers could each have a pair of boxes of their own, and Exercise 5 asks you to see what that saves.</p>
+<h2 id="exercises"><span class="number">14.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-14-1"><p><a href="#ex-14-1" class="exercise-number">14.1</a> What’s the address of row 23, column 0? Of the last column in row 11?</p>
+</div><div class="exercise" id="ex-14-2"><p><a href="#ex-14-2" class="exercise-number">14.2</a> Write your name in ASCII, in hex.</p>
+</div><div class="exercise" id="ex-14-3"><p><a href="#ex-14-3" class="exercise-number">14.3</a> The letter <code>A</code> is in the accumulator. Which single instruction turns it into <code>a</code>? What must be in the box?</p>
+</div><div class="exercise" id="ex-14-4"><p><a href="#ex-14-4" class="exercise-number">14.4</a><code>address[10..0]</code> was enough for <code>place</code>. What if two devices each looked only at the lowest eleven bits and forgot to look at the rest?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-14-5"><p><a href="#ex-14-5" class="exercise-number">14.5</a> Give the <em>from</em> pointer and the <em>to</em> pointer each two boxes of their own in <code>14_hello.rb</code>. How many cycles does it take now?</p>
+</div><div class="exercise" id="ex-14-6"><p><a href="#ex-14-6" class="exercise-number">14.6</a> Change <code>&lt;</code> to <code>&lt;=</code> in the screen’s address decoding, and run <code>14_board.rb</code>. Which line of the output changes?</p>
+</div><div class="exercise" id="ex-14-7"><p><a href="#ex-14-7" class="exercise-number">14.7</a> Write a program that prints a number from 0 to 255 on the screen in decimal. (Divide by 100, then by 10. The digits 0 to 9 are <code>30</code> to <code>39</code>.)</p>
+</div><h3>To design</h3><div class="exercise" id="ex-14-8"><p><a href="#ex-14-8" class="exercise-number">14.8</a> Design a keyboard: a device with two addresses. Reading one says whether a key has been pressed, and reading the other gives its number. What should happen to the first when the second is read? What if a second key is pressed before the first has been read?</p>
+</div></div>

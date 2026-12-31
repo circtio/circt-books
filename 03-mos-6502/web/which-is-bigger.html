@@ -1,0 +1,138 @@
+<p>In <a href="../../cpu8/">Volume 2</a> we could ask whether a result was zero, and that was all. To find out if one number was <em>less</em> than another, we needed a table. Now that there’s a carry, we can do better.</p>
+<h2 id="comparing-by-taking-away"><span class="number">5.1</span> Comparing by taking away</h2>
+<p>If you take M away from A and there’s no borrow, A was at least as large as M. If there’s a borrow, it was smaller. And if the answer is zero, they were the same. So one subtraction answers all three questions, and we don’t even want the difference.</p>
+<p>The instruction <code>CMP</code> does just that. It subtracts, sets N, Z and C, and throws the answer away. A keeps its old value. And C needn’t be set first, because <code>CMP</code> always starts with a carry-in of 1.</p>
+<div class="table-wrap" id="tab-unsigned"><table>
+<caption><b>Table 5.1</b> After <code>CMP M</code>, for numbers from 0 to 255.</caption><thead>
+<tr>
+<th scope="col">Question</th>
+<th scope="col">Look at</th>
+<th scope="col">Branch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A = M?</td>
+<td>Z is 1</td>
+<td><code>BEQ</code></td>
+</tr>
+<tr>
+<td>A ≠ M?</td>
+<td>Z is 0</td>
+<td><code>BNE</code></td>
+</tr>
+<tr>
+<td>A &lt; M?</td>
+<td>C is 0</td>
+<td><code>BCC</code></td>
+</tr>
+<tr>
+<td>A ≥ M?</td>
+<td>C is 1</td>
+<td><code>BCS</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The names say <em>branch if equal</em>, <em>not equal</em>, <em>carry clear</em> and <em>carry set</em>. <code>CPX</code> and <code>CPY</code> do the same for X and Y.</p>
+<p>There’s no branch for “greater than”. You can turn the question round, and ask whether M is less than A. Or you can use two branches, one for <em>equal</em> and then one for <em>at least</em>.</p>
+<h2 id="numbers-with-a-sign"><span class="number">5.2</span> Numbers with a sign</h2>
+<p>Now let the numbers be signed. Is −1 less than 1? As bytes they’re <code>FF</code> and <code>01</code>, and <code>CMP</code> says that <code>FF</code> is larger, since 255 is. The carry is no use here.</p>
+<p>You might think that N would do. If A − M is negative, then A is less than M. Try it: <code>FF</code> − <code>01</code> = <code>FE</code>, N is 1, and that’s right, −1 is less than 1.</p>
+<p>But try −128 and 1. As bytes that’s <code>80</code> − <code>01</code> = <code>7F</code>, and N is 0. It says that −128 isn’t less than 1. What went wrong? The true answer is −129, and that doesn’t fit in a signed byte. The sum has overflowed, and when that happens the sign is the wrong way round.</p>
+<p>You’ve met this before. In <a href="../../digital-logic/taking-away/">Chapter 10 of Volume 1</a> the adder had a wire called <code>overflow</code>, which was 1 if the signed answer didn’t fit. The 6502 keeps that in the V flag. It’s what we need:</p>
+<blockquote>
+<p>if V is 0, N tells the truth; if V is 1, N is the opposite of the truth</p>
+</blockquote>
+<p>So A &lt; M, for signed numbers, if N and V are <em>different</em>. It’s an XOR.</p>
+<h2 id="the-circuit"><span class="number">5.3</span> The circuit</h2>
+
+
+<figure class="listing" id="lst-compare"><figcaption><span><b>Listing 5.1</b> Four flags from one subtraction.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/05_compare.rb#L3-L19">05_compare.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class Compare &lt; CIRCT::Component
+  input :a, width: 8
+  input :m, width: 8
+  output :n
+  output :z
+  output :c
+  output :v
+
+  behavior do
+    total = local(:total, cat(lit(0, width: 1), a) + cat(lit(0, width: 1), ~m) +
+                          lit(1, width: 9), width: 9)
+    n &lt;= total[7]
+    z &lt;= (total[7..0] == 0)
+    c &lt;= total[8]
+    v &lt;= (a[7] ^ m[7]) &amp; (a[7] ^ total[7])
+  end
+end</code></pre></figure>
+
+
+<p>V compares three bits: the signs of A, of M and of the answer. A subtraction can only overflow if A and M have different signs, and then it has overflowed if the answer’s sign is different from A’s.</p>
+<pre data-lang="out"><code>  a  m   N Z C V
+ 05 03   0 0 1 0
+ 03 05   1 0 0 0
+ 05 05   0 1 1 0
+ FF 01   1 0 1 0
+ 80 01   0 0 1 1</code></pre>
+<p>The lab goes on to try 2916 pairs and asks all three questions about each: equal, less, and less with signs. For the last one it converts the bytes to signed numbers and lets Ruby compare them. (<code>a.product(b)</code> in Ruby makes every pair of something from <code>a</code> and something from <code>b</code>.)</p>
+<p>There are 65,536 pairs altogether, and in <a href="../the-whole-alu/">Chapter 8</a> we’ll try all of them, with the faster simulator.</p>
+<h2 id="asking-it-in-a-program"><span class="number">5.4</span> Asking it in a program</h2>
+<p><code>CMP</code> has one more surprise. It sets N, Z and C, and <em>not</em> V. So for a signed comparison you have to do a real subtraction, with <code>SEC</code> and <code>SBC</code>, and lose A. Then you need both flags:</p>
+<pre data-lang="out"><code>        LDA FIRST
+        SEC
+        SBC SECOND
+        BVC SURE        ; V is 0: N tells the truth
+        EOR #$80        ; turn the sign round
+SURE:   BMI LESS        ; negative, so FIRST is less than SECOND</code></pre>
+<p><code>BVC</code> is <em>branch if V is clear</em>, and <code>BMI</code> is <em>branch if minus</em>, that is, if N is 1. <code>EOR</code> is the 6502’s name for XOR. With <code>80</code> it changes only the leftmost bit, and like every instruction that puts something in A, it sets N to suit the result.</p>
+<p>Signed comparisons aren’t needed often, but when you do need one, most people get it wrong. The usual mistake is to use <code>BMI</code> straight after a <code>CMP</code>. It works for small numbers, so it gets through any test that uses small numbers.</p>
+<h2 id="all-eight-branches"><span class="number">5.5</span> All eight branches</h2>
+<div class="table-wrap" id="tab-branches"><table>
+<caption><b>Table 5.2</b> The branches.</caption><thead>
+<tr>
+<th scope="col">Branch</th>
+<th scope="col">Goes if</th>
+<th scope="col">Usual meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BEQ</code>, <code>BNE</code></td>
+<td>Z is 1, Z is 0</td>
+<td>equal, not equal; zero, not zero</td>
+</tr>
+<tr>
+<td><code>BCS</code>, <code>BCC</code></td>
+<td>C is 1, C is 0</td>
+<td>at least, less than</td>
+</tr>
+<tr>
+<td><code>BMI</code>, <code>BPL</code></td>
+<td>N is 1, N is 0</td>
+<td>negative, not negative</td>
+</tr>
+<tr>
+<td><code>BVS</code>, <code>BVC</code></td>
+<td>V is 1, V is 0</td>
+<td>overflow, no overflow</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>N is more useful than it looks here. It’s the leftmost bit of whatever was loaded last, so <code>LDA</code> followed by <code>BMI</code> tests one bit of a box with no comparison at all. Devices often put “I’m ready” in the leftmost bit for that reason.</p>
+<p>In the model, <code>compare</code> is three lines. Read them now. It asks Ruby whether the register is at least as large as the byte, which is what we’ve shown that the carry will be.</p>
+
+
+<figure class="listing" id="lst-comparem"><figcaption><span><b>Listing 5.2</b> Comparing, in the model.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/03_model.rb#L144-L147">03_model.rb</a></figcaption><pre data-lang="ruby" data-start="144"><code>  def compare(register, byte)
+    @c = register &gt;= byte ? 1 : 0
+    seen((register - byte) % 256)
+  end</code></pre></figure>
+
+
+<h2 id="exercises"><span class="number">5.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-5-1"><p><a href="#ex-5-1" class="exercise-number">5.1</a> Give N, Z and C after <code>CMP #$40</code>, if A is <code>40</code>, <code>3F</code>, <code>41</code>, <code>C0</code>.</p>
+</div><div class="exercise" id="ex-5-2"><p><a href="#ex-5-2" class="exercise-number">5.2</a> For which numbers in A does <code>CMP #$80</code> followed by <code>BCS</code> branch? And <code>CMP #$00</code> followed by <code>BMI</code>?</p>
+</div><div class="exercise" id="ex-5-3"><p><a href="#ex-5-3" class="exercise-number">5.3</a> Work out V for <code>7F</code> − <code>FF</code>, <code>80</code> − <code>80</code> and <code>00</code> − <code>80</code>. Check each by doing the sum with signed numbers.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-5-4"><p><a href="#ex-5-4" class="exercise-number">5.4</a> Write a program that puts 1 in box <code>40</code> if the number in box <code>20</code> is a digit in ASCII, from <code>30</code> to <code>39</code>, and 0 if it isn’t. Can you do it with a single comparison, if you subtract something first?</p>
+</div><div class="exercise" id="ex-5-5"><p><a href="#ex-5-5" class="exercise-number">5.5</a> Find the largest number in a list of sixteen <em>signed</em> numbers.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-5-6"><p><a href="#ex-5-6" class="exercise-number">5.6</a> Suppose the 6502 had a branch “if greater”, for unsigned numbers. Which flags would it look at, and with which gates?</p>
+</div></div>

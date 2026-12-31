@@ -1,0 +1,60 @@
+<p>A loudspeaker is a paper cone with a coil of wire. When a current goes through the coil, the cone moves out, and when the current stops, it goes back. It pushes the air each time, and what we hear are the pushes. If it goes out and back 440 times in a second, we hear the note that an orchestra tunes to.</p>
+<p>The Apple II’s loudspeaker hangs on one flip-flop. We built that in <a href="../switches-that-are-addresses/">Chapter 14</a>: each time a program touches <code>C030</code>, <code>speaker</code> turns over. That’s all there is. There’s no part that makes notes, and nothing that could make the sound louder or softer. The processor has to move the cone itself, every single time.</p>
+<h2 id="a-note"><span class="number">18.1</span> A note</h2>
+<p>One touch moves the cone out and the next moves it back, so it takes two for one wave. For 440 waves in a second we need 880 touches, one every 1160 cycles. A program that makes a note is a loop that touches <code>C030</code> and then wastes time.</p>
+
+
+<figure class="listing" id="lst-tone18"><figcaption><span><b>Listing 18.1</b> A note. <code>PITCH</code> says how long to wait between two touches.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/18_tone_rom.rb#L7-L21">18_tone_rom.rb</a></figcaption><pre data-lang="asm" data-start="7"><code>  TONE:   LDA $C030        ; move the loudspeaker
+          LDY PITCH
+  HOLD:   LDX #3
+  HOLD2:  DEX
+          BNE HOLD2
+          DEY
+          BNE HOLD
+          LDA TIME         ; take PITCH away from the time
+          SEC
+          SBC PITCH
+          STA TIME
+          BCS TONE
+          DEC TIME+1
+          BNE TONE
+          RTS</code></pre></figure>
+
+
+<p>Let’s count. The inner loop goes round three times, which takes 14 cycles. With <code>LDX</code>, <code>DEY</code> and <code>BNE</code> that makes 21 cycles for every 1 in <code>PITCH</code>. The rest of the program adds 20. So the time from one touch to the next is</p>
+<blockquote>
+<p>20 + 21 × <code>PITCH</code> cycles</p>
+</blockquote>
+<p>With 78 in <code>PITCH</code> that’s 1658 cycles, so there are 1,020,484 ÷ (2 × 1658) = 308 waves in a second.</p>
+<p>The second half of the program is about how long the note lasts. If it counted the waves, high notes would be shorter than low ones, because their waves are. So after every touch the program takes <code>PITCH</code> away from a counter of two bytes. A low note takes away more, less often. All notes last for about 215,000 cycles, or a fifth of a second.</p>
+<h2 id="listening"><span class="number">18.2</span> Listening</h2>
+<p>How do we know whether it’s right? The desk can listen: once in each cycle it notes where the loudspeaker is. <code>pitch</code> counts how often it moved.</p>
+<pre data-lang="out"><code>210 ms, 307 per second
+214 ms, 307 per second
+214 ms, 327 per second
+214 ms, 367 per second
+215 ms, 367 per second
+214 ms, 327 per second
+215 ms, 307 per second
+213 ms, 275 per second</code></pre>
+<p>That’s a tune of eight notes, and you probably know it. The first two should have 311 waves in a second, and we have 307, because <code>PITCH</code> can only be a whole number. It’s a bit flat, like most small computers.</p>
+<p><code>write_wav</code> makes a file, <code>tune.wav</code>, that you can play. In a sound file there are 22,050 numbers for each second, and each says how far the cone is from the middle. We have a million zeros and ones for each second. So for each of the numbers we take the average of about 46 of them. A real cone does the same. It’s too heavy to follow every movement at once.</p>
+<h2 id="something-between-out-and-in"><span class="number">18.3</span> Something between out and in</h2>
+<p>That average gives us an idea. If the cone is too slow to follow, then we can put it <em>between</em> its two places. Let it be out for half the time, very quickly, and it’ll hover in the middle. Let it be out for a quarter of the time, and it stays a quarter of the way out.</p>
+<p>This is known as <em>pulse-width modulation</em>. The waves are all equally long, but the part of each in which the signal is 1 gets wider or narrower. It works with everything that’s slow: lamps, motors, heaters. With one bit you can say any number, if you may say it over a stretch of time.</p>
+<div class="example" id="exa-pwm18"><p class="title"><b>Example 18.1</b> A quarter of the way</p>
+<p>The loop has 46 cycles. The program touches <code>C030</code> at the beginning and again 11 or 12 cycles later. So the loudspeaker is out for a quarter of the time, 22,000 times in a second. That’s too high for anyone to hear. What you hear is only how the <em>average</em> changes from one loop to the next.</p>
+</div>
+<p>In 46 cycles, a 6502 can do two touches, load the next number and do little else. But people did it. There are programs from the 1980s in which an Apple II speaks, with nothing but this flip-flop. <a href="#ex-18-6">Exercise 18.6</a> is a small step in that direction.</p>
+<h2 id="the-price"><span class="number">18.4</span> The price</h2>
+<p>While the program plays a note, it can do nothing else. It can’t look at the keyboard and it can’t move anything on the screen, unless that’s worked into the loop and every path through it takes the same time. That’s why games on this machine click and beep, but seldom have music while you play.</p>
+<p>Other computers had a chip that makes the sound by itself, once it’s been told what to do. We’ll build one in <a href="../../game-boy/">Volume 5</a>.</p>
+<h2 id="exercises"><span class="number">18.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-18-1"><p><a href="#ex-18-1" class="exercise-number">18.1</a> Which <code>PITCH</code> comes closest to 440 waves in a second? How far off is it?</p>
+</div><div class="exercise" id="ex-18-2"><p><a href="#ex-18-2" class="exercise-number">18.2</a> A note is an octave higher if it has twice as many waves. What must happen to the time between two touches? Does half of <code>PITCH</code> give exactly an octave?</p>
+</div><div class="exercise" id="ex-18-3"><p><a href="#ex-18-3" class="exercise-number">18.3</a><code>INC $C030</code> touches the loudspeaker how often? What would you hear if you used it in <code>TONE</code> instead of <code>LDA</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-18-4"><p><a href="#ex-18-4" class="exercise-number">18.4</a> Write a tune of your own, with notes of different lengths and with rests.</p>
+</div><div class="exercise" id="ex-18-5"><p><a href="#ex-18-5" class="exercise-number">18.5</a> Make a siren that goes up and down.</p>
+</div><div class="exercise" id="ex-18-6"><p><a href="#ex-18-6" class="exercise-number">18.6</a> Let the loudspeaker stand at one quarter for a while, then at three quarters, and so on, 200 times in a second. Look at the averages with <code>samples</code>. What will you hear?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-18-7"><p><a href="#ex-18-7" class="exercise-number">18.7</a> The Apple II’s cycle is longer once in each line of the screen. That happens 15,700 times in a second. Can you hear it?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-18-8"><p><a href="#ex-18-8" class="exercise-number">18.8</a> Build a component that plays a note by itself. The program writes a number into a register, and the circuit turns the loudspeaker over whenever a counter has counted that far. What should happen when the number changes in the middle of a wave?</p>
+</div></div>

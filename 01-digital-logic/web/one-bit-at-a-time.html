@@ -1,0 +1,254 @@
+<p>Our machine takes in a byte on eight wires. Inside a chip that’s fine. But suppose the bytes come from another machine across the room. A cable with eight wires is thick and costs money, and one with eighty is worse. It would be much nicer to use one wire and send the bits one after another.</p>
+<p>In this chapter we’ll build both ends of such a cable. We need two new parts: one that hands out the bits of a byte in turn, and one that counts them.</p>
+<h2 id="a-register-that-slides"><span class="number">14.1</span> A register that slides</h2>
+<p>A <em>shift register</em> is a row of flip-flops where each one takes its next value from its neighbour. At every edge, all the bits move along one place. It’s like a line of people passing buckets.</p>
+<p>The library’s can also be loaded with a whole byte at once.</p>
+
+
+<figure class="listing" id="lst-shift"><figcaption><span><b>Listing 14.1</b> The library’s shift register.</span><span class="file">sequential/shift_register.rb</span></figcaption><pre data-lang="ruby" data-start="26"><code>sequential clock: :clk, reset: :rst, reset_values: { q: 0 } do
+  # Shift right: d_in becomes MSB, shift others down
+  shift_right = cat(d_in, q[7..1])
+  # Shift left: d_in becomes LSB, shift others up
+  shift_left = cat(q[6..0], d_in)
+  # Select direction
+  shift_result = mux(dir, shift_left, shift_right)
+  # Priority: load &gt; shift
+  q &lt;= mux(load, d, mux(en, shift_result, q))
+end
+
+# Combinational output for serial data
+behavior do
+  # Serial out: LSB when right, MSB when left
+  d_out &lt;= mux(dir, q[7], q[0])</code></pre></figure>
+
+
+<p>The last line of the <code>sequential</code> block has one <code>mux</code> inside another. Read it from left to right: “if <code>load</code> is 1, then <code>d</code>; or else, if <code>en</code> is 1, the shifted value; or else <code>q</code> as it is”. When there are several things that might happen, this is how you say which comes first.</p>
+<p><code>dir</code> chooses the direction; we’ll always use 0, which means “to the right”. <code>d_in</code> is the bit that enters at the left-hand end. <code>d_out</code> is the bit at the right-hand end, which will fall off at the next edge.</p>
+<p>At the sending end, load a byte and shift it to the right eight times. Its bits come out on <code>d_out</code> one at a time, starting with bit 0.</p>
+<p>At the receiving end, use another shift register that also shifts to the right, and connect the wire to its <code>d_in</code>. The first bit to arrive goes in at the left. The next seven push it along until it reaches the right-hand end, where bit 0 belongs. After eight edges the byte is all there, in the right order.</p>
+<div class="table-wrap" id="tab-shift"><table>
+<caption><b>Table 14.1</b> Sending <code>19</code>, or 00011001. The bits go 1, 0, 0, 1, 1, 0, 0, 0.</caption><thead>
+<tr>
+<th scope="col">Edge</th>
+<th scope="col">On the wire before it</th>
+<th scope="col">Sender after it</th>
+<th scope="col">Receiver after it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>load</td>
+<td></td>
+<td>00011001</td>
+<td>00000000</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>00001100</td>
+<td>10000000</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0</td>
+<td>00000110</td>
+<td>01000000</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0</td>
+<td>00000011</td>
+<td>00100000</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1</td>
+<td>00000001</td>
+<td>10010000</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1</td>
+<td>00000000</td>
+<td>11001000</td>
+</tr>
+<tr>
+<td>6</td>
+<td>0</td>
+<td>00000000</td>
+<td>01100100</td>
+</tr>
+<tr>
+<td>7</td>
+<td>0</td>
+<td>00000000</td>
+<td>00110010</td>
+</tr>
+<tr>
+<td>8</td>
+<td>0</td>
+<td>00000000</td>
+<td>00011001</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Until the eighth edge, the receiver holds a jumble. Somebody has to know when to look, so we need to count.</p>
+<h2 id="a-counter"><span class="number">14.2</span> A counter</h2>
+<p>A <em>counter</em> is a register that adds 1 to itself, or takes 1 away. You could build one from the loop in the last chapter by using a constant 1 for the byte. The library’s can go either way, and can also be loaded with a number to start from.</p>
+
+
+<figure class="listing" id="lst-counter"><figcaption><span><b>Listing 14.2</b> The library’s counter.</span><span class="file">sequential/counter.rb</span></figcaption><pre data-lang="ruby" data-start="26"><code>sequential clock: :clk, reset: :rst, reset_values: { q: 0 } do
+  # Count up or down
+  count_up = q + lit(1, width: 8)
+  count_down = q - lit(1, width: 8)
+  count_result = mux(up, count_up, count_down)
+  # load &gt; count
+  q &lt;= mux(load, d, mux(en, count_result, q))
+end
+
+# Combinational outputs
+behavior do
+  # Terminal count: max (0xFF) when up, 0 when down
+  is_max = (q == lit(0xFF, width: 8))
+  is_zero = (q == lit(0, width: 8))
+  tc &lt;= mux(up, is_max, is_zero)
+  zero &lt;= is_zero</code></pre></figure>
+
+
+<p>It has an output called <code>tc</code>, for <em>terminal count</em>, which is 1 when the counter has gone as far as it can: at 0 when counting down, and at 255 when counting up.</p>
+<p>We’ll load a number, count down once for each bit, and use <code>tc</code> to tell us when we’ve come to the last one. What number should we load? It seems obvious that it’s 8. Let’s check, by writing down what the counter says <em>before</em> each edge.</p>
+<pre data-lang="out"><code>load 8:   before edges 1 to 9    8 7 6 5 4 3 2 1 0
+load 7:   before edges 1 to 8    7 6 5 4 3 2 1 0</code></pre>
+<p><code>tc</code> is 1 when the count is 0. If we stop at the edge where <code>tc</code> is 1, then loading 8 gives nine edges, and loading 7 gives eight. So 7 is right. If we’d loaded 8, the ninth shift would have spoiled the byte.</p>
+<p>Being out by one like this is so common that it has a name, an <em>off-by-one error</em>. The cure is to write out the numbers, as we’ve just done.</p>
+<h2 id="trying-the-parts"><span class="number">14.3</span> Trying the parts</h2>
+<p>The first lab, <code>14_serial.rb</code>, has a sender, a receiver, a counter and the accumulator from the last chapter. They aren’t connected to each other yet. The testbench carries the bits between them.</p>
+
+
+<figure class="listing" id="lst-serial"><figcaption><span><b>Listing 14.3</b> Sending one byte, with the testbench doing the running about.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/14_serial.rb#L26-L33">14_serial.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code>  8.times do |n|
+    out = tx.get_output(:d_out)
+    bits &lt;&lt; out
+    check(count, q: 7 - n, tc: n == 7 ? 1 : 0)
+    edge(tx, load: 0, en: 1)
+    edge(rx, rst: 0, en: 1, d_in: out)
+    edge(count, load: 0, en: 1)
+  end</code></pre></figure>
+
+
+<pre data-lang="out"><code>00011111 -&gt; F8 -&gt; F8
+10011000 -&gt; 19 -&gt; 11
+10011000 -&gt; 19 -&gt; 2A</code></pre>
+<p>(In Ruby, <code>bits = []</code> makes an empty list, and <code>bits &lt;&lt; out</code> puts <code>out</code> on the end of it.)</p>
+<p>The bits are shown in the order they went down the wire, so they read backwards. We’ve ended up with 42 again.</p>
+<p>Line 27 picks up the bit before the sender gets its edge, because afterwards <code>d_out</code> already shows the next one. In a real machine there’s no need for such care. Everything gets the <em>same</em> edge. The receiver takes in the old bit at the very moment when the sender is moving on to the new one.</p>
+<h2 id="whos-in-charge"><span class="number">14.4</span> Who’s in charge?</h2>
+<p>A testbench that hands out edges one at a time isn’t a machine. We want one clock that goes to every part, and a circuit that tells each part what to do.</p>
+<p>Think about what the link might be doing at any moment.</p>
+<ul>
+<li>It might be <em>idle</em>, with nothing to send.</li>
+<li>It might be <em>shifting</em>, in the middle of a byte.</li>
+<li>It might be <em>waiting</em>, with a complete byte that the accumulator hasn’t taken yet.</li>
+</ul>
+<p>Such a list of the different situations that a machine can be in is a list of its <em>states</em>. To know which one it’s in, the machine has to remember. Two flip-flops will do. We’ll call them <code>run</code> and <code>full</code>.</p>
+<div class="table-wrap" id="tab-link"><table>
+<caption><b>Table 14.2</b> The states of the link.</caption><thead>
+<tr>
+<th scope="col"><code>run</code></th>
+<th scope="col"><code>full</code></th>
+<th scope="col">State</th>
+<th scope="col">It leaves this state when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>idle</td>
+<td>somebody asks for a byte to be sent</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>shifting</td>
+<td>the eighth bit has gone</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>waiting</td>
+<td>the accumulator takes the byte</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A picture is often clearer. Each box is a state, and each arrow is a way of getting from one to another.</p>
+<figure id="fig-states"><svg viewBox="-41.0 -21.0 366.0 64.0" width="634" height="111" role="img" aria-label="The same thing as a picture. At each clock edge the machine either follows an arrow or stays where it is."><path d="M37.0,0.0 L105.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M105.0,0.0 L99.5,2.4 L99.5,-2.4 z" fill="#1b1b1b"></path><path d="M179.0,0.0 L247.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M247.0,0.0 L241.5,2.4 L241.5,-2.4 z" fill="#1b1b1b"></path><path d="M284.0,17.0 L284.0,39.0 L0.0,39.0 L0.0,17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,17.0 L2.4,22.5 L-2.4,22.5 z" fill="#1b1b1b"></path><rect x="-37.0" y="-17.0" width="74.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Idle</tspan></text><rect x="105.0" y="-17.0" width="74.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="142.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Shifting</tspan></text><rect x="247.0" y="-17.0" width="74.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="284.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Waiting</tspan></text><text x="71.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">asked to send</tspan></text><text x="213.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">last bit sent</tspan></text><text x="142.0" y="35.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">byte taken</tspan></text></svg><figcaption><b>Figure 14.1</b> The same thing as a picture. At each clock edge the machine either follows an arrow or stays where it is.</figcaption></figure>
+<p>A machine that’s described in this way, by its states and the rules for moving between them, is called a <em>finite state machine</em>. We’ll design several.</p>
+<p>Now we turn the rules into gates. Before each edge we have to work out what <code>run</code> and <code>full</code> should be after it. We’ll give each of those a name ending in <code>_d</code>, since it goes to the flip-flop’s <code>d</code> input.</p>
+
+
+<figure class="listing" id="lst-link"><figcaption><span><b>Listing 14.4</b> Working out the next state.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/14_link.rb#L56-L58">14_link.rb</a></figcaption><pre data-lang="ruby" data-start="56"><code>    load &lt;= send_word &amp; ~run &amp; ~full &amp; ~rst
+    run_d &lt;= load | (run &amp; ~terminal)
+    full_d &lt;= (run &amp; terminal) | (full &amp; ~ack)</code></pre></figure>
+
+
+<p>Read them aloud.</p>
+<ul>
+<li>Line 56: we <em>load</em> if we’ve been asked to send, and we’re not shifting, and we’re not waiting, and we’re not being reset.</li>
+<li>Line 57: we’ll be shifting after the edge if we’re loading now, <em>or</em> if we’re shifting now and this isn’t the last bit.</li>
+<li>Line 58: we’ll be waiting after the edge if we’re shifting now and this <em>is</em> the last bit, <em>or</em> if we’re waiting now and the byte isn’t being taken.</li>
+</ul>
+<p>Look at the second half of lines 57 and 58. They say how to <em>stay</em> in a state. It’s easy to write down how a state begins and forget to say that it goes on. Then the machine stays in it for a single cycle.</p>
+<h2 id="the-whole-link"><span class="number">14.5</span> The whole link</h2>
+<figure id="fig-link"><svg viewBox="-17.0 -23.0 461.2 122.4" width="707" height="188" role="img" aria-label="The link. One clock goes to every part with a triangle."><path d="M13.0,0.0 L58.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M58.6,0.0 L53.1,2.4 L53.1,-2.4 z" fill="#1b1b1b"></path><path d="M138.6,0.0 L215.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M215.2,0.0 L209.7,2.4 L209.7,-2.4 z" fill="#1b1b1b"></path><path d="M295.2,0.0 L360.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M360.2,0.0 L354.7,2.4 L354.7,-2.4 z" fill="#1b1b1b"></path><path d="M138.6,74.4 L215.2,74.4" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M215.2,74.4 L209.7,76.8 L209.7,72.0 z" fill="#1b1b1b"></path><path d="M255.2,55.4 L255.2,19.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M255.2,19.0 L257.6,24.5 L252.8,24.5 z" fill="#1b1b1b"></path><path d="M295.2,67.4 L390.2,67.4 L390.2,19.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M390.2,19.0 L392.6,24.5 L387.8,24.5 z" fill="#1b1b1b"></path><path d="M414.2,19.0 L414.2,82.4 L295.2,82.4" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M295.2,82.4 L300.7,80.0 L300.7,84.8 z" fill="#1b1b1b"></path><text x="0.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">data</tspan></text><rect x="58.6" y="-19.0" width="80.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M63.6,19.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="98.6" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Sender</tspan></text><text x="98.6" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">shift register</tspan></text><rect x="215.2" y="-19.0" width="80.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M220.2,19.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="255.2" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Receiver</tspan></text><text x="255.2" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">shift register</tspan></text><rect x="360.2" y="-19.0" width="80.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M365.2,19.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="400.2" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Accumulator</tspan></text><rect x="58.6" y="55.4" width="80.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M63.6,93.4 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="98.6" y="72.8" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Counter</tspan></text><text x="98.6" y="82.6" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">7 down to 0</tspan></text><rect x="215.2" y="55.4" width="80.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M220.2,93.4 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="255.2" y="72.8" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">run</tspan><tspan font-size="9.50">, </tspan><tspan font-size="8.74" class="mono">full</tspan></text><text x="255.2" y="82.6" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">state</tspan></text><text x="176.9" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">one wire</tspan></text><text x="327.7" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">8 bits</tspan></text><text x="176.9" y="70.4" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">tc</tspan></text><text x="259.2" y="40.2" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">run</tspan></text><text x="342.7" y="63.4" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">full</tspan><tspan font-size="8.50"> = </tspan><tspan font-size="7.82" class="mono">valid</tspan></text><text x="354.7" y="92.4" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">take</tspan></text></svg><figcaption><b>Figure 14.2</b> The link. One clock goes to every part with a triangle.</figcaption></figure>
+<p><code>run</code> enables the sender, the receiver and the counter. Since it’s the same wire for all three, they can’t get out of step. <code>full</code> goes to the accumulator as its <code>valid</code>: “I have a byte for you”. When the accumulator takes it, <code>take</code> comes back, and the link knows that it’s free.</p>
+<p>Most of <code>14_link.rb</code> is connections. Here’s a sample.</p>
+
+
+<figure class="listing" id="lst-linkwires"><figcaption><span><b>Listing 14.5</b> Some of the connections.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/14_link.rb#L27-L33">14_link.rb</a></figcaption><pre data-lang="ruby" data-start="27"><code>  children = %i[tx rx ticks in_flight waiting sum]
+  %i[clk rst].each { |pin| port pin =&gt; children.map { |u| [u, pin] } }
+  port :zero =&gt; [[:tx, :dir], [:rx, :dir], [:ticks, :up], [:tx, :d_in],
+                 [:rx, :load], [:sum, :clear]]
+  port :one =&gt; [[:in_flight, :en], [:waiting, :en]]
+  port :load =&gt; [[:tx, :load], [:ticks, :load]]
+  port :run =&gt; [[:tx, :en], [:rx, :en], [:ticks, :en]]</code></pre></figure>
+
+
+<div class="note"><p class="title">Ruby: doing something with each item of a list</p>
+<p><code>%i[tx rx ticks]</code> is a quick way to write the list <code>[:tx, :rx, :ticks]</code>.</p>
+<p><code>list.map { |u| ... }</code> makes a new list by doing something to each item. In line 28, <code>children.map { |u| [u, pin] }</code> makes a list such as <code>[[:tx, :clk], [:rx, :clk], ...]</code>. So that one line connects the clock to every part, and the reset too.</p>
+</div>
+<h2 id="being-a-nuisance"><span class="number">14.6</span> Being a nuisance</h2>
+<p>The test asks the link to send a byte, and then does its best to confuse it.</p>
+
+
+<figure class="listing" id="lst-link-tb"><figcaption><span><b>Listing 14.6</b> Asking at the wrong moment.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/14_link.rb#L69-L81">14_link.rb</a></figcaption><pre data-lang="ruby" data-start="69"><code>[[0xf8, 248], [0x19, 17], [0x19, 42]].each do |byte, total|
+  edge(link, rst: 0, send_word: 1, data: byte) { check(link, start: 1) }
+  8.times do
+    edge(link, send_word: 1, data: 0xff, ready: 0) do
+      check(link, start: 0, shifting: 1, pending: 0, take: 0)
+    end
+  end
+  edge(link, send_word: 0)
+  check(link, shifting: 0, pending: 1, received: byte)
+  edge(link, ready: 1) { check(link, take: 1, received: byte) }
+  check(link, pending: 0, take: 0, total: total)
+  printf "received %02X, total %02X\n", byte, total
+end</code></pre></figure>
+
+
+<p>While the link is shifting, the test goes on asking it to send, with <code>FF</code> on the data wires. If the link listened, the byte on its way would be spoiled. Then the test leaves the finished byte waiting for a cycle, with <code>ready</code> at 0, to make sure that it doesn’t get lost. Then it sets <code>ready</code> to 1.</p>
+<pre data-lang="out"><code>received F8, total F8
+received 19, total 11
+received 19, total 2A</code></pre>
+<p>In this test it takes eleven edges to deliver a byte: one to load, eight to shift, one of waiting and one to take. With eight wires it takes one. That’s what you pay for using a single wire.</p>
+<p>Our two ends share a clock, so there’s a second wire after all. Two machines on opposite sides of a room usually have a clock each, and the receiver has to work out from the bits themselves when to look. That can be done, and we’ll do it in a later volume.</p>
+<h2 id="exercises"><span class="number">14.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-14-1"><p><a href="#ex-14-1" class="exercise-number">14.1</a> Make a table like <a href="#tab-shift">Table 14.1</a> for the byte <code>A5</code>.</p>
+</div><div class="exercise" id="ex-14-2"><p><a href="#ex-14-2" class="exercise-number">14.2</a> What number would you load into the counter to send twelve bits?</p>
+</div><div class="exercise" id="ex-14-3"><p><a href="#ex-14-3" class="exercise-number">14.3</a> Draw a picture like <a href="#fig-states">Figure 14.1</a> for a door that opens when a button is pressed, stays open for as long as somebody is standing in it, and then shuts. What does the machine need to know at each edge?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-14-4"><p><a href="#ex-14-4" class="exercise-number">14.4</a> In <code>14_link.rb</code>, load 8 in place of 7 (line 55). What does the receiver get for <code>F8</code>? For <code>19</code>? Work it out first.</p>
+</div><div class="exercise" id="ex-14-5"><p><a href="#ex-14-5" class="exercise-number">14.5</a> Remove <code>&amp; ~full</code> from line 56. Think about whether the test will notice, then find out.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-14-6"><p><a href="#ex-14-6" class="exercise-number">14.6</a> Send a ninth bit that makes the number of ones in the whole message even. It’s called a <em>parity bit</em>. The receiver counts the ones, and raises <code>error</code> if the number is odd. Show that if any one bit is changed on the way, the error is noticed. What if two are?</p>
+</div><div class="exercise" id="ex-14-7"><p><a href="#ex-14-7" class="exercise-number">14.7</a> Take an eight-bit shift register that shifts right, and feed its <code>d_in</code> with the XOR of its bits 0, 2, 3 and 4. Start it with 1 and write down its contents after each edge for a while. They look random. Check with a program that all 255 values other than 0 appear before it repeats. Why must you never start it with 0?</p>
+</div></div>

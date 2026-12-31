@@ -1,0 +1,129 @@
+<p>Imagine that you’re waiting for a parcel. You can go to the door every minute and look. That’s polling, and it’s what our processor did with the scanner in <a href="../../cpu8/">Volume 2</a>. Or you can get on with your work, and when the bell rings, put a finger in your book, go to the door, take the parcel, come back, and go on reading where you stopped.</p>
+<p>A processor can do that too, if it has a doorbell. The bell is called an <em>interrupt request</em>, or <em>IRQ</em>.</p>
+<h2 id="what-has-to-happen"><span class="number">19.1</span> What has to happen</h2>
+<p>The 6502 has a pin called <code>irq_n</code>. It’s 1 most of the time. When a device wants attention, it pulls the pin down to 0. (That’s the usual meaning of the <code>_n</code> at the end of a name: it’s the <em>negative</em> of what the name says. Such a signal is called <em>active low</em>.)</p>
+<p>The processor finishes the instruction that it’s on. Then, in place of the next one:</p>
+<ol>
+<li>it pushes the PC on the stack, high half first;</li>
+<li>it pushes P;</li>
+<li>it sets the I flag;</li>
+<li>it reads the address in <code>FFFE</code> and <code>FFFF</code>, and goes there.</li>
+</ol>
+<p>The program that it finds there is called the <em>interrupt handler</em>. It does whatever the device needs, and ends with <code>RTI</code>, <em>return from interrupt</em>. That pulls P and then the PC, and the processor goes on with the old program as if nothing had happened.</p>
+<p>Why push P? Because the interrupt can come at any moment, for example between a <code>CMP</code> and the <code>BNE</code> that uses its result. If the handler does so much as an <code>LDA</code>, Z is changed. A, X and Y are a different matter. The processor doesn’t save those, and the handler has to push them itself, but only the ones that it uses.</p>
+<p>And why set I? The device keeps its finger on the bell until somebody comes. When the handler begins, <code>irq_n</code> is still 0, so the processor would interrupt the handler at once, and then again, and it would never get anywhere. While I is 1, the bell is ignored. <code>RTI</code> brings the old P back, with I = 0 in it.</p>
+<p>A program can set I too, with <code>SEI</code>, when it’s doing something that mustn’t be disturbed. <code>CLI</code> clears it. After a reset I is 1, so that no interrupt can come before the program is ready.</p>
+<h2 id="a-borrowed-instruction"><span class="number">19.2</span> A borrowed instruction</h2>
+<p>There’s an instruction that does nearly the same thing: <code>BRK</code>, <em>break</em>, with the opcode <code>00</code>. It pushes the PC and P, sets I, and goes to the address in <code>FFFE</code>. It’s an interrupt that a program gives to itself. Debugging tools use it to stop a program at a certain place.</p>
+<p>This gives us, and gave the makers of the 6502, a very cheap way to build interrupts. If somebody has rung, then at the next opcode fetch, <em>put <code>00</code> in the opcode register, whatever came from the memory</em>. The processor will do a <code>BRK</code> by itself.</p>
+
+
+<figure class="listing" id="lst-arriving"><figcaption><span><b>Listing 19.1</b> An interrupt is a <code>BRK</code> that wasn’t in the program.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_cpu.rb#L229-L230">19_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="229"><code>    arriving = mux(ask, lit(0, width: 8), data_in)
+    code &lt;= mux(fetching, arriving, code)</code></pre></figure>
+
+
+<p><code>ask</code> is 1 if somebody has rung and I is 0. Then <code>code</code> gets <code>00</code> and not <code>data_in</code>. There are only two differences between this and a real <code>BRK</code>:</p>
+<ul>
+<li>The PC mustn’t move on. The instruction that we’ve just pushed aside must be fetched again later. A real <code>BRK</code> moves it by two, so that there’s one spare byte after the opcode.</li>
+<li>The B bit in the byte that’s pushed is 0. A real <code>BRK</code> writes a 1. That’s the whole meaning of B: a handler can pull P, look at it, and find out if it was called by the pin or by a <code>BRK</code>, since both come to the same address.</li>
+</ul>
+<p>The register <code>forced</code> remembers that this <code>BRK</code> isn’t genuine.</p>
+
+
+<figure class="listing" id="lst-second19"><figcaption><span><b>Listing 19.2</b> When does the PC move on now?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_cpu.rb#L232-L234">19_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="232"><code>    second = (state == SECOND) &amp; ~single &amp; ~returns &amp; ~resumes &amp; ~forced
+    onwards = (fetching &amp; ~ask) | second |
+              ((state == THIRD) &amp; ~leaves) | (state == SKIP)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-b"><figcaption><span><b>Listing 19.3</b> The B bit.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_cpu.rb#L197">19_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="197"><code>      PUSH_P =&gt; cat(n, v, lit(1, width: 1), ~forced, d, i, z, c),</code></pre></figure>
+
+
+<h2 id="the-new-road"><span class="number">19.3</span> The new road</h2>
+<p><code>BRK</code> goes <code>PUSH_HI</code>, <code>PUSH_LO</code>, <code>PUSH_P</code>, <code>VECTOR_LO</code>, <code>VECTOR_HI</code>. All these states existed already. We’ve only connected them in a new order.</p>
+
+
+<figure class="listing" id="lst-next19"><figcaption><span><b>Listing 19.4</b> Old states, new roads.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_cpu.rb#L166-L170">19_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="166"><code>      PUSH_LO =&gt; mux(calls, THIRD, PUSH_P),
+      PUSH_P =&gt; mux(breaks, VECTOR_LO, FETCH),
+      PULL_P =&gt; mux(resumes, PULL_LO, FETCH),
+      PULL_LO =&gt; PULL_HI,
+      PULL_HI =&gt; mux(resumes, FETCH, SKIP),</code></pre></figure>
+
+
+<p><code>RTI</code> pulls P first and then goes on to pull the PC, as <code>RTS</code> does, but without the extra 1 at the end. The address that was pushed was exactly right.</p>
+
+
+<figure class="listing" id="lst-seti"><figcaption><span><b>Listing 19.5</b> Interrupts are shut out from here on.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_cpu.rb#L284-L286">19_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="284"><code>    i &lt;= mux(whole, data_in[2],
+            mux(state == VECTOR_LO, 1,
+            mux(flag_op &amp; (code[7..6] == 1), code[5], i)))</code></pre></figure>
+
+
+<p>Altogether an interrupt takes seven cycles to get to the handler, and <code>RTI</code> takes six.</p>
+<h2 id="when-does-it-listen"><span class="number">19.4</span> When does it listen?</h2>
+<p>A device can pull the pin at any moment. It doesn’t know about our clock. In <a href="../../digital-logic/">Volume 1</a> we said that a register needs its input to be steady for a little while around the clock edge, and here’s an input that promises nothing of the kind. If it changes at just the wrong moment, the flip-flop that catches it can hang between 0 and 1 for a while before it makes up its mind. That’s called <em>metastability</em>. If two different parts of the processor looked at such a wire, one could see a 0 and the other a 1.</p>
+<p>The cure is to let one flip-flop catch the signal, and to look at it only a cycle later, through a second one. By then the first has almost certainly settled. Two flip-flops in a row like this are called a <em>synchronizer</em>.</p>
+
+
+<figure class="listing" id="lst-irq"><figcaption><span><b>Listing 19.6</b> Two registers between the pin and the processor.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_cpu.rb#L222-L223">19_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="222"><code>    irq_seen &lt;= ~irq_n
+    ask &lt;= irq_seen &amp; ~i</code></pre></figure>
+
+
+<p><code>irq_seen</code> is the first and <code>ask</code> is the second. So there are always two cycles between the bell and the moment when the processor notices. If the pin goes down in the last cycle of an instruction, it’s too late, and one more instruction is done first. The real 6502 has the same delay, and programs that need their timing to be exact have to allow for it.</p>
+<p>It has a curious result. <code>CLI</code> clears I during its overlap, one cycle too late for the next fetch. So after a <code>CLI</code>, one more instruction is always done before a waiting interrupt gets in. Our processor does that too, and nobody had to design it.</p>
+<h2 id="watching-it-happen"><span class="number">19.5</span> Watching it happen</h2>
+
+
+<figure class="listing" id="lst-tap"><figcaption><span><b>Listing 19.7</b> A loop, and a handler that counts.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_run.rb#L6-L11">19_run.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>  START:  CLI
+  LOOP:   INX
+          JMP LOOP
+          .ORG $0300
+  TAP:    INC $40
+          RTI</code></pre></figure>
+
+
+<pre data-lang="out"><code>  0    W 01FC 01     A=00 X=02 Y=00 S=FC P=20
+  1    W 01FB 20     A=00 X=02 Y=00 S=FB P=20
+  2    R FFFE 00     A=00 X=02 Y=00 S=FA P=20
+  3    R FFFF 03     A=00 X=02 Y=00 S=FA P=24
+  4 *  R 0300 E6     A=00 X=02 Y=00 S=FA P=24
+  5    R 0301 40     A=00 X=02 Y=00 S=FA P=24
+  6    R 0040 00     A=00 X=02 Y=00 S=FA P=24
+  7    W 0040 00     A=00 X=02 Y=00 S=FA P=24
+  8    W 0040 01     A=00 X=02 Y=00 S=FA P=24
+  9 *  R 0302 40     A=00 X=02 Y=00 S=FA P=24
+ 10    R 0303 00     A=00 X=02 Y=00 S=FA P=24
+ 11    R 01FA 00     A=00 X=02 Y=00 S=FA P=24
+ 12    R 01FB 20     A=00 X=02 Y=00 S=FB P=24
+ 13    R 01FC 01     A=00 X=02 Y=00 S=FC P=20
+ 14    R 01FD 02     A=00 X=02 Y=00 S=FD P=20
+ 15 *  R 0201 E8     A=00 X=02 Y=00 S=FD P=20</code></pre>
+<p>We come in at the moment when the low half of the PC is being pushed. P follows in cycle 1. It’s <code>20</code>, with B = 0 and I = 0. In cycle 3, P has become <code>24</code>: I is 1. The handler adds 1 to box <code>40</code>, and <code>RTI</code> pulls everything back. In cycle 15 the program goes on at <code>0201</code>, in the middle of its loop, and X is still 2.</p>
+<h2 id="at-any-moment"><span class="number">19.6</span> At any moment</h2>
+<p>The promise is that the old program goes on <em>as if nothing had happened</em>. How do you test such a promise? Interrupt it everywhere.</p>
+<p><code>19_anytime.rb</code> takes the adding program from <a href="../a-model-in-ruby/">Chapter 3</a> and lets it run, and rings the bell in cycle 0. Then it starts again from the beginning and rings in cycle 1, and so on for every cycle that the program has. The handler does its best to do damage. It uses A, X, C and V, and puts back A and X from the stack.</p>
+
+
+<figure class="listing" id="lst-anytime"><figcaption><span><b>Listing 19.8</b> Once for every moment at which it could come.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/19_anytime.rb#L28-L37">19_anytime.rb</a></figcaption><pre data-lang="ruby" data-start="28"><code>  (0...usual).each do |moment|
+    bench = Bench.new(s, fill(assemble(PROGRAM_WITH_HANDLER)), irq_n: 1)
+    moment.times { bench.cycle }
+    s.poke(:irq_n, 0)
+    bench.cycle until bench.memory[0x50] == 1
+    s.poke(:irq_n, 1)
+    finish_on(bench)
+    raise "moment #{moment}" if bench.memory[0x40] != 42 || bench.memory[0x50] != 1
+    tried += 1
+  end</code></pre></figure>
+
+
+<pre data-lang="out"><code>53 cycles without an interrupt
+interrupted at 53 different moments, and the answer is always 42</code></pre>
+<p>If you leave out the <code>TXA</code> and <code>PHA</code> in the handler, or the two that bring X back, some of the 53 go wrong and others don’t. That’s what makes this kind of mistake so nasty in real life. The program works for a week, and then the bell rings between the wrong two instructions.</p>
+<h2 id="exercises"><span class="number">19.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-19-1"><p><a href="#ex-19-1" class="exercise-number">19.1</a> Why does an interrupt push P last and <code>RTI</code> pull it first?</p>
+</div><div class="exercise" id="ex-19-2"><p><a href="#ex-19-2" class="exercise-number">19.2</a> A <code>BRK</code> is at <code>0300</code>. Which three bytes are pushed, if S is <code>FF</code> and only Z is set? To which address does <code>RTI</code> return?</p>
+</div><div class="exercise" id="ex-19-3"><p><a href="#ex-19-3" class="exercise-number">19.3</a> A handler takes 40 cycles, with its <code>RTI</code>, and an interrupt comes every 1000 cycles. What part of the processor’s time does it use? Don’t forget the seven.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-19-4"><p><a href="#ex-19-4" class="exercise-number">19.4</a> Leave out one of the instructions that save X in <code>19_anytime.rb</code>, and count how many moments go wrong.</p>
+</div><div class="exercise" id="ex-19-5"><p><a href="#ex-19-5" class="exercise-number">19.5</a> Use the spare byte after <code>BRK</code>: write a handler that reads it, and does something different for each number. (The address of the byte has to be worked out from what’s on the stack.) It’s a way for programs to ask for services without knowing where they are.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-19-6"><p><a href="#ex-19-6" class="exercise-number">19.6</a> What if the handler does a <code>CLI</code> at the beginning? When would that be useful, and what could go wrong?</p>
+</div><div class="exercise" id="ex-19-7"><p><a href="#ex-19-7" class="exercise-number">19.7</a> Two devices share the <code>irq_n</code> pin. How does the handler find out who rang? What happens if both did?</p>
+</div></div>

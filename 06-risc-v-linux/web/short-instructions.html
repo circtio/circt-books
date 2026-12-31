@@ -1,0 +1,62 @@
+<p>Our processor can do everything now that an operating system needs, and xv6 would already run. But most programs that you find for RISC-V were translated for one more extension, and Linux is among them. They’re for <code>rv32imac</code>, and the c at the end stands for <em>compressed</em>. Half of their instructions have only 16 bits. If we add this now, we can leave the core alone for the rest of the book.</p>
+<h2 id="why"><span class="number">33.1</span> Why</h2>
+<p>Most instructions waste space. <code>addi a0, a0, 1</code> has five bits for each of the two registers, although they’re the same, and twelve for a number that would fit into one. So there’s a second, short form for the most common cases. A short instruction can only name eight of the registers in most cases, <code>x8</code> to <code>x15</code>, or it says that the result goes where the first operand came from, and its numbers are small.</p>
+<p>They mean nothing new. <em>Each short instruction is another way of writing a long one.</em> So we put a circuit into D that turns short ones into long ones, and the rest of the processor never hears of them.</p>
+<p>How do you tell them apart? The lowest two bits of all our instructions are <code>11</code>. We noticed in <a href="../one-tick-for-each/">Chapter 6</a> that they don’t say anything. Now they do: if they’re something else, it’s a short one.</p>
+<h2 id="the-translation"><span class="number">33.2</span> The translation</h2>
+<p>It’s a long list with 27 cases. We write it twice, once in Ruby for the model and once in circt, each straight from the document. Here are two rows of the circuit.</p>
+
+
+<figure class="listing" id="lst-expand33"><figcaption><span><b>Listing 33.1</b> A load, a store and an addition. <code>i</code> and <code>s</code> are small lambdas that put the pieces into the shapes of <a href="../instructions-as-numbers/">Chapter 3</a>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/33_expand.rb#L56-L58">33_expand.rb</a></figcaption><pre data-lang="ruby" data-start="56"><code>      0b00_010 =&gt; i.(word_at, a, 2, b, 0x03),
+      0b00_110 =&gt; s.(word_at, b, a),
+      0b01_000 =&gt; i.(small, rd, 0, rd, 0x13),</code></pre></figure>
+
+
+<p>There are only 65,536 patterns with 16 bits. So for once we don’t need random numbers. We can try them all.</p>
+<pre data-lang="out"><code>all are right, 28823 of them are instructions</code></pre>
+<p>After so many tests that only make you hope, it’s a pleasure to have one that proves something.</p>
+<h2 id="half-a-word"><span class="number">33.3</span> Half a word</h2>
+<p>The harder part is in F. Instructions may now begin at every even address. A long one can lie across two words, its first half in the upper part of one and its second half at the beginning of the next. The two words may even be in different lines of the cache, or on different pages.</p>
+<p>So F keeps half a word. When it has taken a short instruction from the lower half of a word, or the first half of a long one from the upper, it puts the rest aside and fetches the next word meanwhile.</p>
+
+
+<figure class="listing" id="lst-half33"><figcaption><span><b>Listing 33.2</b> Where does the instruction begin, and is that half here already?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/33_fetch.rb#L46-L50">33_fetch.rb</a></figcaption><pre data-lang="ruby" data-start="46"><code>    upper = pc[1]
+    kept = local(:kept, upper &amp; has_half, width: 1)
+    first = local(:first, mux(upper, mux(has_half, half, word[31..16]), word[15..0]), width: 16)
+    short &lt;= (first[1..0] != 3)
+    inst &lt;= mux(upper, cat(word[15..0], first), word)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-next33"><figcaption><span><b>Listing 33.3</b> Which word next?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/33_fetch.rb#L71-L74">33_fetch.rb</a></figcaption><pre data-lang="ruby" data-start="71"><code>    lands = ~started | turn | (moves &amp; jumps)
+    next_at &lt;= mux(lands, next_pc[31..2],
+               mux((moves &amp; ~alone) | only_half, at + 1, at))
+    next_has_half &lt;= ~lands &amp; mux(moves, after[1], has_half | only_half)</code></pre></figure>
+
+
+<p>The address of the next instruction is no longer <code>pc + 4</code>. It’s 2 or 4 further on, and that has to be right in all the places that we’ve written it: in F, in X for the calls, and in M for the returns. If you see <code>4</code> in a design, ask what it stands for. When we made this change, we found five of them.</p>
+<p>And there’s a new kind of page fault. The first half of an instruction may be on a page that’s there and the second on one that isn’t. Then <code>stval</code> has to have the address of the second.</p>
+<h2 id="is-it-shorter"><span class="number">33.4</span> Is it shorter?</h2>
+<pre data-lang="out"><code>primes  rv32im     367 bytes,  34800 ticks
+primes  rv32imc    267 bytes,  38800 ticks
+sort    rv32im     675 bytes,  73900 ticks
+sort    rv32imc    469 bytes,  78500 ticks
+matrix  rv32im    1028 bytes, 154400 ticks
+matrix  rv32imc    794 bytes, 154300 ticks</code></pre>
+<p>A quarter to a third shorter. It isn’t faster here. Such small programs fit into the cache in any case, and when a jump leads to a long instruction in the upper half of a word, F needs two ticks for it. With a large program that doesn’t fit, it’s the other way around, because a third more of it is in the cache.</p>
+<h2 id="everything-together"><span class="number">33.5</span> Everything together</h2>
+<p>This is the last change to the core. It’s an <code>rv32imac</code> with three modes and pages. We let the big test run once more, with everything in it, in all three modes.</p>
+<pre data-lang="out"><code>In mode 0:
+209108 instructions, no difference, 4.09 ticks for each
+In mode 1:
+177985 instructions, no difference, 4.16 ticks for each
+In mode 3:
+95514 instructions, no difference, 4.36 ticks for each</code></pre>
+<p>It took a while to get there. With short instructions, a handler that goes on “4 bytes further” may land in the middle of something, so the test programs had to learn a few new manners first. But no mistake has survived that we know of. From here on, other people’s programs do the testing.</p>
+<h2 id="exercises"><span class="number">33.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-33-1"><p><a href="#ex-33-1" class="exercise-number">33.1</a><code>h</code> = <code>4501</code>. The lower two bits are 01 and the upper three are 010. What does it mean? Use <a href="#lst-expand33">Listing 33.1</a> and the lab.</p>
+</div><div class="exercise" id="ex-33-2"><p><a href="#ex-33-2" class="exercise-number">33.2</a> A loop begins with a long instruction at <code>8000003e</code>. How many words does it touch, and how many lines of the cache?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-33-3"><p><a href="#ex-33-3" class="exercise-number">33.3</a> Count how many of the instructions in the Linux kernel are short, and which are the most common. <code>llvm-objdump -d</code> lists them all.</p>
+</div><div class="exercise" id="ex-33-4"><p><a href="#ex-33-4" class="exercise-number">33.4</a> Make the assembler choose the short form when there is one.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-33-5"><p><a href="#ex-33-5" class="exercise-number">33.5</a> In <a href="../instructions-as-numbers/#tab-shapes3">Table 3.1</a> we said that a fixed length makes all the difference. Now we’ve given it up. What did it cost, and who profits?</p>
+</div></div>

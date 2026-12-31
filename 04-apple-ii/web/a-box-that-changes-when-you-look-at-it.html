@@ -1,0 +1,128 @@
+<p>The letter from the keyboard has to get to a program. The 6502 has no special instructions for devices. Everything goes through addresses, so the keyboard gets one: <code>C000</code>. A program that loads from there gets the letter, with bit 7 set if it’s a new one.</p>
+<p>And how does the program say that it’s taken it? In <a href="../../mos-6502/">Volume 3</a> our timer was told by a <em>write</em> to its address. Wozniak did something cheaper. Any access to <code>C010</code>, whether it’s a read or a write, clears the flag. The circuit doesn’t look at <code>rw</code> or at the data. That the address was on the wires is enough.</p>
+<p>So there’s a box in this computer that changes something when you look at it. We met this idea in <a href="../../mos-6502/guessing-the-page/">Chapter 12 of Volume 3</a>, when we worried about the useless reads of the 6502, and now you can see why the worry was justified.</p>
+<h2 id="the-address-decides"><span class="number">12.1</span> The address decides</h2>
+
+
+<figure class="listing" id="lst-inkeys12"><figcaption><span><b>Listing 12.1</b> The keyboard’s letter is at <code>C000</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_board.rb#L94">12_board.rb</a></figcaption><pre data-lang="ruby" data-start="94"><code>    in_keys = (addr[15..4] == 0xc00)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-taken12"><figcaption><span><b>Listing 12.2</b> And <code>C010</code> takes it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_board.rb#L100">12_board.rb</a></figcaption><pre data-lang="ruby" data-start="100"><code>    key_taken &lt;= last &amp; (addr[15..4] == 0xc01)</code></pre></figure>
+
+
+<p><code>addr[15..4] == 0xc00</code> leaves out the lowest four bits. So the letter isn’t only at <code>C000</code> but at all sixteen addresses from <code>C000</code> to <code>C00F</code>. With chips, every bit that you don’t look at saves a wire. It does no harm as long as nothing else needs those addresses, and programs always use the first one.</p>
+<p>There’s one thing we mustn’t forget: <code>last</code>. Without it <code>key_taken</code> would be 1 for the whole cycle, fourteen ticks long. That wouldn’t matter here, because clearing a flag fourteen times is the same as clearing it once. In <a href="../switches-that-are-addresses/">Chapter 14</a> we’ll have a device where it does matter.</p>
+<div class="note"><p class="title">Why two addresses?</p>
+<p>Couldn’t reading <code>C000</code> itself clear the flag? Then a program would need only one instruction. But then every program that only wants to know <em>whether</em> there’s a letter would lose it. And <code>LDA $BFFF,X</code> with X at 1 reads the wrong page first, as we know from <a href="../../mos-6502/">Volume 3</a>. A box that clears itself when it’s read doesn’t forgive such accidents. With two addresses, looking and taking are two different things.</p>
+</div>
+<h2 id="getting-a-letter"><span class="number">12.2</span> Getting a letter</h2>
+
+
+<figure class="listing" id="lst-keyin12"><figcaption><span><b>Listing 12.3</b> Wait for a key.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_keys_rom.rb#L20-L25">12_keys_rom.rb</a></figcaption><pre data-lang="asm" data-start="20"><code>  KEYIN:  BIT KEY          ; wait until bit 7 is 1
+          BPL KEYIN
+          STA (BASE),Y     ; put back what was there
+          LDA KEY
+          BIT TAKEN
+          RTS</code></pre></figure>
+
+
+<p><code>BIT</code> copies bit 7 of the box to N without touching A. The loop goes round until it’s 1, and that’s <em>polling</em>, the oldest way to wait for a device. A person takes a hundred thousand cycles to press the next key. The processor spends them asking.</p>
+<p>Before that, the program should show where the letter will go. That’s what the flashing square on old computers is for.</p>
+
+
+<figure class="listing" id="lst-rdkey12"><figcaption><span><b>Listing 12.4</b> Let the letter under the cursor flash, and get a key.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_keys_rom.rb#L12-L19">12_keys_rom.rb</a></figcaption><pre data-lang="asm" data-start="12"><code>  RDKEY:  LDY CH           ; what's under the cursor?
+          LDA (BASE),Y
+          PHA
+          AND #$3F
+          ORA #$40         ; let it flash
+          STA (BASE),Y
+          PLA
+          JMP (IN)</code></pre></figure>
+
+
+<p>It takes the letter at the cursor, which is usually a space, and stores it again with bit 7 at 0 and bit 6 at 1. The old letter stays in A, and <code>KEYIN</code> puts it back when a key has come. <code>IN</code> is a hook, like <code>OUT</code> in <a href="../printing-at-the-bottom-of-the-page/">Chapter 9</a>, and it points to <code>KEYIN</code>.</p>
+<h2 id="flashing"><span class="number">12.3</span> Flashing</h2>
+<p>Bit 7 at 0 and bit 6 at 1 has to make a letter flash, that is, change between dark on light and light on dark. Someone has to change it about four times in a second. Does the processor do that? No, it’s busy waiting for a key.</p>
+<p>The screen can do it, if it has a signal that goes slowly up and down. We have pictures sixty times in a second, so let’s count them.</p>
+
+
+<figure class="listing" id="lst-fields12"><figcaption><span><b>Listing 12.5</b> A counter with five bits. <code>fields[4]</code> changes after every 16 pictures.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_board.rb#L80-L83">12_board.rb</a></figcaption><pre data-lang="ruby" data-start="80"><code>  sequential clock: :clk, reset: :rst, reset_values: {fields: 0} do
+    done = last &amp; (column == 64) &amp; (line == 261)
+    fields &lt;= mux(done, fields + 1, fields)
+  end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-dark12"><figcaption><span><b>Listing 12.6</b> And here’s what the screen does with it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_screen.rb#L45-L47">12_screen.rb</a></figcaption><pre data-lang="ruby" data-start="45"><code>    # Bit 7: light on dark. If it's 0, bit 6 says that the letter flashes.
+    dark = ~byte[7] &amp; (~byte[6] | flash)
+    seven = glyph[6..0] ^ dark.replicate(7)</code></pre></figure>
+
+
+<p>If bit 7 is 0, the letter is dark on light, unless bit 6 is 1. Then it’s dark on light only while <code>flash</code> is 1.</p>
+<h2 id="getting-a-line"><span class="number">12.4</span> Getting a line</h2>
+<p>One letter at a time is awkward for a program. Usually it wants a whole line, with the mistakes already corrected.</p>
+
+
+<figure class="listing" id="lst-getln12"><figcaption><span><b>Listing 12.7</b> Get a line into the boxes from <code>0200</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_keys_rom.rb#L27-L47">12_keys_rom.rb</a></figcaption><pre data-lang="asm" data-start="27"><code>          .ORG $FD67
+  GETLNZ: JSR CROUT        ; first go to a new line
+  GETLN:  LDA PROMPT
+          JSR COUT
+          LDX #0
+  NEXT:   JSR RDKEY
+          CMP #$88
+          BEQ RUBOUT
+          STA LINE,X
+          JSR COUT
+          INX
+          BEQ GETLNZ       ; 256 letters are too many: begin again
+          CMP #$8D
+          BNE NEXT
+          RTS
+  RUBOUT: DEX
+          BMI GETLN
+          JSR COUT
+          JMP NEXT
+  CROUT:  LDA #$8D
+          JMP COUT</code></pre></figure>
+
+
+<p>It prints a letter to show that it’s waiting (called the <em>prompt</em>), and then it puts one key after the other into <code>0200</code>, <code>0201</code> and so on. X counts them. <code>COUT</code> shows each letter on the screen. That’s worth noticing. When you type an <code>A</code>, it’s not the keyboard that puts an <code>A</code> on the screen, and not the hardware either. It’s this <code>JSR COUT</code>. The word for it is <em>echo</em>.</p>
+<p>The key for “one place back” makes X smaller, and sends the same code to the screen, where the cursor moves back. The old letter stays visible until you type over it. The original did that too.</p>
+<h2 id="the-first-conversation"><span class="number">12.5</span> The first conversation</h2>
+<p>A small program for the test: get a line, print it, and begin again.</p>
+
+
+<figure class="listing" id="lst-echo12"><figcaption><span><b>Listing 12.8</b> It repeats what you say.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/12_echo.rb#L8-L18">12_echo.rb</a></figcaption><pre data-lang="asm" data-start="8"><code>          .ORG $D000
+  MAIN:   LDA #$BE         ; &gt;
+          STA PROMPT
+  AGAIN:  JSR GETLN
+          LDX #0
+  SAY:    LDA LINE,X
+          JSR COUT
+          INX
+          CMP #$8D
+          BNE SAY
+          JMP AGAIN</code></pre></figure>
+
+
+<p>The desk now has a pair of hands. <code>desk.type('HELLO')</code> looks up the scan codes, presses shift where it’s needed, and sends every key over the two wires, with 22 edges for each byte. Nothing is put into the machine from the side.</p>
+<pre data-lang="out"><code>&gt;HELLO
+HELLO
+&gt;2 AND 2 ARE 4!
+2 AND 2 ARE 4!
+&gt;AND NOW
+the cursor in 40 pictures: 0000111111111111111100000000000000001111</code></pre>
+<p>In the second line we typed <code>2 AMD</code>, went back two places, and typed <code>ND</code>. The last line shows one of the dots under the cursor, in 40 pictures in a row. It changes every 16 pictures.</p>
+<p>It doesn’t look like much, but count what’s taken part. A key goes over the wire as eleven bits and comes together in the receiver. The table makes a letter out of it. The program finds bit 7 set, takes the letter and stores it in the RAM. The screen finds it there while the processor is doing something else, looks it up in the font, and sends it to the television. All of that happened thirty times to make these five lines.</p>
+<h2 id="exercises"><span class="number">12.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-12-1"><p><a href="#ex-12-1" class="exercise-number">12.1</a> What does a program get if it loads from <code>C005</code>? And from <code>C01A</code>?</p>
+</div><div class="exercise" id="ex-12-2"><p><a href="#ex-12-2" class="exercise-number">12.2</a> A program does <code>LDA $C010</code> and never looks at <code>C000</code>. What does it find in A? Look at how <code>to_cpu</code> is made.</p>
+</div><div class="exercise" id="ex-12-3"><p><a href="#ex-12-3" class="exercise-number">12.3</a><code>KEYIN</code> is called with the cursor on an <code>A</code>. Which byte is in the box while we wait, and which afterwards?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-12-4"><p><a href="#ex-12-4" class="exercise-number">12.4</a> Make the cursor flash twice as fast.</p>
+</div><div class="exercise" id="ex-12-5"><p><a href="#ex-12-5" class="exercise-number">12.5</a> Write an <code>RDKEY</code> of your own that gives small letters as capitals. (Our keyboard doesn’t make any, but suppose that it did.) Put it into the hook <code>IN</code>.</p>
+</div><div class="exercise" id="ex-12-6"><p><a href="#ex-12-6" class="exercise-number">12.6</a> Send the letters <code>A</code> to <code>Z</code> without any pauses, and find out whether <code>GETLN</code> loses any. How long does the wire need for one byte, and which part of the program could take longer than that?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-12-7"><p><a href="#ex-12-7" class="exercise-number">12.7</a><code>INC $C010</code> would do what to the keyboard? How often is the address on the wires, and does it matter?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-12-8"><p><a href="#ex-12-8" class="exercise-number">12.8</a> Polling keeps the processor busy. Connect <code>waiting</code> to the pin <code>irq_n</code>, and write a handler that puts the letters into a queue in page 3. What changes in <code>KEYIN</code>?</p>
+</div></div>

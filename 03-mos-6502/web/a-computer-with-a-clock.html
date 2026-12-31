@@ -1,0 +1,149 @@
+<p>In every test so far, our Ruby program has played the part of the memory. It’s time to build a real one, and to put the processor on a board with it. We’ll make a small computer that shows the time.</p>
+<h2 id="who-gets-which-address"><span class="number">24.1</span> Who gets which address?</h2>
+<div class="table-wrap" id="tab-map24"><table>
+<caption><b>Table 24.1</b> The memory map.</caption><thead>
+<tr>
+<th scope="col">Addresses</th>
+<th scope="col">What’s there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0000</code> to <code>7FFF</code></td>
+<td>RAM, 32,768 boxes</td>
+</tr>
+<tr>
+<td><code>D000</code></td>
+<td>the screen: write a letter here and it’s printed</td>
+</tr>
+<tr>
+<td><code>D010</code></td>
+<td>the timer: write anything here to say “I’ve heard you”</td>
+</tr>
+<tr>
+<td><code>E000</code> to <code>FFFF</code></td>
+<td>ROM, 8,192 boxes</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>RAM has to be at the bottom, for page zero and the stack, and ROM at the top, for the vectors.</p>
+<p>The addresses are round, so that little decoding is needed. RAM is every address whose leftmost bit is 0. ROM is every address that starts with three 1s. In <a href="../../cpu8/writing-on-a-screen/">Chapter 14 of Volume 2</a> we said that it pays to put things at round addresses, and here’s what it pays.</p>
+<figure id="fig-board24"><svg viewBox="-39.0 -21.0 310.0 230.0" width="537" height="399" role="img" aria-label="The board. Every device sees every address and answers only to its own."><path d="M35.0,57.0 L108.0,57.0 L108.0,0.0 L181.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M181.0,0.0 L175.5,2.4 L175.5,-2.4 z" fill="#1b1b1b"></path><path d="M35.0,77.0 L108.0,77.0 L108.0,58.0 L181.0,58.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M181.0,58.0 L175.5,60.4 L175.5,55.6 z" fill="#1b1b1b"></path><path d="M35.0,97.0 L108.0,97.0 L108.0,116.0 L181.0,116.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M181.0,116.0 L175.5,118.4 L175.5,113.6 z" fill="#1b1b1b"></path><path d="M35.0,117.0 L108.0,117.0 L108.0,174.0 L181.0,174.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M181.0,174.0 L175.5,176.4 L175.5,171.6 z" fill="#1b1b1b"></path><path d="M224.0,191.0 L224.0,205.0 L0.0,205.0 L0.0,147.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,147.0 L2.4,152.5 L-2.4,152.5 z" fill="#1b1b1b"></path><rect x="-35.0" y="27.0" width="70.0" height="120.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="90.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">6502</tspan></text><rect x="181.0" y="-17.0" width="86.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="224.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">RAM</tspan></text><rect x="181.0" y="41.0" width="86.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="224.0" y="61.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ROM</tspan></text><rect x="181.0" y="99.0" width="86.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="224.0" y="119.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Screen</tspan></text><rect x="181.0" y="157.0" width="86.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="224.0" y="177.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Timer</tspan></text><text x="112.0" y="201.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">irq_n</tspan></text></svg><figcaption><b>Figure 24.1</b> The board. Every device sees every address and answers only to its own.</figcaption></figure>
+
+
+<figure class="listing" id="lst-decode24"><figcaption><span><b>Listing 24.1</b> The board’s decoding.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/24_board.rb#L90-L98">24_board.rb</a></figcaption><pre data-lang="ruby" data-start="90"><code>    ram_addr &lt;= addr[14..0]
+    rom_addr &lt;= addr[12..0]
+    in_ram = ~addr[15]
+    in_rom = addr[15..13] == 7
+    ram_we &lt;= in_ram &amp; ~rw
+    to_cpu &lt;= mux(in_ram, from_ram, mux(in_rom, from_rom, lit(0, width: 8)))
+    fresh &lt;= (addr == 0xd000) &amp; ~rw
+    letter &lt;= from_cpu
+    seen &lt;= (addr == 0xd010) &amp; ~rw</code></pre></figure>
+
+
+<p>When the processor reads from an address where there’s nothing, it gets 0. On a real board it would get whatever happened to be left on the wires.</p>
+<h2 id="a-memory-with-a-program-in-it"><span class="number">24.2</span> A memory with a program in it</h2>
+<p>A ROM is a memory that comes with its contents. In circt, that’s a list after <code>initial:</code>.</p>
+
+
+<figure class="listing" id="lst-rom24"><figcaption><span><b>Listing 24.2</b> The program is built into the ROM.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/24_board.rb#L17-L24">24_board.rb</a></figcaption><pre data-lang="ruby" data-start="17"><code>class Rom &lt; CIRCT::Component
+  include CIRCT::DSL::Memory
+  input :addr, width: 13
+  output :dout, width: 8
+  memory :bytes, depth: 8192, width: 8,
+                 initial: fill(assemble(CLOCK))[0xe000, 8192]
+  async_read :dout, from: :bytes, addr: :addr
+end</code></pre></figure>
+
+
+<p>The list comes straight out of our assembler. If you change the program, the hardware changes. Only 13 bits of the address reach the ROM, because it has 8,192 boxes, so address <code>E000</code> is its box 0.</p>
+<h2 id="the-timer"><span class="number">24.3</span> The timer</h2>
+
+
+<figure class="listing" id="lst-timer24"><figcaption><span><b>Listing 24.3</b> It rings every thousand cycles, and goes on ringing until it’s told to stop.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/24_board.rb#L28-L45">24_board.rb</a></figcaption><pre data-lang="ruby" data-start="28"><code>class Timer &lt; CIRCT::SequentialComponent
+  include CIRCT::DSL::Behavior
+  include CIRCT::DSL::Sequential
+  input :clk
+  input :rst
+  input :seen
+  output :irq_n
+  wire :left, width: 10
+  wire :asking
+
+  behavior { irq_n &lt;= ~asking }
+
+  sequential clock: :clk, reset: :rst, reset_values: {left: 999, asking: 0} do
+    finished = left == 0
+    left &lt;= mux(finished, lit(999, width: 10), left - 1)
+    asking &lt;= finished | (asking &amp; ~seen)
+  end
+end</code></pre></figure>
+
+
+<p>It’s a counter that counts down from 999, and a register, <code>asking</code>. When the counter gets to 0, <code>asking</code> goes to 1, and <code>irq_n</code> to 0. It stays like that until the processor writes to <code>D010</code>. This is the “pattern of <code>asking</code> and <code>seen</code>” that we met in the last part, on the device’s side this time.</p>
+<p>If it only rang for one cycle, the processor might miss it. Remember that it looks at the pin only when it’s between instructions, and not at all while I is 1.</p>
+<p>A real timer would count a second. In simulation that’s a million cycles, so our seconds are rather short.</p>
+<h2 id="the-handler"><span class="number">24.4</span> The handler</h2>
+
+
+<figure class="listing" id="lst-tick"><figcaption><span><b>Listing 24.4</b> One second later.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/24_program.rb#L48-L64">24_program.rb</a></figcaption><pre data-lang="asm" data-start="48"><code>  TICK:   PHA              ; the timer has asked for us
+          STA TIMER        ; tell it that it's been heard
+          SED
+          CLC
+          LDA SECONDS
+          ADC #1
+          STA SECONDS
+          CMP #$60
+          BNE DONE
+          LDA #0
+          STA SECONDS
+          LDA MINUTES
+          ADC #0           ; the CMP has left C at 1
+          STA MINUTES
+  DONE:   INC CHANGED
+          PLA
+  NONE:   RTI              ; nothing to do for an NMI</code></pre></figure>
+
+
+<p>Minutes and seconds are kept in tens, so that they can be printed without a division. <code>SED</code> turns on counting in tens. <code>ADC #1</code> makes <code>58</code> into <code>59</code> and <code>59</code> into <code>60</code>, and when it’s <code>60</code>, it goes back to <code>00</code> and the minutes go up.</p>
+<p><code>ADC #0</code> looks as if it did nothing. But <code>CMP #$60</code> found that A was equal to <code>60</code>, and equal counts as “at least”, so C is 1. <code>ADC #0</code> adds the 1. It’s a trick, and the remark is there because nobody would see it otherwise.</p>
+<p>There’s no <code>CLD</code>. The handler can leave D set, because <code>RTI</code> brings back the whole of P, with D as it was. But look at it the other way round. If the <em>main</em> program were counting in tens when the bell rang, D would be 1 at the beginning of the handler, and a handler that adds something in the ordinary way would get it wrong. On a 6502, a handler that uses <code>ADC</code> or <code>SBC</code> has to begin with <code>CLD</code> or <code>SED</code>. (On the 65C02 an interrupt clears D by itself, because so many people had forgotten.)</p>
+<p>It pushes A, because it uses it. It doesn’t use X or Y, so it leaves them where they are.</p>
+<h2 id="the-main-program"><span class="number">24.5</span> The main program</h2>
+
+
+<figure class="listing" id="lst-wait24"><figcaption><span><b>Listing 24.5</b> Wait until the time has changed, and print it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/24_program.rb#L19-L34">24_program.rb</a></figcaption><pre data-lang="asm" data-start="19"><code>  WAIT:   LDA CHANGED      ; has the time changed?
+          BEQ WAIT
+          LDA #0
+          STA CHANGED
+          SEI              ; don't let it change between these two
+          LDA MINUTES
+          LDX SECONDS
+          CLI
+          JSR PAIR
+          LDA #':'
+          STA LETTER
+          TXA
+          JSR PAIR
+          LDA #' '
+          STA LETTER
+          JMP WAIT</code></pre></figure>
+
+
+<p>The two programs never call each other. They have three boxes in common: <code>MINUTES</code>, <code>SECONDS</code> and <code>CHANGED</code>, which the handler counts up and the main program sets back to 0.</p>
+<p>Why <code>SEI</code> and <code>CLI</code>? Suppose it’s 00:59. The main program reads the minutes, <code>00</code>. At that moment the bell rings, and the handler makes it 01:00. The main program goes on and reads the seconds, <code>00</code>. It prints 00:00, and for a second the clock is a minute slow. It would happen once in a very long while, and you’d never find out why.</p>
+<p>So the two loads have to be done without anything in between. For those few cycles the main program shuts out interrupts. The bell isn’t lost, because the timer goes on ringing until somebody comes. A piece of program that mustn’t be interrupted is called a <em>critical section</em>, and it should be as short as possible.</p>
+<h2 id="it-runs"><span class="number">24.6</span> It runs</h2>
+<pre data-lang="out"><code>00:58 00:59 01:00 01:01 01:02 01:03</code></pre>
+<p>The program starts at <code>57</code> seconds so that you can see the minute change.</p>
+<p>Everything’s in circt now, apart from the clock and the paper. The compiler could turn this board into a design for an FPGA, with a processor from 1975 on it and a memory with a program inside.</p>
+<h2 id="exercises"><span class="number">24.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-24-1"><p><a href="#ex-24-1" class="exercise-number">24.1</a> Which addresses would reach the RAM, the screen and nothing at all? <code>1234</code>, <code>8000</code>, <code>D000</code>, <code>D001</code>, <code>DFFF</code>, <code>7FFF</code>.</p>
+</div><div class="exercise" id="ex-24-2"><p><a href="#ex-24-2" class="exercise-number">24.2</a> How many cycles does the handler take, in an ordinary second? What share of the thousand is that?</p>
+</div><div class="exercise" id="ex-24-3"><p><a href="#ex-24-3" class="exercise-number">24.3</a> What would happen if the handler forgot to write to <code>D010</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-24-4"><p><a href="#ex-24-4" class="exercise-number">24.4</a> Take out the <code>SEI</code> and <code>CLI</code>. Find a value for the timer’s period with which the program prints a wrong time. (Try several.)</p>
+</div><div class="exercise" id="ex-24-5"><p><a href="#ex-24-5" class="exercise-number">24.5</a> Connect the button to something: an NMI handler that sets the clock back to <code>00:00</code>. Which boxes does it write, and is the critical section still safe?</p>
+</div><div class="exercise" id="ex-24-6"><p><a href="#ex-24-6" class="exercise-number">24.6</a> Give the clock hours.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-24-7"><p><a href="#ex-24-7" class="exercise-number">24.7</a> Add a keyboard at <code>D020</code> and <code>D021</code>. When a key is pressed, the letter should wait in the first address, and the leftmost bit of the second should be 1 until the letter has been read. Should <em>reading</em> <code>D020</code> clear that bit? Think about <a href="../guessing-the-page/">Chapter 12</a>.</p>
+</div></div>

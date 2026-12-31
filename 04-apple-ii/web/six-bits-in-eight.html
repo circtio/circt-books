@@ -1,0 +1,120 @@
+<p>The last chapter gave us two rules for what may be on a disk. Every byte must begin with a 1. And there mustn’t be more than two zeros in a row, or the card loses count. A program is full of bytes that break them. <code>00</code> breaks both.</p>
+<p>So we can’t put our bytes on the disk as they are. We have to use only the good ones, and that means writing more of them.</p>
+<h2 id="every-other-bit-a-one"><span class="number">23.1</span> Every other bit a one</h2>
+<p>The simplest way is to put a 1 between each two bits of data. Then no zeros can be next to each other. A byte becomes two.</p>
+<pre data-lang="out"><code>the byte     a b c d e f g h
+the first    1 a 1 c 1 e 1 g
+the second   1 b 1 d 1 f 1 h</code></pre>
+<p>To put them back together, push the first one to the left by one place, with a 1 coming in on the right, and AND it with the second. In 6502, that’s <code>SEC</code>, <code>ROL A</code>, <code>STA</code>, and later an <code>AND</code>. It’s quick and easy, and it takes twice the room. The Apple’s disks use it for a few small numbers, the track and the sector, that have to be found in a hurry.</p>
+<h2 id="counting-the-good-ones"><span class="number">23.2</span> Counting the good ones</h2>
+<p>Which of the 256 bytes may we use? They have to begin with a 1, which leaves 128. Next, there must never be three zeros in a row, not even across the border from one byte to the next. The rule that Apple’s engineers settled on was that a byte may have two zeros together, but only once.</p>
+<p>Then there’s a third condition that has nothing to do with the electronics. Two bytes, <code>D5</code> and <code>AA</code>, should be left over, so that they can mark places. Neither has two ones next to each other after the first bit. So the rule says that a good byte must have them.</p>
+
+
+<figure class="listing" id="lst-fit23"><figcaption><span><b>Listing 23.1</b> Which bytes may go on the disk?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/23_format.rb#L7-L11">23_format.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code>def fit_for_disk?(byte)
+  bits = format('%08b', byte)
+  bits[0] == '1' &amp;&amp; !bits.include?('000') &amp;&amp;
+    bits.scan(/00/).length &lt;= 1 &amp;&amp; bits[1..].include?('11')
+end</code></pre></figure>
+
+
+<pre data-lang="out"><code>64 bytes will do:
+96 97 9A 9B 9D 9E 9F A6 A7 AB AC AD AE AF B2 B3
+B4 B5 B6 B7 B9 BA BB BC BD BE BF CB CD CE CF D3
+D6 D7 D9 DA DB DC DD DE DF E5 E6 E7 E9 EA EB EC
+ED EE EF F2 F3 F4 F5 F6 F7 F9 FA FB FC FD FE FF</code></pre>
+<p>There are 64, and that’s exactly 2 to the sixth. So each of these bytes can stand for a number with six bits. It’s a <em>code</em> in the old sense of the word, a table that says what stands for what. The first number, 0, is <code>96</code>, the next is <code>97</code>, and so on.</p>
+<p>64 out of 256 is no accident, of course. People tried different rules until it came out. In the first year they had a stricter one, with no two zeros together, and then there are only 34 good bytes. That’s enough for five bits. When the new rule came, a disk held a good fifth more.</p>
+<h2 id="256-bytes-in-sixes"><span class="number">23.3</span> 256 bytes in sixes</h2>
+<p>Eight bits of data and six bits of room: we have to cut the bytes up. The upper six bits of each become one number. The lower two are left over, and three such pairs fit into another number.</p>
+<figure id="fig-sixes23"><svg viewBox="-56.0 -21.0 464.0 94.0" width="707" height="143" role="img" aria-label="256 bytes of 8 bits become 342 numbers of 6 bits."><path d="M52.0,20.0 L86.4,20.0 L86.4,0.0 L120.8,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M120.8,0.0 L115.3,2.4 L115.3,-2.4 z" fill="#1b1b1b"></path><path d="M52.0,32.0 L86.4,32.0 L86.4,52.0 L120.8,52.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M120.8,52.0 L115.3,54.4 L115.3,49.6 z" fill="#1b1b1b"></path><path d="M224.8,0.0 L262.4,0.0 L262.4,20.0 L300.0,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M300.0,20.0 L294.5,22.4 L294.5,17.6 z" fill="#1b1b1b"></path><path d="M224.8,52.0 L262.4,52.0 L262.4,32.0 L300.0,32.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M300.0,32.0 L294.5,34.4 L294.5,29.6 z" fill="#1b1b1b"></path><rect x="-52.0" y="9.0" width="104.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="24.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">256 bytes</tspan></text><text x="0.0" y="34.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">8 bits each</tspan></text><rect x="120.8" y="-17.0" width="104.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="172.8" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">86 numbers</tspan></text><text x="172.8" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">3 × the lowest 2 bits</tspan></text><rect x="120.8" y="35.0" width="104.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="172.8" y="50.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">256 numbers</tspan></text><text x="172.8" y="60.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">the highest 6 bits</tspan></text><rect x="300.0" y="9.0" width="104.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="352.0" y="24.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">343 codes</tspan></text><text x="352.0" y="34.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">8 bits each</tspan></text></svg><figcaption><b>Figure 23.1</b> 256 bytes of 8 bits become 342 numbers of 6 bits.</figcaption></figure>
+<p>256 ÷ 3 is a bit more than 85, so there are 86 numbers for the pairs. Together that’s 342.</p>
+<p>One more is for checking. Before a number is turned into its code, it’s mixed by XOR with the one before it, and at the end comes the last number by itself. The reader undoes that by XORing everything as it comes in. If all is well, the last result is 0. You know the idea from the checksum in <a href="../../digital-logic/">Volume 1</a>. The nice thing here is that it costs the reader no time, because the XOR has to be done anyway.</p>
+
+
+<figure class="listing" id="lst-sixes23"><figcaption><span><b>Listing 23.2</b> It’s ordinary Ruby. On an Apple II, a program for the 6502 does this before it writes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/23_format.rb#L25-L34">23_format.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>def in_sixes(data)
+  low = Array.new(86, 0)
+  data.each_with_index do |byte, i|
+    pair = (byte &amp; 1) &lt;&lt; 1 | byte &gt;&gt; 1 &amp; 1
+    low[i % 86] |= pair &lt;&lt; 2 * (i / 86)
+  end
+  sixes = low + data.map { |byte| byte &gt;&gt; 2 }
+  before = [0, *sixes]
+  [*sixes, 0].zip(before).map { |six, last| CODES[six ^ last] }
+end</code></pre></figure>
+
+
+<p>Why does <code>pair</code> have its two bits the wrong way round? It helps the reader. It’ll take them out with <code>LSR</code> and push them in with <code>ROL A</code>, and each pair of instructions turns the order around once.</p>
+<h2 id="a-sector"><span class="number">23.4</span> A sector</h2>
+<p>A whole track has 6,250 bytes. That’s too much to read at once for a computer with 48K, so it’s divided into sixteen <em>sector</em>, with 256 bytes of data each. The disk goes round, and the head may come down anywhere, so each sector has to say which one it is.</p>
+<div class="table-wrap" id="tab-sector23"><table>
+<caption><b>Table 23.1</b> One sector on the track.</caption><thead>
+<tr>
+<th scope="col">What</th>
+<th scope="col">Bytes</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>self-sync bytes</td>
+<td>14</td>
+<td></td>
+</tr>
+<tr>
+<td><code>D5 AA 96</code></td>
+<td>3</td>
+<td><em>here comes an address</em></td>
+</tr>
+<tr>
+<td>volume, track, sector, and the XOR of the three</td>
+<td>8</td>
+<td>two bytes for each</td>
+</tr>
+<tr>
+<td><code>DE AA EB</code></td>
+<td>3</td>
+<td>the end</td>
+</tr>
+<tr>
+<td>self-sync bytes</td>
+<td>6</td>
+<td></td>
+</tr>
+<tr>
+<td><code>D5 AA AD</code></td>
+<td>3</td>
+<td><em>here comes the data</em></td>
+</tr>
+<tr>
+<td>data</td>
+<td>343</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DE AA EB</code></td>
+<td>3</td>
+<td>the end</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>D5 AA</code> can’t appear anywhere in the data, since neither is a good byte. So a program that finds <code>D5 AA 96</code> can be sure of what it’s looking at. That’s what we wanted a mark for.</p>
+<p>The address has halves in it, by the way, and those may be <code>AA</code> or <code>D5</code>. But in halves, every other bit is a 1, so <code>96</code> can’t occur there.</p>
+<pre data-lang="out"><code>256 bytes become 343
+a sector takes 3104 bits, and sixteen of them 49664
+the longest row of zeros on the track is 2</code></pre>
+<p><code>disk_of</code> makes all 35 tracks out of a list of sectors, and that’s what our drive gets as its surface. 16 sectors take 49,664 of the 50,000 bits. It’s tight, and the few that are left go into a longer gap at the beginning.</p>
+<p>35 tracks of 16 sectors with 256 bytes are 143,360 bytes: 140K on each side of a disk. That was a lot.</p>
+<div class="note"><p class="title">Is all this still true?</p>
+<p>The rule with the zeros is true for everything that sends bits without a clock wire. The cable between a computer and its hard disk had such a code for years, with 8 bits in 10, and so did fast networks. The tables are larger, but the reasons are the same as here.</p>
+</div>
+<h2 id="exercises"><span class="number">23.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-23-1"><p><a href="#ex-23-1" class="exercise-number">23.1</a> Write <code>C9</code> in halves. Then put it together again with the four instructions.</p>
+</div><div class="exercise" id="ex-23-2"><p><a href="#ex-23-2" class="exercise-number">23.2</a> Which of these may go on the disk: <code>B7</code>, <code>C9</code>, <code>D5</code>, <code>88</code>, <code>F0</code>?</p>
+</div><div class="exercise" id="ex-23-3"><p><a href="#ex-23-3" class="exercise-number">23.3</a> How much of a track is data, in percent? Where does the rest go?</p>
+</div><div class="exercise" id="ex-23-4"><p><a href="#ex-23-4" class="exercise-number">23.4</a> A sector holds the bytes 1, 2, 3 and then zeros. Which number do the first bytes give for the pairs, and which for the high six bits? (Mind the order.)</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-23-5"><p><a href="#ex-23-5" class="exercise-number">23.5</a> Count the good bytes under the first year’s rule, with no two zeros in a row, and <code>D5</code> and <code>AA</code> left out. How many bytes would a sector take with five bits in each code, and how many sectors would fit on a track?</p>
+</div><div class="exercise" id="ex-23-6"><p><a href="#ex-23-6" class="exercise-number">23.6</a> Change one bit in the data of a sector and see whether the check finds it. Can you find two changes that it doesn’t notice?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-23-7"><p><a href="#ex-23-7" class="exercise-number">23.7</a> The check tells you that something’s wrong but not what. What can a program do when it fails? What if it fails again and again?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-23-8"><p><a href="#ex-23-8" class="exercise-number">23.8</a> With ten bits for each byte instead of eight for six, you’d need 256 good patterns among 1024. Write down rules for the zeros and the ones, and count how many patterns you’d have.</p>
+</div></div>

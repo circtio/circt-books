@@ -1,0 +1,230 @@
+<p>A byte is eight bits, and it can stand for any number from 0 to 255. In this chapter we’ll see how. We’ll also learn to add two such numbers on paper, because the circuit we build in <a href="../adding-two-bytes/">Chapter 8</a> will do it in just the same way.</p>
+<h2 id="counting-with-two-digits"><span class="number">2.1</span> Counting with two digits</h2>
+<p>When you count in the ordinary way you have ten digits, 0 to 9. After 9 you’ve run out, so you write 0 and put a 1 in the next place to the left: 10.</p>
+<p>With bits there are only two digits, 0 and 1, so you run out sooner. After 1 comes 10, then 11. Then both places are full, and the next is 100.</p>
+<div class="table-wrap" id="tab-count"><table>
+<caption><b>Table 2.1</b> Counting from 0 to 8 in bits.</caption><thead>
+<tr>
+<th scope="col">Number</th>
+<th scope="col">In bits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0000</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0001</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0010</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0011</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0100</td>
+</tr>
+<tr>
+<td>5</td>
+<td>0101</td>
+</tr>
+<tr>
+<td>6</td>
+<td>0110</td>
+</tr>
+<tr>
+<td>7</td>
+<td>0111</td>
+</tr>
+<tr>
+<td>8</td>
+<td>1000</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>This way of writing numbers is called <em>binary</em>. The ordinary way, with ten digits, is called <em>decimal</em>. The zeros on the left in <a href="#tab-count">Table 2.1</a> don’t change the number, any more than they do in 007. We write them to show how many bits there are.</p>
+<h2 id="what-each-place-is-worth"><span class="number">2.2</span> What each place is worth</h2>
+<p>In the decimal number 248, the 2 is worth two hundreds, the 4 is worth four tens and the 8 is worth eight ones. Each place is worth ten times the one to its right.</p>
+<p>In binary each place is worth <em>two</em> times the one to its right. From the right, the places are worth 1, 2, 4, 8, 16, 32, 64 and 128. We’ll call these the weights of the bits.</p>
+<p>To read a binary number, add up the weights of the places that hold a 1. <a href="#tab-weights">Table 2.2</a> does it for the numbers from <a href="../adding-up-a-list/">Chapter 1</a>.</p>
+<div class="table-wrap" id="tab-weights"><table>
+<caption><b>Table 2.2</b> Reading three bytes. Add up the weights above the ones.</caption><thead>
+<tr>
+<th scope="col">Weight</th>
+<th scope="col">128</th>
+<th scope="col">64</th>
+<th scope="col">32</th>
+<th scope="col">16</th>
+<th scope="col">8</th>
+<th scope="col">4</th>
+<th scope="col">2</th>
+<th scope="col">1</th>
+<th scope="col">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>128 + 64 + 32 + 16 + 8 = 248</td>
+</tr>
+<tr>
+<td></td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>16 + 8 + 1 = 25</td>
+</tr>
+<tr>
+<td></td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>32 + 8 + 2 = 42</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If every bit is 1, the total is 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 255. That’s the largest number a byte can hold, as we said.</p>
+<div class="example" id="exa-tobin"><p class="title"><b>Example 2.1</b> Writing 100 in binary</p>
+<p>Go through the weights from the largest, and take away each one that fits.</p>
+<p>128 is too big, so write 0. 64 fits: write 1, and 36 is left. 32 fits: write 1, and 4 is left. 16 is too big: 0. 8 is too big: 0. 4 fits: 1, and nothing is left. So 2 and 1 both get 0.</p>
+<p>The answer is 01100100. As a check, 64 + 32 + 4 = 100.</p>
+</div>
+<p>We’ll often need to talk about one particular bit. The bits of a number are numbered from the right, and <em>the numbering starts at 0</em>. So bit 0 has weight 1, bit 1 has weight 2, bit 2 has weight 4, and in a byte the leftmost is bit 7, with weight 128. There’s a good reason for starting at 0: the weight of bit <em>n</em> is 2 multiplied by itself <em>n</em> times, written 2<sup><em>n</em></sup>.</p>
+<p>Bit 0 makes the least difference to the number, so it’s called the <em>least significant bit</em>. The one at the left end makes the most difference, and it’s the <em>most significant bit</em>. You’ll see them shortened to <em>LSB</em> and <em>MSB</em>.</p>
+<h2 id="a-shorter-way-to-write-it"><span class="number">2.3</span> A shorter way to write it</h2>
+<p>Binary numbers are long, and it’s easy to lose your place among all those ones and zeros. So people who work with circuits usually write them in a shorthand.</p>
+<p>Take the bits in groups of four. Four bits have sixteen settings, so one symbol for each setting would need sixteen symbols. We have ten digits already, and we borrow six letters.</p>
+<div class="table-wrap" id="tab-hex"><table>
+<caption><b>Table 2.3</b> One symbol for each setting of four bits.</caption><thead>
+<tr>
+<th scope="col">Bits</th>
+<th scope="col">Digit</th>
+<th scope="col">Value</th>
+<th scope="col">Bits</th>
+<th scope="col">Digit</th>
+<th scope="col">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0000</td>
+<td>0</td>
+<td>0</td>
+<td>1000</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td>0001</td>
+<td>1</td>
+<td>1</td>
+<td>1001</td>
+<td>9</td>
+<td>9</td>
+</tr>
+<tr>
+<td>0010</td>
+<td>2</td>
+<td>2</td>
+<td>1010</td>
+<td>A</td>
+<td>10</td>
+</tr>
+<tr>
+<td>0011</td>
+<td>3</td>
+<td>3</td>
+<td>1011</td>
+<td>B</td>
+<td>11</td>
+</tr>
+<tr>
+<td>0100</td>
+<td>4</td>
+<td>4</td>
+<td>1100</td>
+<td>C</td>
+<td>12</td>
+</tr>
+<tr>
+<td>0101</td>
+<td>5</td>
+<td>5</td>
+<td>1101</td>
+<td>D</td>
+<td>13</td>
+</tr>
+<tr>
+<td>0110</td>
+<td>6</td>
+<td>6</td>
+<td>1110</td>
+<td>E</td>
+<td>14</td>
+</tr>
+<tr>
+<td>0111</td>
+<td>7</td>
+<td>7</td>
+<td>1111</td>
+<td>F</td>
+<td>15</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>This is called <em>hexadecimal</em>, or hex. A byte is two groups of four, so it’s written with two hex digits. For 248, the bits 11111000 split into 1111 and 1000, which are F and 8. So 248 in hex is <code>F8</code>. In the same way 25 is 0001 1001, or <code>19</code>, and 42 is 0010 1010, or <code>2A</code>.</p>
+<p>To turn a hex byte back into decimal, multiply the first digit by 16 and add the second. <code>2A</code> is 2 × 16 + 10 = 42.</p>
+<p>There’s an awkwardness here that you need to watch for. The hex number <code>19</code> is twenty-five, and the decimal number 19 is nineteen, and they look the same. In this book, hex numbers are always printed in <code>this typeface</code>, and decimal numbers in the ordinary one.</p>
+<p>When we start to write circuits, hex numbers will have <code>0x</code> in front: <code>0x19</code> is twenty-five.</p>
+<h2 id="adding-in-binary"><span class="number">2.4</span> Adding in binary</h2>
+<p>To add two decimal numbers you work from the right, one column at a time. If a column comes to 10 or more, you write down the last digit and carry 1 into the next column.</p>
+<p>Binary is the same, with less to remember. A column can only contain zeros and ones, plus a possible carry from the right. So its total is 0, 1, 2 or 3, and in binary those are 00, 01, 10 and 11. Write down the right-hand digit and <em>carry</em> the left-hand one.</p>
+<p>Here is 248 + 25, the sum that made our total wrap. The top line shows the carries.</p>
+<pre data-lang="out"><code>carry   1 1 1 1 1 0 0 0
+          1 1 1 1 1 0 0 0      248
+        + 0 0 0 1 1 0 0 1       25
+        -----------------
+        1 0 0 0 1 0 0 0 1      273</code></pre>
+<p>Follow it from the right. The first three columns come to 1, 0 and 0, with nothing to carry. In the fourth, 1 + 1 = 10, so write 0 and carry 1. In the fifth, 1 + 1 and the carry make 11, so write 1 and carry 1. In each of the last three, 1 + 0 and the carry make 10: write 0, carry 1. The last carry has nowhere to go, so it becomes a ninth digit.</p>
+<h2 id="where-the-wrap-comes-from"><span class="number">2.5</span> Where the wrap comes from</h2>
+<p>The answer has nine bits, and the ninth has a weight of 256. A byte has only eight. If we keep the eight bits on the right and throw the ninth away, we’re left with 00010001, which is 17.</p>
+<p>That’s the wrap from <a href="../adding-up-a-list/">Chapter 1</a>. We had to say then that the total goes round “like the counter in a car”, as if it needed some special arrangement. In fact it’s what happens when you do nothing. Add two bytes, keep eight bits, and the answer has 256 taken off whenever it needed to. The last carry tells you that it happened.</p>
+<p>Do the second addition yourself: <code>11</code> + <code>19</code> in hex is 17 + 25, and you should get <code>2A</code>.</p>
+<h2 id="exercises"><span class="number">2.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-2-1"><p><a href="#ex-2-1" class="exercise-number">2.1</a> Write 100, 200 and 255 in binary and then in hex.</p>
+</div><div class="exercise" id="ex-2-2"><p><a href="#ex-2-2" class="exercise-number">2.2</a> Write the hex bytes <code>3C</code>, <code>80</code> and <code>7F</code> in binary and then in decimal.</p>
+</div><div class="exercise" id="ex-2-3"><p><a href="#ex-2-3" class="exercise-number">2.3</a> Carry on <a href="#tab-count">Table 2.1</a> up to 16. What do you notice about bit 0 as you count? What about bit 1?</p>
+</div><div class="exercise" id="ex-2-4"><p><a href="#ex-2-4" class="exercise-number">2.4</a> Add 01011011 and 00100110 in binary. Check your answer by converting everything to decimal.</p>
+</div><div class="exercise" id="ex-2-5"><p><a href="#ex-2-5" class="exercise-number">2.5</a> Add 10110100 and 01100000 in binary. What are the nine-bit answer and the eight-bit answer, in decimal? What’s the difference between them?</p>
+</div><div class="exercise" id="ex-2-6"><p><a href="#ex-2-6" class="exercise-number">2.6</a> What does putting a 0 on the right-hand end of a binary number do to its value? What does rubbing out its right-hand digit do?</p>
+</div><div class="exercise" id="ex-2-7"><p><a href="#ex-2-7" class="exercise-number">2.7</a> How many bits do you need to write any number from 0 to 1000? To write any number from 0 to 256? (The second is a trap, and we’ll fall into it on purpose in <a href="../putting-someone-in-charge/">Chapter 19</a>.)</p>
+</div><div class="exercise" id="ex-2-8"><p><a href="#ex-2-8" class="exercise-number">2.8</a> How can you tell from its bits whether a number is even? Whether it can be divided by 4 exactly?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-2-9"><p><a href="#ex-2-9" class="exercise-number">2.9</a> You can count on your fingers in binary: finger down is 0, finger up is 1. How high can you count on two hands? Try it as far as 31 on one hand.</p>
+</div><div class="exercise" id="ex-2-10"><p><a href="#ex-2-10" class="exercise-number">2.10</a> Why do you think circuits use two digits and not ten? Imagine a wire that has to carry one of ten different voltages, and what happens when the wire is long and the electricity supply isn’t quite steady.</p>
+</div></div>

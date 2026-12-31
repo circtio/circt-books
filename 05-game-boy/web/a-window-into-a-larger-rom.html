@@ -1,0 +1,57 @@
+<p>A game with 32K soon has no room left. The pictures, the maps and the music take up a lot. Later games had a megabyte, 32 times as much. But the processor has 16 address wires, and the cartridge gets half of the addresses. How do you put a megabyte behind 32K of addresses?</p>
+<h2 id="turning-pages"><span class="number">18.1</span> Turning pages</h2>
+<p>Imagine a book that lies behind a window. You can see one page at a time. If you want another one, you ask somebody to turn the page.</p>
+<p>This is what’s done in the cartridge. The ROM is divided into pieces of 16K, called <em>bank</em>. The lower half of the addresses, <code>0000</code> to <code>3FFF</code>, always shows bank 0. The upper half, <code>4000</code> to <code>7FFF</code>, shows any one of them. A register in the cartridge says which.</p>
+<figure id="fig-banks18"><svg viewBox="-52.0 -19.0 437.0 145.1" width="707" height="235" role="img" aria-label="The processor sees two pieces of 16K. The upper one can be changed."><path d="M48.0,34.0 L97.5,34.0 L97.5,0.0 L147.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M147.0,0.0 L141.5,2.4 L141.5,-2.4 z" fill="#1b1b1b"></path><path d="M48.0,81.6 L97.5,81.6 L97.5,71.4 L147.0,71.4" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M147.0,71.4 L141.5,73.8 L141.5,69.0 z" fill="#1b1b1b"></path><path d="M321.0,71.4 L243.0,71.4" fill="none" stroke="#1b1b1b" stroke-width="1"></path><text x="0.0" y="37.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">0000 to 3FFF</tspan></text><text x="0.0" y="84.7" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">4000 to 7FFF</tspan></text><rect x="147.0" y="-15.0" width="96.0" height="30.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="195.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">bank 0</tspan></text><rect x="147.0" y="20.7" width="96.0" height="30.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="195.0" y="38.8" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">bank 1</tspan></text><rect x="147.0" y="56.4" width="96.0" height="30.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="195.0" y="74.5" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">bank 2</tspan></text><rect x="147.0" y="92.1" width="96.0" height="30.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="195.0" y="110.2" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">bank 3</tspan></text><rect x="321.0" y="56.4" width="60.0" height="30.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M326.0,86.4 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="351.0" y="74.5" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">bank</tspan></text></svg><figcaption><b>Figure 18.1</b> The processor sees two pieces of 16K. The upper one can be changed.</figcaption></figure>
+<p>It’s a very cheap solution. The console doesn’t know anything about it, and doesn’t have to. The chip that does it is in the cartridge, and you pay for it only if you buy a large game. New chips came out for years, and all of them worked in the old consoles.</p>
+<h2 id="writing-to-a-rom"><span class="number">18.2</span> Writing to a ROM</h2>
+<p>How does a program tell the cartridge which bank it wants? There’s no device in it, and there are no spare wires. But there’s something that no program would do otherwise: write into the ROM. A ROM ignores it. The chip in the cartridge doesn’t.</p>
+
+
+<figure class="listing" id="lst-bank18"><figcaption><span><b>Listing 18.1</b> Whoever writes to a box between <code>2000</code> and <code>3FFF</code> chooses a bank.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/18_cartridge.rb#L39-L43">18_cartridge.rb</a></figcaption><pre data-lang="ruby" data-start="39"><code>  sequential clock: :clk, reset: :rst, reset_values: {bank: 1, ram_on: 0} do
+    ram_on &lt;= mux(we &amp; (addr[15..13] == 0), din[3..0] == 10, ram_on)
+    chosen = mux(din[4..0] == 0, lit(1, width: 5), din[4..0])
+    bank &lt;= mux(we &amp; (addr[15..13] == 1), chosen, bank)
+  end</code></pre></figure>
+
+
+<p>If somebody asks for bank 0, they get bank 1. The first of these chips did that too. Nothing is lost by it, because bank 0 can always be seen in the lower half.</p>
+
+
+<figure class="listing" id="lst-place18"><figcaption><span><b>Listing 18.2</b> The highest address bits come from the register, or they’re 0.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/18_cartridge.rb#L31">18_cartridge.rb</a></figcaption><pre data-lang="ruby" data-start="31"><code>    place &lt;= cat(mux(addr[14], bank[2..0], lit(0, width: 3)), addr[13..0])</code></pre></figure>
+
+
+<p>The ROM here has 128K, so it’s got 17 address bits and eight banks. If the processor asks for something below <code>4000</code>, <code>addr[14]</code> is 0, and so is the bank.</p>
+<h2 id="a-memory-that-survives"><span class="number">18.3</span> A memory that survives</h2>
+<p>Many cartridges also have a RAM, and with it a small battery. The RAM keeps its contents when the console is switched off, so your best score is still there tomorrow.</p>
+<p>There’s a danger, though. When you switch off a console, the voltage drops, and for a few milliseconds the processor does strange things. It may write anything anywhere. So the RAM has a lock. It can only be read and written when somebody has written <code>0A</code> to a box below <code>2000</code>. A program unlocks it, writes, and locks it again right away.</p>
+<p><code>0A</code> isn’t special, but a processor gone mad is unlikely to write exactly that in exactly that place.</p>
+<h2 id="all-the-pages"><span class="number">18.4</span> All the pages</h2>
+<p>The lab makes a ROM with the number of the bank at the beginning of each bank, then looks at all of them, and tries the lock.</p>
+
+
+<figure class="listing" id="lst-banks18"><figcaption><span><b>Listing 18.3</b> Choose a bank, and look at <code>4000</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/18_banks.rb#L10-L17">18_banks.rb</a></figcaption><pre data-lang="asm" data-start="10"><code>  NEXT:   LD A,C
+          LD (BANK),A      ; to the chip in the cartridge
+          LD A,($4000)
+          LD (HL+),A
+          INC C
+          LD A,C
+          CP 8
+          JR NZ,NEXT</code></pre></figure>
+
+
+<p><code>writes</code> is a new method of our <code>Pocket</code>. It runs the console and writes down what the processor puts into certain boxes, here <code>C000</code> to <code>C00A</code>.</p>
+<pre data-lang="out"><code>at 4000, bank by bank: 1 1 2 3 4 5 6 7
+the RAM: FF 2A FF</code></pre>
+<p>Bank 0 can’t be had, as we said. And the RAM answers <code>FF</code> when it’s locked, and gives back 42 (<code>2A</code>) when it isn’t.</p>
+<h2 id="living-with-banks"><span class="number">18.5</span> Living with banks</h2>
+<p>For the programmer it’s a nuisance. A program that lies in bank 3 can’t call a subroutine in bank 5, because to do so it would have to turn the page on which it stands. The next instruction would come from the new bank, and there’s something else in that place.</p>
+<p>So the parts that are always needed go into bank 0: the interrupt handlers, the main loop, and a subroutine that calls a subroutine in another bank. It chooses the bank, calls, and puts the old one back. The assembler helps a little: <code>.BANK 3</code> says that what follows goes into bank 3 but is addressed from <code>4000</code> on.</p>
+<p>You’ve met this problem before. The boot ROM switched itself off in the last chapter, and it got away with it because it was in the last two boxes.</p>
+<h2 id="exercises"><span class="number">18.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-18-1"><p><a href="#ex-18-1" class="exercise-number">18.1</a> Bank 5 is chosen. Which box of the ROM does the processor read at <code>4321</code>? And at <code>1234</code>?</p>
+</div><div class="exercise" id="ex-18-2"><p><a href="#ex-18-2" class="exercise-number">18.2</a> How many bits does the register need for a ROM of 1 megabyte?</p>
+</div><div class="exercise" id="ex-18-3"><p><a href="#ex-18-3" class="exercise-number">18.3</a> Which of these writes does something, and what? <code>LD ($2000),A</code> with 3 in A; <code>LD ($3FFF),A</code> with 0; <code>LD ($5000),A</code> with 10; <code>LD ($1000),A</code> with 10.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-18-4"><p><a href="#ex-18-4" class="exercise-number">18.4</a> Write the subroutine that calls a subroutine in another bank. The one that calls may lie in a bank too, so the old bank has to come back afterwards. Where do you keep its number?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-18-5"><p><a href="#ex-18-5" class="exercise-number">18.5</a> The processors in home computers of that time had the same problem with their RAM. Where would the chip be there?</p>
+</div><div class="exercise" id="ex-18-6"><p><a href="#ex-18-6" class="exercise-number">18.6</a> A game with a megabyte still only has 8K of RAM. Which things in a game have to be in the RAM, and which can stay in the ROM?</p>
+</div></div>

@@ -1,0 +1,167 @@
+<p>Until now the testbench has decided when there’s a byte to add and when the list is finished. We’re going to hand that over to the machine. We’ll tell it where the list starts and how long it is, and say “go”. It will do the rest and tell us when it has finished.</p>
+<h2 id="an-agreement"><span class="number">19.1</span> An agreement</h2>
+<p>Before designing a machine that somebody else will use, write down what each side can expect of the other. Ours has two sides: the caller, who wants a list added up, and the machine.</p>
+<p>The caller supplies</p>
+<ul>
+<li><code>base</code>, the address of the first byte;</li>
+<li><code>count</code>, the number of bytes;</li>
+<li><code>go</code>, which is 1 for one clock edge to start the job.</li>
+</ul>
+<p>The machine answers with</p>
+<ul>
+<li><code>busy</code>, which is 1 while it’s working;</li>
+<li><code>done</code>, which is 1 for one cycle when it has finished;</li>
+<li><code>bad_count</code>, which says “I won’t do that”.</li>
+</ul>
+<p>While it’s busy, the machine puts out an address and waits for the byte at that address. Whoever has the byte says so with <code>ready</code>.</p>
+<p>(In <a href="../the-first-circuit/">Chapter 3</a>, <code>ready</code> meant that the <em>adding</em> side was prepared to take a byte, and <code>valid</code> that the memory had one. In this machine the parts are played the other way round: <code>busy</code> will be connected to the accumulator’s <code>valid</code>, and the memory’s <code>ready</code> to its <code>ready</code>. The gate doesn’t mind. A byte is taken when both sides agree.)</p>
+<h2 id="how-wide-is-the-count"><span class="number">19.2</span> How wide is the count?</h2>
+<p>The memory has 256 boxes. We’d like to be able to add up a whole page, so <code>count</code> has to go up to 256. Eight bits stop at 255. If we used eight bits, then 256 would arrive as 0, and the machine would do nothing at all and say that it had finished. This is the trap that was promised in <a href="../numbers-made-of-bits/">Chapter 2</a>.</p>
+<p>So <code>count</code> is nine bits wide. But nine bits can also say 257, 300 or 511, and there aren’t that many boxes. Those are the requests that get <code>bad_count</code>.</p>
+<p>What about a count of 0? It’s a list with nothing in it. The sum is 0, and the machine can say <code>done</code> straight away. It would be easy to call this an error, but lists do sometimes turn out to be empty, and it saves the caller trouble if the machine just copes.</p>
+<h2 id="what-the-machine-has-to-remember"><span class="number">19.3</span> What the machine has to remember</h2>
+<p>The machine can be idle or busy. That’s two states. When it’s busy it also has to remember how many bytes are left.</p>
+<p>You might use one flip-flop for “busy” and a register for the number left. But look: if you know how many are left, you know whether you’re busy. Busy means that the number isn’t 0. If we stored both, we’d have two things that ought always to agree, and one day a mistake would make them disagree. So we’ll store only the number, in a nine-bit register called <code>remaining</code>.</p>
+<div class="table-wrap" id="tab-scan"><table>
+<caption><b>Table 19.1</b> What the controller does at each edge.</caption><thead>
+<tr>
+<th scope="col">Before the edge</th>
+<th scope="col"><code>remaining</code> afterwards</th>
+<th scope="col"><code>done</code> afterwards</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle, and no <code>go</code>, or a bad count</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Idle, <code>go</code> with a count of 0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Idle, <code>go</code> with a count of 1 to 256</td>
+<td>the count</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Busy, and no byte taken</td>
+<td>the same as before</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Busy, a byte taken, and more to come</td>
+<td>one less</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Busy, and the last byte taken</td>
+<td>0</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>This is a finite state machine, like the one in <a href="../one-bit-at-a-time/">Chapter 14</a>, and the table says everything about it. Read it slowly and ask whether anything has been left out.</p>
+
+
+<figure class="listing" id="lst-ctl"><figcaption><span><b>Listing 19.1</b> The controller.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/19_control.rb#L17-L32">19_control.rb</a></figcaption><pre data-lang="ruby" data-start="17"><code>  behavior do
+    idle = remaining == lit(0, width: 9)
+    legal = count &lt; lit(257, width: 9)
+    request = go &amp; idle &amp; ~rst
+    busy &lt;= ~idle
+    launch &lt;= request &amp; legal
+    bad_count &lt;= request &amp; ~legal
+  end
+  sequential clock: :clk, reset: :rst, reset_values: {remaining: 0, done: 0} do
+    zero = lit(0, width: 9)
+    one = lit(1, width: 9)
+    start = go &amp; (remaining == zero) &amp; (count &lt; lit(257, width: 9))
+    step = advance &amp; (remaining != zero)
+    remaining &lt;= mux(start, count, mux(step, remaining - one, remaining))
+    done &lt;= (start &amp; (count == zero)) | (step &amp; (remaining == one))
+  end</code></pre></figure>
+
+
+<p>Start with the <code>sequential</code> block, and match it to the table.</p>
+<ul>
+<li>Line 28: we <em>start</em> if we’ve been told to go, and we’re idle, and the count is less than 257.</li>
+<li>Line 29: we <em>step</em> if a byte is being taken (<code>advance</code>) and we’re busy.</li>
+<li>Line 30: if starting, load the count. Otherwise, if stepping, take one away. Otherwise stay as you are. It’s a <code>mux</code> inside a <code>mux</code>, as in <a href="../one-bit-at-a-time/">Chapter 14</a>.</li>
+<li>Line 31: <code>done</code> will be 1 after the edge in two cases: we’re starting on an empty list, or we’re taking the last byte.</li>
+</ul>
+<p>(<code>!=</code> means “is not equal to”. <code>zero</code> and <code>one</code> are names for constants, to make the lines easier to read.)</p>
+<p>The <code>behavior</code> block has the outputs. <code>launch</code> is nearly the same as <code>start</code>, but it goes <em>out</em> of the controller. Other parts need to know that a job is beginning. The accumulator must clear its total, and the program counter must load the address, and they have to do it on the <em>same edge</em> as the controller loads the count. If they waited until they saw <code>busy</code>, they’d be one cycle late.</p>
+<p>While the machine is busy it ignores <code>go</code>. If the caller leaves <code>go</code> at 1, the machine will start again as soon as it finishes. That’s the caller’s responsibility, and <a href="../remembering-a-bit/#ex-12-7">Exercise 12.7</a> showed how to deal with it.</p>
+<p>The lab <code>19_control.rb</code> tries each row of the table.</p>
+<h2 id="three-parts-in-step"><span class="number">19.4</span> Three parts in step</h2>
+<p>Now we connect the controller to two parts we already have: the accumulator from <a href="../a-running-total/">Chapter 13</a> and the program counter from <a href="../boxes-full-of-instructions/">Chapter 16</a>. (We don’t have a program, but we do need something that steps through addresses.) We’ll call the result a scanner.</p>
+<figure id="fig-scan"><svg viewBox="-30.0 -60.4 381.8 171.9" width="662" height="298" role="img" aria-label="The scanner. One signal, take, moves all three registers."><path d="M26.0,0.0 L86.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M86.2,0.0 L80.7,2.4 L80.7,-2.4 z" fill="#1b1b1b"></path><path d="M174.2,-8.0 L259.8,-8.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M259.8,-8.0 L254.3,-5.6 L254.3,-10.4 z" fill="#1b1b1b"></path><path d="M259.8,8.0 L174.2,8.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M174.2,8.0 L179.7,5.6 L179.7,10.4 z" fill="#1b1b1b"></path><path d="M303.8,-44.4 L303.8,-20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M303.8,-20.0 L301.4,-25.5 L306.2,-25.5 z" fill="#1b1b1b"></path><path d="M14.0,87.5 L86.2,87.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M86.2,87.5 L80.7,89.9 L80.7,85.1 z" fill="#1b1b1b"></path><path d="M174.2,87.5 L282.8,87.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M282.8,87.5 L277.3,89.9 L277.3,85.1 z" fill="#1b1b1b"></path><path d="M130.2,20.0 L130.2,67.5" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M130.2,67.5 L127.8,62.0 L132.6,62.0 z" fill="#1b1b1b"></path><text x="0.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">go, count</tspan></text><rect x="86.2" y="-20.0" width="88.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M91.2,20.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="130.2" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Controller</tspan></text><text x="130.2" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">bytes left</tspan></text><rect x="259.8" y="-20.0" width="88.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M264.8,20.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="303.8" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Accumulator</tspan></text><text x="303.8" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">total</tspan></text><rect x="86.2" y="67.5" width="88.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M91.2,107.5 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="130.2" y="85.9" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Program counter</tspan></text><text x="130.2" y="95.7" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">address</tspan></text><text x="303.8" y="-47.3" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">byte, ready</tspan></text><text x="0.0" y="90.6" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">base</tspan></text><text x="303.8" y="90.6" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">address</tspan></text><text x="217.0" y="-12.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">busy</tspan><tspan font-size="8.50"> = </tspan><tspan font-size="7.82" class="mono">valid</tspan></text><text x="217.0" y="18.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">take</tspan></text><text x="228.5" y="83.5" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">low 8 bits</tspan></text><text x="134.2" y="46.8" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">launch</tspan></text></svg><figcaption><b>Figure 19.1</b> The scanner. One signal, <code>take</code>, moves all three registers.</figcaption></figure>
+
+
+<figure class="listing" id="lst-scan"><figcaption><span><b>Listing 19.2</b> The important connections.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/19_scanner.rb#L39-L49">19_scanner.rb</a></figcaption><pre data-lang="ruby" data-start="39"><code>  port :launch =&gt; [[:cursor, :load], [:sum, :clear]]
+  port :start_pc =&gt; [:cursor, :d]
+  port :one =&gt; [:cursor, :inc]
+  port [:cursor, :q] =&gt; :pc
+  port :active =&gt; [:sum, :valid]
+  port :ready =&gt; [:sum, :ready]
+  port :byte =&gt; [:sum, :byte]
+  port [:sum, :total] =&gt; :total
+  port [:sum, :wrap] =&gt; :wrap
+  port [:sum, :take] =&gt; :advance
+  port :advance =&gt; [[:cursor, :en], [:control, :advance]]</code></pre></figure>
+
+
+<p>Look at line 49. When the accumulator takes a byte, it says so with <code>take</code>. That signal goes to the program counter, to move on to the next box, and to the controller, to count one off. Remember the worry in <a href="../adding-up-a-list/">Chapter 1</a> about doing things at the right moment, so that no number is added twice or missed? Here’s the answer. The total, the address and the count all move at the same edge, because the <em>same wire</em> tells all three.</p>
+<p>We could have let the program counter work it out for itself from <code>busy</code> and <code>ready</code>. It would have got the same answer. But then the rule would be written down in two places, and if someone changed one and not the other, the parts would drift out of step. If several parts have to agree on something, decide it in one place and tell them all.</p>
+<p>Of the program counter’s sixteen bits we use only the lower eight. So the address after <code>FF</code> is <code>00</code>, and a list may run off the end of the page and carry on at the beginning.</p>
+<h2 id="watching-it"><span class="number">19.5</span> Watching it</h2>
+<p>The test starts a job of three bytes, beginning at address <code>FE</code>. It keeps the machine waiting before the second one.</p>
+
+
+<figure class="listing" id="lst-scan-tb"><figcaption><span><b>Listing 19.3</b> Three bytes, with a pause.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/19_scanner.rb#L60-L72">19_scanner.rb</a></figcaption><pre data-lang="ruby" data-start="60"><code>if $PROGRAM_NAME == __FILE__
+  s = Scanner.new
+  edge(s, rst: 1, go: 0, base: 0xfe, count: 3, ready: 0, byte: 0)
+  edge(s, rst: 0, go: 1)
+  check(s, address: 0xfe, busy: 1, remaining: 3, total: 0)
+  [[1, 0xf8], [0, 0x00], [1, 0x19], [1, 0x19]].each do |ok, x|
+    edge(s, go: 0, ready: ok, byte: x) do
+      printf "%02X %d %d ", *read(s, :address, :take, :wrap)
+    end
+    printf "%02X %d %d\n", *read(s, :total, :remaining, :done)
+  end
+  check(s, address: 1, busy: 0, done: 1, total: 42)
+end</code></pre></figure>
+
+
+<pre data-lang="out"><code>FE 1 0 F8 2 0
+FF 0 0 F8 2 0
+FF 1 1 11 1 0
+00 1 0 2A 0 1</code></pre>
+<p>Each line has the address, <code>take</code> and <code>wrap</code> from before the edge, then the total, the number of bytes left and <code>done</code> from after it.</p>
+<ul>
+<li>First edge: <code>F8</code> is taken from <code>FE</code>. Two are left.</li>
+<li>Second edge: the memory isn’t ready. Nothing moves. The address, the total and the count are all the same as before.</li>
+<li>Third edge: <code>19</code> is taken from <code>FF</code>. The total wraps to <code>11</code>. One is left.</li>
+<li>Fourth edge: <code>19</code> is taken from <code>00</code>. The total is <code>2A</code>. None are left, and <code>done</code> is 1.</li>
+</ul>
+<p>In the third line the total wraps, and in the fourth the address has wrapped. These are two separate events that happen to be close together. When you’re hunting for a mistake it’s easy to think that such things are connected when they aren’t.</p>
+<h2 id="what-is-always-true"><span class="number">19.6</span> What is always true</h2>
+<p>At any moment in a job of <em>n</em> bytes, suppose <em>k</em> have been taken so far. Then</p>
+<ul>
+<li><code>remaining</code> is <em>n</em> − <em>k</em>;</li>
+<li>the address is <code>base</code> + <em>k</em>, wrapped at 256;</li>
+<li>the total is the sum of the first <em>k</em> bytes, wrapped at 256.</li>
+</ul>
+<p>A statement that’s true at every step is called an <em>invariant</em>. This one says nothing about pauses, so it must be true however many there are and wherever they come. In <a href="../trying-to-break-it/">Chapter 21</a> we’ll check it at every edge.</p>
+<h2 id="exercises"><span class="number">19.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-19-1"><p><a href="#ex-19-1" class="exercise-number">19.1</a> Add lines to the output above for a second job, of two bytes from address 1. The bytes are <code>80</code> and <code>90</code>, and there are no pauses.</p>
+</div><div class="exercise" id="ex-19-2"><p><a href="#ex-19-2" class="exercise-number">19.2</a> How many edges does a job of <em>n</em> bytes take, from the one that starts it to the one that takes the last byte, if there are <em>p</em> pauses?</p>
+</div><div class="exercise" id="ex-19-3"><p><a href="#ex-19-3" class="exercise-number">19.3</a> Which rows of <a href="#tab-scan">Table 19.1</a> does the test in <a href="#lst-scan-tb">Listing 19.3</a> visit? Which does it miss?</p>
+</div><div class="exercise" id="ex-19-4"><p><a href="#ex-19-4" class="exercise-number">19.4</a> Draw the controller’s states as a picture, like the one in <a href="../one-bit-at-a-time/">Chapter 14</a>.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-19-5"><p><a href="#ex-19-5" class="exercise-number">19.5</a> Make <code>count</code> and <code>remaining</code> eight bits wide. Which checks in <code>19_control.rb</code> fail? (<code>drive</code> may have something to say before the checks do.)</p>
+</div><div class="exercise" id="ex-19-6"><p><a href="#ex-19-6" class="exercise-number">19.6</a> In line 29 of <a href="#lst-ctl">Listing 19.1</a>, change <code>(remaining != zero)</code> to a constant 1. When would that do harm? Does the test find it?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-19-7"><p><a href="#ex-19-7" class="exercise-number">19.7</a> Give the scanner an input called <code>stride</code>, so that it can add up every second byte, or every fourth. What do you need to connect it to? What will a stride of 0 do? (Look again at <a href="../boxes-full-of-instructions/">Chapter 16</a>.)</p>
+</div><div class="exercise" id="ex-19-8"><p><a href="#ex-19-8" class="exercise-number">19.8</a> Turn the scanner into a machine that finds the <em>largest</em> byte in the list. Which of its three parts has to change?</p>
+</div></div>

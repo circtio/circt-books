@@ -1,0 +1,164 @@
+<p>In 1974 Intel brought out a processor called the 8080. Some of its designers then left and made a better one that understood the same instructions, the Z80. While the 6502 went into the Apple II, the Z80 went into a whole crowd of other home computers. When Nintendo wanted a processor for the Game Boy, Sharp made one for them that has some things from the 8080 and some from the Z80, and a few that neither has. It’s called the <em>SM83</em>.</p>
+<p>You already know a processor with eight bits, and most of what you know will be useful. But this family thinks differently about one question: where do you put things that you’re working on?</p>
+<h2 id="registers-instead-of-page-zero"><span class="number">8.1</span> Registers instead of page zero</h2>
+<p>The 6502 has A, X and Y. Anything else goes into page zero, and going there takes a cycle or two each time. The SM83 has no page zero. It has seven registers of eight bits.</p>
+<figure id="fig-regs8"><svg viewBox="-43.0 -17.0 364.2 148.0" width="631" height="257" role="img" aria-label="The registers. Each pair can also be used as one number with 16 bits."><rect x="-39.0" y="-13.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-34.0,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">A</tspan></text><rect x="39.2" y="-13.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M44.2,13.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="78.2" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">F</tspan></text><rect x="-39.0" y="25.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-34.0,51.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="41.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">B</tspan></text><rect x="39.2" y="25.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M44.2,51.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="78.2" y="41.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">C</tspan></text><rect x="-39.0" y="63.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-34.0,89.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="79.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">D</tspan></text><rect x="39.2" y="63.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M44.2,89.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="78.2" y="79.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">E</tspan></text><rect x="-39.0" y="101.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-34.0,127.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="117.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">H</tspan></text><rect x="39.2" y="101.0" width="78.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M44.2,127.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="78.2" y="117.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">L</tspan></text><rect x="161.2" y="25.0" width="156.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M166.2,51.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="239.2" y="41.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">SP</tspan></text><rect x="161.2" y="63.0" width="156.0" height="26.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M166.2,89.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="239.2" y="79.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">PC</tspan></text></svg><figcaption><b>Figure 8.1</b> The registers. Each pair can also be used as one number with 16 bits.</figcaption></figure>
+<p>A is the one that adds, as always. The others come in pairs: B and C, D and E, H and L. Two bytes side by side are a number with 16 bits, and that’s an address. So BC, DE and HL can point at any box of the memory. HL is the most useful pointer. H stands for <em>high</em> and L for <em>low</em>, and nearly every instruction that works with a register also works with the box that HL points at. It’s written <code>(HL)</code>.</p>
+<p>F holds the flags. SP is the stack pointer, and it has 16 bits here, so the stack can be anywhere. The high byte of a number still comes <em>after</em> the low byte in memory, as with the 6502.</p>
+<h2 id="the-words"><span class="number">8.2</span> The words</h2>
+<p>Every company has its own names for the same things.</p>
+<div class="table-wrap" id="tab-words8"><table>
+<caption><b>Table 8.1</b> The same ideas with other words.</caption><thead>
+<tr>
+<th scope="col">6502</th>
+<th scope="col">SM83</th>
+<th scope="col">What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LDA #5</code></td>
+<td><code>LD A,5</code></td>
+<td>put a number into A</td>
+</tr>
+<tr>
+<td><code>TAX</code></td>
+<td><code>LD B,A</code></td>
+<td>copy a register</td>
+</tr>
+<tr>
+<td><code>LDA $C000</code></td>
+<td><code>LD A,($C000)</code></td>
+<td>get a box</td>
+</tr>
+<tr>
+<td><code>STA $C000</code></td>
+<td><code>LD ($C000),A</code></td>
+<td>write a box</td>
+</tr>
+<tr>
+<td><code>CLC</code>, <code>ADC #3</code></td>
+<td><code>ADD A,3</code></td>
+<td>add</td>
+</tr>
+<tr>
+<td><code>ADC #3</code></td>
+<td><code>ADC A,3</code></td>
+<td>add with the carry</td>
+</tr>
+<tr>
+<td><code>CMP #3</code></td>
+<td><code>CP 3</code></td>
+<td>compare</td>
+</tr>
+<tr>
+<td><code>BNE LOOP</code></td>
+<td><code>JR NZ,LOOP</code></td>
+<td>jump if not zero</td>
+</tr>
+<tr>
+<td><code>JMP</code>, <code>JSR</code>, <code>RTS</code></td>
+<td><code>JP</code>, <code>CALL</code>, <code>RET</code></td>
+<td>jump, call, return</td>
+</tr>
+<tr>
+<td><code>PHA</code>, <code>PLA</code></td>
+<td><code>PUSH AF</code>, <code>POP AF</code></td>
+<td>the stack, always two bytes</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>LD</code> is short for <em>load</em>, and it’s used for every kind of copying. The goal stands first. Parentheses mean “the box at this address”: <code>LD A,5</code> puts a 5 into A, and <code>LD A,(5)</code> puts in whatever is in box 5. This is the mistake that everybody makes in the beginning.</p>
+<p>There are two kinds of addition, one with the carry and one without. There’s no need for <code>CLC</code>.</p>
+<p>Some things are missing. There’s no <code>(HL),B</code> with an index added to it, as in <code>LDA LIST,X</code>. You move HL itself. For that there are <code>LD A,(HL+)</code> and <code>LD A,(HL-)</code>, which get a byte and move the pointer on or back in the same instruction. Neither the 8080 nor the Z80 has them.</p>
+<h2 id="the-same-job-twice"><span class="number">8.3</span> The same job twice</h2>
+<p>Let’s add up a hundred bytes that begin at <code>C000</code>.</p>
+
+
+<figure class="listing" id="lst-sum8"><figcaption><span><b>Listing 8.1</b> For the SM83. The sum ends up in A.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/08_compare.rb#L7-L13">08_compare.rb</a></figcaption><pre data-lang="asm" data-start="7"><code>          LD HL,$C000
+          LD B,100
+          XOR A
+  NEXT:   ADD A,(HL)
+          INC HL
+          DEC B
+          JR NZ,NEXT</code></pre></figure>
+
+
+<p>HL is the pointer, B counts, and <code>DEC B</code> sets the zero flag for the jump. For the 6502 we’d use X as an index and as a counter.</p>
+<pre data-lang="out"><code>SM83: 11 bytes, 805 cycles, sum 86
+6502: 13 bytes, 1105 cycles, sum 86</code></pre>
+<p>(The program for the 6502 is in <code>08_old.rb</code>.) In this example our new processor needs fewer cycles. In others it’s the other way around. The Game Boy’s cycles are about as long as the Apple’s, so the two are roughly equal in speed.</p>
+<h2 id="the-flags"><span class="number">8.4</span> The flags</h2>
+<p>There are four flags, in the upper half of F.</p>
+<div class="table-wrap" id="tab-flags8"><table>
+<caption><b>Table 8.2</b> F. The lower four bits are always 0.</caption><thead>
+<tr>
+<th scope="col">Bit</th>
+<th scope="col">Name</th>
+<th scope="col">It’s 1 if</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>Z</td>
+<td>the result was 0</td>
+</tr>
+<tr>
+<td>6</td>
+<td>N</td>
+<td>the last sum was a subtraction</td>
+</tr>
+<tr>
+<td>5</td>
+<td>H</td>
+<td>there was a carry out of the lower four bits</td>
+</tr>
+<tr>
+<td>4</td>
+<td>C</td>
+<td>there was a carry</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>There’s no flag for the sign and none for overflow, so signed numbers are more work here. N and H are only there for counting in tens, and <a href="../sums-halves-and-tens/">Chapter 11</a> is about that.</p>
+<p>One thing to be careful with: <code>LD</code> doesn’t change any flags. On the 6502 every <code>LDA</code> told you if it had loaded a 0. Here you have to ask. The shortest way is <code>AND A</code>, which leaves A alone and sets Z.</p>
+<p>And after a subtraction or <code>CP</code>, C means the opposite of what it did on the 6502. It’s 1 if something had to be <em>borrowed</em>. So after <code>CP 3</code>, C is 1 if A was smaller than 3.</p>
+<h2 id="an-assembler"><span class="number">8.5</span> An assembler</h2>
+<p>We’ll write a few thousand lines of this language, so we need an assembler. The one from <a href="../../mos-6502/">Volume 3</a> looked up the name of an instruction and then the way it’s written. Here it’s easier to do both in one step. In the next chapter we’ll make a list of all 500 instructions, with names like <code>LD A,(nn)</code> or <code>JR NZ,e</code>, where <code>n</code>, <code>nn</code> and <code>e</code> stand for a number with one byte, one with two, and a distance. The assembler takes a line of the program and looks for the entry that fits.</p>
+
+
+<figure class="listing" id="lst-shape8"><figcaption><span><b>Listing 8.2</b> Find the entry for what somebody has written.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/08_asm.rb#L18-L37">08_asm.rb</a></figcaption><pre data-lang="ruby" data-start="18"><code>def shape_of(word, rest)
+  shapes = SHAPES.fetch(word) { raise "there's no instruction #{word}" }
+  exact = shapes.find { |text, _| text == rest }
+  return [exact[1], nil, nil] if exact
+
+  shapes.sort_by { |text, _| -text.length }.each do |text, code|
+    next unless text =~ /\bnn?\b|\be\b/
+
+    before, kind, after = $`, $&amp;, $'
+    next unless rest.start_with?(before) &amp;&amp; rest.end_with?(after)
+
+    number = rest[before.length...rest.length - after.length]
+    next if number.empty? || (before + after).empty? &amp;&amp; number.start_with?('(')
+    next if REGS.include?(number) || number.start_with?('(')
+
+    return [code, kind, number]
+  end
+  raise "#{word} can't be used with #{rest}"
+end
+</code></pre></figure>
+
+
+<p>If the text is in the list as it is, like <code>A,(HL+)</code>, we’re done. Otherwise we try the entries with an <code>n</code>, <code>nn</code> or <code>e</code> in them. What stands before it and after it has to agree, and what’s in between is the number. The longest entries are tried first.</p>
+<p>The rest is as in <a href="../../mos-6502/">Volume 3</a>: labels, names with <code>=</code>, and two rounds, because a jump may go to a label further down. <code>.ORG</code> says at which address to go on, <code>.BYTE</code> and <code>.WORD</code> put numbers into the program, and <code>.BANK</code> is for <a href="../a-window-into-a-larger-rom/">Chapter 18</a>.</p>
+<h2 id="exercises"><span class="number">8.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-8-1"><p><a href="#ex-8-1" class="exercise-number">8.1</a> What’s the difference between <code>LD A,B</code>, <code>LD A,(BC)</code> and <code>LD (BC),A</code>?</p>
+</div><div class="exercise" id="ex-8-2"><p><a href="#ex-8-2" class="exercise-number">8.2</a> HL is <code>C0FF</code>. What is it after <code>LD A,(HL+)</code>? And after <code>INC L</code> instead?</p>
+</div><div class="exercise" id="ex-8-3"><p><a href="#ex-8-3" class="exercise-number">8.3</a> Write a program that puts 0 into the boxes <code>C000</code> to <code>C0FF</code>. How many cycles does each round take? <code>LD (HL+),A</code> needs 2, <code>DEC</code> of a byte 1, and <code>JR</code> needs 3 if it jumps.</p>
+</div><div class="exercise" id="ex-8-4"><p><a href="#ex-8-4" class="exercise-number">8.4</a> A is 5. What are Z and C after <code>CP 5</code>, <code>CP 6</code> and <code>CP 4</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-8-5"><p><a href="#ex-8-5" class="exercise-number">8.5</a> Add up 1000 bytes, with a sum of 16 bits in DE. You need a counter with 16 bits, and there’s a trap: <code>DEC BC</code> doesn’t change any flags.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-8-6"><p><a href="#ex-8-6" class="exercise-number">8.6</a> Why is it useful that <code>LD</code> leaves the flags alone? Think of a sum with several bytes.</p>
+</div><div class="exercise" id="ex-8-7"><p><a href="#ex-8-7" class="exercise-number">8.7</a> More registers mean fewer trips to the memory. What do they cost? Think of the opcodes.</p>
+</div></div>

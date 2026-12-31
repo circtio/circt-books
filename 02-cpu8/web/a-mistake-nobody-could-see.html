@@ -1,0 +1,78 @@
+<p>The picture is right and the time is wrong. Where do the 46,146 cycles go?</p>
+<p>Looking at the end won’t help. We need to find the <em>first</em> moment at which the machine does something that we didn’t expect. Everything before that can be ruled out, and everything after it may only be a consequence.</p>
+<h2 id="the-first-late-letter"><span class="number">21.1</span> The first late letter</h2>
+<p>We have a timetable for all 1,920 letters. So stop the machine at each of those times and see whether it’s writing the right letter in that very cycle.</p>
+
+
+<figure class="listing" id="lst-late"><figcaption><span><b>Listing 21.1</b> Finding the first letter that isn’t on time.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/20_compare.rb#L5-L17">20_compare.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>def first_late(image, times)
+  machine(image) do |s|
+    now = 0
+    times.each_with_index do |time, n|
+      s.runner_run_cycles(time - now)
+      now = time
+      on_time = s.peek('mem_write_en') == 1 &amp;&amp;
+                s.peek('mem_addr') == 0x0800 + n
+      return n unless on_time
+    end
+  end
+  nil
+end</code></pre></figure>
+
+
+<pre data-lang="out"><code>letters 0 to 96 are on time
+letter 97 is late: row 1, column 17, c=(-5,-4)</code></pre>
+<p>That’s very useful. Ninety-seven letters came exactly when they should have. So our costs are right, for all the ways through the program that those letters took. The first letter that’s late isn’t the most difficult one. It has <em>c</em> = (−5, −4), which was the first line in <a href="../numbers-with-a-point/">Chapter 17</a>. It should take three hops.</p>
+<h2 id="watching-one-letter"><span class="number">21.2</span> Watching one letter</h2>
+<p>Now we’ll follow that letter. The program writes the sum of the squares in the box <code>sum</code>, at <code>4F</code>. Each time it does, we note the count, <em>x</em>, <em>y</em> and the number that was written. Then we work out for ourselves what it ought to have been.</p>
+<pre data-lang="out"><code>count  x    y    sum  true sum
+  0     0    0     0      0
+  1    -5   -4    41     41
+  2    -3    6    45     45
+  3   -11  -13    34    290</code></pre>
+<p>There it is, in the last line. The point is at −11, −13. The squares are 121 and 169, and each of those fits in a byte. But their <em>sum</em> is 290, and it doesn’t. What’s left is 290 − 256 = 34. And 34 is less than 64, so the program concludes that the point is still inside the circle, and hops once more.</p>
+<p>After that the point is somewhere quite wrong. As it happens, its next position is found to be outside. So the letter is a <code>#</code>, just as it should be, but one hop late.</p>
+<h2 id="how-did-it-get-there"><span class="number">21.3</span> How did it get there?</h2>
+<p>Go back to <a href="../a-picture-made-of-sums/">Chapter 18</a>. We were careful. We said that <em>x</em> must be less than 16, because 16 × 16 doesn’t fit in a byte, and that 15 × 15 does. All that is true. Then we added two of them, and forgot to ask the question again.</p>
+<p>We even wrote down, in <a href="../turning-it-into-instructions/">Chapter 19</a>, a proper argument that nothing else can overflow. It began “<em>xx</em> + <em>yy</em> is no more than 64”, and that had been tested, but with a sum that had already lost its carry.</p>
+<p>(It isn’t a mistake that we planted. It’s in the program that comes with circt, and we wrote the same thing without noticing. That’s how it usually goes.)</p>
+<p>With Ruby we can find out how much damage it does. <code>21_count.rb</code> follows every point twice, once with proper sums and once with sums in a byte.</p>
+<pre data-lang="out"><code>c=(-5,-4): 21 letters, 1 hop late
+c=(1,-4): 21 letters, 1 hop late
+c=(4,-1): 12 letters, 1 hop late
+c=(4,1): 12 letters, 1 hop late
+c=(-5,4): 21 letters, 1 hop late
+c=(1,4): 21 letters, 1 hop late
+108 letters are late, 0 letters are different</code></pre>
+<p>So 108 letters take one hop too many, and none of them comes out wrong. (Do they account for all of the missing cycles? <a href="#ex-21-5">Exercise 21.5</a> asks you to add them up. They do, to the last one.) It was luck. If we’d set the limit at four hops, those 21 letters with <em>c</em> = (−5, −4) would have passed it with their one hop too many, and we’d have had dots where there should be hashes.</p>
+<p>And that’s the trouble with only looking at the answer. A test that compared the pictures would pass this program for ever. We found the mistake because we’d made a second, quite separate prediction, and it was exact.</p>
+<h2 id="mending-it"><span class="number">21.4</span> Mending it</h2>
+<p>How should we put it right? We could check for a carry after the addition, but the processor doesn’t keep the carry. We could add up halves of the squares, and lose some accuracy.</p>
+<p>There’s a much simpler way. Look at the sizes. If <em>x</em> is 9 or more, <em>x</em> × <em>x</em> is at least 81, and the point is already outside the circle, whatever <em>y</em> is. There’s no need to square it. So “safe to square” should mean 8 or less and not 15 or less. And the largest sum is then 64 + 64 = 128, which fits comfortably.</p>
+<p>The limit is in the table of classes. We have to change the entries for 9 to 15 from 2 to 1. That’s seven bytes, and none of them is an instruction.</p>
+
+
+<figure class="listing" id="lst-fix"><figcaption><span><b>Listing 21.2</b> Seven bytes changed, and a new timetable.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/21_fixed.rb#L3-L7">21_fixed.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>image = assemble(PICTURE_PROGRAM)
+(9..15).each { |size| image[0x0100 + size] = 1 }
+
+times, stop = timetable(largest: 8)
+raise 'late' if first_late(image, times)</code></pre></figure>
+
+
+<p>In the timetable, <code>largest</code> is now 8. Everything else stays as it was. And now:</p>
+<pre data-lang="out"><code>all 1920 letters on time, and it stopped at 6811650</code></pre>
+<p>Every letter is written in exactly the cycle that we said, and so is the end. We do understand this program.</p>
+<p>It’s also faster than before, by 145,498 cycles, since the points that fly off are now noticed earlier. That’s often the way. A mended program is simpler to think about, and what’s simpler to think about often has less to do.</p>
+<h2 id="looking-back"><span class="number">21.5</span> Looking back</h2>
+<p>It’s worth going over how we found this, because you can use the same method for other things.</p>
+<p>We’d worked out beforehand how long the program should take, and we’d done it exactly. If we had only measured the time, 6,957,148 would have looked as reasonable as any other number.</p>
+<p>When the two numbers didn’t agree, we didn’t look at the end of the run, where everything was already 46,146 cycles out. We looked for the first letter that was late. There the difference was a single hop, and we could follow it by hand.</p>
+<p>And the mistake itself was an ordinary one. We checked that each number fitted in a byte, and then did one more addition without checking again. When you’ve shown that something is small enough, make sure that the next step doesn’t make it larger.</p>
+<h2 id="exercises"><span class="number">21.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-21-1"><p><a href="#ex-21-1" class="exercise-number">21.1</a> For which sizes of <em>x</em> and <em>y</em>, both 15 or less, does the sum of the squares wrap round to 64 or less? Find the smallest <em>x</em> for which it happens.</p>
+</div><div class="exercise" id="ex-21-2"><p><a href="#ex-21-2" class="exercise-number">21.2</a> The first late letter was late by one hop. Which costs in <a href="../how-long-will-it-take/#tab-costs20">Table 20.1</a> do you add up to find by how many cycles?</p>
+</div><div class="exercise" id="ex-21-3"><p><a href="#ex-21-3" class="exercise-number">21.3</a> Before the program was mended, was there any danger in the line that works out <em>xx</em> − <em>yy</em>? What about 2 × <em>x</em> × <em>y</em>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-21-4"><p><a href="#ex-21-4" class="exercise-number">21.4</a> For which limits up to 30 would the mistake have changed the picture? Use the methods in <code>21_count.rb</code>. Then, with twelve hops, see whether any point from −4 to 3.75 would have been drawn wrongly.</p>
+</div><div class="exercise" id="ex-21-5"><p><a href="#ex-21-5" class="exercise-number">21.5</a> Show that these 108 letters account for all of the missing 46,146 cycles.</p>
+</div><div class="exercise" id="ex-21-6"><p><a href="#ex-21-6" class="exercise-number">21.6</a> Put 2 back in the entry for size 9 only. Is the timetable still right? Is the <em>picture</em> still right?</p>
+</div><div class="exercise" id="ex-21-7"><p><a href="#ex-21-7" class="exercise-number">21.7</a> Suppose the processor had the carry flag from <a href="../doing-more-with-the-alu/#ex-10-8">Exercise 10.8</a>. Mend the program with it, leaving the table alone. How many cycles does it cost?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-21-8"><p><a href="#ex-21-8" class="exercise-number">21.8</a> Think of a program that you use, whose answers “look right”. How would you find out if it had a mistake of this kind?</p>
+</div></div>

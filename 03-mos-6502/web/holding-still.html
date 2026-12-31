@@ -1,0 +1,99 @@
+<p>In <a href="../../cpu8/">Volume 2</a> we gave our processor an input called <code>mem_ready</code>, so that it could wait for a slow memory. The 6502 has something like it. In this chapter we’ll add it, and one more pin that the original didn’t need. Then the processor is finished.</p>
+<h2 id="two-reasons-to-stop"><span class="number">23.1</span> Two reasons to stop</h2>
+<p><code>ready</code> is the 6502’s <code>RDY</code> pin. While it’s 0, the processor stays where it is, with the same address on its pins. It’s meant for slow memories and for devices that want the processor out of the way for a moment.</p>
+<p>It has an odd limit. The real one takes notice of it only while it’s <em>reading</em>. If it’s in the middle of writing, it goes on until the writes are finished, and stops at the next read. There are never more than three writes in a row, so whoever pulls the pin has to wait for up to three cycles.</p>
+<p><code>enable</code> is ours. The real chip had its own clock pin, and if you wanted it to run more slowly you gave it a slower clock. In circt, and in an FPGA, it’s better to have one fast clock for everything, as we said in <a href="../../digital-logic/">Volume 1</a>, and to tell each part in which cycles it should do something. In the next volume there’ll be a clock of 14 MHz, and the processor will be enabled in one cycle out of fourteen.</p>
+
+
+<figure class="listing" id="lst-go"><figcaption><span><b>Listing 23.1</b> One wire that says whether to go on.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/23_cpu.rb#L209">23_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="209"><code>    go &lt;= enable &amp; (ready | writing)</code></pre></figure>
+
+
+<p>And then <em>every</em> register waits for <code>go</code>.</p>
+
+
+<figure class="listing" id="lst-goregs"><figcaption><span><b>Listing 23.2</b> Each register keeps its value unless <code>go</code> is 1.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/23_cpu.rb#L245-L247">23_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="245"><code>    state &lt;= mux(go, next_state, state)
+    arriving = mux(ask, lit(0, width: 8), data_in)
+    code &lt;= mux(go, mux(fetching, arriving, code), code)</code></pre></figure>
+
+
+<p>In <a href="../../cpu8/">Volume 2</a> we only held the registers that count, and let the others take what they liked. Here we hold them all. It’s a little more hardware, and there’s less to think about: if <code>go</code> is 0, nothing has happened.</p>
+<h2 id="does-it-make-any-difference"><span class="number">23.2</span> Does it make any difference?</h2>
+<p>If both are always 1, it must be the old processor. The random test says so.</p>
+<pre data-lang="out"><code>chapter 23: 151 instructions, 47697 cycles, no difference</code></pre>
+<p>If the memory is slow, the answers must be the same and only the time different. <code>23_wait.rb</code> runs the subroutines from <a href="../one-less/">Chapter 17</a> with a memory that takes a few extra cycles for each read, and puts <code>FF</code> on the wires until it’s ready.</p>
+
+
+<figure class="listing" id="lst-slow"><figcaption><span><b>Listing 23.3</b> A memory that keeps the processor waiting.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/23_wait.rb#L11-L19">23_wait.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>  def cycle
+    if @s.peek(:rw) == 1
+      @s.poke(:ready, 0)
+      @s.poke(:data_in, 0xff)
+      @extra.times { @s.step(:clk).evaluate }
+      @s.poke(:ready, 1).evaluate
+    end
+    super
+  end</code></pre></figure>
+
+
+<p>(<code>class SlowBench &lt; Bench</code> makes a new kind of <code>Bench</code> that has everything the old one has. It has its own <code>cycle</code>, and <code>super</code> in there means “now do what the old one did”.)</p>
+<pre data-lang="out"><code>0 extra: 24 and 10, 75 cycles
+1 extra: 24 and 10, 140 cycles
+5 extra: 24 and 10, 400 cycles</code></pre>
+<p>There are 65 reads and 10 writes. With one extra cycle for each read it’s 75 + 65 = 140, and with five it’s 75 + 325 = 400.</p>
+<h2 id="watching-a-box"><span class="number">23.3</span> Watching a box</h2>
+<p>Now that we can stop the processor whenever we like, we can build a tool that every programmer has wished for.</p>
+<p>Here’s a program with a mistake. It puts 42 in box <code>0E</code>, which it wants to keep. Then it clears three boxes, from <code>0B</code> to <code>0D</code>.</p>
+
+
+<figure class="listing" id="lst-bug"><figcaption><span><b>Listing 23.4</b> It ought to clear three boxes.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/23_watch.rb#L6-L13">23_watch.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>  START:  LDA #42
+          STA $0E          ; something we want to keep
+          LDA #0
+          LDX #3
+  CLEAR:  STA $0B,X        ; clear three boxes, or so we think
+          DEX
+          BPL CLEAR
+  STOP:   JMP STOP</code></pre></figure>
+
+
+<p>At the end, box <code>0E</code> holds 0. Who did that? In a program of nine lines you can find it by reading. In a program of nine thousand lines, that somebody else wrote, you can’t.</p>
+<p>But we know how the crime was committed. Somebody <em>wrote</em> to box <code>0E</code>. So let the processor run, and look at its pins. When it’s about to write, with that address, stop. That’s called a <em>watchpoint</em>. (If you stop when a certain instruction is reached, by looking at the address while <code>sync</code> is 1, it’s a <em>breakpoint</em>.)</p>
+
+
+<figure class="listing" id="lst-stopbefore"><figcaption><span><b>Listing 23.5</b> Stop when a certain box is about to be written.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/23_watch.rb#L20-L29">23_watch.rb</a></figcaption><pre data-lang="ruby" data-start="20"><code>def stop_before_write(bench, s, box, limit: 1000)
+  history = []
+  limit.times do
+    history &lt;&lt; bench.pc if bench.sync?
+    return history if s.peek(:rw) == 0 &amp;&amp; s.peek(:addr) == box
+
+    bench.cycle
+  end
+  nil
+end</code></pre></figure>
+
+
+<pre data-lang="out"><code>cycle 6: box 000E holds 00, and 2A is about to go in
+  last instructions at 0200 0202, X=0
+cycle 14: box 000E holds 2A, and 00 is about to go in
+  last instructions at 0204 0206 0208, X=3</code></pre>
+<p>The first is the store that we wanted. The second is the culprit: the instruction at <code>0208</code>, with X = 3. The loop begins with 3, does 2, 1 and 0, and that’s <em>four</em> boxes. It should have begun with 2.</p>
+<p>Notice <em>when</em> we stopped. The address, the 0 and the <code>rw</code> are on the pins, but the clock edge hasn’t come yet, and box <code>0E</code> still holds <code>2A</code>. If we’d stopped one edge later, the old number would have been gone, and with a different mistake that might have been the clue we needed.</p>
+<p>It’s possible because of something that we decided long ago, in <a href="../../digital-logic/">Volume 1</a>: a memory changes only at the edge. Everything on the wires before the edge is only a proposal.</p>
+<p>A simulator makes this easy. But the comparison <code>address == box &amp; ~rw</code> is only a few gates, and it could be built into the hardware, with its output connected to <code>ready</code>. Modern processors have several such watchpoints built in.</p>
+<h2 id="one-store-on-the-wires"><span class="number">23.4</span> One store, on the wires</h2>
+<p>To finish, here’s every pin during the smallest interesting program: load 42, store it in box <code>0D</code>.</p>
+<pre data-lang="out"><code>cycle sync addr rw data_in data_out a_out pc_out state_out
+0 01 200 01 A9 00 00 200 00
+1 00 201 01 2A 00 00 201 01
+2 01 202 01 85 00 00 202 00
+3 00 203 01 0D 2A 2A 203 01
+4 00 0D 00 00 2A 2A 204 04
+5 01 204 01 EA 2A 2A 204 00
+6 00 205 01 00 2A 2A 205 01</code></pre>
+<p>You should be able to explain every number in that table, even the 0 in <code>data_in</code> in cycle 4. That’s what was in box <code>0D</code> before, and nobody is looking at it. The lab is <code>trace_42.rb</code>, and with <code>VCD=1</code> in front it writes a file for a waveform viewer, as in <a href="../../digital-logic/remembering-a-bit/">Chapter 12 of Volume 1</a>. If you’ve come this far, look at it in the viewer. This is what an engineer in 1975 would have seen with an oscilloscope, and if you connected one to a real 6502 that was running this program, you’d see the same.</p>
+<h2 id="exercises"><span class="number">23.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-23-1"><p><a href="#ex-23-1" class="exercise-number">23.1</a> The processor reads one byte in every cycle except when it writes. With a memory that needs two extra cycles for each read, how long does <code>INC $40</code> take? And <code>NOP</code>?</p>
+</div><div class="exercise" id="ex-23-2"><p><a href="#ex-23-2" class="exercise-number">23.2</a> Which instruction has three writes in a row? Which have two?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-23-3"><p><a href="#ex-23-3" class="exercise-number">23.3</a> Pull <code>ready</code> down at random moments, and check that <code>10_random.rb</code>’s programs still go right. You’ll have to leave the waiting cycles out of the log.</p>
+</div><div class="exercise" id="ex-23-4"><p><a href="#ex-23-4" class="exercise-number">23.4</a> Write a breakpoint in the style of <a href="#lst-stopbefore">Listing 23.5</a>, that stops when a certain instruction is reached for the <em>n</em>th time.</p>
+</div><div class="exercise" id="ex-23-5"><p><a href="#ex-23-5" class="exercise-number">23.5</a> Find every instruction in the program of <a href="../one-less/">Chapter 17</a> that writes to page one.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-23-6"><p><a href="#ex-23-6" class="exercise-number">23.6</a> Build the watchpoint in circt, as a component that sits next to the processor. It has an input for the address to watch and holds <code>ready</code> down when it has caught something. But look at when <code>ready</code> works. What’s the difficulty, and what can you do about it?</p>
+</div><div class="exercise" id="ex-23-7"><p><a href="#ex-23-7" class="exercise-number">23.7</a> Design a circuit with a push button that makes the processor do one instruction each time it’s pressed.</p>
+</div></div>

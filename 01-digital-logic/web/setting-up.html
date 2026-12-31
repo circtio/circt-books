@@ -1,0 +1,37 @@
+<p>You need this appendix before you run the first program in <a href="../the-first-circuit/">Chapter 3</a>. If you’ve never typed a command into a computer before, find someone who has and ask them to sit with you for the first half hour. Nothing here is difficult, but it’s fussy.</p>
+<h2 id="what-you-need"><span class="number">A.1</span> What you need</h2>
+<p>The programs in this book run on Linux. If your computer runs Windows, you can install Linux inside it; look for “Windows Subsystem for Linux”. You’ll type commands into a <em>terminal</em>, a window that carries out one line at a time when you press Enter.</p>
+<p>You need these pieces of software, which your Linux system can install for you:</p>
+<ul>
+<li>Git, which fetches the project’s files;</li>
+<li>Ruby, version 3.3, and Bundler, which comes with it;</li>
+<li>Make, and a compiler for the languages C and C++, which are used to build some of the parts;</li>
+<li>the development files for Ruby and for a library called libffi.</li>
+</ul>
+<p>The labs were tested with Ruby 3.3.6.</p>
+<h2 id="fetching-the-project"><span class="number">A.2</span> Fetching the project</h2>
+<p>There are two projects to fetch: <code>circt-books</code>, which has the files that go with this book, and <code>circt-workspace</code>, which has circt itself. In a terminal, type these lines one at a time.</p>
+<pre data-lang="sh"><code>git clone https://github.com/circtio/circt-books.git
+git clone https://github.com/circtio/circt-workspace.git
+cd circt-workspace
+git checkout --detach 2955f0cee99118559d8b091dca342403f3cd1bb8
+git submodule update --init --recursive -- packages
+bundle install</code></pre>
+<p>The first two lines make copies of the two projects, side by side, and the third goes into the folder of the second one. The long number in the fourth picks out the exact version that this book was written for. The last two fetch the other things it needs.</p>
+<p>Now tell the terminal where the book’s labs are:</p>
+<pre data-lang="sh"><code>export BOOK="../circt-books/01-digital-logic/labs"</code></pre>
+<p>From here on, wherever you type <code>$BOOK</code>, the terminal will put in that folder’s name. You have to do this again each time you open a new terminal. Then try the first lab.</p>
+<pre data-lang="sh"><code>bundle exec ruby "$BOOK/03_first.rb"</code></pre>
+<p>It should print a 1 and then a 0.</p>
+<p>Always run the labs from inside the <code>circt-workspace</code> folder, and keep all the lab files together, because later ones borrow from earlier ones. If you get a complaint about the version of Ruby, look for a file called <code>.ruby-version</code> in the project. It names a newer version, and you may have to tell your system to use 3.3.6 here.</p>
+<h2 id="changing-a-lab"><span class="number">A.3</span> Changing a lab</h2>
+<p>Many exercises ask you to change a lab. Make a copy first, in the same folder, and change the copy. Any plain text editor will do.</p>
+<h2 id="for-chapter-22"><span class="number">A.4</span> For Chapter 22</h2>
+<p>The labs in <a href="../towards-a-real-chip/">Chapter 22</a> need a few more programs, including a compiler for a language called Rust. Install Rust, and then type these lines in the <code>circt-workspace</code> folder. The last one takes several minutes.</p>
+<pre data-lang="sh"><code>bundle exec rake deps:circt
+export PATH="$HOME/.local/bin:$PATH"
+export LD_LIBRARY_PATH="$HOME/.local/lib:${LD_LIBRARY_PATH:-}"
+bundle exec rake native:build native:check</code></pre>
+<p>If a lab from <a href="../towards-a-real-chip/">Chapter 22</a> won’t start, check that you’ve typed the two <code>export</code> lines in this terminal before you suspect the circuit.</p>
+<h2 id="what-you-should-see"><span class="number">A.5</span> What you should see</h2>
+<p>The folder <code>01-digital-logic/results</code> has what each lab printed when we ran it, so you can compare.</p>

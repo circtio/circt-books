@@ -1,0 +1,74 @@
+<p>If you’ve done <a href="../../game-boy/">Volume 5</a>, nearly everything is installed already. Otherwise see the Setup appendix of <a href="../../digital-logic/">Volume 1</a>. From <a href="../programs-from-a-compiler/">Chapter 10</a> on you also need the C compiler <code>clang</code> and the linker <code>lld</code>. On Debian or Ubuntu, this is enough:</p>
+<pre data-lang="sh"><code>sudo apt-get install clang lld</code></pre>
+<p>Any version that knows <code>--target=riscv32</code> will do. Another version may translate a little differently, and then the numbers of ticks aren’t quite the same as ours.</p>
+<h2 id="running-a-lab"><span class="number">A.1</span> Running a lab</h2>
+<pre data-lang="sh"><code>cd circt-books
+export BOOK="$PWD/06-risc-v-linux/labs"
+export CIRCT_WORKSPACE="$PWD/../circt-workspace"
+cd ../circt-workspace
+bundle exec ruby "$BOOK/12_run.rb"</code></pre>
+<p>The labs of this volume use a few files from Volumes 3 and 5, so the folders <code>03-mos-6502</code> and <code>05-game-boy</code> have to be there too. The C programs are in <code>labs/programs</code>, and <code>10_c.rb</code> translates them when they’re needed.</p>
+<p>The kernels aren’t in our repository. They belong to circt, in the folder <code>examples/riscv/software/bin</code> of <code>circt-workspace</code>: the file with xv6, its disk, Linux and the files for it. The labs find them with <code>CIRCT_WORKSPACE</code>. xv6 is free software under the MIT licence, and Linux is under the GPL.</p>
+<h2 id="the-machine-in-stages"><span class="number">A.2</span> The machine in stages</h2>
+<p>There are many files called <code>core</code>, <code>decoder</code> or <code>board</code>. The number says after which chapter it looks like that. They all call the processor <code>Core</code> and the machine <code>Board</code>, so you can use only one of each in a program.</p>
+<div class="table-wrap" id="tab-boardsA"><table>
+<caption><b>Table A.1</b> Which file has what.</caption><thead>
+<tr>
+<th scope="col">File</th>
+<th scope="col">What’s new</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>06_cpu.rb</code> to <code>08_cpu.rb</code></td>
+<td>one instruction in each tick</td>
+</tr>
+<tr>
+<td><code>12_core.rb</code> to <code>16_core.rb</code></td>
+<td>five stages: forwarding, jumps, guesses, multiplying</td>
+</tr>
+<tr>
+<td><code>18_board.rb</code></td>
+<td>the large memory</td>
+</tr>
+<tr>
+<td><code>19_board.rb</code>, <code>20_board.rb</code></td>
+<td>the caches</td>
+</tr>
+<tr>
+<td><code>21_board.rb</code>, <code>22_board.rb</code></td>
+<td>devices and the serial port</td>
+</tr>
+<tr>
+<td><code>24_board.rb</code>, <code>25_board.rb</code></td>
+<td>traps, the timer and interrupts</td>
+</tr>
+<tr>
+<td><code>27_board.rb</code></td>
+<td>three modes</td>
+</tr>
+<tr>
+<td><code>29_board.rb</code></td>
+<td>tables, TLB and walker</td>
+</tr>
+<tr>
+<td><code>31_board.rb</code></td>
+<td>the collector for interrupts</td>
+</tr>
+<tr>
+<td><code>32_board.rb</code>, <code>33_board.rb</code></td>
+<td>atomic and short instructions</td>
+</tr>
+<tr>
+<td><code>34_board.rb</code></td>
+<td>the disk: the complete machine</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>If you write a program of your own, use <code>34_board.rb</code> with <code>34_desk.rb</code>. <code>34_run.rb</code> shows how. It’s a short file.</p>
+<h2 id="how-long-things-take"><span class="number">A.3</span> How long things take</h2>
+<p>At the beginning of each lab the machine is compiled, and that takes a few seconds. After that, the complete machine does somewhere between ten and a hundred thousand ticks in a second, depending on how closely the lab looks. So the labs up to <a href="../a-disk/">Chapter 34</a> take less than two minutes each, and most of them much less.</p>
+<p>xv6 needs one or two minutes until its shell waits for you. <code>35_run.rb</code> to <code>40_profile.rb</code> take between two and ten minutes. In <code>40_count.rb</code> each tick is looked at, so it takes longer than that. <code>42_run.rb</code> starts Linux, which takes about a quarter of an hour. <code>35_xv6.rb</code> fills all of the memory as xv6 was written to do, and that’s the better part of an hour.</p>
+<h2 id="what-you-should-see"><span class="number">A.4</span> What you should see</h2>
+<p>The folder <code>06-risc-v-linux/results</code> has what each lab printed when we ran it.</p>

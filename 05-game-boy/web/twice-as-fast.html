@@ -1,0 +1,68 @@
+<p>The new model had something else that programmers had been waiting for: a processor that could run at twice the speed. And it had a second copier, for the picture memory. Both are small changes, and they show how well the parts are separated.</p>
+<h2 id="two-ticks-for-a-cycle"><span class="number">34.1</span> Two ticks for a cycle</h2>
+<p>A cycle has four ticks. In the first the address goes out, in the second the memory answers. Then nothing happens for two ticks. So why not leave them out?</p>
+
+
+<figure class="listing" id="lst-fast34"><figcaption><span><b>Listing 34.1</b> A cycle ends after four ticks, or after two.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/34_board.rb#L203">34_board.rb</a></figcaption><pre data-lang="ruby" data-start="203"><code>    last_quarter &lt;= mux(fast, quarter[0], quarter == 3)</code></pre></figure>
+
+
+<p><code>last_quarter</code> is the signal that lets the processor move on. If it comes twice as often, the processor is twice as fast. That’s it. Neither the processor nor the plans know anything about it.</p>
+<p>The screen must not get faster, or the picture would be wrong. It doesn’t, because it has never listened to <code>last_quarter</code>. It counts ticks. The timer is meant to go along with the processor, and it does. For the sound there’s a correction. It takes its beat from the timer’s long counter, which now runs twice as fast, so it listens to the next higher bit.</p>
+<h2 id="how-to-switch-over"><span class="number">34.2</span> How to switch over</h2>
+<p>A program can’t simply set a bit in the middle of a cycle. It says what it wants by writing a 1 to <code>FF4D</code>, and then does <code>STOP</code>. That’s the instruction that puts the processor to sleep until a button is pressed. If there’s a wish at <code>FF4D</code>, it isn’t put to sleep. The speed is changed, and it goes on.</p>
+
+
+<figure class="listing" id="lst-changes34"><figcaption><span><b>Listing 34.2</b> The processor has stopped, so nothing can go wrong.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/34_board.rb#L205-L206">34_board.rb</a></figcaption><pre data-lang="ruby" data-start="205"><code>    changes &lt;= cpu_stopped &amp; wants_change &amp; last_quarter
+    cpu_wakes &lt;= pressed | changed</code></pre></figure>
+
+
+<p>It’s a good moment for a change, since the processor is standing still and the bus is quiet. When you change a clock in a real chip, you always look for such a moment.</p>
+<p>The lab lets the program count to 1000, slowly and quickly.</p>
+<pre data-lang="out"><code>slow: 28028 ticks
+fast: 14014 ticks
+FF4D: FE</code></pre>
+<p>It’s exactly half. In <code>FF4D</code>, bit 7 says that we’re fast now, and bit 0 that there’s no wish left.</p>
+<p>It’s not the default, because a faster processor uses more power. A game that sleeps for 94 percent of its time, like ours, doesn’t need it.</p>
+<h2 id="something-to-stop-the-processor"><span class="number">34.3</span> Something to stop the processor</h2>
+<p>A loop for copying needs 13 cycles for each byte if it counts with 16 bits. For a whole new set of tiles, 2048 bytes, that’s one and a half pictures. The old copier can’t help. It only does the objects.</p>
+<p>The new one can bring 16 bytes or more from anywhere to anywhere in the picture memory. We’ll call it the <code>Carrier</code>. It has to use the bus, and here the designers did it differently from the first time. The processor is stopped.</p>
+
+
+<figure class="listing" id="lst-moves34"><figcaption><span><b>Listing 34.3</b> A processor that never gets its <code>enable</code> stands still.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/34_board.rb#L204">34_board.rb</a></figcaption><pre data-lang="ruby" data-start="204"><code>    cpu_moves &lt;= last_quarter &amp; ~carrying</code></pre></figure>
+
+
+<p>It needs one AND. The processor stays in the middle of its plan, with all of its registers, and notices nothing. Afterwards it goes on. Compared with the program in the 127 boxes, this is much more comfortable for the programmer.</p>
+
+
+<figure class="listing" id="lst-carry34"><figcaption><span><b>Listing 34.4</b> Two ticks for a byte: ask, and write.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/34_carrier.rb#L48-L55">34_carrier.rb</a></figcaption><pre data-lang="ruby" data-start="48"><code>    carrying &lt;= mux(waits &amp; pause, lit(1, width: 1), carrying &amp; ~(last &amp; ~more))
+    second &lt;= carrying &amp; ~second
+    from &lt;= mux(we &amp; (addr == 0x51), cat(din, from[7..0]),
+            mux(we &amp; (addr == 0x52), cat(from[15..8], din[7..4], lit(0, width: 4)),
+            mux(puts, from + 1, from)))
+    to &lt;= mux(we &amp; (addr == 0x53), cat(din[4..0], to[7..0]),
+          mux(we &amp; (addr == 0x54), cat(to[12..8], din[7..4], lit(0, width: 4)),
+          mux(puts, to + 1, to)))</code></pre></figure>
+
+
+<pre data-lang="out"><code>by hand: 106548 ticks, 1.52 pictures
+carrier: 4200 ticks, 0.06 pictures</code></pre>
+<p>It’s 25 times as fast. All 128 tiles fit into the time between two pictures.</p>
+<h2 id="a-little-after-each-line"><span class="number">34.4</span> A little after each line</h2>
+<p>There’s a second way to use it. If bit 7 is set in the byte that starts it, it doesn’t carry everything at once. It waits for the end of the drawing in each line and carries 16 bytes then. That takes 32 ticks, and the rest of a line is always longer than that.</p>
+<p>With 144 lines, that’s 2304 bytes during a picture, and the processor hardly notices. Games used this to have a new set of tiles ready for each picture, and showed moving pictures that nobody would have expected on this machine.</p>
+<h2 id="who-may-use-the-bus"><span class="number">34.5</span> Who may use the bus?</h2>
+<p>Now there are three who want the bus: the processor, the copier for the objects, and the carrier.</p>
+
+
+<figure class="listing" id="lst-three34"><figcaption><span><b>Listing 34.5</b> The carrier goes first, then the copier, then the processor.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/34_board.rb#L218">34_board.rb</a></figcaption><pre data-lang="ruby" data-start="218"><code>    bus &lt;= mux(carrying, carry_from, mux(copying, copy_from, cpu_addr_out))</code></pre></figure>
+
+
+<p>We’ve seen three ways of sharing. In the Apple II, two users took turns, and neither ever had to wait. The copier takes the bus, and the processor has to look out for itself. The carrier takes the bus, and the processor is stopped until it’s done.</p>
+<p>Today’s computers have dozens of parts that want to get at the memory. They ask for it, and a circuit decides who goes next. It’s called an <em>arbiter</em>. The line in the listing is a very small one. In <a href="../../risc-v-linux/">Volume 6</a> we’ll need a real one.</p>
+<h2 id="exercises"><span class="number">34.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-34-1"><p><a href="#ex-34-1" class="exercise-number">34.1</a> How many cycles are there between two pictures with the fast processor? What about the time for the copier that does the objects?</p>
+</div><div class="exercise" id="ex-34-2"><p><a href="#ex-34-2" class="exercise-number">34.2</a> A block of 16 bytes takes 32 ticks. How many cycles does the processor lose in a picture if a block is carried after each of the 144 lines? What part of its time is that, at the slow speed?</p>
+</div><div class="exercise" id="ex-34-3"><p><a href="#ex-34-3" class="exercise-number">34.3</a> The rest of a line begins at tick 254 at the earliest. When does it begin at the latest, with a window and ten objects? Is there still enough time for a block?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-34-4"><p><a href="#ex-34-4" class="exercise-number">34.4</a> Carry 8 blocks, one after each line, and measure in which ticks that happens.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-34-5"><p><a href="#ex-34-5" class="exercise-number">34.5</a> Why can’t the processor be made four times as fast with our memories? What would you have to change?</p>
+</div><div class="exercise" id="ex-34-6"><p><a href="#ex-34-6" class="exercise-number">34.6</a> While the processor is stopped, an interrupt comes. What happens? How long can it be delayed?</p>
+</div></div>

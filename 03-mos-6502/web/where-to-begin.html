@@ -1,0 +1,68 @@
+<p>After a reset, our processor has always started at <code>0200</code>. We chose that because it was convenient. But a processor that’s going to be sold to other people can’t have an address like that built in. Somebody might have a ROM at the top of the memory and nothing at all at <code>0200</code>.</p>
+<h2 id="an-address-for-the-first-address"><span class="number">18.1</span> An address for the first address</h2>
+<p>The 6502 has a neat answer. When it’s reset, it doesn’t jump to a fixed address. It <em>reads</em> the address from a fixed pair of boxes, <code>FFFC</code> and <code>FFFD</code>, and goes there. So all that’s built into the chip is where to look.</p>
+<p>A box that holds the address of a program that’s to be run when something happens is called a <em>vector</em>. This one is the reset vector. There are two more next to it, for the two kinds of interrupt.</p>
+<div class="table-wrap" id="tab-vectors"><table>
+<caption><b>Table 18.1</b> The last six boxes of the memory.</caption><thead>
+<tr>
+<th scope="col">Boxes</th>
+<th scope="col">Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FFFA</code>, <code>FFFB</code></td>
+<td>the urgent kind of interrupt (<a href="../a-bell-that-cant-be-ignored/">Chapter 20</a>)</td>
+</tr>
+<tr>
+<td><code>FFFC</code>, <code>FFFD</code></td>
+<td>reset</td>
+</tr>
+<tr>
+<td><code>FFFE</code>, <code>FFFF</code></td>
+<td>an ordinary interrupt, and <code>BRK</code> (<a href="../a-tap-on-the-shoulder/">Chapter 19</a>)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The boxes at <code>FFFC</code> have to have the right numbers in them from the moment when the machine is switched on. So on a 6502, the top of the memory has to be ROM, the kind that keeps its contents without power. And since page zero and the stack are at the bottom, the bottom has to be RAM. That one decision shaped nearly every computer that was made with this chip.</p>
+<h2 id="in-circt"><span class="number">18.2</span> In circt</h2>
+<p>Two states, <code>VECTOR_LO</code> and <code>VECTOR_HI</code>, and the reset puts us in the first of them.</p>
+
+
+<figure class="listing" id="lst-reset18"><figcaption><span><b>Listing 18.1</b> The state after a reset.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/18_cpu.rb#L201-L205">18_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="201"><code>    state: VECTOR_LO, pc: 0, code: 0xea, data: 0, a: 0, x: 0, y: 0, s: 0xfd,
+    lo: 0, hi: 0,
+    crossed: 0,
+    booting: 1,
+    n: 0, v: 0, d: 0, i: 1, z: 0, c: 0</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-vector18"><figcaption><span><b>Listing 18.2</b> Where to look. For now there’s only one place.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/18_cpu.rb#L166">18_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="166"><code>    vector = lit(0xfffc, width: 16)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-vecaddr"><figcaption><span><b>Listing 18.3</b> Two boxes, one after the other.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/18_cpu.rb#L177">18_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="177"><code>      VECTOR_LO =&gt; vector, VECTOR_HI =&gt; vector + 1</code></pre></figure>
+
+
+<p><code>VECTOR_HI</code> puts <code>cat(data_in, data)</code> in the PC, just as <code>JUMP_HI</code> does. A reset is a <code>JMP ($FFFC)</code> that nobody had to write.</p>
+<p><code>booting</code> is a register of one bit that’s 1 from the reset until the first instruction. It isn’t used for anything yet. Next time we’ll need to know whether we came to <code>VECTOR_LO</code> because of a reset or because of something else.</p>
+<pre data-lang="out"><code>  0    R FFFC 00     A=00 X=00 Y=00 S=FD P=24
+  1    R FFFD 03     A=00 X=00 Y=00 S=FD P=24
+  2 *  R 0300 A2     A=00 X=00 Y=00 S=FD P=24
+  3    R 0301 FF     A=00 X=00 Y=00 S=FD P=24
+  4 *  R 0302 9A     A=00 X=00 Y=00 S=FD P=24
+  5    R 0303 A9     A=00 X=FF Y=00 S=FD P=A4</code></pre>
+<h2 id="what-the-real-one-does"><span class="number">18.3</span> What the real one does</h2>
+<p>The real 6502 takes seven cycles to do this. It turns a reset into an interrupt, which we’ll come to next, and goes through all the motions of pushing three bytes on the stack, except that it reads where it should write. That’s why S is <code>FD</code> after a reset and not <code>00</code>: it has been counted down three times, from 0. We’ve put <code>FD</code> in the reset values to get the same result, and left out the five cycles.</p>
+<p>It’s the only place in this book where our processor doesn’t follow the real one in every cycle. What happens before the first instruction is of no use to any program that we know of.</p>
+<p>A, X, Y and the flags N, V, Z and C aren’t set by a reset on the real chip. They come up with anything in them. Only I is sure to be 1. Our registers start at 0, because circt wants a reset value, and it makes life easier for us. But a program that relies on it is wrong. That’s what <code>CLD</code> is for at the beginning of every serious program, and <code>LDX #$FF</code> and <code>TXS</code>.</p>
+<h2 id="exercises"><span class="number">18.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-18-1"><p><a href="#ex-18-1" class="exercise-number">18.1</a> What must be in <code>FFFC</code> and <code>FFFD</code> for a program that begins at <code>C000</code>?</p>
+</div><div class="exercise" id="ex-18-2"><p><a href="#ex-18-2" class="exercise-number">18.2</a> A computer has 32,768 boxes of RAM, starting at <code>0000</code>, and 8,192 boxes of ROM at the top. At which address does the ROM begin?</p>
+</div><div class="exercise" id="ex-18-3"><p><a href="#ex-18-3" class="exercise-number">18.3</a> If you switched on a 6502 with an empty memory, full of zeros, what would be the first opcode that it fetched, and from where?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-18-4"><p><a href="#ex-18-4" class="exercise-number">18.4</a> Reset the processor in the middle of a program, by setting <code>rst</code> to 1 for a cycle. Which registers keep their values, and which don’t? What about the memory?</p>
+</div><div class="exercise" id="ex-18-5"><p><a href="#ex-18-5" class="exercise-number">18.5</a> Make a test that begins with random numbers in A, X, Y and the flags. How can you get them there without adding pins to the processor?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-18-6"><p><a href="#ex-18-6" class="exercise-number">18.6</a> Make the reset take seven cycles, like the real one. Which states could you use again?</p>
+</div></div>

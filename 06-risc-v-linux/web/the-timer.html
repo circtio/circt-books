@@ -1,0 +1,101 @@
+<p>Everything in the last chapter was the program’s own doing. An interrupt comes from outside and has nothing to do with the instruction that’s being done. We had them in the 6502 and in the Game Boy. Here they’re traps like the others, with a 1 in the uppermost bit of <code>mcause</code>.</p>
+<h2 id="a-clock-and-an-alarm"><span class="number">25.1</span> A clock and an alarm</h2>
+<p>The timer is a device with two numbers of 64 bits. One of them counts, and the other is the alarm. As long as the time is equal to the alarm or later, there’s a 1 on the wire to the processor.</p>
+
+
+<figure class="listing" id="lst-timer25"><figcaption><span><b>Listing 25.1</b> The time goes on by one in every fifth tick.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/25_timer.rb#L25-L30">25_timer.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>    goes = count == EVERY - 1
+    count &lt;= mux(goes, lit(0, width: 3), count + 1)
+    time &lt;= (time + goes)[63..0]
+    alarm &lt;= cat(mux(we &amp; (at == 0x4004), din, alarm[63..32]),
+                 mux(we &amp; (at == 0x4000), din, alarm[31..0]))
+    irq &lt;= (time &gt;= alarm)</code></pre></figure>
+
+
+<div class="table-wrap" id="tab-timer25"><table>
+<caption><b>Table 25.1</b> The addresses of the timer. Each number takes two words.</caption><thead>
+<tr>
+<th scope="col">Address</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0200bff8</code></td>
+<td>the time</td>
+</tr>
+<tr>
+<td><code>02004000</code></td>
+<td>the alarm</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The wire doesn’t fall by itself. The program has to put the alarm further into the future. That’s how it says that it has heard.</p>
+<div class="note"><p class="title">Half an alarm</p>
+<p>After the reset, the alarm has all bits set, so that it never rings. In our first version, the program only wrote the lower half and waited. It waited for a very long time. The upper half was still <code>ffffffff</code>. If you change a number in two steps, you have to think about what it means in between, and also what it means if you forget the second step.</p>
+</div>
+<h2 id="pending-and-allowed"><span class="number">25.2</span> Pending and allowed</h2>
+<p>An interrupt gets through if two registers and one bit agree. <code>mip</code> says which interrupts are <em>pending</em>, that is, who’s calling at the moment. <code>mie</code> says which of them we want to hear. Bit 7 in both is the timer. And <code>MIE</code> in <code>mstatus</code> says if we want to hear anybody at all.</p>
+
+
+<figure class="listing" id="lst-active25"><figcaption><span><b>Listing 25.2</b> Is there one that may come through?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/25_csr.rb#L65-L66">25_csr.rb</a></figcaption><pre data-lang="ruby" data-start="65"><code>    active = pending &amp; allow_irq
+    irq &lt;= mie &amp; (active != 0)</code></pre></figure>
+
+
+<figure id="fig-pend25"><svg viewBox="-44.0 -19.0 400.0 84.0" width="693" height="146" role="img" aria-label="From the alarm to the processor."><path d="M40.0,0.0 L64.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M64.0,0.0 L58.5,2.4 L58.5,-2.4 z" fill="#1b1b1b"></path><path d="M144.0,0.0 L165.0,0.0 L165.0,-6.0 L186.0,-6.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M186.0,-6.0 L180.5,-3.6 L180.5,-8.4 z" fill="#1b1b1b"></path><path d="M144.0,46.0 L165.0,46.0 L165.0,8.0 L186.0,8.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M186.0,8.0 L180.5,10.4 L180.5,5.6 z" fill="#1b1b1b"></path><path d="M208.0,31.0 L208.0,15.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M208.0,15.0 L210.4,20.5 L205.6,20.5 z" fill="#1b1b1b"></path><path d="M230.0,0.0 L272.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M272.0,0.0 L266.5,2.4 L266.5,-2.4 z" fill="#1b1b1b"></path><rect x="-40.0" y="-15.0" width="80.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">time ≥ alarm</tspan></text><rect x="64.0" y="-15.0" width="80.0" height="30.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M69.0,15.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="104.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">mip</tspan></text><text x="104.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">bit 7</tspan></text><rect x="64.0" y="31.0" width="80.0" height="30.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M69.0,61.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="104.0" y="44.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">mie</tspan></text><text x="104.0" y="54.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">bit 7</tspan></text><rect x="186.0" y="-15.0" width="44.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="208.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">AND</tspan></text><rect x="168.0" y="31.0" width="80.0" height="30.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M173.0,61.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="208.0" y="49.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">MIE</tspan></text><rect x="272.0" y="-15.0" width="80.0" height="30.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="312.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">a note for M</tspan></text></svg><figcaption><b>Figure 25.1</b> From the alarm to the processor.</figcaption></figure>
+<p>Where does an interrupt enter the pipeline? It could come at any time, and we need a place between two instructions. We’ve already got everything for that. When an instruction moves from X to M and an interrupt is waiting, it gets a note, as if it had done something wrong. In M the note is read, and the instruction is thrown away with all those behind it. <code>mepc</code> has its address, and it’ll be done after the return, as if nothing had happened.</p>
+
+
+<figure class="listing" id="lst-irq25"><figcaption><span><b>Listing 25.3</b> The interrupt has the first word.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/25_core.rb#L280-L283">25_core.rb</a></figcaption><pre data-lang="ruby" data-start="280"><code>    # An interrupt takes the place of an instruction.
+    move.(go, m_trap: irq | x_trap | x_crooked,
+              m_cause: mux(irq, irq_cause, mux(x_trap, x_cause, crooked)),
+              m_tval: mux(irq, lit(0, width: 32), mux(x_trap, x_tval, x_result)))</code></pre></figure>
+
+
+<p>There’s also an instruction for a program that has nothing to do: <code>wfi</code>, <em>wait for interrupt</em>. It stands in M until somebody calls.</p>
+<h2 id="a-program-that-doesnt-know"><span class="number">25.3</span> A program that doesn’t know</h2>
+<p>The handler this time is written in C. A function that’s called by an interrupt has to put back <em>every</em> register that it uses, and not only <code>s0</code> to <code>s11</code>, and it has to end with <code>mret</code>. The compiler can do that if you tell it.</p>
+
+
+<figure class="listing" id="lst-control25"><figcaption><span><b>Listing 25.4</b> C has no words for control registers. <code>__asm__</code> puts an instruction into the middle of the program, and <code>%0</code> stands for a register of the compiler’s choice.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/control.h#L2-L5">programs/control.h</a></figcaption><pre data-lang="c" data-start="2"><code>#define READ(name) ({ unsigned v; __asm__ volatile("csrr %0, " #name : "=r"(v)); v; })
+#define WRITE(name, value) __asm__ volatile("csrw " #name ", %0" : : "r"(value))
+#define SET(name, bits) __asm__ volatile("csrs " #name ", %0" : : "r"(bits))
+#define CLEAR(name, bits) __asm__ volatile("csrc " #name ", %0" : : "r"(bits))</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-clock25"><figcaption><span><b>Listing 25.5</b> The handler: set the next alarm, count, and print a dot.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/clock.c#L7-L12">programs/clock.c</a></figcaption><pre data-lang="c" data-start="7"><code>// The compiler puts every register back before it leaves with mret.
+__attribute__((interrupt("machine"))) void called(void) {
+  ALARM += PAUSE;
+  calls++;
+  put('.');
+}</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-setup25"><figcaption><span><b>Listing 25.6</b> Switching it on. The order is worth a thought: what if the last line came first?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/clock.c#L15-L19">programs/clock.c</a></figcaption><pre data-lang="c" data-start="15"><code>  WRITE(mtvec, called);
+  ALARM_HIGH = 0;
+  ALARM = TIME + PAUSE;
+  SET(mie, 0x80);                      // the timer may interrupt
+  SET(mstatus, 0x08);                  // interrupts may come at all</code></pre></figure>
+
+
+<p>The rest of the program looks for prime numbers and doesn’t care about any of this.</p>
+<pre data-lang="out"><code>10..20....30......40........50.........60.............
+70..............80.................90.........
+primes: 95, calls: 82</code></pre>
+<p>It’s one long line, and we’ve broken it to fit the page. The dots come at regular intervals, while the primes get rarer. The program was interrupted 82 times, always at a different place, and its result is right.</p>
+<h2 id="the-test"><span class="number">25.4</span> The test</h2>
+<p>A random program can’t tell us when the timer will ring, and the model has no idea of ticks. So the comparison gets a new rule. If the board says that there was an interrupt, the model believes it, and does the same at this place. Then everything has to agree again.</p>
+<p>The handler of these programs sets the next alarm to 47 units later. That’s as short as we could make it. So there’s a call every few dozen instructions, in the middle of whatever is going on: a division, a miss in the cache, a wrong path, another trap.</p>
+<pre data-lang="out"><code>63425 instructions, no difference, 7.15 ticks for each
+interrupt 7   1254 times</code></pre>
+<h2 id="exercises"><span class="number">25.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-25-1"><p><a href="#ex-25-1" class="exercise-number">25.1</a> The time counts once in five ticks. How long does it take until its lower 32 bits begin at 0 again, with 50 million ticks in a second? And all 64?</p>
+</div><div class="exercise" id="ex-25-2"><p><a href="#ex-25-2" class="exercise-number">25.2</a> How do you read the time with two loads, if the lower half may go over from <code>ffffffff</code> to 0 in between?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-25-3"><p><a href="#ex-25-3" class="exercise-number">25.3</a> How long does it take from the wire until the first instruction of the handler is done? Measure it many times. What’s the longest, and what was the processor doing then?</p>
+</div><div class="exercise" id="ex-25-4"><p><a href="#ex-25-4" class="exercise-number">25.4</a> Let <code>clock.c</code> count how much of the time goes into the handler. Change <code>PAUSE</code> and draw a curve.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-25-5"><p><a href="#ex-25-5" class="exercise-number">25.5</a> Why does the wire stay 1 until the program has reacted? Compare with an interrupt that’s only a short pulse.</p>
+</div><div class="exercise" id="ex-25-6"><p><a href="#ex-25-6" class="exercise-number">25.6</a><code>ALARM += PAUSE</code> and <code>ALARM = TIME + PAUSE</code> aren’t the same. Which one keeps time better, and what’s dangerous about it?</p>
+</div></div>

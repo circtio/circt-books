@@ -1,0 +1,91 @@
+<p>On paper it works. But every load would now need two more loads before it, for the two tables, and so would every fetch. In this chapter we build the circuit, and see to it that you hardly notice.</p>
+<h2 id="remember-the-last-ones"><span class="number">29.1</span> Remember the last ones</h2>
+<p>It’s the same idea as in Part III. Programs stay in the same few pages for a long time, so we remember the last ones that we looked up. A small table for this purpose is called a <em>TLB</em>, for <em>translation lookaside buffer</em>, and whoever thought of the name wasn’t thinking of us.</p>
+<p>Ours has 64 places. The lower six bits of the page number choose one, and the upper 14 are compared. It’s a cache with one way, except that it doesn’t hold a line but a frame and its rights.</p>
+
+
+<figure class="listing" id="lst-tlb29"><figcaption><span><b>Listing 29.1</b> Is this page known, and where does it lead?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/29_tlb.rb#L25-L30">29_tlb.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>    place &lt;= page[5..0]
+    new_place &lt;= new_page[5..0]
+    new_entry &lt;= cat(new_page[19..6], new_frame, new_rights)
+    known &lt;= (valid &gt;&gt; place)[0] &amp; (entry[41..28] == page[19..6])
+    frame &lt;= entry[27..8]
+    rights &lt;= entry[7..0]</code></pre></figure>
+
+
+<p>There are two of them, one for F and one for M. Both have to look in their memory at the same time, so sharing one wouldn’t work.</p>
+<p>The translation has to be done before the cache can compare its tags. Here something pays off that you may not have noticed in <a href="../the-ones-nearby/">Chapter 19</a>. The line in the cache is chosen by bits 6 to 11, and the lower 12 bits of an address are the same on both sides. So the cache can begin to look while the TLB is still translating. That’s the reason why one way of our cache has exactly 4096 bytes and no more.</p>
+<h2 id="the-walker"><span class="number">29.2</span> The walker</h2>
+<p>If a page isn’t known, somebody has to go through the tables. It could be a program. There are processors in which a miss is a trap, and the kernel fills the TLB. RISC-V leaves it open, but the operating systems expect the hardware to do it. So we build a small machine with five states, called a walker.</p>
+
+
+<figure class="listing" id="lst-walker29"><figcaption><span><b>Listing 29.2</b> From the first table to the second. If A or D isn’t set yet, it writes the entry back with the mark. Then it teaches the TLB.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/29_walker.rb#L59-L64">29_walker.rb</a></figcaption><pre data-lang="ruby" data-start="59"><code>    state &lt;= mux(starts, to.(FIRST),
+             mux(deeper, to.(SECOND),
+             mux(marks, to.(MARK),
+             mux(got | ((state == MARK) &amp; ok), to.(LEARN),
+             mux(state == LEARN, to.(IDLE), state)))))
+    for_data &lt;= mux(starts, d_lost, for_data)</code></pre></figure>
+
+
+<p>It gets its words through the cache for the numbers. While it walks, M waits anyway, so the cache is free, and the tables are often in there.</p>
+<figure id="fig-mmu29"><svg viewBox="-48.0 -49.0 450.0 130.0" width="707" height="204" role="img" aria-label="From a virtual address to the memory. Only if the page isn’t known does the walker have to go."><path d="M44.0,0.0 L74.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M74.0,0.0 L68.5,2.4 L68.5,-2.4 z" fill="#1b1b1b"></path><path d="M162.0,0.0 L192.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M192.0,0.0 L186.5,2.4 L186.5,-2.4 z" fill="#1b1b1b"></path><path d="M280.0,0.0 L310.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M310.0,0.0 L304.5,2.4 L304.5,-2.4 z" fill="#1b1b1b"></path><path d="M280.0,0.0 L285.5,-2.4 L285.5,2.4 z" fill="#1b1b1b"></path><path d="M0.0,-17.0 L0.0,-33.0 L236.0,-33.0 L236.0,-17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M236.0,-17.0 L233.6,-22.5 L238.4,-22.5 z" fill="#1b1b1b"></path><path d="M138.0,17.0 L138.0,43.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M138.0,43.0 L135.6,37.5 L140.4,37.5 z" fill="#1b1b1b"></path><path d="M98.0,43.0 L98.0,17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M98.0,17.0 L100.4,22.5 L95.6,22.5 z" fill="#1b1b1b"></path><path d="M162.0,60.0 L236.0,60.0 L236.0,17.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M236.0,17.0 L238.4,22.5 L233.6,22.5 z" fill="#1b1b1b"></path><rect x="-44.0" y="-17.0" width="88.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">the core</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">F or M</tspan></text><rect x="74.0" y="-17.0" width="88.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="118.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">TLB</tspan></text><text x="118.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">64 pages</tspan></text><rect x="192.0" y="-17.0" width="88.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="236.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">cache</tspan></text><rect x="310.0" y="-17.0" width="88.0" height="34.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="354.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">large</tspan></text><text x="354.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">memory</tspan></text><rect x="74.0" y="43.0" width="88.0" height="34.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="118.0" y="63.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">walker</tspan></text><text x="59.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">page</tspan></text><text x="177.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">frame</tspan></text><text x="118.0" y="-37.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">the lower 12 bits</tspan></text><text x="142.0" y="33.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">not known</tspan></text><text x="94.0" y="33.0" text-anchor="end" fill="#222" font-size="8.5"><tspan font-size="8.50">learn</tspan></text><text x="199.0" y="56.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">tables</tspan></text></svg><figcaption><b>Figure 29.1</b> From a virtual address to the memory. Only if the page isn’t known does the walker have to go.</figcaption></figure>
+<p>What if there’s no entry? The walker doesn’t care. It teaches the TLB that this page has <em>no rights</em>. When M asks again, the page is known and nothing is allowed, and that’s a page fault like any other. This way there’s only one place in the design where faults are found.</p>
+<h2 id="whats-allowed"><span class="number">29.3</span> What’s allowed?</h2>
+
+
+<figure class="listing" id="lst-rights29"><figcaption><span><b>Listing 29.3</b> May this be done? <code>sum</code> is a bit in <code>sstatus</code> that lets the kernel use pages that belong to the program.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/29_processor.rb#L110-L115">29_processor.rb</a></figcaption><pre data-lang="ruby" data-start="110"><code>    owner = mux(data_mode == 0, d_rights[4], ~d_rights[4] | sum)
+    allowed = owner &amp; mux(d_changes, d_rights[2], d_rights[1] | (mxr &amp; d_rights[3]))
+    # The first store into a page has to leave its mark in the table.
+    unmarked = d_changes &amp; d_rights[2] &amp; ~d_rights[7]
+    d_lost &lt;= d_want &amp; d_paged &amp; (~d_known | unmarked)
+    d_fault &lt;= d_paged &amp; d_known &amp; ~allowed</code></pre></figure>
+
+
+<p>The first store into a page is special. The entry in the TLB has no D yet, and the table in the memory has to get it. So the TLB says that it doesn’t know the page, and the walker goes once more.</p>
+<h2 id="forgetting"><span class="number">29.4</span> Forgetting</h2>
+<p>When the kernel changes a table, the TLB still knows the old entry. Nobody tells it. The kernel has to do that itself, with the instruction <code>sfence.vma</code>, and then we forget everything. We do the same when <code>satp</code> changes, because that’s a different table.</p>
+<div class="note"><p class="title">A page that comes later</p>
+<p>We forget the pages after a page fault, too. A kernel may put a missing page into the table and go back to the same instruction, as we’ll do in the next chapter. If the TLB still remembered “no rights”, the program would be trapped again and again.</p>
+</div>
+<h2 id="two-programs-at-the-same-address"><span class="number">29.5</span> Two programs at the same address</h2>
+<p>To try all this, we let the same program run twice. There’s one copy of the instructions in the memory, and both have it in their tables at <code>00010000</code>. The variable <code>number</code> is on the next page, and there each has its own frame.</p>
+
+
+<figure class="listing" id="lst-map29"><figcaption><span><b>Listing 29.4</b> A program’s memory: a page of instructions, a page of numbers, a page for the stack.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/same.c#L90-L92">programs/same.c</a></figcaption><pre data-lang="c" data-start="90"><code>  map(root, PROGRAM, (unsigned)user_code, U | R | X);
+  map(root, PROGRAM + PAGE, (unsigned)data, U | R | W);
+  map(root, PROGRAM + 2 * PAGE, (unsigned)new_page(), U | R | W);</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-mapf29"><figcaption><span><b>Listing 29.5</b> <code>map</code> puts an entry into the table. If the second table isn’t there yet, it’s made.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/pages.c#L13-L18">programs/pages.c</a></figcaption><pre data-lang="c" data-start="13"><code>void map(unsigned *root, unsigned address, unsigned frame, unsigned rights) {
+  unsigned *entry = &amp;root[address &gt;&gt; 22];
+  if ((*entry &amp; V) == 0) *entry = ((unsigned)new_page() &gt;&gt; 12) &lt;&lt; 10 | V;
+  unsigned *table = (unsigned *)((*entry &gt;&gt; 10) &lt;&lt; 12);
+  table[(address &gt;&gt; 12) &amp; 1023] = (frame &gt;&gt; 12) &lt;&lt; 10 | rights | V;
+}</code></pre></figure>
+
+
+<p>Each program counts up in its <code>number</code>, one in steps of 1 and one in steps of 100. When they’re finished, they print the address of the variable.</p>
+<pre data-lang="out"><code>100 1 2 200 3003 4  400 5 500 
+@69632
+@69632
+Nobody's left.</code></pre>
+<p>(The 300 of one program and the 3 of the other run into each other in the first line. The timer struck between two letters.) The same address, and different numbers in it. Neither can see the other’s, and there’s no address that it could write down to try.</p>
+<h2 id="the-kernel-moves"><span class="number">29.6</span> The kernel moves</h2>
+<p>When the kernel switches on the pages with <code>satp</code>, its own next instruction is fetched through the new table. If the kernel isn’t in there, the next thing that happens is a page fault, and its handler can’t be found either. So all the tables have the kernel at the address where it really is, with an entry in the first table that stands for 4 MB.</p>
+<p>We forgot one address when we wrote this. At the end the kernel stores something to <code>00100000</code> to stop the machine, and that address was in no table. So the store was a page fault, the handler took it for a mistake of the program, went on to the next one, found that nobody was left, and stored something to <code>00100000</code>. It would still be going around like this if we hadn’t pulled the plug.</p>
+<h2 id="the-test"><span class="number">29.7</span> The test</h2>
+<p>The random programs run with a table now, in which some pages are missing, some are read-only and some belong to the wrong mode. The model translates with <a href="../pages/#lst-translate28">Listing 28.1</a>, and the circuit with TLB and walker.</p>
+<pre data-lang="out"><code>In mode 0:
+249790 instructions, no difference, 4.36 ticks for each
+In mode 1:
+239267 instructions, no difference, 4.52 ticks for each
+In mode 3:
+92775 instructions, no difference, 5.63 ticks for each</code></pre>
+<h2 id="exercises"><span class="number">29.8</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-29-1"><p><a href="#ex-29-1" class="exercise-number">29.1</a> How many visits to the memory does it take if a load misses in the TLB and in the cache, and none of the tables is in the cache?</p>
+</div><div class="exercise" id="ex-29-2"><p><a href="#ex-29-2" class="exercise-number">29.2</a> How much memory can a program use without a miss in the TLB, if all its pages are next to each other? What if it takes one word out of every page?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-29-3"><p><a href="#ex-29-3" class="exercise-number">29.3</a> Make the TLB smaller, with 8 places, and measure the programs of this chapter. Then with one.</p>
+</div><div class="exercise" id="ex-29-4"><p><a href="#ex-29-4" class="exercise-number">29.4</a> Let the kernel of this chapter forget the <code>sfence.vma</code>. Can you write a program that shows the mistake?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-29-5"><p><a href="#ex-29-5" class="exercise-number">29.5</a> Our TLB forgets everything when <code>satp</code> changes, so each program starts with an empty one after each switch. What could one write into the entries to avoid that?</p>
+</div><div class="exercise" id="ex-29-6"><p><a href="#ex-29-6" class="exercise-number">29.6</a> Why can’t the walker use the same cache at the same time as M? Why does it work here all the same?</p>
+</div></div>

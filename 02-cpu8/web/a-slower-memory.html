@@ -1,0 +1,82 @@
+<p>Our memory is a remarkable one. As soon as you give it an address, in the same clock cycle, the byte comes out. We’ve leaned on that since <a href="../../digital-logic/">Volume 1</a>.</p>
+<p>Small memories really can work like that. Large ones can’t. In a memory with 65,536 boxes, the address has to go through a good deal of decoding, and the answer has to come back along long wires. So the memory blocks in an FPGA, and those that chip makers offer, have a register in them. You give an address, there’s a clock edge, and <em>then</em> the byte comes out. The answer is one cycle late.</p>
+<h2 id="one-word-different"><span class="number">16.1</span> One word different</h2>
+
+
+<figure class="listing" id="lst-syncread"><figcaption><span><b>Listing 16.1</b> A memory whose answer comes after the next clock edge.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/16_slow.rb#L11-L12">16_slow.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>  sync_write :bytes, clock: :clk, enable: :we, addr: :addr, data: :din
+  sync_read :dout, from: :bytes, clock: :clk, addr: :addr</code></pre></figure>
+
+
+<p>In <a href="../../digital-logic/boxes-with-numbers-on-them/">Chapter 15 of Volume 1</a>, reading was <code>async_read</code>. Here it’s <code>sync_read</code>, and it has a clock. A read of this kind is called a <em>synchronous read</em>.</p>
+<p>What will our processor make of it? Let’s connect it and run our first program, the one that adds <code>F8</code>, <code>19</code> and <code>19</code>.</p>
+<pre data-lang="out"><code>  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 decode    -          A=00 Z=0
+  3 read      R 000A 3B  A=00 Z=0
+  4 execute   -          A=00 Z=0
+  5 fetch     R 0001 3B  A=3B Z=0
+  6 decode    -          A=3B Z=0
+  7 read      R 000B 3C  A=3B Z=0
+  8 execute   -          A=3B Z=0
+after 60 cycles it still hasn't stopped</code></pre>
+<p>It goes wrong in cycle 3. The processor asks for box <code>0A</code>, where there’s an <code>F8</code>, and gets <code>3B</code>. That’s the byte at address 1. It’s the answer to the <em>previous</em> cycle’s question: during decode, the address pins were showing the PC, which was 1.</p>
+<p>So the processor loads <code>3B</code>, and goes on adding things that it shouldn’t. In the end it runs off into the empty memory.</p>
+<p>(Fetching works, by luck. The PC has been on the address pins since the cycle before, so by the time of the fetch, the answer has come. It’s a nasty kind of luck. If fetching had failed as well, the mistake would have been obvious.)</p>
+<h2 id="waiting"><span class="number">16.2</span> Waiting</h2>
+<p>The byte does come, one cycle later. So all the processor has to do is stay in the same state, with the same address on its pins, until it’s there. We’ll give it a new input, <code>mem_ready</code>, that says “the byte you asked for is here”. This is the same idea as the <code>ready</code> of our scanner. Now it’s the processor’s turn to be kept waiting.</p>
+<p>What must it do while it waits? Nothing. And that needs some care, because some of its registers change by <em>counting</em>. If the PC goes up by 1 in fetch and we spend two cycles in fetch, it’ll go up by 2.</p>
+
+
+<figure class="listing" id="lst-stuck"><figcaption><span><b>Listing 16.2</b> Waiting for the memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/16_cpu.rb#L118">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="118"><code>    stuck &lt;= (mem_read_en | mem_write_en) &amp; ~mem_ready</code></pre></figure>
+
+
+<p><code>stuck</code> is 1 if we want something from the memory and it isn’t ready. Then three registers have to hold still.</p>
+
+
+<figure class="listing" id="lst-stuck-regs"><figcaption><span><b>Listing 16.3</b> The state and the PC don’t move while the processor is stuck.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/16_cpu.rb#L133-L135">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="133"><code>    state &lt;= mux(stuck, state, next_state)
+    step = (state == FETCH) | (state == OPERAND1) | (state == OPERAND2)
+    pc &lt;= mux(step &amp; ~stuck, pc + 1, mux(load_pc, target, pc))</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-stuck-sp"><figcaption><span><b>Listing 16.4</b> Nor does the stack pointer.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/16_cpu.rb#L143-L144">16_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="143"><code>    sp &lt;= mux(stuck, sp,
+              mux(state == PUSH, sp - 1, mux(state == POP, sp + 1, sp)))</code></pre></figure>
+
+
+<p>What about the others? <code>ir</code>, <code>data</code>, <code>op1</code> and the rest just take whatever is on <code>mem_data_in</code>. In the first cycle of the wait that’s rubbish, and in the second it’s the right byte, which writes over the rubbish. It does no harm, as long as nobody uses the register before then, and nobody does. A and <code>z</code> change only in execute, and in execute we’re never waiting for anything.</p>
+<p>This is worth remembering. Doing the same thing twice is harmless if the second time gives the right answer. It’s the registers that depend on their own old value that you have to watch.</p>
+<h2 id="who-says-when"><span class="number">16.3</span> Who says when?</h2>
+<p>Something has to work out <code>mem_ready</code>. For this memory it’s easy: a read is ready in the cycle after it was asked for. A write needn’t wait at all, because the memory takes it at the clock edge.</p>
+
+
+<figure class="listing" id="lst-waiter"><figcaption><span><b>Listing 16.5</b> One cycle late.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/16_slow.rb#L34-L38">16_slow.rb</a></figcaption><pre data-lang="ruby" data-start="34"><code>    ready &lt;= ~reading | asked
+  end
+
+  sequential clock: :clk, reset: :rst, reset_values: {asked: 0} do
+    asked &lt;= reading &amp; ~asked</code></pre></figure>
+
+
+<p><code>asked</code> remembers that we asked in the last cycle and haven’t been answered yet. If the processor is reading and hasn’t asked before, it isn’t ready. In the next cycle it is, and <code>asked</code> goes back to 0 for the next time.</p>
+<pre data-lang="out"><code>  0 start     -          A=00 Z=0
+  1 fetch     R 0000 1A  A=00 Z=0
+  2 fetch     R 0000 1A  A=00 Z=0
+  3 decode    -          A=00 Z=0
+  4 read      R 000A 3B  A=00 Z=0
+  5 read      R 000A F8  A=00 Z=0
+  6 execute   -          A=00 Z=0
+after 26 cycles, box 13 holds 42</code></pre>
+<p>In cycle 4 the wrong byte is there, and in cycle 5 the right one. The program took 18 cycles before and takes 26 now. It reads the memory eight times, so that’s one more cycle for each.</p>
+<p>The good thing about <code>mem_ready</code> is that the processor doesn’t care <em>why</em> it’s waiting or for how long. The memory could take one cycle or fifty. It could be busy with the scanner. It could be a memory where some boxes are quick and others slow. The processor stands still until it’s told to go on. If <code>mem_ready</code> is always 1, this processor does exactly what the old one did.</p>
+<h2 id="could-we-avoid-it"><span class="number">16.4</span> Could we avoid it?</h2>
+<p>The first fetch in the log took two cycles, although the byte was already there in the first. If the processor had been designed for this memory, it would have known that.</p>
+<p>You could go further. The memory’s answer is one cycle late, so <em>ask one cycle early</em>. During execute, the processor already knows where the next instruction is, unless it’s a jump. If it put the PC on the address pins then, the next instruction would be ready in time for fetch. With such overlapping you can win back most of what was lost. It gets complicated when there’s a jump, because then you’ve asked for the wrong thing and have to ask again.</p>
+<p>That idea, of starting on the next instruction before this one is finished, is behind almost everything that makes modern processors fast. We’ll take it up in a later volume.</p>
+<h2 id="exercises"><span class="number">16.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-16-1"><p><a href="#ex-16-1" class="exercise-number">16.1</a> How many cycles does <code>LDA (page, slot)</code> take with the slow memory?</p>
+</div><div class="exercise" id="ex-16-2"><p><a href="#ex-16-2" class="exercise-number">16.2</a> The multiplying loop of <a href="../going-somewhere-else/">Chapter 6</a> took 28 cycles a round. What would it take now?</p>
+</div><div class="exercise" id="ex-16-3"><p><a href="#ex-16-3" class="exercise-number">16.3</a> Suppose the state register were held but the PC weren’t. What would the processor fetch as its second instruction?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-16-4"><p><a href="#ex-16-4" class="exercise-number">16.4</a> Check that <code>PatientCPU</code> with <code>mem_ready</code> always 1 is the same as <code>CPU</code>, with the random programs from <a href="../two-processors-one-answer/">Chapter 13</a>.</p>
+</div><div class="exercise" id="ex-16-5"><p><a href="#ex-16-5" class="exercise-number">16.5</a> Make a memory that’s ready at random moments, using <code>Random.new</code>. Run some programs, and check that the <em>answers</em> are the same as before. Why can’t you compare cycle by cycle now?</p>
+</div><div class="exercise" id="ex-16-6"><p><a href="#ex-16-6" class="exercise-number">16.6</a> Leave out the <code>stuck</code> in the line for <code>sp</code>. Does <code>16_slow.rb</code> notice? Write a program that does. (A write is always ready here, so the push is safe. What about the pop? You may need to call a subroutine twice.)</p>
+</div><h3>To design</h3><div class="exercise" id="ex-16-7"><p><a href="#ex-16-7" class="exercise-number">16.7</a> Put the patient processor on a board with the scanner, with the scanner first in line for the memory. How long does the list of 100 numbers take now?</p>
+</div></div>

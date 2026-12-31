@@ -1,0 +1,95 @@
+<p>Think of what’s missing on the board from <a href="../../mos-6502/a-computer-with-a-clock/">Chapter 24 of Volume 3</a>. It had a processor, a memory, a timer and a “screen”, which was one address: write a letter there, and our Ruby program printed it. That’s how a printer works. Once a letter is on the paper, the computer can forget it.</p>
+<p>A television can’t remember anything. Its picture is painted by a spot of light that runs over the glass, line by line, and a moment later that light is gone. If the picture is to stay, somebody has to send it again, sixty times in every second, for as long as you want to look.</p>
+<p>So a computer with a television on it needs a memory that holds the picture, and a circuit that reads that memory over and over again. What could be simpler than to use some of the memory that’s there already? The processor stores a letter in a certain box, and the letter is on the screen. That’s a <em>memory-mapped</em> screen, which we met in <a href="../../cpu8/writing-on-a-screen/">Chapter 14 of Volume 2</a>. There, Ruby looked into the boxes for us. Now we’ll have to do it with gates.</p>
+<h2 id="how-much-work-is-it"><span class="number">1.1</span> How much work is it?</h2>
+<p>The Apple II shows 24 lines of 40 letters. Every letter is drawn in a small field, seven dots wide and eight high. The usual word for such a dot is <em>pixel</em>, short for <em>picture element</em>, but here we’ll go on calling them dots, because a television doesn’t really have any. The lab does the sums.</p>
+
+
+<figure class="listing" id="lst-budget"><figcaption><span><b>Listing 1.1</b> The size of the job.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/01_budget.rb#L4-L6">01_budget.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>letters = 40 * 24
+dots = letters * 7 * 8
+bytes = letters * 8 * PICTURES</code></pre></figure>
+
+
+<pre data-lang="out"><code>letters on the screen      960
+dots on the screen         53760
+dots in a second           3225600
+bytes to fetch in a second 460800
+
+one tick of the clock      69.8 ns
+one cycle of the processor 978 ns
+cycles in one picture      17045</code></pre>
+<p>There’s one line that needs explaining. Why do we fetch 960 × 8 bytes for each picture, when there are only 960 letters? The spot goes from left to right across the whole screen. While it does that, it needs the top row of dots of all 40 letters in the line. Then it goes back and paints the second row of the same 40 letters, and so on. So every letter is needed eight times.</p>
+<p>Nearly half a million bytes in a second is a lot. Our 6502 makes about a million cycles in a second, and it uses the memory in every one of them. If the picture took the memory away from it, as in the <em>cycle stealing</em> of <a href="../../cpu8/the-scanner-comes-back/">Volume 2, Chapter 15</a>, the processor would lose almost half of its time. And that’s an average. While the spot is on its way across the screen, the picture needs a byte in every single cycle.</p>
+<p>Wozniak found a way out, and it’s the first of his tricks: neither of them notices the other. We’ll see how in Part II.</p>
+<h2 id="the-board"><span class="number">1.2</span> The board</h2>
+<p>Here’s where we’re going.</p>
+<figure id="fig-board1"><svg viewBox="-48.0 -22.0 516.0 168.0" width="707" height="230" role="img" aria-label="The computer that we’ll build in this book. Both the screen and the processor read the same memory."><path d="M44.0,0.0 L70.0,0.0 L70.0,37.0 L96.0,37.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M96.0,37.0 L90.5,39.4 L90.5,34.6 z" fill="#1b1b1b"></path><path d="M44.0,62.0 L96.0,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M96.0,62.0 L90.5,64.4 L90.5,59.6 z" fill="#1b1b1b"></path><path d="M44.0,124.0 L70.0,124.0 L70.0,87.0 L96.0,87.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M96.0,87.0 L90.5,89.4 L90.5,84.6 z" fill="#1b1b1b"></path><path d="M184.0,37.0 L215.6,37.0 L215.6,0.0 L247.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M247.2,0.0 L241.7,2.4 L241.7,-2.4 z" fill="#1b1b1b"></path><path d="M184.0,62.0 L247.2,62.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M247.2,62.0 L241.7,64.4 L241.7,59.6 z" fill="#1b1b1b"></path><path d="M184.0,87.0 L215.6,87.0 L215.6,124.0 L247.2,124.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M247.2,124.0 L241.7,126.4 L241.7,121.6 z" fill="#1b1b1b"></path><path d="M335.2,0.0 L376.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M376.0,0.0 L370.5,2.4 L370.5,-2.4 z" fill="#1b1b1b"></path><path d="M420.0,18.0 L420.0,44.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M420.0,44.0 L417.6,38.5 L422.4,38.5 z" fill="#1b1b1b"></path><rect x="-44.0" y="-18.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="0.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Keyboard</tspan></text><rect x="-44.0" y="44.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="0.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Knobs</tspan></text><rect x="-44.0" y="106.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="0.0" y="127.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Disk drive</tspan></text><rect x="96.0" y="17.0" width="88.0" height="90.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="140.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">6502</tspan></text><rect x="247.2" y="-18.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="291.2" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">RAM</tspan></text><text x="291.2" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">48K</tspan></text><rect x="247.2" y="44.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="291.2" y="60.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ROM</tspan></text><text x="291.2" y="70.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">12K</tspan></text><rect x="247.2" y="106.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="291.2" y="127.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Slots</tspan></text><rect x="376.0" y="-18.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="420.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Screen</tspan></text><rect x="376.0" y="44.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="420.0" y="65.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Television</tspan></text><rect x="376.0" y="106.0" width="88.0" height="36.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="420.0" y="127.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Loudspeaker</tspan></text></svg><figcaption><b>Figure 1.1</b> The computer that we’ll build in this book. Both the screen and the processor read the same memory.</figcaption></figure>
+<p>The boxes with a dashed line are things that you can touch. They hang on the board by one or two wires each. The rest is ours to design.</p>
+<p>A <em>K</em> is 1024 boxes: that’s 2 to the tenth, the round number nearest to a thousand. So 48K is 49,152 boxes, from address <code>0000</code> to <code>BFFF</code>.</p>
+<div class="table-wrap" id="tab-map1"><table>
+<caption><b>Table 1.1</b> Who has which addresses.</caption><thead>
+<tr>
+<th scope="col">Addresses</th>
+<th scope="col">What’s there</th>
+<th scope="col">Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0000</code> to <code>01FF</code></td>
+<td>page zero and the stack, as on every 6502</td>
+<td></td>
+</tr>
+<tr>
+<td><code>0400</code> to <code>07FF</code></td>
+<td>the letters on the screen</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>0800</code> to <code>0BFF</code></td>
+<td>a second screen</td>
+<td>14</td>
+</tr>
+<tr>
+<td><code>2000</code> to <code>3FFF</code></td>
+<td>a picture made of dots</td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>4000</code> to <code>5FFF</code></td>
+<td>and a second one</td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>C000</code> to <code>C07F</code></td>
+<td>keyboard, switches, loudspeaker, knobs</td>
+<td>12 to 19</td>
+</tr>
+<tr>
+<td><code>C080</code> to <code>CFFF</code></td>
+<td>the slots</td>
+<td>20</td>
+</tr>
+<tr>
+<td><code>D000</code> to <code>FFFF</code></td>
+<td>ROM</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The gaps are ordinary RAM, for programs. You don’t have to learn the table. We’ll get to every line of it when we need it.</p>
+<h2 id="one-clock-for-everything"><span class="number">1.3</span> One clock for everything</h2>
+<p>There’s only one clock on the board. It has 14,318,180 rising edges in a second, and we’ll call the time from one edge to the next a <em>tick</em>. That’s 70 ns.</p>
+<p>The odd number comes from American color television, and we’ll find out in <a href="../colors-from-a-black-and-white-signal/">Chapter 16</a> what it has to do with it. For now, two things about it are useful. A dot on the screen is two ticks wide. And fourteen ticks make 978 ns, which is a good cycle for a 6502 that was sold for one million cycles a second. In the time of one cycle, then, the spot paints 14 ÷ 2 = 7 dots, and seven dots is the width of one letter.</p>
+<p>So one letter goes past in exactly one cycle of the processor. That isn’t luck, of course. The letters are seven dots wide <em>because</em> of it. Hold on to this number, since most of the design follows from it.</p>
+<blockquote>
+<p>1 cycle = 14 ticks = 7 dots = 1 letter</p>
+</blockquote>
+<h2 id="exercises"><span class="number">1.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-1-1"><p><a href="#ex-1-1" class="exercise-number">1.1</a> How many boxes would the screen need if it had 80 letters in a line? How many bytes would have to be fetched in the time of one cycle?</p>
+</div><div class="exercise" id="ex-1-2"><p><a href="#ex-1-2" class="exercise-number">1.2</a> How long does the spot need for one row of dots across the 40 letters? Give it in cycles and in microseconds (millionths of a second).</p>
+</div><div class="exercise" id="ex-1-3"><p><a href="#ex-1-3" class="exercise-number">1.3</a> The Apple II’s second screen is at <code>0800</code>. How many boxes are there from <code>0400</code> to <code>07FF</code>, and how many of them does the screen need?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-1-4"><p><a href="#ex-1-4" class="exercise-number">1.4</a> Change the lab so that it works out the same numbers for a modern screen with 1920 × 1080 dots and three bytes for each dot, sixty times a second. How many of our ticks would there be for each dot?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-1-5"><p><a href="#ex-1-5" class="exercise-number">1.5</a> A television forgets, and a printer doesn’t. What about the display of a pocket calculator, a flip chart, and a row of light bulbs that are wired to a register? Which of them needs a circuit that keeps on telling it what to show?</p>
+</div><div class="exercise" id="ex-1-6"><p><a href="#ex-1-6" class="exercise-number">1.6</a> Suppose that we gave the screen a memory of its own, which the processor can’t read. What would become easier, and what would a program find awkward?</p>
+</div></div>

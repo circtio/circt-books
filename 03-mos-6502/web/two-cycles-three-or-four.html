@@ -1,0 +1,71 @@
+<p>So far our processor goes through a program from the first line to the last. It needs branches and jumps. A branch is a sum with an address, like an indexed load, so we’ll find the same trick here. This time it’s the program counter that has to be guessed.</p>
+<h2 id="which-way"><span class="number">13.1</span> Which way?</h2>
+<p>The eight branches are <code>10</code>, <code>30</code>, <code>50</code> and so on up to <code>F0</code>. In binary they are <code>xxy 100 00</code>. The first two bits choose the flag and the third says which value we’re waiting for.</p>
+
+
+<figure class="listing" id="lst-take"><figcaption><span><b>Listing 13.1</b> Is this branch taken?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/13_cpu.rb#L88-L89">13_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="88"><code>    flag = case_select(code[7..6], {0 =&gt; n, 1 =&gt; v, 2 =&gt; c}, default: z)
+    take = local(:take, flag == code[5], width: 1)</code></pre></figure>
+
+
+<p><code>00</code> is N, <code>01</code> is V, <code>10</code> is C and <code>11</code> is Z. <code>take</code> is 1 if the flag is equal to bit 5 of the opcode. So <code>BNE</code>, which is <code>D0</code> or <code>1101 0000</code>, waits for Z = 0, and <code>BEQ</code>, which is <code>F0</code>, waits for Z = 1. Eight branches, one multiplexer and one gate.</p>
+<p>When do we look at the flag? In <code>SECOND</code>, when the decoder knows that it’s a branch, and the second byte is being read. The instruction before the branch put its result in the flags one cycle earlier, during the branch’s own fetch. So it’s just in time. If the flags came one cycle later, <code>DEX</code> followed by <code>BNE</code> wouldn’t work.</p>
+<p>If the branch isn’t taken, that’s all. Two cycles.</p>
+<h2 id="going-there"><span class="number">13.2</span> Going there</h2>
+<p>If it’s taken, we need PC plus the second byte, where the byte is a signed number. The PC has sixteen bits, and we do the low half first.</p>
+
+
+<figure class="listing" id="lst-hop"><figcaption><span><b>Listing 13.2</b> The low half of the new address.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/13_cpu.rb#L90">13_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="90"><code>    hop &lt;= cat(lit(0, width: 1), pc[7..0]) + cat(lit(0, width: 1), lo)</code></pre></figure>
+
+
+<p>That’s the state <code>HOP</code>, the third cycle. At the end of it, the low half of the PC takes the sum, and the high half stays what it was. If the target is in the same page, that’s right, and the next opcode is fetched from there. Three cycles.</p>
+<p>If it isn’t, one more cycle is needed, <code>FIX</code>, to put the high half right.</p>
+<p>How do we know? With an index it was easy, because an index is never negative. Here the byte is signed. Going forwards, the sum has crossed into the next page if there’s a carry. Going backwards is the other way round. Take −9, which is <code>F7</code>, from <code>0C</code>: <code>0C</code> + <code>F7</code> = <code>103</code>. There <em>is</em> a carry, and the answer <code>03</code> is in the same page. So if the byte is negative, a carry means that all is well, and <em>no</em> carry means that we’ve gone down into the page before.</p>
+<blockquote>
+<p>wrong page = carry XOR sign</p>
+</blockquote>
+
+
+<figure class="listing" id="lst-hopfix"><figcaption><span><b>Listing 13.3</b> Do we have to put the page right?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/13_cpu.rb#L108">13_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="108"><code>      HOP =&gt; mux(hop[8] ^ lo[7], FIX, FETCH)</code></pre></figure>
+
+
+<p><code>lo</code> holds the second byte, and <code>lo[7]</code> is its sign. And the new page is one up or one down, depending on that same sign.</p>
+
+
+<figure class="listing" id="lst-pc13"><figcaption><span><b>Listing 13.4</b> The program counter.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/13_cpu.rb#L145-L151">13_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="145"><code>    page = pc[15..8]
+    right_page = mux(lo[7], (page - 1)[7..0], (page + 1)[7..0])
+    pc &lt;= case_select(state, {
+      THIRD =&gt; mux(code == 0x4c, cat(data_in, lo), pc + 1),
+      HOP =&gt; cat(page, hop[7..0]),
+      FIX =&gt; cat(right_page, pc[7..0])
+    }, default: mux(onwards, pc + 1, pc))</code></pre></figure>
+
+
+<p>A <code>JMP</code> is simple by comparison. In <code>THIRD</code> the low half is in <code>lo</code> and the high half is just coming in, so both go into the PC together, and the next cycle can fetch from there. Three cycles, one for each byte. The new address goes straight from the memory’s pins to the PC and never stops in <code>hi</code>.</p>
+<h2 id="looking-at-the-wrong-places"><span class="number">13.3</span> Looking at the wrong places</h2>
+<p>What’s on the address pins during <code>HOP</code> and <code>FIX</code>? The PC, as it is at that moment. During <code>HOP</code> that’s the instruction after the branch. During <code>FIX</code> it’s the new low half with the old high half, which is a wrong address.</p>
+<pre data-lang="out"><code>       pins                registers
+  0 *  R 0200 4C     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 FC     A=00 X=00 Y=00 S=FD P=24
+  2    R 0202 02     A=00 X=00 Y=00 S=FD P=24
+  3 *  R 02FC 90     A=00 X=00 Y=00 S=FD P=24
+  4    R 02FD 07     A=00 X=00 Y=00 S=FD P=24
+  5    R 02FE 00     A=00 X=00 Y=00 S=FD P=24
+  6    R 0205 00     A=00 X=00 Y=00 S=FD P=24
+  7 *  R 0305 EA     A=00 X=00 Y=00 S=FD P=24</code></pre>
+<p>That’s a <code>BCC</code> at <code>02FC</code> which goes seven bytes forwards, to <code>0305</code>. In cycle 5 the processor looks at the instruction after the branch. In cycle 6 it looks at <code>0205</code>, and in cycle 7 it gets to the right place.</p>
+<p>You can read a branch as another guess. While it’s deciding, the processor reads the next instruction, in case it turns out that the branch isn’t taken. If that was the right one, it goes on at once. Later processors make much cleverer guesses about branches, and you’ll meet some in <a href="../../risc-v-linux/">Volume 6</a>.</p>
+<h2 id="what-a-loop-costs"><span class="number">13.4</span> What a loop costs</h2>
+<p>This is the smallest loop there is:</p>
+<pre data-lang="out"><code>BACK:   DEX
+        BNE BACK</code></pre>
+<p>2 cycles for <code>DEX</code> and 3 for a <code>BNE</code> that’s taken, so 5 for each round, and 4 for the last one. With X = 200 at the start it takes 999 cycles. People used it to wait for a certain time. On a machine with a clock of 1 MHz a cycle is a millionth of a second, so that’s 999 millionths, and if you want exactly 1000 you know what to do.</p>
+<p>But if the loop happens to lie across the edge of a page, <code>BNE</code> takes 4, and the same loop takes 1,198. The program hasn’t changed, and it still gives the same answers. It has only been moved in the memory. You can see why programmers cared about these things.</p>
+<pre data-lang="out"><code>chapter 13: 102 instructions, 38322 cycles, no difference</code></pre>
+<h2 id="exercises"><span class="number">13.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-13-1"><p><a href="#ex-13-1" class="exercise-number">13.1</a> For a branch at <code>0240</code>, work out the target and the number of cycles if the second byte is <code>10</code>, <code>80</code>, <code>BD</code>, <code>BE</code>.</p>
+</div><div class="exercise" id="ex-13-2"><p><a href="#ex-13-2" class="exercise-number">13.2</a> Check the rule for the wrong page on these: PC = <code>02F0</code> and byte <code>20</code>; PC = <code>0310</code> and byte <code>E0</code>; PC = <code>0310</code> and byte <code>F8</code>.</p>
+</div><div class="exercise" id="ex-13-3"><p><a href="#ex-13-3" class="exercise-number">13.3</a> How long does this take? <code>LDY #0</code>, then a loop of <code>DEY</code> and <code>BNE</code>, all in one page.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-13-4"><p><a href="#ex-13-4" class="exercise-number">13.4</a> Write a program with two loops, one inside the other, that takes as near to 100,000 cycles as you can get. Then make it exact.</p>
+</div><div class="exercise" id="ex-13-5"><p><a href="#ex-13-5" class="exercise-number">13.5</a> Put the loop from this chapter across the edge of a page, at <code>02FE</code>, and look at the cycles with <code>try_out</code>.</p>
+</div><div class="exercise" id="ex-13-6"><p><a href="#ex-13-6" class="exercise-number">13.6</a> A branch reaches 127 bytes forwards. How do you write “if Z is 1, go to <code>0800</code>” from <code>0200</code>?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-13-7"><p><a href="#ex-13-7" class="exercise-number">13.7</a> Our processor has separate adders for the index, for branches, and for the PC. How could one adder do all three? Which cycles need which?</p>
+</div></div>

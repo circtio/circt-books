@@ -1,0 +1,92 @@
+<p>Our processor can only work with numbers that are in the program. In this chapter it gets to use the memory, with the two simplest kinds of address: page zero and absolute.</p>
+<h2 id="three-more-states"><span class="number">11.1</span> Three more states</h2>
+<p><code>LDA $0A</code> has to do this:</p>
+<ol>
+<li>fetch the opcode;</li>
+<li>read the next byte, which is the address;</li>
+<li>read the box.</li>
+</ol>
+<p>In a fourth cycle, the next fetch, the ALU does its work. For an absolute address there’s one more byte to read, between 2 and 3. A store has a write in place of the last read.</p>
+<p>So there are three new states: <code>THIRD</code>, for the high half of an address, <code>READ</code> and <code>WRITE</code>.</p>
+<pre data-lang="out"><code>page zero   FETCH  SECOND         READ or WRITE
+absolute    FETCH  SECOND  THIRD  READ or WRITE</code></pre>
+<p>That’s three cycles for page zero and four for absolute, which is what the table in <a href="../saying-where-the-number-is/">Chapter 2</a> said.</p>
+
+
+<figure class="listing" id="lst-next11"><figcaption><span><b>Listing 11.1</b> What comes next, with a memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/11_cpu.rb#L75-L84">11_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="75"><code>    act = mux(stores, WRITE, READ)
+    go_on = case_select(way, {
+      ZERO =&gt; act,
+      ABSOLUTE =&gt; THIRD
+    }, default: FETCH)
+    next_state &lt;= case_select(state, {
+      FETCH =&gt; SECOND,
+      SECOND =&gt; go_on,
+      THIRD =&gt; act
+    }, default: FETCH)</code></pre></figure>
+
+
+<p><code>go_on</code> says where to go after the second byte. If the mode is immediate or implied, it’s back to <code>FETCH</code>, as before.</p>
+<h2 id="remembering-the-address"><span class="number">11.2</span> Remembering the address</h2>
+<p>The address comes in one byte at a time, so we need two registers for it, <code>lo</code> and <code>hi</code>.</p>
+
+
+<figure class="listing" id="lst-lohi"><figcaption><span><b>Listing 11.2</b> The address is collected here.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/11_cpu.rb#L119-L125">11_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="119"><code>    # The address we're working out
+    lo &lt;= case_select(state, {
+      SECOND =&gt; data_in
+    }, default: lo)
+    hi &lt;= case_select(state, {
+      SECOND =&gt; lit(0, width: 8), THIRD =&gt; data_in
+    }, default: hi)</code></pre></figure>
+
+
+<p>In <code>SECOND</code>, the byte goes into <code>lo</code>, and <code>hi</code> becomes 0. If it’s a page zero address, that’s all: <code>hi</code> is 0 and <code>lo</code> is what the program said. If it’s an absolute address, the next cycle puts the high half in <code>hi</code>, in place of the 0.</p>
+<p>Notice that <code>SECOND</code> does this for every instruction, even <code>TAX</code>. And <code>data</code> takes the byte as well. We don’t know yet what the byte is, so it goes everywhere it might be needed, and the ones who don’t want it take no notice. In <a href="../../cpu8/">Volume 2</a> we asked of every register “when must this change?” It’s often simpler to ask “when does it matter if this changes?”</p>
+<h2 id="the-pins"><span class="number">11.3</span> The pins</h2>
+
+
+<figure class="listing" id="lst-pins11"><figcaption><span><b>Listing 11.3</b> The pins depend on the state now.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/11_cpu.rb#L86-L94">11_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="86"><code>    # What's on the pins?
+    box = cat(hi, lo)
+    addr &lt;= case_select(state, {
+      READ =&gt; box, WRITE =&gt; box
+    }, default: pc)
+    writing &lt;= (state == WRITE)
+    rw &lt;= ~writing
+    register = case_select(code[1..0], {1 =&gt; a, 2 =&gt; x}, default: y)
+    data_out &lt;= register</code></pre></figure>
+
+
+<p>The address is the PC, except in <code>READ</code> and <code>WRITE</code>, when it’s <code>hi</code> and <code>lo</code> side by side. For a store we have to choose between A, X and Y, and the last two bits of the opcode do that: <code>01</code> is A, <code>10</code> is X, and <code>00</code> is Y.</p>
+<h2 id="the-sum-again"><span class="number">11.4</span> The sum again</h2>
+<p><code>11_run.rb</code> adds <code>F8</code>, <code>19</code> and <code>19</code> once more, with the first two in page zero and the third in box <code>0300</code>.</p>
+<pre data-lang="out"><code>       pins                registers
+  0 *  R 0200 A5     A=00 X=00 Y=00 S=FD P=24
+  1    R 0201 0A     A=00 X=00 Y=00 S=FD P=24
+  2    R 000A F8     A=00 X=00 Y=00 S=FD P=24
+  3 *  R 0202 18     A=00 X=00 Y=00 S=FD P=24
+  4    R 0203 65     A=F8 X=00 Y=00 S=FD P=A4
+  5 *  R 0203 65     A=F8 X=00 Y=00 S=FD P=A4
+  6    R 0204 0B     A=F8 X=00 Y=00 S=FD P=A4
+  7    R 000B 19     A=F8 X=00 Y=00 S=FD P=A4
+  8 *  R 0205 18     A=F8 X=00 Y=00 S=FD P=A4
+  9    R 0206 6D     A=11 X=00 Y=00 S=FD P=25
+ 10 *  R 0206 6D     A=11 X=00 Y=00 S=FD P=25
+ 11    R 0207 00     A=11 X=00 Y=00 S=FD P=24
+ 12    R 0208 03     A=11 X=00 Y=00 S=FD P=24
+ 13    R 0300 19     A=11 X=00 Y=00 S=FD P=24
+ 14 *  R 0209 85     A=11 X=00 Y=00 S=FD P=24
+ 15    R 020A 0D     A=2A X=00 Y=00 S=FD P=24
+ 16    W 000D 2A     A=2A X=00 Y=00 S=FD P=24
+ 17 *  R 020B EA     A=2A X=00 Y=00 S=FD P=24</code></pre>
+<p>Look at cycles 13 to 16. In 13 the last number is read. In 14 the store is fetched, and at the same time the sum is done. In 15 the answer is in A, and in 16 it’s written to box <code>0D</code>. If the answer had been a cycle later, the store would still have been in time, but only just. In <a href="../../cpu8/">Volume 2</a> we’d have been waiting for each of these things in turn.</p>
+<p>And watch P. In cycle 9 it has changed from <code>A4</code> to <code>25</code>: N has gone and C has come. The <code>CLC</code> at <code>0205</code> is decoded in that cycle, and in cycle 11 C is 0 again. The sum in cycle 14 can use it.</p>
+<pre data-lang="out"><code>chapter 11: 63 instructions, 32532 cycles, no difference</code></pre>
+<h2 id="nothing-is-wasted"><span class="number">11.5</span> Nothing is wasted</h2>
+<p>Go down the list and look for a cycle in which the memory isn’t used. There isn’t one. There are cycles in which a byte is read and thrown away, such as 4 and 9, but the pins are always busy. The real chip has no wire that says “I’m not using the memory just now”. It has only <code>rw</code>, which says “read” or “write”, and there’s no third possibility.</p>
+<p>It was cheaper to build it like that, and it has a consequence for whoever builds a computer around it. If something else wants to use the memory, such as a circuit that draws the picture on the screen, there will never be a free cycle. In <a href="../../apple-ii/">Volume 4</a> you’ll see how the Apple II got round it.</p>
+<h2 id="exercises"><span class="number">11.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-11-1"><p><a href="#ex-11-1" class="exercise-number">11.1</a> How many cycles does <code>INC $40</code> take if it reads a box, changes the number and writes it back? Make a guess now, and compare it with <a href="../written-twice/">Chapter 14</a>.</p>
+</div><div class="exercise" id="ex-11-2"><p><a href="#ex-11-2" class="exercise-number">11.2</a> In cycle 7 of the listing, what are in <code>code</code>, <code>lo</code>, <code>hi</code> and <code>data</code>? And in cycle 8?</p>
+</div><div class="exercise" id="ex-11-3"><p><a href="#ex-11-3" class="exercise-number">11.3</a> Why must <code>hi</code> be cleared in <code>SECOND</code>? What would go wrong in this program if it weren’t?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-11-4"><p><a href="#ex-11-4" class="exercise-number">11.4</a> Write a program that swaps boxes <code>20</code> and <code>21</code>. How few cycles can you do it in, with X and Y to help?</p>
+</div><div class="exercise" id="ex-11-5"><p><a href="#ex-11-5" class="exercise-number">11.5</a> Take out the <code>lit(0, width: 8)</code> for <code>hi</code>, so that it keeps its value. Does <code>11_run.rb</code> notice? Does <code>10_random.rb</code>?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-11-6"><p><a href="#ex-11-6" class="exercise-number">11.6</a><code>LDA $000A</code> and <code>LDA $0A</code> do the same, and one takes a cycle longer. Could the processor notice that the high half is 0 and save the cycle? Why wouldn’t it help?</p>
+</div></div>

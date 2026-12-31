@@ -1,0 +1,121 @@
+<p>Inside an old television there’s a thin beam that hits the front glass from behind. Where it hits, the glass glows. The brighter we make the beam, the brighter the spot. That’s the only thing we can control from outside: how bright the spot is <em>now</em>. Where the spot is, the television decides by itself.</p>
+<p>It moves the way you read a page. It starts in the top left corner and goes to the right. Then it jumps back to the left, a little lower, and draws the next line. When it gets to the bottom, it jumps back up and starts again. This pattern of lines is called a <em>raster</em>.</p>
+<p>So a picture is really a long row of brightnesses, one after the other, on a single wire. To put a dot in the middle of the screen, we make the wire bright for a moment just when the spot is there. Everything depends on knowing when that is.</p>
+<h2 id="the-two-jumps"><span class="number">2.1</span> The two jumps</h2>
+<p>If the television and our circuit each went at their own speed, the picture would slide away. They have to agree when a line begins. So there’s a second signal, <em>sync</em>, which tells the television when to jump.</p>
+<p>A short pulse on it means: go back to the left. A long one means: go back to the top. It’s one wire, and the television tells the two apart by how long the pulse is. (In the cable of a real television both signals are on the same wire, the picture in the upper half of the voltage and sync in the lower. We’ll keep two wires. Two resistors would join them.)</p>
+<p>The jump takes time, and nobody wants to see it, so during that time the picture has to be dark. This is called <em>blanking</em>. It’s a good deal of time, too. A line of an American television takes 63.5 µs, and no more than about 50 of them are for the picture. (µs is short for microseconds, millionths of a second.) There are 262 lines in a picture, and some twenty of them are lost on the way back up.</p>
+<p>Let’s put our numbers in. In the last chapter we saw that 40 letters take 40 cycles. We’re free to choose how many cycles a whole line has, as long as it comes out near 63.5 µs. One cycle is 0.978 µs, so 65 of them make 63.6 µs. That’s close enough. A television doesn’t mind a little.</p>
+<blockquote>
+<p>262 lines × 65 cycles × 14 ticks = 238,420 ticks for one picture</p>
+</blockquote>
+<p>At 14,318,180 ticks in a second, that’s 60.05 pictures in a second. Televisions in America expect 59.94, and again, they don’t mind.</p>
+<figure id="fig-line2"><svg viewBox="0.0 0.0 407.0 58.0" width="705" height="101" role="img" aria-label="One line, from the point of view of our counters. The numbers above are the columns at which something changes. (The widths aren’t to scale.)"><text x="79.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="138.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">40</text><text x="197.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">48</text><text x="256.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">53</text><text x="315.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="374.5" y="8" text-anchor="middle" font-size="7.5" fill="#555">40</text><text x="42.8" y="27.0" text-anchor="end" font-size="8.5" class="mono">picture</text><path d="M49.8,24.0 L52.0,18 H106.6 L108.8,24.0 L106.6,30 H52.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="79.3" y="26.8" text-anchor="middle" font-size="8.0" class="mono">letters</text><path d="M108.8,24.0 L111.0,18 H283.7 L285.9,24.0 L283.7,30 H111.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="197.4" y="26.8" text-anchor="middle" font-size="8.0" class="mono">dark</text><path d="M285.9,24.0 L288.1,18 H342.8 L345.0,24.0 L342.8,30 H288.1 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="315.4" y="26.8" text-anchor="middle" font-size="8.0" class="mono">letters</text><path d="M345.0,24.0 L347.2,18 H401.8 L404.0,24.0 L401.8,30 H347.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="374.5" y="26.8" text-anchor="middle" font-size="8.0" class="mono">dark</text><text x="42.8" y="48.0" text-anchor="end" font-size="8.5" class="mono">sync</text><path d="M49.8,51 H108.8 M108.8,51 H167.9 M167.9,51 V39 M167.9,39 H226.9 M226.9,39 V51 M226.9,51 H285.9 M285.9,51 H345.0 M345.0,51 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path></svg><figcaption><b>Figure 2.1</b> One line, from the point of view of our counters. The numbers above are the columns at which something changes. (The widths aren’t to scale.)</figcaption></figure>
+<div class="table-wrap" id="tab-line2"><table>
+<caption><b>Table 2.1</b> What happens in one line, and in one picture.</caption><thead>
+<tr>
+<th scope="col">Columns of a line</th>
+<td></td>
+<th scope="col">Lines of a picture</th>
+<td></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 to 39</td>
+<td>the 40 letters</td>
+<td>0 to 191</td>
+<td>24 times 8 rows of dots</td>
+</tr>
+<tr>
+<td>40 to 47</td>
+<td>dark: the right margin</td>
+<td>192 to 223</td>
+<td>dark: the bottom margin</td>
+</tr>
+<tr>
+<td>48 to 52</td>
+<td>dark, and sync</td>
+<td>224 to 227</td>
+<td>dark, and sync all the time</td>
+</tr>
+<tr>
+<td>53 to 64</td>
+<td>dark: the left margin</td>
+<td>228 to 261</td>
+<td>dark: the top margin</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It may surprise you that the left margin comes at the end of the line. We start counting where the letters start, because that’s convenient for the circuit. The television thinks that a line begins with the jump, and it’s right too. It goes round and round, so you can call any place the beginning.</p>
+<h2 id="three-counters"><span class="number">2.2</span> Three counters</h2>
+<p>You know what counts to 262. In <a href="../../digital-logic/">Volume 1</a> we built counters that go back to 0 when they’ve reached a limit. Here we need three of them, and each tells the next when to count.</p>
+<figure id="fig-scan2"><svg viewBox="-46.0 -24.0 348.0 48.0" width="603" height="83" role="img" aria-label="Three counters in a row."><path d="M42.0,0.0 L86.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M86.0,0.0 L80.5,2.4 L80.5,-2.4 z" fill="#1b1b1b"></path><path d="M170.0,0.0 L214.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M214.0,0.0 L208.5,2.4 L208.5,-2.4 z" fill="#1b1b1b"></path><rect x="-42.0" y="-20.0" width="84.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-37.0,20.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">tick</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">0 to 13</tspan></text><rect x="86.0" y="-20.0" width="84.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M91.0,20.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="128.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">column</tspan></text><text x="128.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">0 to 64</tspan></text><rect x="214.0" y="-20.0" width="84.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M219.0,20.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="256.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">line</tspan></text><text x="256.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">0 to 261</tspan></text><text x="64.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">last</tspan></text><text x="192.0" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">end of line</tspan></text></svg><figcaption><b>Figure 2.2</b> Three counters in a row.</figcaption></figure>
+
+
+<figure class="listing" id="lst-scan2"><figcaption><span><b>Listing 2.1</b> The counters. They count in every tick, but <code>column</code> only changes in the last tick of a cycle, and <code>line</code> only at the end of a line.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/02_scan.rb#L16-L24">02_scan.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code>  sequential clock: :clk, reset: :rst,
+             reset_values: {tick: 0, column: 0, line: 0} do
+    end_of_line = last &amp; (column == 64)
+    tick &lt;= mux(last, lit(0, width: 4), tick + 1)
+    column &lt;= mux(end_of_line, lit(0, width: 7),
+                  mux(last, column + 1, column))
+    line &lt;= mux(end_of_line, mux(line == 261, lit(0, width: 9), line + 1),
+                line)
+  end</code></pre></figure>
+
+
+<p>Read it from the inside out. If it’s the last tick of the last column, <code>column</code> goes to 0. Otherwise, if it’s the last tick, it goes up by one. Otherwise it stays as it is. <code>line</code> is made in the same way.</p>
+<p><code>last</code>, <code>visible</code> and <code>sync</code> come from comparing the counters with a few numbers.</p>
+
+
+<figure class="listing" id="lst-sync2"><figcaption><span><b>Listing 2.2</b> When the picture may be light, and when to jump.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/02_scan.rb#L26-L32">02_scan.rb</a></figcaption><pre data-lang="ruby" data-start="26"><code>  behavior do
+    last &lt;= (tick == 13)
+    visible &lt;= (column &lt; 40) &amp; (line &lt; 192)
+    to_left = (column &gt;= 48) &amp; (column &lt; 53)
+    to_top = (line &gt;= 224) &amp; (line &lt; 228)
+    sync &lt;= to_left | to_top
+  end</code></pre></figure>
+
+
+<p>The short pulses come in columns 48 to 52, and the long one covers four whole lines.</p>
+<div class="note"><p class="title">Counting on in the old way</p>
+<p>The Apple II doesn’t compare with 261. Its counter for the lines runs from 250 to 511 and then falls back to 250, because that saves a chip. We’re not short of chips, so we count from 0.</p>
+</div>
+<h2 id="is-it-right"><span class="number">2.3</span> Is it right?</h2>
+<p>Let’s run it for one picture and measure what a television would see.</p>
+
+
+<figure class="listing" id="lst-lines2"><figcaption><span><b>Listing 2.3</b> Count how long <code>sync</code> stays at 1 each time.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/02_lines.rb#L8-L22">02_lines.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>  # One picture, tick by tick
+  ticks = shown = 0
+  lengths = Hash.new(0)
+  high = 0
+  begin
+    shown += s.peek(:visible)
+    if s.peek(:sync) == 1
+      high += 1
+    elsif high &gt; 0
+      lengths[high] += 1
+      high = 0
+    end
+    s.step(:clk).evaluate
+    ticks += 1
+  end until [s.peek(:tick), s.peek(:column), s.peek(:line)] == [0, 0, 0]</code></pre></figure>
+
+
+<pre data-lang="out"><code>238420 ticks in a picture, 910 in a line
+7680 columns are visible
+sync for 70 ticks: 258 times
+sync for 3640 ticks: 1 times
+60.05 pictures in a second
+15734 lines in a second</code></pre>
+<p>7680 is 192 × 40, as it should be. There are 262 lines, and 258 short pulses. The other four are swallowed by the long one, which is as long as four lines. A real television would rather have little gaps in it, so that it doesn’t lose its rhythm on the way. Ours won’t need them.</p>
+<p>And 70 ticks are 4.9 µs. The books on television say 4.7.</p>
+<h2 id="exercises"><span class="number">2.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-2-1"><p><a href="#ex-2-1" class="exercise-number">2.1</a> In which tick, column and line is the spot 1000 ticks after the beginning of the picture?</p>
+</div><div class="exercise" id="ex-2-2"><p><a href="#ex-2-2" class="exercise-number">2.2</a> How many ticks go by from the end of a short sync pulse to the first letter of the next line?</p>
+</div><div class="exercise" id="ex-2-3"><p><a href="#ex-2-3" class="exercise-number">2.3</a> In Europe a picture has 312 lines, and there are 50 pictures in a second. How long is one line? With our cycles of 978 ns, how many columns would you give it?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-2-4"><p><a href="#ex-2-4" class="exercise-number">2.4</a> Change <code>Scan</code> for a European television, and put the 192 lines somewhere near the middle. Check it with a copy of <code>02_lines.rb</code>.</p>
+</div><div class="exercise" id="ex-2-5"><p><a href="#ex-2-5" class="exercise-number">2.5</a> Make the lab print the first five moments at which <code>sync</code> goes from 0 to 1, as column and line.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-2-6"><p><a href="#ex-2-6" class="exercise-number">2.6</a> Our <code>column</code> changes only when <code>last</code> is 1. We could have given it a clock of its own, which rises once in 14 ticks. <a href="../fourteen-ticks-to-a-cycle/">Chapter 6</a> will say why we don’t. What would you expect to go wrong?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-2-7"><p><a href="#ex-2-7" class="exercise-number">2.7</a> Do it with a single counter from 0 to 238,419. What would you need, to get the column and the line out of it? Which way would you rather build?</p>
+</div></div>

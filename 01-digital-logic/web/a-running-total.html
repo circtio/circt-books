@@ -1,0 +1,161 @@
+<p><a href="../adding-up-a-list/">Chapter 1</a> asked for “somewhere to write the running total, where it stays until you change it”. We can now build it. In this chapter we’ll put it together with the adder from <a href="../adding-two-bytes/">Chapter 8</a> and the decision from <a href="../the-first-circuit/">Chapter 3</a>, and we’ll have a machine that adds up whatever bytes we hand it.</p>
+<h2 id="a-register"><span class="number">13.1</span> A register</h2>
+<p>A flip-flop remembers one bit. Put eight of them side by side, sharing one clock, one enable and one reset, and you have something that remembers a byte. It’s called a <em>register</em>.</p>
+
+
+<figure class="listing" id="lst-register"><figcaption><span><b>Listing 13.1</b> The library’s register.</span><span class="file">sequential/register.rb</span></figcaption><pre data-lang="ruby" data-start="14"><code>parameter :width, default: 8
+
+input :d, width: :width
+input :clk
+input :rst, default: 0
+input :en, default: 0
+output :q, width: :width
+
+# Sequential block for register
+sequential clock: :clk, reset: :rst, reset_values: { q: 0 } do
+  q &lt;= mux(en, d, q)
+end</code></pre></figure>
+
+
+<p>It’s the flip-flop from the last chapter, with a width. (<code>default: 0</code> means that if nobody connects that input, it’s 0.) At a rising edge, if <code>en</code> is 1, the whole byte on <code>d</code> is taken in at once. In drawings, we’ll mark parts that have a clock with a small triangle in the corner.</p>
+<h2 id="the-loop"><span class="number">13.2</span> The loop</h2>
+<p>Here is the plan. The register holds the total. The adder adds the byte to it. The answer goes back to the register.</p>
+<figure id="fig-loop"><svg viewBox="-17.0 -24.0 413.6 68.0" width="707" height="116" role="img" aria-label="The heart of the machine. The total goes round to be added to."><path d="M13.0,12.0 L79.0,12.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M79.0,12.0 L73.5,14.4 L73.5,9.6 z" fill="#1b1b1b"></path><path d="M157.0,0.0 L220.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M220.6,0.0 L215.1,2.4 L215.1,-2.4 z" fill="#1b1b1b"></path><path d="M298.6,0.0 L362.6,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M362.6,0.0 L357.1,2.4 L357.1,-2.4 z" fill="#1b1b1b"></path><path d="M259.6,20.0 L259.6,40.0 L118.0,40.0 L118.0,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M118.0,20.0 L120.4,25.5 L115.6,25.5 z" fill="#1b1b1b"></path><text x="0.0" y="15.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">byte</tspan></text><rect x="79.0" y="-20.0" width="78.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="118.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Adder</tspan></text><rect x="220.6" y="-20.0" width="78.0" height="40.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M225.6,20.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="259.6" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Register</tspan></text><text x="377.6" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">total</tspan></text><text x="188.8" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">sum</tspan></text></svg><figcaption><b>Figure 13.1</b> The heart of the machine. The total goes round to be added to.</figcaption></figure>
+<p>It’s a loop, and in the last chapter we were worried about loops. Suppose we’d used no register, and just connected the adder’s output to its own input. We’d be asking for a number that’s equal to itself plus 25. There isn’t one, and the circuit would chase its tail for ever.</p>
+<p>The register makes it safe. Between edges, the register isn’t listening. The total sits still, and the adder works out what the <em>next</em> total should be and waits. Then comes an edge, and the register takes in the new total. Now the adder has a new number to add to, and it starts again. The loop goes round exactly once for each edge.</p>
+<p>This is the pattern to remember from this chapter: <em>registers hold what is; gates work out what’s next</em>. Nearly every digital machine is made like that.</p>
+<h2 id="only-when-theres-a-byte"><span class="number">13.3</span> Only when there’s a byte</h2>
+<p>At some edges there’s no byte to add. That’s what <code>take</code> is for, from <a href="../the-first-circuit/">Chapter 3</a>. We connect it to the register’s enable. If <code>take</code> is 0 the register keeps what it has. The adder will have worked out a sum using whatever happened to be on the wires, but nobody writes it down.</p>
+<p>We need one more thing. When we’ve finished one list we’d like to begin another, starting from 0. Reset would do it, but reset is for the whole machine, and there will be parts we don’t want to disturb. So we add an input called <code>clear</code>. When it’s 1, a multiplexer sends 0 to the register in place of the sum. And the register has to be enabled too, whether or not there’s a byte, so the enable becomes <code>take | clear</code>.</p>
+<figure id="fig-acc"><svg viewBox="-35.0 -62.7 470.0 221.5" width="707" height="333" role="img" aria-label="The complete circuit."><path d="M13.0,0.0 L69.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M69.0,0.0 L63.5,2.4 L63.5,-2.4 z" fill="#1b1b1b"></path><path d="M139.0,0.0 L195.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M195.2,0.0 L189.7,2.4 L189.7,-2.4 z" fill="#1b1b1b"></path><path d="M213.2,-46.7 L213.2,-22.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M213.2,-22.0 L210.8,-27.5 L215.6,-27.5 z" fill="#1b1b1b"></path><path d="M231.2,0.0 L282.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M282.2,0.0 L276.7,2.4 L276.7,-2.4 z" fill="#1b1b1b"></path><path d="M352.2,0.0 L401.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M401.0,0.0 L395.5,2.4 L395.5,-2.4 z" fill="#1b1b1b"></path><path d="M299.2,19.0 L299.2,37.0 L104.0,37.0 L104.0,19.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M104.0,19.0 L106.4,24.5 L101.6,24.5 z" fill="#1b1b1b"></path><path d="M31.0,108.5 L69.0,108.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M69.0,108.5 L63.5,110.9 L63.5,106.1 z" fill="#1b1b1b"></path><path d="M139.0,108.5 L248.2,108.5" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M248.2,108.5 L242.7,110.9 L242.7,106.1 z" fill="#1b1b1b"></path><path d="M282.2,108.5 L335.2,108.5 L335.2,19.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M335.2,19.0 L337.6,24.5 L332.8,24.5 z" fill="#1b1b1b"></path><path d="M197.0,148.8 L265.2,148.8 L265.2,122.5" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M265.2,122.5 L267.6,128.0 L262.8,128.0 z" fill="#1b1b1b"></path><text x="0.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">byte</tspan></text><rect x="69.0" y="-19.0" width="70.0" height="38.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="104.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Adder</tspan></text><rect x="195.2" y="-22.0" width="36.0" height="44.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="213.2" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><rect x="282.2" y="-19.0" width="70.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M287.2,19.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="317.2" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Register</tspan></text><text x="317.2" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">total</tspan></text><text x="416.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">total</tspan></text><text x="213.2" y="-49.6" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">00</tspan></text><rect x="69.0" y="89.5" width="70.0" height="38.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="104.0" y="106.9" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Accept</tspan></text><text x="104.0" y="116.7" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">(AND)</tspan></text><text x="0.0" y="111.6" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">valid, ready</tspan></text><rect x="248.2" y="94.5" width="34.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="265.2" y="111.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">OR</tspan></text><text x="182.0" y="151.9" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">clear</tspan></text><text x="167.1" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">sum</tspan></text><text x="193.6" y="104.5" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="7.82" class="mono">take</tspan></text></svg><figcaption><b>Figure 13.2</b> The complete circuit.</figcaption></figure>
+<p>A register that adds to itself like this is called an <em>accumulator</em>. (We’ve left out one wire: <code>clear</code> works the multiplexer as well.)</p>
+<p>In <a href="#fig-acc">Figure 13.2</a>, notice that the top row carries the numbers and the bottom row makes the decisions. Engineers have names for the two. The parts that numbers flow through are the <em>datapath</em>, and the signals that say what should happen are the <em>control</em>.</p>
+<h2 id="what-if-everything-happens-at-once"><span class="number">13.4</span> What if everything happens at once?</h2>
+<p>What should the machine do if <code>clear</code> is 1 and there’s a byte waiting? We have to decide, and then make the circuit agree with us.</p>
+<div class="table-wrap" id="tab-accprio"><table>
+<caption><b>Table 13.1</b> What happens at the next edge.</caption><thead>
+<tr>
+<th scope="col">Inputs</th>
+<th scope="col"><code>take</code></th>
+<th scope="col">The total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rst</code> is 1</td>
+<td>0</td>
+<td>is 0 already</td>
+</tr>
+<tr>
+<td><code>clear</code> is 1 and <code>rst</code> is 0</td>
+<td>0</td>
+<td>becomes 0</td>
+</tr>
+<tr>
+<td><code>valid</code> and <code>ready</code> are 1, and the others 0</td>
+<td>1</td>
+<td>becomes the new sum</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td>0</td>
+<td>stays as it is</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>So <code>clear</code> wins. And <code>take</code> is 0 in that row, which tells whoever is sending the byte that it <em>hasn’t</em> been taken, so they should go on offering it. If we forgot that detail, the first byte of a new list would sometimes vanish.</p>
+<h2 id="in-circt"><span class="number">13.5</span> In circt</h2>
+
+
+<figure class="listing" id="lst-acc"><figcaption><span><b>Listing 13.2</b> The parts, and how they’re connected.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/13_checksum.rb#L23-L38">13_checksum.rb</a></figcaption><pre data-lang="ruby" data-start="23"><code>  instance :gate, Accept
+  instance :plus, H::RippleCarryAdder, width: 8
+  instance :stored, H::Register, width: 8
+  port :valid =&gt; [:gate, :valid]
+  port :available =&gt; [:gate, :ready]
+  port [:gate, :take] =&gt; :enable
+  port :prior =&gt; [:plus, :a]
+  port :byte =&gt; [:plus, :b]
+  port :zero =&gt; [:plus, :cin]
+  port [:plus, :sum] =&gt; :candidate
+  port [:plus, :cout] =&gt; :carry
+  port :clk =&gt; [:stored, :clk]
+  port :rst =&gt; [:stored, :rst]
+  port :load =&gt; [:stored, :en]
+  port :next_data =&gt; [:stored, :d]
+  port [:stored, :q] =&gt; :prior</code></pre></figure>
+
+
+<p><code>prior</code> is the total before the edge, and <code>candidate</code> is the sum, which will become the total if it’s accepted. Trace the loop with your finger: <code>prior</code> goes to the adder in line 29, the adder’s answer comes out as <code>candidate</code> in line 32, and the register’s output becomes <code>prior</code> in line 38.</p>
+
+
+<figure class="listing" id="lst-acc2"><figcaption><span><b>Listing 13.3</b> The decisions.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/13_checksum.rb#L40-L49">13_checksum.rb</a></figcaption><pre data-lang="ruby" data-start="40"><code>  behavior do
+    zero &lt;= lit(0, width: 1)
+    available &lt;= ready &amp; ~rst &amp; ~clear
+    load &lt;= enable | clear
+    next_data &lt;= mux(clear, lit(0, width: 8), candidate)
+    total &lt;= prior
+    take &lt;= enable
+    wrap &lt;= enable &amp; carry
+  end
+end</code></pre></figure>
+
+
+<ul>
+<li>Line 42 makes sure that <code>take</code> can’t be 1 during a reset or a clear, by pretending not to be ready.</li>
+<li>Line 43 enables the register for either reason.</li>
+<li>Line 44 is the multiplexer that chooses between 0 and the sum.</li>
+<li>Line 47 makes an output called <code>wrap</code>, which is 1 when the byte being taken makes the total go past 255. We AND the adder’s carry with <code>enable</code> because, when no byte is being taken, the carry is about a sum that nobody wants.</li>
+</ul>
+<h2 id="the-sum-from-chapter-1"><span class="number">13.6</span> The sum from Chapter 1</h2>
+<p>The testbench gives the machine five edges. On two of them no byte should be taken: once because the machine isn’t ready, and once because nothing is offered.</p>
+
+
+<figure class="listing" id="lst-acc-tb"><figcaption><span><b>Listing 13.4</b> Five edges, looked at before and after.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/13_checksum.rb#L55-L69">13_checksum.rb</a></figcaption><pre data-lang="ruby" data-start="55"><code>  rows = [[1, 1, 0xf8], [1, 0, 0x19], [1, 1, 0x19],
+          [0, 1, 0xff], [1, 1, 0x19]]
+  exact = 0
+  rows.each do |v, r, data|
+    take = (v == 1 &amp;&amp; r == 1) ? 1 : 0
+    before = exact % 256
+    exact += data if take == 1
+    edge(c, rst: 0, valid: v, ready: r, byte: data) do
+      over = before + data &gt; 255 ? take : 0
+      check(c, total: before, take: take, wrap: over)
+      printf "%d%d %02X %02X %d %d ", v, r, data, before, take, over
+    end
+    check(c, total: exact % 256)
+    printf "%02X\n", c.get_output(:total)
+  end</code></pre></figure>
+
+
+<p><code>exact</code> is the true sum of the bytes taken so far, without wrapping. Line 61 reads “<code>take</code> is 1 if <code>v</code> is 1 and <code>r</code> is 1, otherwise 0”. (Here Ruby itself is making the decision, so it’s <code>&amp;&amp;</code>.)</p>
+<pre data-lang="out"><code>11 F8 00 1 0 F8
+10 19 F8 0 0 F8
+11 19 F8 1 1 11
+01 FF 11 0 0 11
+11 19 11 1 0 2A</code></pre>
+<p>On each line you see <code>valid</code> and <code>ready</code>, the byte, the total before the edge, <code>take</code>, <code>wrap</code>, and the total after the edge. <code>2A</code> is 42. The machine has got the answer that we worked out with a pencil.</p>
+<h2 id="before-the-edge-and-after-it"><span class="number">13.7</span> Before the edge and after it</h2>
+<p>Look at the third line again, where <code>wrap</code> is 1. The test reads <code>wrap</code> in the block that <code>edge</code> carries out <em>before</em> the edge. Suppose that we had read it afterwards.</p>
+<p>By then the total has become <code>11</code>. The new total has gone round the loop, and the adder is already working out the next sum. The byte wires still say <code>19</code>, so it’s adding <code>11</code> + <code>19</code> = <code>2A</code>. There’s no carry in that, and <code>wrap</code> is 0. We’d have thought that <code>wrap</code> was broken.</p>
+<figure id="fig-wrap"><svg viewBox="0.0 0.0 270.0 130.0" width="468" height="225" role="img" aria-label="The third and fifth edges of the test. wrap tells you about the edge that is coming, so it goes away as soon as the edge has passed."><path d="M77.0,0 V128" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M153.0,0 V128" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M229.0,0 V128" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><text x="32.0" y="15.0" text-anchor="end" font-size="8.5" class="mono">clk</text><path d="M39.0,18 H77.0 M77.0,18 V6 M77.0,6 H115.0 M115.0,6 V18 M115.0,18 H153.0 M153.0,18 V6 M153.0,6 H191.0 M191.0,6 V18 M191.0,18 H229.0 M229.0,18 V6 M229.0,6 H267.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="32.0" y="36.0" text-anchor="end" font-size="8.5" class="mono">byte</text><path d="M39.0,33.0 L41.2,27 H112.8 L115.0,33.0 L112.8,39 H41.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="77.0" y="35.8" text-anchor="middle" font-size="8.0" class="mono">19</text><path d="M115.0,33.0 L117.2,27 H188.8 L191.0,33.0 L188.8,39 H117.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="153.0" y="35.8" text-anchor="middle" font-size="8.0" class="mono">FF</text><path d="M191.0,33.0 L193.2,27 H264.8 L267.0,33.0 L264.8,39 H193.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="229.0" y="35.8" text-anchor="middle" font-size="8.0" class="mono">19</text><text x="32.0" y="57.0" text-anchor="end" font-size="8.5" class="mono">valid</text><path d="M39.0,48 H77.0 M77.0,48 H115.0 M115.0,48 V60 M115.0,60 H153.0 M153.0,60 H191.0 M191.0,60 V48 M191.0,48 H229.0 M229.0,48 H267.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="32.0" y="78.0" text-anchor="end" font-size="8.5" class="mono">sum</text><path d="M39.0,75.0 L41.2,69 H74.8 L77.0,75.0 L74.8,81 H41.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="58.0" y="77.8" text-anchor="middle" font-size="8.0" class="mono">11</text><path d="M77.0,75.0 L79.2,69 H112.8 L115.0,75.0 L112.8,81 H79.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="96.0" y="77.8" text-anchor="middle" font-size="8.0" class="mono">2A</text><path d="M115.0,75.0 L117.2,69 H188.8 L191.0,75.0 L188.8,81 H117.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="153.0" y="77.8" text-anchor="middle" font-size="8.0" class="mono">10</text><path d="M191.0,75.0 L193.2,69 H226.8 L229.0,75.0 L226.8,81 H193.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="210.0" y="77.8" text-anchor="middle" font-size="8.0" class="mono">2A</text><path d="M229.0,75.0 L231.2,69 H264.8 L267.0,75.0 L264.8,81 H231.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="248.0" y="77.8" text-anchor="middle" font-size="8.0" class="mono">43</text><text x="32.0" y="99.0" text-anchor="end" font-size="8.5" class="mono">wrap</text><path d="M39.0,90 H77.0 M77.0,90 V102 M77.0,102 H115.0 M115.0,102 H153.0 M153.0,102 H191.0 M191.0,102 H229.0 M229.0,102 H267.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="32.0" y="120.0" text-anchor="end" font-size="8.5" class="mono">total</text><path d="M39.0,117.0 L41.2,111 H74.8 L77.0,117.0 L74.8,123 H41.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="58.0" y="119.8" text-anchor="middle" font-size="8.0" class="mono">F8</text><path d="M77.0,117.0 L79.2,111 H226.8 L229.0,117.0 L226.8,123 H79.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="153.0" y="119.8" text-anchor="middle" font-size="8.0" class="mono">11</text><path d="M229.0,117.0 L231.2,111 H264.8 L267.0,117.0 L264.8,123 H231.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="248.0" y="119.8" text-anchor="middle" font-size="8.0" class="mono">2A</text></svg><figcaption><b>Figure 13.3</b> The third and fifth edges of the test. <code>wrap</code> tells you about the edge that is coming, so it goes away as soon as the edge has passed.</figcaption></figure>
+<p>Nothing is wrong with the circuit. There are two sorts of signal here, and they tell you about different moments.</p>
+<ul>
+<li><code>take</code>, <code>wrap</code> and <code>sum</code> come from gates. They tell you what is <em>about to</em> happen at the next edge.</li>
+<li><code>total</code> comes from a register. It tells you what <em>has</em> happened, up to the last edge.</li>
+</ul>
+<p>Whenever you look at a signal, ask which sort it is. Confusing the two is probably the commonest mistake in digital design, and we’ll run into it several more times.</p>
+<h2 id="drawing-pictures-of-signals"><span class="number">13.8</span> Drawing pictures of signals</h2>
+<p><a href="#fig-wrap">Figure 13.3</a> was drawn for the book, but a computer can draw such pictures of your own circuits. The simulator writes a file of all the changes in all the signals, and a program called a waveform viewer shows them on the screen. The usual kind of file is called a <em>VCD</em>, for “value change dump”, and a well-known free viewer is GTKWave.</p>
+<p>The lab <code>trace_42.rb</code> writes one, for an adder with a register after it. There’s no loop in this one.</p>
+<pre data-lang="sh"><code>VCD=1 bundle exec ruby "$BOOK/trace_42.rb" &gt; trace_42.vcd</code></pre>
+<figure id="fig-trace42"><svg viewBox="0.0 0.0 407.0 163.0" width="705" height="283" role="img" aria-label="What the viewer shows for trace_42.rb."><text x="43.9" y="8" text-anchor="middle" font-size="7.5" fill="#555">0</text><text x="75.2" y="8" text-anchor="middle" font-size="7.5" fill="#555">1</text><text x="106.5" y="8" text-anchor="middle" font-size="7.5" fill="#555">2</text><text x="137.8" y="8" text-anchor="middle" font-size="7.5" fill="#555">3</text><text x="169.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">4</text><text x="200.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">5</text><text x="231.8" y="8" text-anchor="middle" font-size="7.5" fill="#555">6</text><text x="263.1" y="8" text-anchor="middle" font-size="7.5" fill="#555">7</text><text x="294.4" y="8" text-anchor="middle" font-size="7.5" fill="#555">8</text><text x="325.7" y="8" text-anchor="middle" font-size="7.5" fill="#555">9</text><text x="357.0" y="8" text-anchor="middle" font-size="7.5" fill="#555">10</text><text x="388.3" y="8" text-anchor="middle" font-size="7.5" fill="#555">11</text><path d="M59.5,12 V161" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M122.2,12 V161" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M184.8,12 V161" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M247.4,12 V161" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M310.1,12 V161" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M372.7,12 V161" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><text x="21.2" y="27.0" text-anchor="end" font-size="8.5" class="mono">clk</text><path d="M28.2,30 H59.5 M59.5,30 V18 M59.5,18 H90.8 M90.8,18 V30 M90.8,30 H122.2 M122.2,30 V18 M122.2,18 H153.5 M153.5,18 V30 M153.5,30 H184.8 M184.8,30 V18 M184.8,18 H216.1 M216.1,18 V30 M216.1,30 H247.4 M247.4,30 V18 M247.4,18 H278.7 M278.7,18 V30 M278.7,30 H310.1 M310.1,30 V18 M310.1,18 H341.4 M341.4,18 V30 M341.4,30 H372.7 M372.7,30 V18 M372.7,18 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="21.2" y="48.0" text-anchor="end" font-size="8.5" class="mono">rst</text><path d="M28.2,39 H59.5 M59.5,39 H90.8 M90.8,39 V51 M90.8,51 H122.2 M122.2,51 H153.5 M153.5,51 H184.8 M184.8,51 H216.1 M216.1,51 H247.4 M247.4,51 H278.7 M278.7,51 H310.1 M310.1,51 H341.4 M341.4,51 V39 M341.4,39 H372.7 M372.7,39 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="21.2" y="69.0" text-anchor="end" font-size="8.5" class="mono">en</text><path d="M28.2,60 H59.5 M59.5,60 H90.8 M90.8,60 H122.2 M122.2,60 H153.5 M153.5,60 V72 M153.5,72 H184.8 M184.8,72 H216.1 M216.1,72 V60 M216.1,60 H247.4 M247.4,60 H278.7 M278.7,60 H310.1 M310.1,60 H341.4 M341.4,60 H372.7 M372.7,60 H404.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="21.2" y="90.0" text-anchor="end" font-size="8.5" class="mono">a</text><path d="M90.8,87.0 L93.0,81 H151.3 L153.5,87.0 L151.3,93 H93.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="122.2" y="89.8" text-anchor="middle" font-size="8.0" class="mono">15</text><path d="M153.5,87.0 L155.7,81 H213.9 L216.1,87.0 L213.9,93 H155.7 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="184.8" y="89.8" text-anchor="middle" font-size="8.0" class="mono">7F</text><path d="M216.1,87.0 L218.3,81 H276.5 L278.7,87.0 L276.5,93 H218.3 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="247.4" y="89.8" text-anchor="middle" font-size="8.0" class="mono">FF</text><path d="M278.7,87.0 L280.9,81 H339.2 L341.4,87.0 L339.2,93 H280.9 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="310.1" y="89.8" text-anchor="middle" font-size="8.0" class="mono">82</text><path d="M341.4,87.0 L343.6,81 H401.8 L404.0,87.0 L401.8,93 H343.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="372.7" y="89.8" text-anchor="middle" font-size="8.0" class="mono">2A</text><path d="M28.2,93 H90.8" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="21.2" y="111.0" text-anchor="end" font-size="8.5" class="mono">b</text><path d="M28.2,108.0 L30.4,102 H88.6 L90.8,108.0 L88.6,114 H30.4 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="59.5" y="110.8" text-anchor="middle" font-size="8.0" class="mono">02</text><path d="M90.8,108.0 L93.0,102 H151.3 L153.5,108.0 L151.3,114 H93.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="122.2" y="110.8" text-anchor="middle" font-size="8.0" class="mono">15</text><path d="M278.7,108.0 L280.9,102 H339.2 L341.4,108.0 L339.2,114 H280.9 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="310.1" y="110.8" text-anchor="middle" font-size="8.0" class="mono">80</text><path d="M341.4,108.0 L343.6,102 H401.8 L404.0,108.0 L401.8,114 H343.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="372.7" y="110.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M153.5,114 H278.7" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="21.2" y="132.0" text-anchor="end" font-size="8.5" class="mono">sum</text><path d="M28.2,129.0 L30.4,123 H88.6 L90.8,129.0 L88.6,135 H30.4 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="59.5" y="131.8" text-anchor="middle" font-size="8.0" class="mono">03</text><path d="M90.8,129.0 L93.0,123 H151.3 L153.5,129.0 L151.3,135 H93.0 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="122.2" y="131.8" text-anchor="middle" font-size="8.0" class="mono">2A</text><path d="M153.5,129.0 L155.7,123 H213.9 L216.1,129.0 L213.9,135 H155.7 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="184.8" y="131.8" text-anchor="middle" font-size="8.0" class="mono">80</text><path d="M216.1,129.0 L218.3,123 H276.5 L278.7,129.0 L276.5,135 H218.3 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="247.4" y="131.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M278.7,129.0 L280.9,123 H339.2 L341.4,129.0 L339.2,135 H280.9 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="310.1" y="131.8" text-anchor="middle" font-size="8.0" class="mono">02</text><path d="M341.4,129.0 L343.6,123 H401.8 L404.0,129.0 L401.8,135 H343.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="372.7" y="131.8" text-anchor="middle" font-size="8.0" class="mono">2A</text><text x="21.2" y="153.0" text-anchor="end" font-size="8.5" class="mono">q</text><path d="M28.2,150.0 L30.4,144 H120.0 L122.2,150.0 L120.0,156 H30.4 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="75.2" y="152.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M122.2,150.0 L124.4,144 H245.2 L247.4,150.0 L245.2,156 H124.4 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="184.8" y="152.8" text-anchor="middle" font-size="8.0" class="mono">2A</text><path d="M247.4,150.0 L249.6,144 H307.9 L310.1,150.0 L307.9,156 H249.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="278.7" y="152.8" text-anchor="middle" font-size="8.0" class="mono">00</text><path d="M310.1,150.0 L312.2,144 H339.2 L341.4,150.0 L339.2,156 H312.2 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="325.7" y="152.8" text-anchor="middle" font-size="8.0" class="mono">02</text><path d="M341.4,150.0 L343.6,144 H401.8 L404.0,150.0 L401.8,156 H343.6 z" fill="white" stroke="#1b1b1b" stroke-width=".9"></path><text x="372.7" y="152.8" text-anchor="middle" font-size="8.0" class="mono">00</text></svg><figcaption><b>Figure 13.4</b> What the viewer shows for <code>trace_42.rb</code>.</figcaption></figure>
+<p>Read it from left to right, using the numbers at the top. At 2 the adder is already showing <code>2A</code>, but the register’s output <code>q</code> is still <code>00</code>. At 3 comes a rising edge, and <code>q</code> becomes <code>2A</code>. At 4 and 5 the adder has moved on, but <code>en</code> is 0 and <code>q</code> doesn’t budge. At 10 the clock is low and <code>rst</code> goes to 1, and <code>q</code> drops to 0 at once, without waiting for an edge. That’s the asynchronous reset we discovered in the last chapter.</p>
+<h2 id="exercises"><span class="number">13.9</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-13-1"><p><a href="#ex-13-1" class="exercise-number">13.1</a> The machine is reset and then given <code>80</code>, <code>80</code>, <code>FF</code>, <code>01</code>, with <code>valid</code> and <code>ready</code> always 1. Write the lines that the test would print.</p>
+</div><div class="exercise" id="ex-13-2"><p><a href="#ex-13-2" class="exercise-number">13.2</a> Go on with <a href="#fig-wrap">Figure 13.3</a> for one more cycle, in which <code>clear</code> is 1, <code>valid</code> is 1 and <code>byte</code> is <code>19</code>.</p>
+</div><div class="exercise" id="ex-13-3"><p><a href="#ex-13-3" class="exercise-number">13.3</a> Which signals in <a href="#fig-acc">Figure 13.2</a> can change in the middle of a cycle? Which can change only at an edge?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-13-4"><p><a href="#ex-13-4" class="exercise-number">13.4</a> Change line 47 of <a href="#lst-acc2">Listing 13.3</a> to <code>wrap &lt;= carry</code>. Which line of the test fails?</p>
+</div><div class="exercise" id="ex-13-5"><p><a href="#ex-13-5" class="exercise-number">13.5</a> Take <code>&amp; ~clear</code> out of line 42. Does the test notice? If it doesn’t, add a check that does.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-13-6"><p><a href="#ex-13-6" class="exercise-number">13.6</a> Add a register that counts how many times the total has wrapped since the last <code>clear</code>. The count and the total together make a sixteen-bit number. What number is it?</p>
+</div><div class="exercise" id="ex-13-7"><p><a href="#ex-13-7" class="exercise-number">13.7</a> Our checksum can’t tell when two bytes have been swapped. Here’s one that can. Keep <em>two</em> totals. The first adds up the bytes as before. At each edge, the second adds up the new value of the first. Build it, and check that it gives different answers for <code>F8 19 19</code> and <code>19 F8 19</code>.</p>
+</div></div>

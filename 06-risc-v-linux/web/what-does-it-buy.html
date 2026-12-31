@@ -1,0 +1,63 @@
+<p>Our pipeline has forwarding, a table for branches and a multiplier. Before we go on, let’s see if the tests are still good enough, and then find out where the time goes.</p>
+<h2 id="mistakes-on-purpose"><span class="number">17.1</span> Mistakes on purpose</h2>
+<p>As in <a href="../against-the-model/">Chapter 9</a>, we put mistakes into the design and look if the random programs find them. This time they’re mistakes that only a pipeline can have.</p>
+<pre data-lang="out"><code>x0 is handed on too              program 8: addi at 3c0, instruction 224
+W is asked before M              program 5: srli at 1c8, instruction 111
+D never waits for a load         program 2: andi at 1e8, instruction 117
+D waits for every instruction    not found, 6.21 ticks for each
+a store takes the old value      program 1: lh at 474, instruction 243
+only D is emptied after a jump   program 1: mulhu at 104, instruction 63
+the table never learns           not found, 6.18 ticks for each
+X goes on while M multiplies     program 1: div at 108, instruction 64</code></pre>
+<p>Two aren’t found, and both of them can’t be, because the results are right. They only cost time. We met this kind in <a href="../a-better-guess/">Chapter 15</a>. In the random programs you hardly see it in the number of ticks either, since the multiplications take most of the time and the branches all go forwards. For these two you need <code>primes</code> and a look at the measurement.</p>
+<p>The first mistake needed eight programs. An instruction with <code>x0</code> as its destination has to be followed closely by one that reads <code>x0</code>, and that’s rare in a random program. If it had taken eighty, we’d have made <code>x0</code> more frequent.</p>
+<h2 id="how-long-is-a-tick-now"><span class="number">17.2</span> How long is a tick now?</h2>
+<p>Our tool from <a href="../the-longest-path/">Chapter 11</a> can measure each stage by itself.</p>
+<pre data-lang="out"><code>F              36 gates
+F, where next  55 gates
+D              16 gates
+X              43 gates
+M              50 gates
+the longest: 55 gates, to cpu__fetch__pc
+cpu__w_rd &gt; cpu__alu__a &gt; cpu__alu__result &gt; cpu__fetch__turn</code></pre>
+<p>55 gates instead of 118. The tick isn’t five times as short, only twice. Five equal pieces would have about 24 gates each, but our pieces aren’t equal, and we’ve added something to them, such as the multiplexers for the forwarding. The clock has to wait for the slowest.</p>
+<p>And the slowest is an interesting one. It begins at W, where the number of a register is compared. The value is handed on to X, goes through the ALU, a branch is decided, the guess is compared, and the answer goes all the way to the PC. If we wanted a faster clock, that’s where we’d have to cut next. But then a wrong guess would cost three ticks instead of two.</p>
+<div class="note"><p class="title">More stages</p>
+<p>There have been processors with thirty stages. Each tick was very short, and a wrong guess threw away twenty instructions or more. For a while it was a race, because a high number of ticks in a second looked good in an advertisement. Later designs went back to about half of that.</p>
+</div>
+<h2 id="where-do-the-ticks-go"><span class="number">17.3</span> Where do the ticks go?</h2>
+<p>In every tick, exactly one instruction could leave X. If none does, somebody’s to blame. The lab looks at each tick and asks who.</p>
+
+
+<figure class="listing" id="lst-lost17"><figcaption><span><b>Listing 17.1</b> Finding the one to blame.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/17_lost.rb#L12-L19">17_lost.rb</a></figcaption><pre data-lang="ruby" data-start="12"><code>    if bench.inside(:m_valid) == 1 &amp;&amp; bench.inside(:m_maths) == 1
+      why['multiplying'] += 1
+    elsif bench.inside(:x_valid) == 1
+      why['work'] += 1
+    else
+      # If D still has the same instruction, it was D that waited.
+      why[in_d == before ? 'waiting for a load' : 'wrong path'] += 1
+    end</code></pre></figure>
+
+
+<pre data-lang="out"><code>primes
+   91.1%  work
+    5.0%  waiting for a load
+    2.3%  wrong path
+    1.6%  multiplying
+sort
+   91.2%  work
+    8.8%  wrong path
+matrix
+   90.1%  multiplying
+    9.8%  work
+    0.1%  wrong path
+    0.0%  waiting for a load</code></pre>
+<p><code>primes</code> and <code>sort</code> are close to the best that’s possible. For <code>matrix</code> we know now where to begin.</p>
+<p>A table like this one is worth more than any opinion. Without it you might spend a week on a better table for the branches, and gain 2.3 percent for <code>primes</code>.</p>
+<p>Now let’s put it together. In Part I an instruction took one tick with 118 gates. Now it takes 1.09 ticks with 55 gates, so about 60. The processor is twice as fast, and it does the same things with the same adders. The price was a few hundred flip-flops, some multiplexers and three chapters of careful thinking.</p>
+<h2 id="exercises"><span class="number">17.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-17-1"><p><a href="#ex-17-1" class="exercise-number">17.1</a> The longest way has 55 gates. If each takes 0.1 ns, how many ticks are there in a second? How many instructions of <code>primes</code>?</p>
+</div><div class="exercise" id="ex-17-2"><p><a href="#ex-17-2" class="exercise-number">17.2</a> Suppose we cut X into two stages and get down to 45 gates. A wrong guess then costs three ticks, and so does something else: which instructions would have to wait now that didn’t before? Is it still a gain for <code>primes</code>?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-17-3"><p><a href="#ex-17-3" class="exercise-number">17.3</a> Take the table of branches out and repeat the measurement of lost ticks. How much of the time goes to wrong paths now?</p>
+</div><div class="exercise" id="ex-17-4"><p><a href="#ex-17-4" class="exercise-number">17.4</a> Find out how long the stages are if the memory needs 16 gates instead of 32.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-17-5"><p><a href="#ex-17-5" class="exercise-number">17.5</a> Two pipelines next to each other could do two instructions in each tick. Which pairs of instructions can’t go together? Which parts do you need twice?</p>
+</div></div>

@@ -1,0 +1,82 @@
+<p>Many games have a line at the edge of the screen with the score, and it stays where it is while the landscape moves. With what we have so far, that’s not possible: whatever is on the map moves with it. So the designers added a second picture that’s laid over the first one like a sheet of paper. It’s called the <em>window</em>.</p>
+<h2 id="a-second-map"><span class="number">7.1</span> A second map</h2>
+<p>The window has its own map, and it doesn’t scroll. Two more registers say where its upper left corner is on the glass: <code>wy</code> for the row, and <code>wx</code> for the column plus 7. (The 7 looks strange, but there’s a use for it. We’ll get to it.) Everything to the right of this corner and below it belongs to the window.</p>
+<p>Which map is used for what is decided by a register with eight switches, called <code>control</code>.</p>
+<div class="table-wrap" id="tab-control7"><table>
+<caption><b>Table 7.1</b> The switches in <code>control</code>.</caption><thead>
+<tr>
+<th scope="col">Bit</th>
+<th scope="col">If it’s 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>the picture is on</td>
+</tr>
+<tr>
+<td>6</td>
+<td>the window uses the second map</td>
+</tr>
+<tr>
+<td>5</td>
+<td>there’s a window</td>
+</tr>
+<tr>
+<td>4</td>
+<td>the tiles are counted from box <code>0000</code> on</td>
+</tr>
+<tr>
+<td>3</td>
+<td>the background uses the second map</td>
+</tr>
+<tr>
+<td>2, 1</td>
+<td>about the figures of Part IV</td>
+</tr>
+<tr>
+<td>0</td>
+<td>there’s a background</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Bit 4 needs an explanation. A byte can count 256 tiles, but there’s room for 384. So there are two ways to count. If bit 4 is 1, the numbers 0 to 255 mean the first 256 tiles. If it’s 0, the numbers from 128 up still mean the same as before, but 0 to 127 mean the tiles from 256 to 383. The two sets share the middle.</p>
+
+
+<figure class="listing" id="lst-tilebox7"><figcaption><span><b>Listing 7.1</b> One gate does it: the top bit of the address is 1 if both <code>control[4]</code> and the top bit of the number are 0.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/07_screen.rb#L62">07_screen.rb</a></figcaption><pre data-lang="ruby" data-start="62"><code>    tile_box = cat(~(control[4] | number[7]), number, row[2..0], stage[2])</code></pre></figure>
+
+
+<h2 id="changing-over-in-the-middle-of-a-line"><span class="number">7.2</span> Changing over in the middle of a line</h2>
+<p>In a line where the window begins at column 80, the sender first shows 80 dots of the background. Then the queue has dots in it that nobody wants, and the fetcher is busy with a tile that nobody wants either. So we throw everything away. The queue is emptied, the fetcher starts from stage 0, and from now on it uses the other map, beginning with its column 0.</p>
+
+
+<figure class="listing" id="lst-enters7"><figcaption><span><b>Listing 7.2</b> When does the window begin?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/07_screen.rb#L49-L50">07_screen.rb</a></figcaption><pre data-lang="ruby" data-start="49"><code>    enters_window &lt;= drawing &amp; control[5] &amp; reached &amp; ~in_window &amp;
+                     (drop == 0) &amp; (left != 0) &amp; (position == wx + 1)</code></pre></figure>
+
+
+<p><code>reached</code> becomes 1 when the picture has come down to line <code>wy</code>, and stays 1 until the end of the picture. <code>in_window</code> is 1 for the rest of the line once we’ve changed over. In the tick with <code>enters_window</code>, <code>left</code> and <code>stage</code> go to 0.</p>
+<p>The window counts its own rows, in <code>window_row</code>. It only counts lines in which it was really shown. So if a program hides the window for a while in the middle of the picture, it goes on afterwards where it stopped.</p>
+<p>While the queue is empty the panel waits, and that takes six ticks and one for the change. A line with a window takes 181 ticks instead of 174.</p>
+<h2 id="eight-dots-to-the-left-of-the-glass"><span class="number">7.3</span> Eight dots to the left of the glass</h2>
+<p>Why 174? In the last chapter it was 166. There’s another change here, and it’s the reason for the 7 in <code>wx</code>.</p>
+<p>Suppose that something comes in from the left edge, so that only a part of it can be seen. For the window it isn’t important, but in Part IV there will be figures that walk into the picture. The easiest way to handle this is to let the line begin eight dots earlier, off the glass. Whatever begins there is worked out as usual, only the panel isn’t told.</p>
+
+
+<figure class="listing" id="lst-offglass7"><figcaption><span><b>Listing 7.3</b> The first eight positions aren’t shown.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/07_screen.rb#L52">07_screen.rb</a></figcaption><pre data-lang="ruby" data-start="52"><code>    shown &lt;= moves &amp; (drop == 0) &amp; (position &gt; 7)</code></pre></figure>
+
+
+<p>So <code>position</code> 8 is the first dot that you can see. A line takes 6 ticks for the first tile and 168 for the dots, which is 174. (The documents about the real machine say 172. It loses two ticks less at the beginning. We’ll leave it at that.)</p>
+<h2 id="the-score"><span class="number">7.4</span> The score</h2>
+<p>For the lab we need letters. We take the font from <a href="../../apple-ii/">Volume 4</a> and make a tile out of each letter. The numbers go into the second map.</p>
+<figure id="fig-window7"><img src="../images/07_window.png" alt="A window with its corner in the middle of the sky." style="width:50%" loading="lazy"><figcaption><b>Figure 7.1</b> A window with its corner in the middle of the sky.</figcaption></figure>
+<p>It covers everything below and to the right, because it doesn’t have a width. For the score we put it at the bottom, with <code>wy</code> at 128 and <code>wx</code> at 7.</p>
+<figure id="fig-status7"><img src="../images/07_status.png" alt="Two rows for the score. The landscape can move behind it without disturbing it." style="width:50%" loading="lazy"><figcaption><b>Figure 7.2</b> Two rows for the score. The landscape can move behind it without disturbing it.</figcaption></figure>
+<h2 id="exercises"><span class="number">7.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-7-1"><p><a href="#ex-7-1" class="exercise-number">7.1</a> Which value of <code>control</code> switches on the picture, the background and a window with the second map, and counts the tiles from <code>0000</code>?</p>
+</div><div class="exercise" id="ex-7-2"><p><a href="#ex-7-2" class="exercise-number">7.2</a> With <code>control[4]</code> at 0, where does tile <code>05</code> begin, and tile <code>85</code>?</p>
+</div><div class="exercise" id="ex-7-3"><p><a href="#ex-7-3" class="exercise-number">7.3</a> Where’s the window if <code>wx</code> is 7 and <code>wy</code> is 144?</p>
+</div><div class="exercise" id="ex-7-4"><p><a href="#ex-7-4" class="exercise-number">7.4</a> In a game the window has a row for the score at the bottom. How many rows of the background are hidden, and how many of the 18 have to be drawn at all?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-7-5"><p><a href="#ex-7-5" class="exercise-number">7.5</a> How does the time for a line depend on <code>wx</code>? Measure it for a window in the first column, in the middle, in the last column and beyond it.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-7-6"><p><a href="#ex-7-6" class="exercise-number">7.6</a> Can the score be at the <em>top</em> of the glass, with this kind of window? What would you need?</p>
+</div><div class="exercise" id="ex-7-7"><p><a href="#ex-7-7" class="exercise-number">7.7</a> Why does the circuit throw away the tile that it’s just fetching, instead of finishing it?</p>
+</div></div>

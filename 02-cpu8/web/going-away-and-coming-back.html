@@ -1,0 +1,219 @@
+<p>Suppose a program has to work out a remainder in three different places. You could write out the same instructions three times. It would work, but the program would be longer, and if you found a mistake you’d have to mend it three times.</p>
+<p>It would be better to write the instructions once, and jump to them from wherever they’re needed. Going there is easy. The hard part is coming back. When the piece of program is finished, it has to jump to the instruction after the one that jumped to it, and that’s in a different place each time.</p>
+<p>A piece of program like this is called a <em>subroutine</em>, and in <a href="../../digital-logic/a-pile-of-plates/">Chapter 18 of Volume 1</a> we saw how to come back from one. Before you go, put the return address on a stack. When you’ve finished, take the top number off the stack and jump there. If one subroutine uses another, there are two addresses on the stack, and they come off in the right order, last in, first out.</p>
+<p>There we built a stack from registers. A processor usually keeps its stack in the ordinary memory, where there’s more room, and only the pointer to the top of it is a register.</p>
+<h2 id="two-instructions"><span class="number">12.1</span> Two instructions</h2>
+<div class="table-wrap" id="tab-calls"><table>
+<caption><b>Table 12.1</b> Going and coming back.</caption><thead>
+<tr>
+<th scope="col">Name</th>
+<th scope="col">Bytes</th>
+<th scope="col">What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CALL</code> <em>place</em></td>
+<td><code>C0</code> <em>b</em></td>
+<td>Put the address of the next instruction on the stack, and jump to box <em>b</em></td>
+</tr>
+<tr>
+<td><code>RET</code></td>
+<td><code>D0</code></td>
+<td>Take an address off the stack and jump there</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Going to a subroutine is known as <em>calling</em> it, and coming back from it as <em>returning</em>.</p>
+<p>There’s a new register, the <em>stack pointer</em> or <code>sp</code>. After a reset it holds <code>FF</code>. The stack begins at box <code>00FF</code> and grows <em>downwards</em>: each call writes in the box that <code>sp</code> points at and then takes 1 from <code>sp</code>. A return adds 1 to <code>sp</code> and reads the box it points at then.</p>
+<p>Why downwards? Programs and their numbers usually start at the bottom of a memory, and the stack starts at the top. Each can grow towards the other, and neither needs to know in advance how much room the other will want.</p>
+<h2 id="in-circt"><span class="number">12.2</span> In circt</h2>
+<p>Two new states, <code>push</code> (8) and <code>pop</code> (9). In push, the memory gets <code>sp</code> as the address and the PC as the byte to write. In pop it gets <code>sp + 1</code>.</p>
+<p>Which address do we have to save? The one after the call. Our PC has moved past both bytes of the call by the time we get to push, so it’s exactly right.</p>
+
+
+<figure class="listing" id="lst-link"><figcaption><span><b>Listing 12.1</b> Writing the return address, or A.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/12_cpu.rb#L124">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="124"><code>    mem_data_out &lt;= mux(state == PUSH, pc[7..0], acc)</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-sp"><figcaption><span><b>Listing 12.2</b> The stack pointer goes down in push and up in pop.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/12_cpu.rb#L148">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="148"><code>    sp &lt;= mux(state == PUSH, sp - 1, mux(state == POP, sp + 1, sp))</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-target12"><figcaption><span><b>Listing 12.3</b> After a return, the place to jump to is in the data register.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/12_cpu.rb#L107">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="107"><code>    target &lt;= mux(returns, data, mux(length == 3, cat(op1, op2), box))</code></pre></figure>
+
+
+<p>After that a call and a return are both jumps. They go to execute, and <code>load_pc</code> does the rest.</p>
+<h2 id="two-calls"><span class="number">12.3</span> Two calls</h2>
+<p>Here’s a program whose main part calls <code>outer</code>, which calls <code>inner</code>.</p>
+<pre data-lang="out"><code>0000  C0 03     CALL outer
+0002  F0        HLT
+0003  C0 06     outer:  CALL inner
+0005  D0        RET
+0006  A0 77     inner:  LDI 0x77
+0008  D0        RET</code></pre>
+<p>And here are the interesting rows from the log.</p>
+<pre data-lang="out"><code>  4 push      W 00FF 02  A=00 Z=0
+  9 push      W 00FE 05  A=00 Z=0
+ 13 operand1  R 0007 77  A=00 Z=0
+ 17 pop       R 00FE 05  A=77 Z=0
+ 21 pop       R 00FF 02  A=77 Z=0
+ 23 fetch     R 0002 F0  A=77 Z=0</code></pre>
+<p>The first call saves 2, which is where the <code>HLT</code> is. The second saves 5, the address of the <code>RET</code> in <code>outer</code>. They’re taken off in the opposite order: first 5, back in <code>outer</code>, and then 2, back at the beginning.</p>
+<p>After the program has finished, boxes <code>FE</code> and <code>FF</code> still hold 5 and 2. Popping a number doesn’t rub it out. It only moves the pointer. The next call will write over it.</p>
+<p>Notice that <code>inner</code> left <code>77</code> in A, and the main program has it when both subroutines have returned. That’s the simplest way for a subroutine to give back an answer.</p>
+<h2 id="when-the-stack-goes-wrong"><span class="number">12.4</span> When the stack goes wrong</h2>
+<p>What if there’s a <code>RET</code> when nothing is on the stack? Then <code>sp</code> is <code>FF</code>, and adding 1 would make it 0, and the processor would jump to whatever number is in box 0. It would be a disaster that’s very hard to track down. And what if calls go on and on, and never return? Then <code>sp</code> goes down through the whole page, over all the numbers and the program.</p>
+<p>We’ll stop the machine in both cases.</p>
+
+
+<figure class="listing" id="lst-refuse"><figcaption><span><b>Listing 12.4</b> Refusing a call or return that can’t be right.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/12_cpu.rb#L86-L87">12_cpu.rb</a></figcaption><pre data-lang="ruby" data-start="86"><code>    refuse = (calls &amp; (sp == 0)) | (returns &amp; (sp == 0xff))
+    work = mux(stops | refuse, HALT,</code></pre></figure>
+
+
+<p>If <code>sp</code> is 0, a call isn’t obeyed and the processor halts. The same happens to a return when <code>sp</code> is <code>FF</code>. The lab <code>12_stack.rb</code> tries both.</p>
+<pre data-lang="out"><code>RET alone stops after 3 cycles
+255 calls went on the stack, the last in box 1</code></pre>
+<p>It doesn’t solve the whole problem. The stack would have run over the boxes from <code>02</code> to <code>0F</code>, and the program at <code>20</code>, long before <code>sp</code> got to 0. The machine can’t know which boxes you’re using. You still have to know how deep your calls go.</p>
+<h2 id="only-one-byte"><span class="number">12.5</span> Only one byte</h2>
+<p>There’s something odd about these instructions. An address has sixteen bits, but a <code>CALL</code> has only one byte of address, and it saves only one byte of the PC. The table in the last section showed <code>02</code> and <code>05</code> where you might have expected <code>0002</code> and <code>0005</code>.</p>
+<p>If everything is in the first page it makes no difference. But look what happens when a program in page 1 calls a subroutine. <code>far</code> is at <code>0110</code>, and calls <code>back</code>, which is at <code>0040</code>.</p>
+<pre data-lang="out"><code>0000 0110 0040 0012</code></pre>
+<p>Those are the addresses of the instructions that were fetched. The call at <code>0110</code> should return to <code>0112</code>. It returns to <code>0012</code>, because the <code>01</code> was never saved.</p>
+<p>We could mend it by saving two bytes. But CPU8 does it like this, and we’ve promised to do the same. It’s the sort of thing you find in real processors: a decision that saved some hardware, made sense at the time, and caught people out for years afterwards. What you can do is write it down, so that programmers know: <strong>calls and subroutines must be in page 0.</strong> The large program in Part V has its instructions in page 4, so it can’t use subroutines at all, and you’ll see what we do about it.</p>
+<h2 id="the-finished-processor"><span class="number">12.6</span> The finished processor</h2>
+<p>That was the last instruction. <a href="#tab-all">Table 12.2</a> has them all.</p>
+<div class="table-wrap" id="tab-all"><table>
+<caption><b>Table 12.2</b> The complete instruction set.</caption><thead>
+<tr>
+<th scope="col">Name</th>
+<th scope="col">Bytes</th>
+<th scope="col">Cycles</th>
+<th scope="col">Changes <code>z</code>?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NOP</code></td>
+<td><code>00</code></td>
+<td>3</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>LDA</code> <em>box</em></td>
+<td><code>1</code><em>n</em></td>
+<td>4</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>LDA</code> <em>box</em></td>
+<td><code>11</code> <em>b</em></td>
+<td>5</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>LDA (</code><em>p</em><code>, </code><em>s</em><code>)</code></td>
+<td><code>10</code> <em>p</em> <em>s</em></td>
+<td>8</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>STA</code> <em>box</em></td>
+<td><code>2</code><em>n</em></td>
+<td>3</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>STA</code> <em>box</em></td>
+<td><code>21</code> <em>b</em></td>
+<td>4</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>STA (</code><em>p</em><code>, </code><em>s</em><code>)</code></td>
+<td><code>20</code> <em>p</em> <em>s</em></td>
+<td>7</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>ADD</code>, <code>SUB</code>, <code>AND</code>, <code>OR</code>, <code>XOR</code> <em>box</em></td>
+<td><code>3</code><em>n</em> to <code>7</code><em>n</em></td>
+<td>4</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>DIV</code> <em>box</em></td>
+<td><code>E</code><em>n</em></td>
+<td>4</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>MUL</code> <em>box</em></td>
+<td><code>F1</code> <em>b</em></td>
+<td>5</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>CMP</code> <em>box</em></td>
+<td><code>F3</code> <em>b</em></td>
+<td>5</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>NOT</code></td>
+<td><code>F2</code></td>
+<td>3</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>LDI</code> <em>number</em></td>
+<td><code>A0</code> <em>b</em></td>
+<td>4</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>short jumps</td>
+<td><code>8</code><em>n</em>, <code>9</code><em>n</em>, <code>B</code><em>n</em></td>
+<td>3</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>JZ</code>, <code>JMP</code>, <code>JNZ</code> <em>place</em></td>
+<td><code>F8</code>, <code>F9</code>, <code>FA</code> <em>h</em> <em>l</em></td>
+<td>5</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>CALL</code> <em>place</em></td>
+<td><code>C0</code> <em>b</em></td>
+<td>5</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>RET</code></td>
+<td><code>D0</code></td>
+<td>4</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>HLT</code></td>
+<td><code>F0</code></td>
+<td>2</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The file <code>12_cpu.rb</code> is about 150 lines long. Eighty lines of it were there in <a href="../the-first-processor/">Chapter 5</a>, and nothing has been thrown away since. Print it out and read it from beginning to end. There should be no line that you can’t explain.</p>
+<h2 id="exercises"><span class="number">12.7</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-12-1"><p><a href="#ex-12-1" class="exercise-number">12.1</a> Follow the program in this chapter and write down <code>sp</code> after each push and pop.</p>
+</div><div class="exercise" id="ex-12-2"><p><a href="#ex-12-2" class="exercise-number">12.2</a><code>inner</code> returns with <code>77</code> in A. What would the main program find in A if <code>outer</code> had an <code>LDI 1</code> just before its <code>RET</code>?</p>
+</div><div class="exercise" id="ex-12-3"><p><a href="#ex-12-3" class="exercise-number">12.3</a> A subroutine starts at <code>0050</code> and calls another at <code>0060</code>, which calls a third at <code>0070</code>. How many boxes of stack do they need at the most?</p>
+</div><div class="exercise" id="ex-12-4"><p><a href="#ex-12-4" class="exercise-number">12.4</a> How long does it take to call a subroutine that does nothing but return?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-12-5"><p><a href="#ex-12-5" class="exercise-number">12.5</a> Turn your program from <a href="../doing-more-with-the-alu/#ex-10-5">Exercise 10.5</a> into a subroutine, and use it to find the remainders of 200, 100 and 50 divided by 7.</p>
+</div><div class="exercise" id="ex-12-6"><p><a href="#ex-12-6" class="exercise-number">12.6</a> A subroutine that uses box 5 can upset a program that’s using box 5 for something else. Show it happening. What could programmers agree on, to prevent it?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-12-7"><p><a href="#ex-12-7" class="exercise-number">12.7</a> Make calls and returns work anywhere, with two bytes on the stack. How many more states do you need? How will the call say where to go?</p>
+</div><div class="exercise" id="ex-12-8"><p><a href="#ex-12-8" class="exercise-number">12.8</a> Give programs a way of using the stack for their own numbers: <code>PSH</code>, which puts A on the stack, and <code>PUL</code>, which takes it off again. Use the opcodes <code>F6</code> and <code>F7</code>.</p>
+</div></div>

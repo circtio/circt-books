@@ -1,0 +1,126 @@
+<p>In <a href="../boxes-that-hold-addresses/">Chapter 11</a> our processor took 63 cycles for each byte of a list that it added up, and the scanner from <a href="../../digital-logic/">Volume 1</a> needed only 2. So why not let the scanner do it? The processor can tell it where the list is, and get the answer when it’s ready.</p>
+<p>A device that works for a processor, and is controlled by it, is called a <em>peripheral</em>.</p>
+<h2 id="a-mailbox"><span class="number">15.1</span> A mailbox</h2>
+<p>The processor has to tell the scanner three things: which page the list is in, where in that page it starts, and how long it is. Then it has to say “go”. Later it has to ask “are you finished?” and “what’s the answer?”</p>
+<p>All of that can be done with loads and stores, just as with the screen. We’ll give the scanner five addresses.</p>
+<div class="table-wrap" id="tab-mailbox"><table>
+<caption><b>Table 15.1</b> The scanner’s addresses.</caption><thead>
+<tr>
+<th scope="col">Address</th>
+<th scope="col">Writing to it</th>
+<th scope="col">Reading from it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0F80</code></td>
+<td>sets the page</td>
+<td></td>
+</tr>
+<tr>
+<td><code>0F81</code></td>
+<td>sets the first box</td>
+<td></td>
+</tr>
+<tr>
+<td><code>0F82</code></td>
+<td>sets the count</td>
+<td></td>
+</tr>
+<tr>
+<td><code>0F83</code></td>
+<td>starts the scanner</td>
+<td>1 if it’s busy, 0 if not</td>
+</tr>
+<tr>
+<td><code>0F84</code></td>
+<td></td>
+<td>the total</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Between the processor’s wires and the scanner’s pins we need a small circuit that keeps the three numbers and does the address decoding. We’ll call it a mailbox.</p>
+
+
+<figure class="listing" id="lst-mailbox"><figcaption><span><b>Listing 15.1</b> The mailbox: what it recognises and what it answers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/15_shared.rb#L21-L26">15_shared.rb</a></figcaption><pre data-lang="ruby" data-start="21"><code>  behavior do
+    mine &lt;= (address &gt;= lit(0x0f80, width: 16)) &amp;
+            (address &lt; lit(0x0f88, width: 16))
+    go &lt;= writing &amp; (address == lit(0x0f83, width: 16))
+    answer &lt;= mux(address[2..0] == 3, busy, total)
+  end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-mailbox-regs"><figcaption><span><b>Listing 15.2</b> Three registers that a program can write to.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/15_shared.rb#L30-L32">15_shared.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>    page &lt;= mux(writing &amp; (address == lit(0x0f80, width: 16)), byte, page)
+    base &lt;= mux(writing &amp; (address == lit(0x0f81, width: 16)), byte, base)
+    count &lt;= mux(writing &amp; (address == lit(0x0f82, width: 16)), byte, count)</code></pre></figure>
+
+
+<p><code>mine</code> is 1 for the eight addresses from <code>0F80</code> to <code>0F87</code>. <code>go</code> is 1 for just one cycle, when the processor writes to <code>0F83</code>. It doesn’t matter what is written there. It’s the writing that counts.</p>
+<p><code>answer</code> looks only at the last three bits of the address: 3 means <code>busy</code>, and anything else gives the total. (The other addresses would give the total too. That’s harmless, though it might puzzle somebody.)</p>
+<h2 id="who-gets-the-memory"><span class="number">15.2</span> Who gets the memory?</h2>
+<p>Now there are two who want to use the memory: the processor for its instructions, and the scanner for its list. The memory can only show one box at a time. In <a href="../../digital-logic/">Volume 1</a> the scanner had a <code>ready</code> input, so that it could be kept waiting, and here’s where we need it.</p>
+<p>Who should wait? Our processor has no way of waiting, so it will have to be the scanner. But that turns out not to be so bad. Look at any of our logs. In decode and execute the processor doesn’t use the memory at all. About a third of all cycles are free, and the scanner can have those.</p>
+
+
+<figure class="listing" id="lst-arbiter"><figcaption><span><b>Listing 15.3</b> Sharing the memory.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/15_shared.rb#L92-L97">15_shared.rb</a></figcaption><pre data-lang="ruby" data-start="92"><code>    using &lt;= (reading | writing) &amp; ~mine
+    free &lt;= ~using
+    store_address &lt;= mux(using, address, cat(page, slot))
+    store_write &lt;= writing &amp; ~mine
+    to_cpu &lt;= mux(mine, answer, from_memory)
+    wide_count &lt;= count</code></pre></figure>
+
+
+<p><code>using</code> is 1 when the processor is reading or writing and it isn’t talking to the mailbox. Then the memory gets the processor’s address. Otherwise the scanner’s address goes to the memory, and the scanner is told that the byte is <code>ready</code>. The scanner’s address has two parts: the page from the mailbox, and the box number from the scanner itself.</p>
+<p>Using the memory in the cycles when the processor doesn’t is called <em>cycle stealing</em>. It’s an odd name, because the processor doesn’t lose anything.</p>
+<h2 id="the-program"><span class="number">15.3</span> The program</h2>
+
+
+<figure class="listing" id="lst-ask"><figcaption><span><b>Listing 15.4</b> Asking the scanner to do the work.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/02-cpu8/labs/15_helper.rb#L9-L27">15_helper.rb</a></figcaption><pre data-lang="ruby" data-start="9"><code>  start:  LDI 0x03          ; the list is in page 3,
+          STA (io, page)
+          LDI 0x00          ; starting in its box 0,
+          STA (io, base)
+          LDI 100           ; and it's 100 bytes long
+          STA (io, count)
+          STA (io, go)
+  wait:   LDA (io, go)
+          JNZ wait
+          LDA (io, sum)
+          STA total
+          HLT
+
+  io:     BYTES 0x0f
+  page:   BYTES 0x80
+  base:   BYTES 0x81
+  count:  BYTES 0x82
+  go:     BYTES 0x83
+  sum:    BYTES 0x84</code></pre></figure>
+
+
+<p>After the setting up, look at the two lines at <code>wait</code>. The program reads <code>0F83</code> again and again until it gets a 0. Asking over and over like this is called <em>polling</em>. It’s the simplest way of waiting for something, and the most wasteful, because the processor can do nothing else in the meantime.</p>
+<p>The six bytes at the end are used as pointers. <code>(io, page)</code> means “the address whose halves are in the boxes <code>io</code> and <code>page</code>”, and those boxes hold <code>0F</code> and <code>80</code>. A program can have as many pointers lying around as it likes.</p>
+<h2 id="was-it-worth-it"><span class="number">15.4</span> Was it worth it?</h2>
+<p>The list is the numbers from 1 to 100. Their sum is 5050, which leaves 186 in a byte.</p>
+<pre data-lang="out"><code>total 186, 332 cycles
+100 bytes taken, in cycles 47 to 305
+the first few: 47 52 53 55 58 60 65 66 68 71 73 78</code></pre>
+<p>And here’s the same list added up by the program from <a href="../boxes-that-hold-addresses/">Chapter 11</a>, with no help.</p>
+<pre data-lang="out"><code>total 186, 6331 cycles</code></pre>
+<p>It’s nineteen times quicker with the scanner’s help. The first 46 cycles go into telling the scanner what to do, and the rest is nearly all waiting.</p>
+<p>Look at the cycles in which the scanner took a byte: 47, 52, 53, 55, 58, 60. They’re the holes between the processor’s trips to the memory. The scanner got a byte about every 2.6 cycles. And what was the processor doing, all that time? It was going round its little loop, asking whether the scanner had finished. If it had halted, the scanner would have had the memory all to itself.</p>
+<h2 id="things-that-could-go-wrong"><span class="number">15.5</span> Things that could go wrong</h2>
+<p><em>Asking too soon.</em> The program writes to <code>0F83</code> and then reads it. If <code>busy</code> took a few cycles to become 1, the program might read a 0, conclude that the scanner had finished, and pick up an old total. Our scanner is busy from the very next clock edge, and the read comes several cycles later, so it’s all right. But you have to check it, and you’d have to check it again if you changed either of them.</p>
+<p><em>Asking for too much.</em> The list has to be within one page, because the scanner’s address counter has eight bits. A list that starts at <code>03F0</code> and has 100 bytes goes back to <code>0300</code> when it reaches the end. The scanner is doing just what it was built to do. The programmer has to know.</p>
+<p><em>Changing the list while it’s being added.</em> The processor could write to page 3 while the scanner is working. Then nobody can say what the total will be.</p>
+<p>These are agreements between a program and a circuit, and nothing in the wires enforces them. When you build a peripheral, write its rules next to its table of addresses.</p>
+<h2 id="exercises"><span class="number">15.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-15-1"><p><a href="#ex-15-1" class="exercise-number">15.1</a> How many bytes would a list need before it’s worth using the scanner? (Use the 63 cycles per byte from <a href="../boxes-that-hold-addresses/">Chapter 11</a>.)</p>
+</div><div class="exercise" id="ex-15-2"><p><a href="#ex-15-2" class="exercise-number">15.2</a> The polling loop has two instructions. How many cycles does it take to go round, and in how many of them is the memory free? Remember that reading <code>0F83</code> doesn’t use the memory.</p>
+</div><div class="exercise" id="ex-15-3"><p><a href="#ex-15-3" class="exercise-number">15.3</a> What happens if the program writes a 0 as the count? Look back at what the scanner does with a bad count in <a href="../../digital-logic/putting-someone-in-charge/">Volume 1, Chapter 19</a>.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-15-4"><p><a href="#ex-15-4" class="exercise-number">15.4</a> Change the list so that it begins at <code>03F0</code>, and explain the total.</p>
+</div><div class="exercise" id="ex-15-5"><p><a href="#ex-15-5" class="exercise-number">15.5</a> Put twenty <code>NOP</code>s before <code>wait</code>. Is the program slower or faster? Why?</p>
+</div><div class="exercise" id="ex-15-6"><p><a href="#ex-15-6" class="exercise-number">15.6</a> Ask the scanner for two lists, one after another, and add the totals.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-15-7"><p><a href="#ex-15-7" class="exercise-number">15.7</a> Let the scanner have the memory whenever it wants, and make the <em>processor</em> wait. What must the processor be able to do? (That’s the subject of the next chapter.) When would this be a bad idea?</p>
+</div><div class="exercise" id="ex-15-8"><p><a href="#ex-15-8" class="exercise-number">15.8</a> Design a peripheral that copies a list from one page to another. It needs to write to the memory as well as read. What goes in its mailbox?</p>
+</div></div>

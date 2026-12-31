@@ -1,0 +1,171 @@
+<p>An instruction has to become a number before a circuit can do anything with it. In this chapter we see how, and write an assembler.</p>
+<p>In the processors of the earlier volumes an instruction had one, two or three bytes, and you had to read the first to know how many there were. In RISC-V each instruction is one word. The next one is always four bytes further on. For a processor that wants to fetch an instruction before it has understood the one in front of it, that makes all the difference.</p>
+<h2 id="six-shapes"><span class="number">3.1</span> Six shapes</h2>
+<p>A word has 32 bits. Three registers take five each, because there are 32 of them. That leaves 17 bits to say what to do, which is more than enough. If there’s a number in the instruction instead of a register, it gets the free places. There are six ways of dividing the word.</p>
+<div class="table-wrap" id="tab-shapes3"><table>
+<caption><b>Table 3.1</b> The six shapes. The numbers in the first line are the places of the bits.</caption><thead>
+<tr>
+<td></td>
+<th scope="col">31–25</th>
+<th scope="col">24–20</th>
+<th scope="col">19–15</th>
+<th scope="col">14–12</th>
+<th scope="col">11–7</th>
+<th scope="col">6–0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>r</td>
+<td>f7</td>
+<td>rs2</td>
+<td>rs1</td>
+<td>f3</td>
+<td>rd</td>
+<td>op</td>
+</tr>
+<tr>
+<td>i</td>
+<td>number 11–5</td>
+<td>number 4–0</td>
+<td>rs1</td>
+<td>f3</td>
+<td>rd</td>
+<td>op</td>
+</tr>
+<tr>
+<td>s</td>
+<td>number 11–5</td>
+<td>rs2</td>
+<td>rs1</td>
+<td>f3</td>
+<td>number 4–0</td>
+<td>op</td>
+</tr>
+<tr>
+<td>b</td>
+<td>number 12, 10–5</td>
+<td>rs2</td>
+<td>rs1</td>
+<td>f3</td>
+<td>number 4–1, 11</td>
+<td>op</td>
+</tr>
+<tr>
+<td>u</td>
+<td>number 31–25</td>
+<td>24–20</td>
+<td>19–15</td>
+<td>14–12</td>
+<td>rd</td>
+<td>op</td>
+</tr>
+<tr>
+<td>j</td>
+<td>number 20, 10–5</td>
+<td>4–1, 11</td>
+<td>19–15</td>
+<td>14–12</td>
+<td>rd</td>
+<td>op</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>op</code>, the lowest seven bits, says what kind of instruction it is and so which shape it has. <code>rd</code> is the register for the result, with d for <em>destination</em>. <code>rs1</code> and <code>rs2</code> are the ones that are read, with s for <em>source</em>. Now look down the columns. Whatever the shape, <code>rs1</code> is always in the same place, and so are <code>rs2</code> and <code>rd</code>. A circuit can read the registers before it knows which instruction it has. If it turns out that one wasn’t needed, nothing is lost.</p>
+<p><code>f3</code> and <code>f7</code> tell apart the instructions that have the same <code>op</code>. <code>add</code> and <code>sub</code> have the same <code>op</code> and the same <code>f3</code>, and differ in a single bit of <code>f7</code>.</p>
+<h2 id="shuffled-bits"><span class="number">3.2</span> Shuffled bits</h2>
+<p>The numbers look odd. In the b shape, bit 11 sits at the lower end, next to <code>op</code>, and in the j shape everything is mixed up. There’s a reason, and it only makes sense if you think of the circuit. The sign is always bit 31 of the word, for every shape. Bits 10 to 5 of the number are always at 30 to 25. For each bit of the result there are only two or three places in the instruction that it can come from, so it takes a small multiplexer. A program that assembles has to shuffle a little more. It does that once, and the circuit does it in every tick.</p>
+<p>A branch always goes to an even address, so bit 0 of its distance is always 0 and there’s no need to write it down. That’s why b and j begin with bit 1. With 12 bits a branch reaches 4K in either direction, and with 20 a <code>jal</code> reaches 1M.</p>
+<div class="example" id="exm-add3"><p class="title"><b>Example 3.1</b> One by hand</p>
+<p><code>add a2, a0, a1</code> has the shape r. The chart says <code>op</code> is <code>0110011</code>, <code>f3</code> is 0 and <code>f7</code> is 0. <code>a2</code> is register 12, <code>a0</code> is 10 and <code>a1</code> is 11.</p>
+<blockquote>
+<p>0000000 01011 01010 000 01100 0110011</p>
+</blockquote>
+<p>In groups of four that’s <code>0000 0000 1011 0101 0000 0110 0011 0011</code>, or <code>00b50633</code>.</p>
+</div>
+<h2 id="the-assembler"><span class="number">3.3</span> The assembler</h2>
+<p>Our chart in Ruby has a row for each instruction, with the shape, the <code>op</code>, <code>f3</code> and <code>f7</code>.</p>
+
+
+<figure class="listing" id="lst-chart3"><figcaption><span><b>Listing 3.1</b> A few rows of the chart.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/02_chart.rb#L4-L9">02_chart.rb</a></figcaption><pre data-lang="ruby" data-start="4"><code>  # Two registers and a place for the result
+  'add'   =&gt; [:r, 0x33, 0, 0x00], 'sub'  =&gt; [:r, 0x33, 0, 0x20],
+  'sll'   =&gt; [:r, 0x33, 1, 0x00], 'slt'  =&gt; [:r, 0x33, 2, 0x00],
+  'sltu'  =&gt; [:r, 0x33, 3, 0x00], 'xor'  =&gt; [:r, 0x33, 4, 0x00],
+  'srl'   =&gt; [:r, 0x33, 5, 0x00], 'sra'  =&gt; [:r, 0x33, 5, 0x20],
+  'or'    =&gt; [:r, 0x33, 6, 0x00], 'and'  =&gt; [:r, 0x33, 7, 0x00],</code></pre></figure>
+
+
+<p>A helper puts pieces next to each other, and then each shape is one line. Compare them with the table.</p>
+
+
+<figure class="listing" id="lst-pack3"><figcaption><span><b>Listing 3.2</b> <code>pack</code> takes pairs: a value, and how many bits of it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/03_asm.rb#L7-L12">03_asm.rb</a></figcaption><pre data-lang="ruby" data-start="7"><code># Put pieces of a number next to each other: [value, how many bits]
+def pack(*pieces)
+  pieces.reduce(0) do |sum, (value, bits)|
+    (sum &lt;&lt; bits) | (value &amp; ((1 &lt;&lt; bits) - 1))
+  end
+end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-shapes3"><figcaption><span><b>Listing 3.3</b> The six shapes as lambdas. <code>&gt;&gt;</code> brings the piece that we want to the right end.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/03_asm.rb#L16-L33">03_asm.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code>SHAPES = {
+  r: -&gt;(op, f3, f7, a, b, c) { pack([f7, 7], [c, 5], [b, 5], [f3, 3], [a, 5], [op, 7]) },
+  i: -&gt;(op, f3, _, a, b, c) { pack([c, 12], [b, 5], [f3, 3], [a, 5], [op, 7]) },
+  s: lambda do |op, f3, _, a, b, c|
+    pack([c &gt;&gt; 5, 7], [a, 5], [b, 5], [f3, 3], [c, 5], [op, 7])
+  end,
+  b: lambda do |op, f3, _, a, b, c|
+    pack([c &gt;&gt; 12, 1], [c &gt;&gt; 5, 6], [b, 5], [a, 5], [f3, 3], [c &gt;&gt; 1, 4], [c &gt;&gt; 11, 1], [op, 7])
+  end,
+  u: -&gt;(op, _, _, a, b, _) { pack([b, 20], [a, 5], [op, 7]) },
+  j: lambda do |op, _, _, a, b, _|
+    pack([b &gt;&gt; 20, 1], [b &gt;&gt; 1, 10], [b &gt;&gt; 11, 1], [b &gt;&gt; 12, 8], [a, 5], [op, 7])
+  end
+}
+SHAPES[:shift] = SHAPES[:r]
+
+def encode(name, a = 0, b = 0, c = 0)
+  shape, op, f3, f7 = CHART.fetch(name) { raise "there's no instruction #{name}" }</code></pre></figure>
+
+
+<p>The rest of the assembler works like the one in <a href="../../mos-6502/">Volume 3</a>. It goes through the text twice, once to find out where the labels are, and once to translate. We’ll only look at what’s new.</p>
+<p><code>%hi(…)</code> and <code>%lo(…)</code> cut a number into the 20 bits for <code>lui</code> and the 12 bits for <code>addi</code>. There’s a catch in it. <code>addi</code> takes its 12 bits as a number <em>with a sign</em>. If the upper one of them is 1, it doesn’t add but subtract, and the <code>lui</code> has to be larger by one to make up for it.</p>
+
+
+<figure class="listing" id="lst-hi3"><figcaption><span><b>Listing 3.4</b> Adding <code>800</code> before cutting does just that.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/03_asm.rb#L67-L68">03_asm.rb</a></figcaption><pre data-lang="ruby" data-start="67"><code>  when /^%hi\((.+)\)$/ then ((value($1, labels) + 0x800) &gt;&gt; 12) &amp; 0xfffff
+  when /^%lo\((.+)\)$/ then value($1, labels) &amp; 0xfff</code></pre></figure>
+
+
+<p>And there are shortcuts, for the special cases that we talked about in the last chapter.</p>
+
+
+<figure class="listing" id="lst-short3"><figcaption><span><b>Listing 3.5</b> Words that aren’t instructions. Each lambda gives back a list of real ones.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/03_asm.rb#L38-L57">03_asm.rb</a></figcaption><pre data-lang="ruby" data-start="38"><code>SHORTCUTS = {
+  'nop'  =&gt; -&gt;(*)     { [['addi', 'x0', 'x0', '0']] },
+  'mv'   =&gt; -&gt;(d, a)  { [['addi', d, a, '0']] },
+  'not'  =&gt; -&gt;(d, a)  { [['xori', d, a, '-1']] },
+  'neg'  =&gt; -&gt;(d, a)  { [['sub', d, 'x0', a]] },
+  'seqz' =&gt; -&gt;(d, a)  { [['sltiu', d, a, '1']] },
+  'snez' =&gt; -&gt;(d, a)  { [['sltu', d, 'x0', a]] },
+  'j'    =&gt; -&gt;(to)    { [['jal', 'x0', to]] },
+  'call' =&gt; -&gt;(to)    { [['jal', 'ra', to]] },
+  'jr'   =&gt; -&gt;(a)     { [['jalr', 'x0', a, '0']] },
+  'ret'  =&gt; -&gt;(*)     { [['jalr', 'x0', 'ra', '0']] },
+  'beqz' =&gt; -&gt;(a, to) { [['beq', a, 'x0', to]] },
+  'bnez' =&gt; -&gt;(a, to) { [['bne', a, 'x0', to]] },
+  'bltz' =&gt; -&gt;(a, to) { [['blt', a, 'x0', to]] },
+  'bgez' =&gt; -&gt;(a, to) { [['bge', a, 'x0', to]] },
+  'bgt'  =&gt; -&gt;(a, b, to) { [['blt', b, a, to]] },
+  'ble'  =&gt; -&gt;(a, b, to) { [['bge', b, a, to]] },
+  'la'   =&gt; -&gt;(d, to) { [['lui', d, "%hi(#{to})"], ['addi', d, d, "%lo(#{to})"]] },
+  'li'   =&gt; lambda do |d, n|
+    n = Integer(n)</code></pre></figure>
+
+
+<p><code>li</code> loads any number and becomes one or two instructions, depending on its size. <code>la</code> loads the address of a label and always becomes two. So <code>li a0, 1000000</code> turns into <code>lui a0, 0xf4</code> and <code>addi a0, a0, 0x240</code>.</p>
+<h2 id="exercises"><span class="number">3.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-3-1"><p><a href="#ex-3-1" class="exercise-number">3.1</a> Translate <code>sub t0, t1, t2</code> and <code>addi sp, sp, -16</code> by hand. <code>t0</code> is register 5, and <code>sp</code> is register 2.</p>
+</div><div class="exercise" id="ex-3-2"><p><a href="#ex-3-2" class="exercise-number">3.2</a> What is <code>00052503</code>? Begin with the lowest seven bits.</p>
+</div><div class="exercise" id="ex-3-3"><p><a href="#ex-3-3" class="exercise-number">3.3</a> What does the word <code>00000000</code> mean? And <code>ffffffff</code>? Why might it be a good idea that neither of them is an instruction?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-3-4"><p><a href="#ex-3-4" class="exercise-number">3.4</a> Write the opposite of the assembler: a function that turns a word into text. The model in the next chapter will need a part of it. Test it by translating the text back.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-3-5"><p><a href="#ex-3-5" class="exercise-number">3.5</a> A jump that’s further away than 1M can’t be done with one <code>jal</code>. How would you do it with the instructions that we have?</p>
+</div></div>

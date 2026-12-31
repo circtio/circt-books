@@ -1,0 +1,60 @@
+<p>Our caches have two ways with 4K each, and lines of 64 bytes. Why these numbers? So far we’ve only claimed that they’re good. In this chapter we measure.</p>
+<p>It would take a long time to build a dozen caches. We don’t have to. To know if there’d be a hit, one only needs the addresses, and a program that keeps a list of which lines are there. So we let the model of <a href="../multiply-and-divide/">Chapter 16</a> run a program and write down every address that it asks for. Then we play this list to as many caches as we like.</p>
+
+
+<figure class="listing" id="lst-lines23"><figcaption><span><b>Listing 23.1</b> A cache that has no data. It throws out the line that hasn’t been used for longest.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/23_size.rb#L16-L26">23_size.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code>  def look(at)
+    @asked += 1
+    number = at / @line
+    row = @rows[number % @rows.length]
+    return row.push(row.delete(number)) if row.include?(number)
+
+    @missed += 1
+    row.shift if row.length == @ways      # the one that hasn't been used for longest
+    row.push(number)
+  end
+</code></pre></figure>
+
+
+<p>For this we need a program that uses more memory than our small ones. <code>words</code> makes up a text of random words, sorts them into a table and counts how often each occurs.</p>
+<pre data-lang="out"><code>300000 instructions, 69147 numbers</code></pre>
+<h2 id="size-and-ways"><span class="number">23.1</span> Size and ways</h2>
+<pre data-lang="out"><code>  bytes      1 way     2 ways     4 ways   (numbers)
+    512     22.45%     18.30%     17.70%
+   1024     17.99%     14.54%     13.94%
+   2048     13.11%     10.77%     10.36%
+   4096      6.97%      5.65%      5.09%
+   8192      1.22%      0.70%      0.53%
+  16384      0.21%      0.21%      0.21%</code></pre>
+<p>These are the misses out of a hundred. If you double the size, you get fewer, but not evenly. Between 4096 and 8192 there’s a big step. That’s where the table of words fits in for the most part, and at 16,384 everything does. The few misses that are left are the first visits, and no size can avoid those.</p>
+<p>The second way helps at every size. The step from two to four is smaller. That’s typical, and it’s why two or four are common and 64 aren’t.</p>
+<p>For the instructions it looks different.</p>
+<pre data-lang="out"><code>  bytes      1 way     2 ways     4 ways   (instructions)
+    256      4.11%      4.28%      5.83%
+    512      0.00%      0.00%      0.00%
+   1024      0.00%      0.00%      0.00%
+   2048      0.00%      0.00%      0.00%</code></pre>
+<p>The inner loops of this program are so short that 512 bytes are enough for them. An operating system will look different, because it’s always in another place. And there’s something odd in the first line. With more ways it gets <em>worse</em>. If a loop is just a little longer than the cache, throwing out the line that hasn’t been used for longest is the worst that you can do. It’s always the one that you’ll need next.</p>
+<h2 id="lines"><span class="number">23.2</span> Lines</h2>
+<pre data-lang="out"><code>   line     missed   words to fetch   (numbers, 4096 bytes in 2 ways)
+      4      7.70%       5327
+     16      3.87%      10696
+     32      4.38%      24208
+     64      5.65%      62480
+    128      6.60%     146080
+    256      8.20%     362688</code></pre>
+<p>With longer lines you fetch the neighbors along with the word, and that’s good as long as they’re needed. But there are fewer lines then, and more is thrown out. For the numbers of this program, 16 bytes would be best.</p>
+<p>Is a miss the right thing to count, though? What we want to know is the time. A miss with 64 bytes takes six ticks until the first word and 16 for the words. With 16 bytes it’s six and four.</p>
+<div class="example" id="exm-cost23"><p class="title"><b>Example 23.1</b> Which line is best?</p>
+<p>69,147 visits. With 64 bytes, 5.65 % of them miss, which is 3905. Each costs about 22 ticks, together 86,000. With 16 bytes it’s 2674 misses with 10 ticks each, 27,000 in total. With 4 bytes, 5327 misses with 7 ticks make 37,000.</p>
+<p>So 16 bytes would be best here. But if the large memory took 100 ticks for the first word, it would be 453,000 against 278,000 against 538,000, and the difference would be much smaller. For instructions, which come one after another, long lines are always good.</p>
+</div>
+<p>We stay with 64 bytes for both. It’s a compromise. It’s what most processors use, and Linux expects something like it.</p>
+<h2 id="what-its-worth"><span class="number">23.3</span> What it’s worth</h2>
+<p>A table like this doesn’t tell you which cache to build. It tells you what you get for your gates. If the next step in size costs as much as a better multiplier, and your programs multiply all the time, the choice is easy. But you have to know your programs. For a cache that you’ve designed with <code>words</code>, a different one may be a bad surprise.</p>
+<h2 id="exercises"><span class="number">23.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-23-1"><p><a href="#ex-23-1" class="exercise-number">23.1</a> Repeat the calculation of <a href="#exm-cost23">Example 23.1</a> for lines of 32 bytes. And for a memory that takes 30 ticks for the first word.</p>
+</div><div class="exercise" id="ex-23-2"><p><a href="#ex-23-2" class="exercise-number">23.2</a> A cache has 95 percent hits. A hit takes 1 tick, a miss 30. How long does a visit take on average? And with 98 percent?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-23-3"><p><a href="#ex-23-3" class="exercise-number">23.3</a> Our cache in circt doesn’t throw out the line that hasn’t been used for longest. Its ways take turns. Change <code>Lines</code> so that it does the same. How much worse is it?</p>
+</div><div class="exercise" id="ex-23-4"><p><a href="#ex-23-4" class="exercise-number">23.4</a> Take a program of your own, for example the one with the long chains, and make the same tables.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-23-5"><p><a href="#ex-23-5" class="exercise-number">23.5</a> A loop goes through a list of 5000 bytes again and again, and the cache has 4096. How many misses are there with one way, and how many with four? Which rule for throwing out would be better?</p>
+</div><div class="exercise" id="ex-23-6"><p><a href="#ex-23-6" class="exercise-number">23.6</a> Many processors have a second cache behind the first, ten times as large and three times as slow. When does that pay, and why not simply make the first one larger?</p>
+</div></div>

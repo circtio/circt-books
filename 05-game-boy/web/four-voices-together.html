@@ -1,0 +1,86 @@
+<p>We have four voices. In this chapter they get a mixer and two loudspeakers, and with that the hardware of the console is complete. Then we’ll write a small piece of music for it.</p>
+<h2 id="one-circuit-48-addresses"><span class="number">29.1</span> One circuit, 48 addresses</h2>
+<p>The sound takes up <code>FF10</code> to <code>FF3F</code>. Every voice has five registers, one after another, so the number of the voice and the number of the register can be worked out from the address.</p>
+
+
+<figure class="listing" id="lst-who29"><figcaption><span><b>Listing 29.1</b> <code>who_is</code> has one bit for each voice.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/29_sound.rb#L60-L63">29_sound.rb</a></figcaption><pre data-lang="ruby" data-start="60"><code>    who_is = local(:who_is, case_select(from[7..0], {
+      **(0..4).to_h { |i| [i, 1] }, **(5..9).to_h { |i| [i, 2] },
+      **(10..14).to_h { |i| [i, 4] }, **(15..19).to_h { |i| [i, 8] }
+    }, default: lit(0, width: 4)), width: 4)</code></pre></figure>
+
+
+<p><code>**</code> puts the entries of one hash into another. This way the four groups are made by Ruby, and we don’t have to write 20 lines.</p>
+<h2 id="the-beats"><span class="number">29.2</span> The beats</h2>
+
+
+<figure class="listing" id="lst-beats29"><figcaption><span><b>Listing 29.2</b> A counter with three bits, and three beats taken from it.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/29_sound.rb#L79-L82">29_sound.rb</a></figcaption><pre data-lang="ruby" data-start="79"><code>    falls = local(:falls, slow_before &amp; ~slow, width: 1)
+    beat_length &lt;= falls &amp; ~beat[0]
+    beat_sweep &lt;= falls &amp; (beat[1..0] == 2)
+    beat_volume &lt;= falls &amp; (beat == 7)</code></pre></figure>
+
+
+<p><code>slow</code> is a bit of the timer’s long counter that falls 512 times in a second. <code>beat</code> counts from 0 to 7. The length gets every second one, the sweep every fourth, and the loudness one in eight. So the three never change in the same moment.</p>
+<h2 id="adding-up"><span class="number">29.3</span> Adding up</h2>
+<p>For mixing sounds you simply add. If two people talk, the air in your ear moves by the sum of both.</p>
+
+
+<figure class="listing" id="lst-mix29"><figcaption><span><b>Listing 29.3</b> The sum for one side. It’s used twice.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/29_sound.rb#L85-L92">29_sound.rb</a></figcaption><pre data-lang="ruby" data-start="85"><code>    side = lambda do |wires, volume|
+      levels = [one_level, two_level, three_level, four_level]
+      parts = levels.each_with_index.map do |level, i|
+        cat(lit(0, width: 2), level &amp; wires[i].replicate(4))
+      end
+      sum = parts.reduce { |a, b| (a + b)[5..0] }
+      (sum * (cat(lit(0, width: 1), volume) + 1)[3..0])[8..0]
+    end</code></pre></figure>
+
+
+<p><code>who</code> at <code>FF25</code> has eight switches: each voice can be on the left, on the right, on both sides, or nowhere. With headphones you can hear a monster coming from the left. <code>loud</code> at <code>FF24</code> has a volume for each side, from 0 to 7. The sum is multiplied by one more than that. It’s a multiplication with a small number, and circt makes the adders for it.</p>
+<p>Four voices with up to 15 give 60, and times 8 that’s 480, so the result has 9 bits. In the real console the levels are turned into voltages, and the adding is done by a few resistors.</p>
+<h2 id="the-finished-board"><span class="number">29.4</span> The finished board</h2>
+<p><code>29_board.rb</code> is the console with everything in it.</p>
+<figure id="fig-board29"><svg viewBox="-50.0 -18.0 596.4 196.0" width="707" height="232" role="img" aria-label="The Game Boy. All the parts in the middle are on the processor’s bus."><path d="M0.0,38.0 L0.0,66.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M0.0,66.0 L-2.4,60.5 L2.4,60.5 z" fill="#1b1b1b"></path><path d="M312.8,0.0 L330.6,0.0 L330.6,20.0 L348.4,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M348.4,20.0 L342.9,22.4 L342.9,17.6 z" fill="#1b1b1b"></path><path d="M312.8,40.0 L330.6,40.0 L330.6,20.0 L348.4,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M348.4,20.0 L342.9,22.4 L342.9,17.6 z" fill="#1b1b1b"></path><path d="M440.4,20.0 L478.4,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M478.4,20.0 L472.9,22.4 L472.9,17.6 z" fill="#1b1b1b"></path><path d="M312.8,80.0 L348.4,80.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M348.4,80.0 L342.9,82.4 L342.9,77.6 z" fill="#1b1b1b"></path><path d="M440.4,80.0 L478.4,80.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M478.4,80.0 L472.9,82.4 L472.9,77.6 z" fill="#1b1b1b"></path><rect x="-46.0" y="66.0" width="92.0" height="28.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-41.0,94.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="83.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">SM83</tspan></text><rect x="-46.0" y="10.0" width="92.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="27.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">interrupts</tspan></text><rect x="87.4" y="-14.0" width="92.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="133.4" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">cartridge</tspan></text><rect x="87.4" y="26.0" width="92.0" height="28.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="133.4" y="43.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">boot ROM</tspan></text><rect x="87.4" y="66.0" width="92.0" height="28.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="133.4" y="83.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">work RAM</tspan></text><rect x="87.4" y="106.0" width="92.0" height="28.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="133.4" y="123.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">high RAM</tspan></text><rect x="87.4" y="146.0" width="92.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="133.4" y="163.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">copier</tspan></text><rect x="220.8" y="-14.0" width="92.0" height="28.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="266.8" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">video RAM</tspan></text><rect x="220.8" y="26.0" width="92.0" height="28.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="266.8" y="43.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">object RAM</tspan></text><rect x="220.8" y="66.0" width="92.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="266.8" y="83.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">timer</tspan></text><rect x="220.8" y="106.0" width="92.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="266.8" y="123.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">buttons</tspan></text><rect x="220.8" y="146.0" width="92.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="266.8" y="163.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">link</tspan></text><rect x="348.4" y="6.0" width="92.0" height="28.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M353.4,34.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="394.4" y="23.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">screen</tspan></text><rect x="348.4" y="66.0" width="92.0" height="28.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M353.4,94.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="394.4" y="83.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">sound</tspan></text><rect x="478.4" y="6.0" width="64.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="510.4" y="23.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">glass</tspan></text><rect x="478.4" y="66.0" width="64.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="510.4" y="83.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">speakers</tspan></text></svg><figcaption><b>Figure 29.1</b> The Game Boy. All the parts in the middle are on the processor’s bus.</figcaption></figure>
+<p>There are more than a dozen parts, and each of them is simple enough that we could build and test it in a chapter. You know them all.</p>
+<h2 id="a-tune"><span class="number">29.5</span> A tune</h2>
+<p>For the tune we use three voices. The first plays the melody, the wave plays the bass, and the noise is the drum. The timer wakes the program 64 times in a second, and every note lasts for 12 beats.</p>
+
+
+<figure class="listing" id="lst-tune29"><figcaption><span><b>Listing 29.4</b> Two rows of 16 notes. <code>REST</code> is a pause.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/29_notes.rb#L8-L11">29_notes.rb</a></figcaption><pre data-lang="ruby" data-start="8"><code>MELODY = [C4, E4, G4, C5, B4, G4, E4, REST,
+          A4, F4, D4, F4, E4, C4, C4, REST]
+BASS = [C4, REST, G4, REST, E4, REST, G4, REST,
+        F4, REST, A4, REST, G4, REST, C4, REST]</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-beat29"><figcaption><span><b>Listing 29.5</b> The handler of the timer.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/29_notes.rb#L55-L69">29_notes.rb</a></figcaption><pre data-lang="ruby" data-start="55"><code>  BEAT:   PUSH AF
+          PUSH HL
+          LD HL,TIME
+          DEC (HL)
+          JR NZ,LATER
+          LD (HL),12       ; 12 beats for each note
+          PUSH BC
+          PUSH DE
+          CALL NOTE
+          POP DE
+          POP BC
+  LATER:  POP HL
+          POP AF
+          RETI
+</code></pre></figure>
+
+
+<p>Most of the time the handler counts down by one and goes back. Every 12th time it takes the next notes out of the lists and writes them to the voices. In between, the circuits do all of the work.</p>
+<p>The lab plays it for three seconds and makes <code>pictures/29_tune.wav</code>. Listen to it. Then look at the numbers.</p>
+<pre data-lang="out"><code>left:   9  5  4  5  5  9  9  5  5  5  3  9  7  5  5  4  5  9  7  5  5  4  2  9  1
+right: 16 12 12 11 12 16 16 12 12 12 10 16 15 11 12 12 12 16 13 12 12 11  9 16  2
+note 4: 524.2, should be 523.3</code></pre>
+<p>On the left you see the drum, at the numbers around 9. The bass is only on the right, so the right side is louder.</p>
+<p>The fourth note is a high C and should have 523.3 waves a second. It has 524.2. The next possible <code>period</code> would give 522.2. That’s as well as it can be done with 11 bits, and it’s about a thirtieth of the way to the next key on a piano.</p>
+<p>A game does the same as our little program. It calls the player once for every beat, and the player looks into its lists. The music goes on whatever else happens.</p>
+<h2 id="exercises"><span class="number">29.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-29-1"><p><a href="#ex-29-1" class="exercise-number">29.1</a> What must be in <code>FF25</code> so that the first voice is only on the left, the second only on the right, and the others on both sides?</p>
+</div><div class="exercise" id="ex-29-2"><p><a href="#ex-29-2" class="exercise-number">29.2</a> Which addresses belong to the noise voice? What’s at <code>FF1E</code>?</p>
+</div><div class="exercise" id="ex-29-3"><p><a href="#ex-29-3" class="exercise-number">29.3</a> How long is one round of our tune? How fast would it be with 9 beats for each note?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-29-4"><p><a href="#ex-29-4" class="exercise-number">29.4</a> The second square voice has nothing to do. Let it play the melody too, more quietly and one note later. It’ll sound like an echo.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-29-5"><p><a href="#ex-29-5" class="exercise-number">29.5</a> In a game there’s a shot while the music plays, and both need the noise voice. What should the player do?</p>
+</div><div class="exercise" id="ex-29-6"><p><a href="#ex-29-6" class="exercise-number">29.6</a> How many bytes does our tune need? How many would it need if we stored the sound itself, 32,768 numbers a second?</p>
+</div></div>

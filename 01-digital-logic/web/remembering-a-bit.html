@@ -1,0 +1,190 @@
+<p>Put <code>F8</code> and <code>19</code> into an adder and <code>11</code> comes out. Take the <code>F8</code> away and the <code>11</code> is gone. The adder has no idea that it was ever there.</p>
+<p>All the circuits we’ve built are like this. Their outputs depend on their inputs at this moment and on nothing else. They’re called <em>combinational logic</em>. To keep a running total we need the other kind, circuits that can remember. They’re called <em>sequential logic</em>.</p>
+<h2 id="a-multiplexer-that-listens-to-itself"><span class="number">12.1</span> A multiplexer that listens to itself</h2>
+<p>Take a multiplexer for single wires, and connect its output back to its own <code>a</code> input. The other input, <code>b</code>, we’ll call <code>d</code>, for “data”, and the output we’ll call <code>q</code>, which is the traditional name.</p>
+<figure id="fig-latch"><svg viewBox="-11.0 -43.0 222.0 110.5" width="385" height="192" role="img" aria-label="A multiplexer whose output is one of its own inputs."><path d="M7.0,12.0 L77.0,12.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M77.0,12.0 L71.5,14.4 L71.5,9.6 z" fill="#1b1b1b"></path><path d="M123.0,0.0 L193.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M193.0,0.0 L187.5,2.4 L187.5,-2.4 z" fill="#1b1b1b"></path><path d="M123.0,0.0 L137.0,0.0 L137.0,-39.0 L63.0,-39.0 L63.0,-12.0 L77.0,-12.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M77.0,-12.0 L71.5,-9.6 L71.5,-14.4 z" fill="#1b1b1b"></path><path d="M100.0,51.5 L100.0,25.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M100.0,25.0 L102.4,30.5 L97.6,30.5 z" fill="#1b1b1b"></path><text x="0.0" y="15.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">d</tspan></text><rect x="77.0" y="-25.0" width="46.0" height="50.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="100.0" y="3.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Mux</tspan></text><text x="200.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">q</tspan></text><text x="100.0" y="60.6" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">open</tspan></text></svg><figcaption><b>Figure 12.1</b> A multiplexer whose output is one of its own inputs.</figcaption></figure>
+<p>When <code>open</code> is 1, the mux passes <code>d</code>, so <code>q</code> follows <code>d</code> wherever it goes.</p>
+<p>Now let <code>open</code> go to 0. The mux starts passing its other input, which is <code>q</code>. So <code>q</code> is whatever <code>q</code> is. If it was 1, a 1 goes round the loop and keeps it 1. If it was 0, it stays 0. Change <code>d</code> as much as you like and nothing happens, because the mux isn’t listening to <code>d</code> any more. The circuit has remembered the last value <code>d</code> had before <code>open</code> went to 0.</p>
+<p>That’s all there is to remembering: a signal that goes round in a loop and keeps itself alive. This circuit is called a <em>latch</em>.</p>
+<h2 id="one-moment-not-a-stretch-of-time"><span class="number">12.2</span> One moment, not a stretch of time</h2>
+<p>A latch isn’t quite what we need. Imagine using eight of them to hold the running total. While they’re open, the total goes to the adder, the adder adds the byte, the new total comes back into the latches, straight through them, and into the adder again. It would go round and round, adding the byte over and over, until we managed to shut the latches.</p>
+<p>We need something that takes in a new value at one instant and then ignores its input until the next.</p>
+<p>You can make it from two latches, one after the other, arranged so that when one is open the other is shut. Think of a canal lock with two gates. Water, or a boat, can get through in two steps, but there’s never a clear way from one side to the other.</p>
+<figure id="fig-ff"><svg viewBox="-14.0 -24.0 355.0 89.2" width="615" height="155" role="img" aria-label="A flip-flop made from two latches. They’re never open at the same time."><path d="M7.0,0.0 L54.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M54.0,0.0 L48.5,2.4 L48.5,-2.4 z" fill="#1b1b1b"></path><path d="M146.0,0.0 L184.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M184.0,0.0 L178.5,2.4 L178.5,-2.4 z" fill="#1b1b1b"></path><path d="M276.0,0.0 L323.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M323.0,0.0 L317.5,2.4 L317.5,-2.4 z" fill="#1b1b1b"></path><path d="M10.0,55.2 L100.0,55.2 L100.0,20.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M100.0,20.0 L102.4,25.5 L97.6,25.5 z" fill="#1b1b1b"></path><path d="M10.0,55.2 L230.0,55.2 L230.0,20.0" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M230.0,20.0 L232.4,25.5 L227.6,25.5 z" fill="#1b1b1b"></path><text x="0.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">d</tspan></text><rect x="54.0" y="-20.0" width="92.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="100.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Latch</tspan></text><text x="100.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">open when </tspan><tspan font-size="7.36" class="mono">clk</tspan><tspan font-size="8.00"> = 0</tspan></text><rect x="184.0" y="-20.0" width="92.0" height="40.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="230.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Latch</tspan></text><text x="230.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">open when </tspan><tspan font-size="7.36" class="mono">clk</tspan><tspan font-size="8.00"> = 1</tspan></text><text x="330.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">q</tspan></text><text x="0.0" y="58.3" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="8.74" class="mono">clk</tspan></text></svg><figcaption><b>Figure 12.2</b> A flip-flop made from two latches. They’re never open at the same time.</figcaption></figure>
+<p>While <code>clk</code> is 0, the first latch is open and follows <code>d</code>. The second is shut, and holds <code>q</code> steady. When <code>clk</code> goes to 1, the first shuts, holding whatever <code>d</code> was at that moment. The second opens and lets it through to <code>q</code>. Now <code>d</code> can do as it likes, because the first latch is shut. When <code>clk</code> goes back to 0, the second latch shuts before anything new can get through.</p>
+<p>So <code>q</code> takes the value of <code>d</code> at the instant when <code>clk</code> goes from 0 to 1, and holds it until the next time. This circuit is called a <em>flip-flop</em>, or in full a <em>D flip-flop</em>.</p>
+<h2 id="the-clock"><span class="number">12.3</span> The clock</h2>
+<p>The signal <code>clk</code> is a <em>clock</em>. It goes 0, 1, 0, 1, over and over, as regularly as a pendulum. The moment when it goes from 0 to 1 is called a <em>rising edge</em>, and the time from one rising edge to the next is a <em>clock cycle</em>, or just a cycle.</p>
+<p>In nearly every machine there is one clock, and it goes to every flip-flop. At each rising edge they all take in their new values together. Then there’s a pause while the gates work out what the <em>next</em> values should be. Then comes another edge. It’s like a dance in which everybody moves on the beat and nobody moves in between.</p>
+<p>A picture of signals changing with time is called a <em>waveform</em>. Time goes from left to right. A line at the top means 1 and at the bottom means 0.</p>
+<figure id="fig-dff"><svg viewBox="0.0 0.0 351.2 67.0" width="609" height="116" role="img" aria-label="A flip-flop at work. The dashed lines are the rising edges, the only times when q can change."><path d="M60.2,0 V65" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M124.2,0 V65" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M188.2,0 V65" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M252.2,0 V65" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><path d="M316.2,0 V65" stroke="#999" stroke-width=".7" stroke-dasharray="2 2"></path><text x="21.2" y="15.0" text-anchor="end" font-size="8.5" class="mono">clk</text><path d="M28.2,18 H60.2 M60.2,18 V6 M60.2,6 H92.2 M92.2,6 V18 M92.2,18 H124.2 M124.2,18 V6 M124.2,6 H156.2 M156.2,6 V18 M156.2,18 H188.2 M188.2,18 V6 M188.2,6 H220.2 M220.2,6 V18 M220.2,18 H252.2 M252.2,18 V6 M252.2,6 H284.2 M284.2,6 V18 M284.2,18 H316.2 M316.2,18 V6 M316.2,6 H348.2" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="21.2" y="36.0" text-anchor="end" font-size="8.5" class="mono">d</text><path d="M28.2,39 H60.2 M60.2,39 H92.2 M92.2,39 V27 M92.2,27 H124.2 M124.2,27 H156.2 M156.2,27 H188.2 M188.2,27 V39 M188.2,39 H220.2 M220.2,39 V27 M220.2,27 H252.2 M252.2,27 H284.2 M284.2,27 V39 M284.2,39 H316.2 M316.2,39 H348.2" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="21.2" y="57.0" text-anchor="end" font-size="8.5" class="mono">q</text><path d="M28.2,60 H60.2 M60.2,60 H92.2 M92.2,60 H124.2 M124.2,60 V48 M124.2,48 H156.2 M156.2,48 H188.2 M188.2,48 H220.2 M220.2,48 H252.2 M252.2,48 H284.2 M284.2,48 H316.2 M316.2,48 V60 M316.2,60 H348.2" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path></svg><figcaption><b>Figure 12.3</b> A flip-flop at work. The dashed lines are the rising edges, the only times when <code>q</code> can change.</figcaption></figure>
+<p>Go along it from the left. At the second rising edge, <code>d</code> is 1 and so <code>q</code> becomes 1. Then, in the middle of the picture, <code>d</code> goes to 0 for a moment while the clock is high. No rising edge happens while it’s there, so <code>q</code> never finds out. At the last edge, <code>d</code> is 0, and <code>q</code> follows.</p>
+<h2 id="a-flip-flop-in-circt"><span class="number">12.4</span> A flip-flop in circt</h2>
+
+
+<figure class="listing" id="lst-bit"><figcaption><span><b>Listing 12.1</b> A circuit that remembers one bit.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/12_bit.rb#L3-L14">12_bit.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class Bit &lt; CIRCT::SequentialComponent
+  include CIRCT::DSL::Behavior
+  include CIRCT::DSL::Sequential
+
+  input :clk
+  input :d
+  output :q
+
+  sequential clock: :clk do
+    q &lt;= d
+  end
+end</code></pre></figure>
+
+
+<p>Lines 3 to 5 are the form of words that circt needs for a circuit with a clock. From now on you’ll see them at the top of most components.</p>
+<p>The new part is <code>sequential clock: :clk do</code>. What’s inside it happens <em>at the rising edge of <code>clk</code></em>, and at no other time. So line 12 says “at each rising edge, <code>q</code> becomes <code>d</code>”. In a <code>behavior</code> block, the same line would mean that <code>q</code> follows <code>d</code> all the time. That one word is the difference between a wire and a memory.</p>
+<p>The test goes through some steps by hand.</p>
+
+
+<figure class="listing" id="lst-bit-tb"><figcaption><span><b>Listing 12.2</b> Moving the clock ourselves.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/12_bit.rb#L16-L32">12_bit.rb</a></figcaption><pre data-lang="ruby" data-start="16"><code>if $PROGRAM_NAME == __FILE__
+  bit = Bit.new
+  steps = [
+    # clk d  q
+    [0, 1, 0],
+    [1, 1, 1],
+    [1, 0, 1],
+    [0, 0, 1],
+    [0, 1, 1],
+    [0, 0, 1],
+    [1, 0, 0]
+  ]
+  steps.each do |clk, d, q|
+    drive(bit, clk: clk, d: d)
+    check(bit, q: q)
+    puts "clk #{clk}  d #{d}  q #{bit.get_output(:q)}"
+  end</code></pre></figure>
+
+
+<pre data-lang="out"><code>clk 0  d 1  q 0
+clk 1  d 1  q 1
+clk 1  d 0  q 1
+clk 0  d 0  q 1
+clk 0  d 1  q 1
+clk 0  d 0  q 1
+clk 1  d 0  q 0</code></pre>
+<p>There are two lines on which <code>clk</code> has just gone from 0 to 1, the second and the last. Those are the only ones where <code>q</code> changes, though <code>d</code> has been jumping about in between.</p>
+<h2 id="enable-and-reset"><span class="number">12.5</span> Enable and reset</h2>
+<p>Two more inputs make a flip-flop much more useful.</p>
+<p>The first is an enable, <code>en</code>. When it’s 0, the flip-flop ignores the clock and keeps what it has. You know how to build that. Put a multiplexer in front, which chooses <code>d</code> when <code>en</code> is 1 and <code>q</code> when it’s 0:</p>
+<pre data-lang="ruby"><code>q &lt;= mux(en, d, q)</code></pre>
+<p>In a <code>sequential</code> block, a name on the right of the arrow means its value just <em>before</em> the edge, and the name on the left gets its value just <em>after</em>. So this isn’t a riddle about a thing being equal to itself. When <code>en</code> is 0 it says “the new <code>q</code> is the old <code>q</code>”.</p>
+<p>The second is a <em>reset</em>, <code>rst</code>. When a chip is switched on, each flip-flop comes up holding 0 or 1 more or less by chance. A reset forces them all to a known value, usually 0. We’ll always begin a test by resetting the circuit.</p>
+<p>The library’s flip-flop has both. When a <code>sequential</code> block mentions a <code>reset</code>, it also has to say, in <code>reset_values</code>, what each output should become.</p>
+
+
+<figure class="listing" id="lst-dff"><figcaption><span><b>Listing 12.3</b> The library’s flip-flop.</span><span class="file">sequential/d_flip_flop.rb</span></figcaption><pre data-lang="ruby" data-start="14"><code>input :d
+input :clk
+input :rst
+input :en
+output :q
+output :qn
+
+# Sequential block for the flip-flop register
+# Priority: rst &gt; ~en (hold) &gt; d
+sequential clock: :clk, reset: :rst, reset_values: { q: 0 } do
+  q &lt;= mux(en, d, q)
+end
+
+# Combinational block for inverted output
+behavior do
+  qn &lt;= ~q
+end</code></pre></figure>
+
+
+<p>Its second output, <code>qn</code>, is always the opposite of <code>q</code>. That’s worked out with a gate, not remembered, so it’s in a <code>behavior</code> block.</p>
+<h2 id="a-tool-for-giving-edges"><span class="number">12.6</span> A tool for giving edges</h2>
+<p>A clock edge is always given in the same way. Take the clock to 0, set the other inputs, let things settle, and take the clock to 1. We’ll do this in every test from now on, so it deserves a word of its own.</p>
+
+
+<figure class="listing" id="lst-edge"><figcaption><span><b>Listing 12.4</b> Giving one rising edge.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/12_clock.rb#L3-L7">12_clock.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>def edge(unit, **values)
+  drive(unit, **values, clk: 0)
+  yield if block_given?
+  drive(unit, clk: 1)
+end</code></pre></figure>
+
+
+<p>Now <code>edge(unit, d: 1)</code> sets <code>d</code> and gives a rising edge.</p>
+<p>Line 5 lets us look at the circuit <em>just before</em> the edge, when the inputs have been set and everything has settled. We write the checks in curly brackets after the call:</p>
+<pre data-lang="ruby"><code>edge(unit, d: 1) { check(unit, q: 0) }
+check(unit, q: 1)</code></pre>
+<p>The check in brackets is done before the edge and the one on the next line is done after it. The difference between those two moments is going to matter a great deal.</p>
+<div class="note"><p class="title">Ruby: blocks</p>
+<p>Instructions between <code>{</code> and <code>}</code>, or between <code>do</code> and <code>end</code>, are called a <em>block</em>. You’ve been using them since <a href="../the-first-circuit/">Chapter 3</a>, with <code>each</code> and <code>times</code>. A block is handed to the method in front of it, and the method decides when to carry it out. In our own method, <code>yield</code> means “do the block now”, and <code>if block_given?</code> means “if there was one”.</p>
+</div>
+<h2 id="does-the-reset-wait"><span class="number">12.7</span> Does the reset wait?</h2>
+<p>There’s a question about reset that catches many people out. Suppose <code>rst</code> goes to 1 while the clock is standing at 0. Does <code>q</code> go to 0 at once? Or does it wait for the next rising edge, like everything else?</p>
+<p>Both kinds exist. One that waits for the edge is called a <em>synchronous reset</em>, which means “in time with the clock”. One that acts at once is an <em>asynchronous reset</em>. Either is fine, so long as you know which you have. So let’s find out about the library’s.</p>
+<p>We need one of the other kind to compare. This is how to ask circt for a synchronous reset.</p>
+
+
+<figure class="listing" id="lst-syncbit"><figcaption><span><b>Listing 12.5</b> A bit whose reset waits for the clock.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/12_clock.rb#L9-L23">12_clock.rb</a></figcaption><pre data-lang="ruby" data-start="9"><code>class SynchronousBit &lt; CIRCT::SequentialComponent
+  include CIRCT::DSL::Behavior
+  include CIRCT::DSL::Sequential
+
+  input :clk
+  input :rst
+  input :en
+  input :d
+  output :q
+
+  sequential clock: :clk, reset: :rst, reset_kind: :sync,
+             reset_values: {q: 0} do
+    q &lt;= mux(en, d, q)
+  end
+end</code></pre></figure>
+
+
+<p>The experiment is to store a 1, take the clock to 0, raise <code>rst</code>, and look.</p>
+
+
+<figure class="listing" id="lst-clock-tb"><figcaption><span><b>Listing 12.6</b> Three circuits that remember a bit, and one question.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/12_clock.rb#L25-L47">12_clock.rb</a></figcaption><pre data-lang="ruby" data-start="25"><code>if $PROGRAM_NAME == __FILE__
+  kinds = [
+    ['DFlipFlop', H::DFlipFlop.new],
+    ['Register', H::Register.new(width: 1)],
+    ['SynchronousBit', SynchronousBit.new]
+  ]
+  kinds.each do |name, unit|
+    edge(unit, rst: 1, en: 1, d: 1)
+    check(unit, q: 0)
+    edge(unit, rst: 0)
+    check(unit, q: 1)
+    drive(unit, d: 0)
+    check(unit, q: 1)
+    edge(unit, en: 0)
+    check(unit, q: 1)
+
+    drive(unit, clk: 0)
+    drive(unit, rst: 1)
+    puts "#{name} before the edge: #{unit.get_output(:q)}"
+    drive(unit, clk: 1)
+    puts "#{name} after the edge: #{unit.get_output(:q)}"
+  end
+end</code></pre></figure>
+
+
+<pre data-lang="out"><code>DFlipFlop before the edge: 0
+DFlipFlop after the edge: 0
+Register before the edge: 0
+Register after the edge: 0
+SynchronousBit before the edge: 1
+SynchronousBit after the edge: 0</code></pre>
+<p>The library’s parts have gone to 0 <em>before</em> the edge. They don’t wait. Ours does. If we’d looked only after the edge, we’d have seen three zeros and learned nothing, so it pays to think about where to look.</p>
+<p>As it happens, the notes at the top of the library’s <code>Register</code> say that its reset is synchronous, and our experiment shows that they’re wrong. Notes are written by people, who make mistakes and forget to correct them. When the notes and the circuit disagree, believe the circuit.</p>
+<h2 id="how-fast-can-the-clock-go"><span class="number">12.8</span> How fast can the clock go?</h2>
+<p>At a rising edge, the flip-flops send out new values. These travel through gates, and the results arrive at the inputs of other flip-flops. They must arrive <em>before</em> the next rising edge. So the time between edges must be at least the delay of the slowest route from one flip-flop to another. That’s the critical path of <a href="../adding-two-bytes/">Chapter 8</a>.</p>
+<p>There’s a little more to it. A flip-flop needs its input to be steady for a short time before the edge, called the <em>setup time</em>, and for a shorter time after it, called the <em>hold time</em>. If its input changes just as the clock rises, it may get stuck for a while halfway between 0 and 1.</p>
+<p>These times are usually given in nanoseconds. A <em>nanosecond</em> is a billionth of a second. The number of cycles in a second is called the clock’s <em>frequency</em>, and it’s measured in hertz. If a cycle takes 10 nanoseconds, there are 100 million of them in a second, or 100 megahertz.</p>
+<p>If a circuit is too slow for its clock, you have two choices: slow the clock down, or do less between one edge and the next. We’ll have reason to do the second in later books.</p>
+<h2 id="exercises"><span class="number">12.9</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-12-1"><p><a href="#ex-12-1" class="exercise-number">12.1</a> Copy <code>clk</code> and <code>d</code> from <a href="#fig-dff">Figure 12.3</a>. Draw <code>q</code> for a <em>latch</em> that’s open when <code>clk</code> is 1. (Assume it starts at 0.) Where does it differ from the flip-flop?</p>
+</div><div class="exercise" id="ex-12-2"><p><a href="#ex-12-2" class="exercise-number">12.2</a> A flip-flop’s <code>d</code> is connected to its own <code>qn</code>. It starts at 0. Draw <code>q</code> for six rising edges. How often does <code>q</code> change, compared with the clock?</p>
+</div><div class="exercise" id="ex-12-3"><p><a href="#ex-12-3" class="exercise-number">12.3</a> The gates between two flip-flops take 7 nanoseconds. The first flip-flop takes 2 nanoseconds after the edge to show its new value, and the second needs its input to be steady for 1 nanosecond before the edge. What’s the shortest cycle that’s safe? What frequency is that?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-12-4"><p><a href="#ex-12-4" class="exercise-number">12.4</a> Add some more steps to the list in <a href="#lst-bit-tb">Listing 12.2</a>, and predict <code>q</code> for each before running it. Try to make a prediction that’s wrong.</p>
+</div><div class="exercise" id="ex-12-5"><p><a href="#ex-12-5" class="exercise-number">12.5</a> In <a href="#lst-syncbit">Listing 12.5</a>, change <code>mux(en, d, q)</code> to <code>mux(en, q, d)</code>. Which check fails first?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-12-6"><p><a href="#ex-12-6" class="exercise-number">12.6</a> Make a component with a clock, a reset and an input <code>t</code>. At an edge, if <code>t</code> is 1 the output changes to its opposite. If <code>t</code> is 0 it stays the same. This is called a <em>toggle flip-flop</em>.</p>
+</div><div class="exercise" id="ex-12-7"><p><a href="#ex-12-7" class="exercise-number">12.7</a> A push button gives a 1 for as long as someone’s finger is on it, which may be millions of clock cycles. Make a circuit whose output is 1 for only <em>one</em> cycle each time the button goes down. You’ll need to remember what the button was doing at the last edge.</p>
+</div></div>

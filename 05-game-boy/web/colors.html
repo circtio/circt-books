@@ -1,0 +1,95 @@
+<p>In 1998 a new model came out, the Game Boy Color. It could play all the old games, and new ones with colors. We’ll turn ours into one, as far as the picture is concerned. It’s a good exercise: how do you add something to a design without breaking what’s there?</p>
+<h2 id="32-768-of-them"><span class="number">33.1</span> 32,768 of them</h2>
+<p>A color is made of red, green and blue, as you know from <a href="../../apple-ii/">Volume 4</a>. Here each of them gets five bits. So there are 32 × 32 × 32 = 32,768 colors, and one takes 15 bits, or two bytes with a bit to spare.</p>
+<p>If every dot had 15 bits, a picture would need 43 kilobytes, and nobody could move that around. But we already have the solution: a dot is a number from 0 to 3, and a palette says what that means. The palettes only have to be larger. In the old model an entry had two bits for a shade. Now it has 15.</p>
+<p>Four colors for the whole landscape would still be very few. So there isn’t one palette for the background but eight. And there are eight for the objects.</p>
+<figure id="fig-paint33"><svg viewBox="-54.0 -18.0 442.8 116.0" width="707" height="185" role="img" aria-label="From the number of a dot to a color. The box in the palette memory is made of 6 bits."><path d="M50.0,0.0 L86.8,0.0 L86.8,20.0 L123.6,20.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M123.6,20.0 L118.1,22.4 L118.1,17.6 z" fill="#1b1b1b"></path><path d="M50.0,40.0 L123.6,40.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M123.6,40.0 L118.1,42.4 L118.1,37.6 z" fill="#1b1b1b"></path><path d="M50.0,80.0 L86.8,80.0 L86.8,60.0 L123.6,60.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M123.6,60.0 L118.1,62.4 L118.1,57.6 z" fill="#1b1b1b"></path><path d="M223.6,40.0 L284.8,40.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M284.8,40.0 L279.3,42.4 L279.3,37.6 z" fill="#1b1b1b"></path><text x="0.0" y="3.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">object?</tspan></text><text x="0.0" y="43.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">palette</tspan></text><text x="0.0" y="83.1" text-anchor="middle" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">dot</tspan></text><rect x="123.6" y="5.0" width="100.0" height="70.0" fill="#f3f1ec" stroke="#1b1b1b" stroke-width="1"></rect><text x="173.6" y="38.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">palettes</tspan></text><text x="173.6" y="48.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">64 colors</tspan></text><rect x="284.8" y="26.0" width="100.0" height="28.0" fill="white" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="2 2"></rect><text x="334.8" y="43.1" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">glass</tspan></text><text x="105.2" y="16.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">1 bit</tspan></text><text x="86.8" y="36.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">3 bits</tspan></text><text x="105.2" y="56.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">2 bits</tspan></text><text x="254.2" y="36.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">15 bits</tspan></text></svg><figcaption><b>Figure 33.1</b> From the number of a dot to a color. The box in the palette memory is made of 6 bits.</figcaption></figure>
+
+
+<figure class="listing" id="lst-color33"><figcaption><span><b>Listing 33.1</b> A color is in two memories, so that both of its bytes come out at the same time.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/33_palettes.rb#L45">33_palettes.rb</a></figcaption><pre data-lang="ruby" data-start="45"><code>    color &lt;= cat(color_high[6..0], color_low)</code></pre></figure>
+
+
+<p>There’s no space in the addresses for 128 bytes of palettes. The program gets at them through a keyhole. It writes the number of a box to <code>FF68</code> and then the byte to <code>FF69</code>. If bit 7 of the number is set, the number goes on by one after each byte, so the next one can follow at once. For the objects it’s <code>FF6A</code> and <code>FF6B</code>.</p>
+<h2 id="which-palette"><span class="number">33.2</span> Which palette?</h2>
+<p>Each square of the map now needs more than a number. It also has to say which of the eight palettes is meant. That’s a second byte for each square, and there’s no room for it in the picture memory.</p>
+<p>So there’s a second picture memory, with 8K, at the same addresses. A register at <code>FF4F</code> says which of the two the program sees. The screen can see both at the same time. When it fetches the number of a tile, it gets the byte from the same box of the other memory along with it.</p>
+<div class="table-wrap" id="tab-style33"><table>
+<caption><b>Table 33.1</b> The second byte for a square of the background.</caption><thead>
+<tr>
+<th scope="col">Bits</th>
+<th scope="col">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 to 0</td>
+<td>the palette</td>
+</tr>
+<tr>
+<td>3</td>
+<td>the tile is in the second memory</td>
+</tr>
+<tr>
+<td>5</td>
+<td>in the mirror</td>
+</tr>
+<tr>
+<td>6</td>
+<td>upside down</td>
+</tr>
+<tr>
+<td>7</td>
+<td>in front of the objects</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It costs no time. The fetcher asks its three questions as before, and gets more of an answer to the first one.</p>
+
+
+<figure class="listing" id="lst-style33"><figcaption><span><b>Listing 33.2</b> The style is kept, and used for the two bytes that follow.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/33_screen.rb#L154-L159">33_screen.rb</a></figcaption><pre data-lang="ruby" data-start="154"><code>    style &lt;= mux(stage == 1, data_two, style)
+    turn = -&gt;(byte) { cat(*(0..7).map { |i| byte[i] }) }
+    bg_byte = mux(style[3], data_two, data)
+    bg_arriving = mux(style[5], turn.(bg_byte), bg_byte)
+    low &lt;= mux(stage == 3, bg_arriving, low)
+    newest = mux(stage == 5, bg_arriving, high)</code></pre></figure>
+
+
+<p>The second memory also has room for another 384 tiles, and bit 3 says from which memory a tile comes. For the objects there were four bits left over in their fourth byte. Now they’re used in the same way, three for the palette and one for the memory.</p>
+<p>The queues get longer. The dots of the background take the number of their palette along, and those of the objects as well.</p>
+
+
+<figure class="listing" id="lst-paint33"><figcaption><span><b>Listing 33.3</b> What comes out isn’t a shade any more but the address of a color.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/33_screen.rb#L125-L128">33_screen.rb</a></figcaption><pre data-lang="ruby" data-start="125"><code>    paint &lt;= mux(wins,
+                 cat(lit(1, width: 1), obj_paint_2[7], obj_paint_1[7],
+                     obj_paint_0[7], obj),
+                 cat(lit(0, width: 1), queue_style[2..0], bg))</code></pre></figure>
+
+
+<h2 id="a-landscape"><span class="number">33.3</span> A landscape</h2>
+<p>The lab paints the landscape from <a href="../a-map-of-tiles/">Chapter 4</a>. The tiles are the same as before, dot for dot. New are the second bytes, which say “sky”, “hill”, “ground” or “water”, and 24 colors.</p>
+<figure id="fig-color33"><img src="../images/33_color.png" alt="The same tiles as in Chapter 4." style="width:80%" loading="lazy"><figcaption><b>Figure 33.2</b> The same tiles as in <a href="../a-map-of-tiles/">Chapter 4</a>.</figcaption></figure>
+<h2 id="the-game-at-night"><span class="number">33.4</span> The game at night</h2>
+<p>What about <em>Night Wings</em>? It’s a program for the old model. It doesn’t know anything about palettes, and it writes to <code>bgp</code>, which isn’t there any more. In the real Game Boy Color, the boot ROM notices that a cartridge is old and puts some suitable colors into the palettes itself.</p>
+<p>We’d rather teach the game. It should run on both models and look at which one it’s in. That’s easy: on the old one nobody answers at <code>FF4F</code>, and then you read <code>FF</code>.</p>
+
+
+<figure class="listing" id="lst-ask33"><figcaption><span><b>Listing 33.4</b> Is there a second picture memory?</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/05-game-boy/labs/33_game.rb#L11-L15">33_game.rb</a></figcaption><pre data-lang="ruby" data-start="11"><code>  COLORFUL: LDH A,($4F)    ; without a second memory here's nothing
+          CP $FF
+          RET Z
+          LD A,1
+          LDH ($4F),A</code></pre></figure>
+
+
+<p>If there is, it fills the second map with the number of a palette and puts 12 colors into the boxes. That’s all, and not a single line of the rest was changed.</p>
+<figure id="fig-night33"><img src="../images/33_night.png" alt="It’s the same game." style="width:80%" loading="lazy"><figcaption><b>Figure 33.3</b> It’s the same game.</figcaption></figure>
+<h2 id="what-weve-left-out"><span class="number">33.5</span> What we’ve left out</h2>
+<p>In the real machine there’s a new rule for objects that overlap. The one with the lower number is always in front, wherever it is. Ours still has the old rule, where the left one is in front. And old games get no colors from us.</p>
+<p>What did it take altogether? One more memory for the picture, one for the colors, more bits in the queues, and a few registers. (The new model also had four times as much working memory. That’s in our board too, with a bank register at <code>FF70</code>.) The processor, the finder, the copier, the timer and the sound have stayed just as they were. It could be done because the parts talk to each other over a few wires, and each has just one job. If you’ve ever tried to change a program in which everything depends on everything else, you know what that’s worth.</p>
+<h2 id="exercises"><span class="number">33.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-33-1"><p><a href="#ex-33-1" class="exercise-number">33.1</a> Which two bytes make bright red? And a middle gray? (Red is in the lowest five bits, blue in the highest.)</p>
+</div><div class="exercise" id="ex-33-2"><p><a href="#ex-33-2" class="exercise-number">33.2</a> How many different colors can be on one picture, at most? How many in one square of the background?</p>
+</div><div class="exercise" id="ex-33-3"><p><a href="#ex-33-3" class="exercise-number">33.3</a> How many bytes does the program write to set all palettes? How long does that take, if a byte needs about 8 cycles?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-33-4"><p><a href="#ex-33-4" class="exercise-number">33.4</a> Paint the landscape as it looks in the evening, by changing nothing but the palettes.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-33-5"><p><a href="#ex-33-5" class="exercise-number">33.5</a> A program can change the palettes between two lines, as it could change <code>scx</code>. What could you do with that?</p>
+</div><div class="exercise" id="ex-33-6"><p><a href="#ex-33-6" class="exercise-number">33.6</a> The old programs must go on working. Which of the new bits and registers could disturb a program that doesn’t know about them?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-33-7"><p><a href="#ex-33-7" class="exercise-number">33.7</a> Change the finder or the queue so that the object with the lower number is in front, wherever it begins. The queue for the objects has to know the number of each dot’s object. What does the rule for <code>taken</code> become?</p>
+</div></div>

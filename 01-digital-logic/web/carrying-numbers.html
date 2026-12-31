@@ -1,0 +1,98 @@
+<p>One wire was enough for a yes or a no. The byte itself needs eight. In this chapter we’ll see how circt deals with a group of wires that belong together, and how to take such a group apart and put it back.</p>
+<h2 id="buses"><span class="number">5.1</span> Buses</h2>
+<p>A group of wires that carries one number is called a <em>bus</em>. The number of wires in it is its <em>width</em>. In circt you say how wide an input or output is when you announce it:</p>
+<pre data-lang="ruby"><code>input :data, width: 8</code></pre>
+<p>This is a bus of eight wires called <code>data</code>. If you don’t mention a width, you get a single wire, which is what we’ve had up to now. In drawings, a bus is usually shown as one line, since eight lines side by side would only make a mess.</p>
+<p>The wires are numbered like the bits in <a href="../numbers-made-of-bits/">Chapter 2</a>, from 0 on the right. <code>data[0]</code> is the wire carrying the least significant bit, and <code>data[7]</code> the most significant.</p>
+<h2 id="taking-a-bus-apart"><span class="number">5.2</span> Taking a bus apart</h2>
+<p>To pick out several neighbouring wires, give the first and the last. <code>data[7..4]</code> means the four wires from 7 down to 4, and <code>data[3..0]</code> means the other four. Part of a bus picked out like this is called a <em>slice</em>.</p>
+<p>If <code>data</code> carries the byte <code>F8</code>, the slice <code>data[7..4]</code> carries 1111 and <code>data[3..0]</code> carries 1000. Those are the two hex digits, F and 8. Half a byte is called a <em>nibble</em>, so this has cut the byte into its upper and lower nibbles.</p>
+<p>You can also put buses side by side to make a wider one. <code>cat(x, y)</code>, short for “concatenate”, makes a bus with <code>x</code> on the left and <code>y</code> on the right.</p>
+
+
+<figure class="listing" id="lst-fields"><figcaption><span><b>Listing 5.1</b> Cutting a byte in two, and joining the halves the other way round.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/05_fields.rb#L3-L16">05_fields.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class Fields &lt; CIRCT::Component
+  input :data, width: 8
+  output :high, width: 4
+  output :low, width: 4
+  output :swapped, width: 8
+  output :top_bit
+
+  behavior do
+    high &lt;= data[7..4]
+    low &lt;= data[3..0]
+    swapped &lt;= cat(data[3..0], data[7..4])
+    top_bit &lt;= data[7]
+  end
+end</code></pre></figure>
+
+
+<p>For <code>F8</code>, the output <code>swapped</code> is <code>8F</code>.</p>
+<p>No gates are used here. A slice is just some of the wires, led off somewhere else, and <code>cat</code> is wires brought together. It’s something for nothing: there’s nothing to buy, and nothing to wait for.</p>
+<h2 id="testing-all-the-bytes"><span class="number">5.3</span> Testing all the bytes</h2>
+
+
+<figure class="listing" id="lst-fields-tb"><figcaption><span><b>Listing 5.2</b> Every byte from 0 to 255.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/05_fields.rb#L18-L26">05_fields.rb</a></figcaption><pre data-lang="ruby" data-start="18"><code>if $PROGRAM_NAME == __FILE__
+  unit = Fields.new
+  256.times do |x|
+    h = x / 16
+    l = x % 16
+    drive(unit, data: x)
+    check(unit, high: h, low: l, swapped: 16 * l + h, top_bit: x / 128)
+  end
+  puts 'All 256 bytes checked'</code></pre></figure>
+
+
+<p><code>256.times do |x|</code> does what follows 256 times, with <code>x</code> going from 0 to 255. (Counting from 0 again.)</p>
+<p>How do we know what to expect? A hex digit is worth sixteen times the one to its right. So if you divide a byte by 16, the whole number of times it goes is the upper nibble, and what’s left over is the lower one. For 248 that’s 15 times, with 8 left over, or F and 8.</p>
+<div class="note"><p class="title">Ruby: dividing</p>
+<p>With whole numbers, <code>x / 16</code> gives how many times 16 goes into <code>x</code>, ignoring anything left over. <code>x % 16</code> gives what’s left over, which is called the <em>remainder</em>. So <code>248 / 16</code> is 15 and <code>248 % 16</code> is 8.</p>
+<p>The remainder is just what we need for sums that wrap. <code>298 % 256</code> is 42.</p>
+</div>
+<p>The test does its working by division, and the circuit does it by choosing wires. That’s deliberate. If the test worked in the same way as the circuit, a mistake in our thinking could make both of them wrong together, and they’d agree.</p>
+<h2 id="a-number-that-doesnt-fit"><span class="number">5.4</span> A number that doesn’t fit</h2>
+<p><code>drive</code> refuses to put a number on a bus that’s too narrow for it. What would happen if it didn’t? The last lines of the file go round <code>drive</code> and find out.</p>
+
+
+<figure class="listing" id="lst-toobig"><figcaption><span><b>Listing 5.3</b> Forcing 298 onto eight wires.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/05_fields.rb#L28-L30">05_fields.rb</a></figcaption><pre data-lang="ruby" data-start="28"><code>  unit.set_input(:data, 298)
+  unit.propagate
+  puts "298 arrived as #{unit.inputs.fetch(:data).get}"</code></pre></figure>
+
+
+<pre data-lang="out"><code>All 256 bytes checked
+298 arrived as 42</code></pre>
+<p>In binary, 298 is 100101010, which has nine digits. There are eight wires, so the leftmost 1 has nowhere to go and is lost. What arrives is 00101010, which is 42. It’s the wrap again.</p>
+<p>Notice that nothing complained. That’s how most mistakes with widths show themselves: a number is quietly wrong. If you have a bug you can’t explain, one of the first things to check is whether every bus is wide enough for the largest number it will ever carry.</p>
+<h2 id="gates-for-buses"><span class="number">5.5</span> Gates for buses</h2>
+<p>If you write <code>a &amp; b</code> and both are buses, you get one AND gate for each pair of wires: bit 0 with bit 0, bit 1 with bit 1, and so on. The other gates work in the same way. Gates used like this are called <em>bitwise</em>.</p>
+<pre data-lang="out"><code>F8         1 1 1 1 1 0 0 0
+19         0 0 0 1 1 0 0 1
+                                
+F8 &amp; 19    0 0 0 1 1 0 0 0    18
+F8 | 19    1 1 1 1 1 0 0 1    F9
+F8 ^ 19    1 1 1 0 0 0 0 1    E1
+~F8        0 0 0 0 0 1 1 1    07</code></pre>
+<p>A bitwise AND can be used to keep some bits of a number and turn the rest to 0. Look at one bit position. If the second input is 1, the output is a copy of the first. If the second is 0, the output is 0 whatever the first may be. So to keep the lower nibble of a byte, AND it with 00001111, or <code>0F</code>. A number used in this way is called a <em>mask</em>, after the masks painters use to cover the parts they don’t want to paint.</p>
+<p>The library has bitwise gates that you can order in any width. The lab <code>05_masks.rb</code> tries them at widths of 3, 8 and 13.</p>
+
+
+<figure class="listing" id="lst-masks"><figcaption><span><b>Listing 5.4</b> Ordering gates of different widths.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/05_masks.rb#L3-L9">05_masks.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>[3, 8, 13].each do |bits|
+  mask = 2**bits - 1
+  and_unit = H::BitwiseAnd.new(width: bits)
+  or_unit = H::BitwiseOr.new(width: bits)
+  xor_unit = H::BitwiseXor.new(width: bits)
+  not_unit = H::BitwiseNot.new(width: bits)
+  b = 0x19 &amp; mask</code></pre></figure>
+
+
+<p>Line 4 works out the largest number that fits, which is also the mask with every bit set. <code>2**bits</code> is Ruby for 2<sup>bits</sup>.</p>
+<p>Why 13? Because nobody would choose it. Suppose the library’s designer had written an 8 somewhere by mistake, where it should have said “the width”. Our test at width 8 would never notice. A test at a peculiar width would.</p>
+<h2 id="exercises"><span class="number">5.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-5-1"><p><a href="#ex-5-1" class="exercise-number">5.1</a><code>data</code> carries <code>C5</code>. What do <code>data[7..4]</code>, <code>data[3..0]</code>, <code>data[6]</code> and <code>data[5..2]</code> carry, in binary?</p>
+</div><div class="exercise" id="ex-5-2"><p><a href="#ex-5-2" class="exercise-number">5.2</a> With <code>data</code> as before, what’s <code>cat(data[0], data[7..1])</code>? What does that do to a byte in general? What about <code>cat(data[6..0], data[7])</code>?</p>
+</div><div class="exercise" id="ex-5-3"><p><a href="#ex-5-3" class="exercise-number">5.3</a> Work out <code>A5 &amp; 3C</code>, <code>A5 | 3C</code> and <code>A5 ^ 3C</code>.</p>
+</div><div class="exercise" id="ex-5-4"><p><a href="#ex-5-4" class="exercise-number">5.4</a> Which mask would you use to keep only bits 6 and 1 of a byte? Which mask, and which gate, would turn those two bits to 1 and leave the rest alone? Which would <em>change</em> those two bits and leave the rest alone?</p>
+</div><div class="exercise" id="ex-5-5"><p><a href="#ex-5-5" class="exercise-number">5.5</a> A circuit has to carry the number of days in a year. How wide should the bus be? What would you see on a leap year’s day if it were one wire short?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-5-6"><p><a href="#ex-5-6" class="exercise-number">5.6</a> In <a href="#lst-fields">Listing 5.1</a>, change line 13 to <code>low &lt;= data[4..1]</code>. For which bytes does the test still pass? Which is the first one to fail?</p>
+</div><div class="exercise" id="ex-5-7"><p><a href="#ex-5-7" class="exercise-number">5.7</a> Add an output to <code>Fields</code> that is 1 when the two nibbles are the same. You can do it with one bitwise gate and a few single ones.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-5-8"><p><a href="#ex-5-8" class="exercise-number">5.8</a> Make a component that compares two bytes and says whether they’re equal. An XNOR gate can compare one pair of bits. What will you do with the eight answers?</p>
+</div><div class="exercise" id="ex-5-9"><p><a href="#ex-5-9" class="exercise-number">5.9</a> In a <em>Gray code</em>, each number differs from the one before it in exactly one bit. It’s used to read the position of a turning wheel. The Gray code of a four-bit number <code>n</code> is <code>n</code> XORed with <code>n</code> moved one place to the right, with a 0 brought in on the left. Make a component for it, using a slice and <code>cat</code>. Print all sixteen codes. Have your test check that each differs from the last in one bit.</p>
+</div></div>

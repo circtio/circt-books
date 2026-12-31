@@ -1,0 +1,138 @@
+<p>One question was left over from the last chapter. If a program can do everything, it can also clear <code>MIE</code> or write its own address into <code>mtvec</code>, and then it has the machine to itself. We need instructions that not everybody may use.</p>
+<h2 id="m-s-and-u"><span class="number">27.1</span> M, S and U</h2>
+<p>So the processor gets two more flip-flops. They say what kind of program is running at the moment. That’s called the <em>mode</em>.</p>
+<div class="table-wrap" id="tab-modes27"><table>
+<caption><b>Table 27.1</b> The three modes.</caption><thead>
+<tr>
+<th scope="col">Mode</th>
+<td></td>
+<th scope="col">For whom</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>M, <em>machine</em></td>
+<td>a small program that belongs to the board</td>
+</tr>
+<tr>
+<td>1</td>
+<td>S, <em>supervisor</em></td>
+<td>the operating system</td>
+</tr>
+<tr>
+<td>0</td>
+<td>U, <em>user</em></td>
+<td>everybody else</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>After the reset, the processor is in M and may do anything. In U it may only do ordinary things: calculate, load, store, jump. If a program in U tries to read or write a control register, or to do an <code>mret</code> or a <code>wfi</code>, that’s a trap with cause 2, as if the instruction didn’t exist.</p>
+<p>There’s no instruction for changing the mode. It changes in two ways only. A trap goes up, and a return goes down. <em>And with a trap goes a jump to an address that the one above has chosen.</em> So U can get into S at any time, with an <code>ecall</code>, but it can’t choose where it arrives. The whole protection rests on this one idea.</p>
+<figure id="fig-modes27"><svg viewBox="-69.0 -20.0 138.0 156.0" width="239" height="270" role="img" aria-label="Up with a trap, down with a return."><path d="M20.0,100.0 L20.0,74.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M20.0,74.0 L22.4,79.5 L17.6,79.5 z" fill="#1b1b1b"></path><path d="M-20.0,74.0 L-20.0,100.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M-20.0,100.0 L-22.4,94.5 L-17.6,94.5 z" fill="#1b1b1b"></path><path d="M20.0,42.0 L20.0,16.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M20.0,16.0 L22.4,21.5 L17.6,21.5 z" fill="#1b1b1b"></path><path d="M-20.0,16.0 L-20.0,42.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M-20.0,42.0 L-22.4,36.5 L-17.6,36.5 z" fill="#1b1b1b"></path><rect x="-65.0" y="-16.0" width="130.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">M</tspan></text><text x="0.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">belongs to the board</tspan></text><rect x="-65.0" y="42.0" width="130.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="56.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">S</tspan></text><text x="0.0" y="66.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">the operating system</tspan></text><rect x="-65.0" y="100.0" width="130.0" height="32.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="0.0" y="114.4" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">U</tspan></text><text x="0.0" y="124.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">programs</tspan></text><text x="24.0" y="90.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">trap</tspan></text><text x="-24.0" y="90.0" text-anchor="end" fill="#222" font-size="8.5"><tspan font-size="8.50">sret</tspan></text><text x="24.0" y="32.0" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">trap</tspan></text><text x="-24.0" y="32.0" text-anchor="end" fill="#222" font-size="8.5"><tspan font-size="8.50">mret</tspan></text></svg><figcaption><b>Figure 27.1</b> Up with a trap, down with a return.</figcaption></figure>
+<h2 id="why-three"><span class="number">27.2</span> Why three?</h2>
+<p>Two would do for a small machine. The third has practical reasons. Each board is a little different. The timer may be somewhere else, or the way to switch it off. If a small program in M knows these things, and offers them to everybody in the same way, the operating system in S doesn’t have to know the board. We’ll see such a program in Part VI.</p>
+<p>S has its own set of control registers: <code>sepc</code>, <code>scause</code>, <code>stval</code>, <code>stvec</code>, <code>sscratch</code>, and a view on <code>mstatus</code> that’s called <code>sstatus</code> and only shows the bits that S may see. They do the same as the ones that we know. The way back is <code>sret</code>.</p>
+<p>And who gets a trap? At first, all of them go to M. But M can write a list, called <code>medeleg</code> for the traps and <code>mideleg</code> for the interrupts. What’s on the list goes to S directly, unless it comes from M itself.</p>
+
+
+<figure class="listing" id="lst-to27"><figcaption><span><b>Listing 27.1</b> Who’s called? Each cause has a bit in the list.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/27_csr.rb#L102-L105">27_csr.rb</a></figcaption><pre data-lang="ruby" data-start="102"><code>    listed = mux(cause[5], (mideleg &gt;&gt; cause[3..0])[0], (medeleg &gt;&gt; cause[3..0])[0])
+    to_s &lt;= (mode != 3) &amp; listed
+    target &lt;= mux(to_s, stvec, mtvec)
+    back &lt;= mux(mret, mepc, sepc)</code></pre></figure>
+
+
+<p><code>mstatus</code> now has to remember one more thing: the mode that was interrupted, so that the return can restore it. For M that’s two bits, <code>MPP</code>, and for S it’s one, <code>SPP</code>, because S is only ever called from S or U.</p>
+
+
+<figure class="listing" id="lst-mode27"><figcaption><span><b>Listing 27.2</b> The mode changes only here.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/27_csr.rb#L121-L122">27_csr.rb</a></figcaption><pre data-lang="ruby" data-start="121"><code>    mode &lt;= mux(m_trap, lit(3, width: 2), mux(s_trap, lit(1, width: 2),
+            mux(mret, mpp, mux(sret, cat(no, spp), mode))))</code></pre></figure>
+
+
+<p>The numbers of the control registers have been chosen with care. Bits 9 and 8 of the number say which mode you need at least. So one comparison is enough to protect all of them.</p>
+
+
+<figure class="listing" id="lst-allowed27"><figcaption><span><b>Listing 27.3</b> Is this one allowed in the present mode? The second half of it is about the counters, which M and S can open for the modes below them.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/27_csr.rb#L80-L81">27_csr.rb</a></figcaption><pre data-lang="ruby" data-start="80"><code>    open = ((mode == 3) | (m_open &gt;&gt; which)[0]) &amp; ((mode != 0) | (s_open &gt;&gt; which)[0])
+    allowed &lt;= exists &amp; (mode &gt;= number[9..8]) &amp; ((number[11..8] != 0xc) | open)</code></pre></figure>
+
+
+<h2 id="interrupts-for-whom"><span class="number">27.3</span> Interrupts for whom?</h2>
+<p><code>MIE</code> and <code>SIE</code> say if a mode wants to be interrupted. But they only count for the mode itself. When U runs, S’s interrupts always come through, whatever <code>SIE</code> says. And when S runs, M’s always do. A mode can’t defend itself against a higher one.</p>
+
+
+<figure class="listing" id="lst-irq27"><figcaption><span><b>Listing 27.4</b> Interrupts for M and for S, sorted by the list.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/27_csr.rb#L88-L92">27_csr.rb</a></figcaption><pre data-lang="ruby" data-start="88"><code>    active = local(:active, pending &amp; allow_irq, width: 12)
+    m_ready = (mode != 3) | mie
+    s_ready = (mode == 0) | ((mode == 1) &amp; sie)
+    for_m = local(:for_m, active &amp; ~mideleg &amp; m_ready.replicate(12), width: 12)
+    for_s = local(:for_s, active &amp; mideleg &amp; s_ready.replicate(12), width: 12)</code></pre></figure>
+
+
+<div class="note"><p class="title">An interrupt between two instructions</p>
+<p>We had a mistake in a lab of this chapter that took a while to find. To go back into a mode you write it into <code>mstatus</code> and then do an <code>mret</code>. Our program wrote the mode, and in the same instruction it switched on <code>MIE</code>. Mostly it worked. But sometimes the timer struck exactly between the two instructions. The trap put its own mode into <code>MPP</code>, and after the return, the <code>mret</code> led to M and not to U. The program ran on as if nothing had happened, with all rights in the world.</p>
+<p><code>MIE</code> has to be off here. <code>mret</code> will switch it on, from <code>MPIE</code>, and it does so together with the change of mode.</p>
+</div>
+<h2 id="a-small-kernel"><span class="number">27.4</span> A small kernel</h2>
+<p>Now we write the program that’s in charge. It’s called a <em>kernel</em>. <code>machine.S</code> is the small part in M. It sets up the lists, starts <code>main</code> in S, and passes on the timer: it sets the next alarm and makes an interrupt for S pending, with number 1.</p>
+
+
+<figure class="listing" id="lst-lists27"><figcaption><span><b>Listing 27.5</b> Nearly everything goes to S.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/machine.S#L6-L9">programs/machine.S</a></figcaption><pre data-lang="riscv" data-start="6"><code>        li    t0, 0xb1ff
+        csrw  medeleg, t0           # S gets everything that goes wrong,
+        li    t0, 0x222
+        csrw  mideleg, t0           # and its own interrupts.</code></pre></figure>
+
+
+<p>The kernel has three programs, and all run in U. They can’t do anything but calculate, and ask. For asking there’s an agreement: the number of what they want goes to <code>a7</code>, a value to <code>a0</code>, and then there’s an <code>ecall</code>. The answer comes back in <code>a0</code>. This is called a <em>system call</em>.</p>
+
+
+<figure class="listing" id="lst-ask27"><figcaption><span><b>Listing 27.6</b> Asking. The compiler is told to use exactly these two registers.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/calls.h#L6-L11">programs/calls.h</a></figcaption><pre data-lang="c" data-start="6"><code>static inline unsigned ask(unsigned what, unsigned value) {
+  register unsigned a0 __asm__("a0") = value;
+  register unsigned a7 __asm__("a7") = what;
+  __asm__ volatile("ecall" : "+r"(a0) : "r"(a7) : "memory");
+  return a0;
+}</code></pre></figure>
+
+
+<p>On the other side, <code>choose</code> gets all the traps.</p>
+
+
+<figure class="listing" id="lst-choose27"><figcaption><span><b>Listing 27.7</b> What to do with a program? If it asked for something, go on behind the <code>ecall</code>, 4 bytes further.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/kernel.c#L41-L54">programs/kernel.c</a></figcaption><pre data-lang="c" data-start="41"><code>unsigned *choose(unsigned *kept) {
+  unsigned cause = READ(scause);
+  if (cause == 0x80000001) {           // M has rung: it's time to change
+    CLEAR(sip, 2);
+    ticks++;
+    return next();
+  }
+  if (cause == 8) {                    // the program asks for something
+    kept[0] += 4;
+    if (kept[17] == PUT) put(kept[10]);
+    if (kept[17] == TICKS) kept[10] = ticks;
+    if (kept[17] == STOP) return stop(" is finished");
+    return kept;
+  }</code></pre></figure>
+
+
+<p>If the cause is something else, the program has done something that it may not do. The kernel says so, takes it off the list, and goes on with the next one.</p>
+<p>The third program is rude. After ten letters it tries to switch off the interrupts.</p>
+
+
+<figure class="listing" id="lst-rude27"><figcaption><span><b>Listing 27.8</b> All mine!</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/kernel.c#L86-L87">programs/kernel.c</a></figcaption><pre data-lang="c" data-start="86"><code>  CLEAR(sstatus, 2);                   // no interrupts any more: all mine!
+  for (;;) ask(PUT, '!');</code></pre></figure>
+
+
+<pre data-lang="out"><code>abcdefghijklmno11111111!!!!!!!!!!
+cause 2 at 80000534
+[program 2 did something it may not do]
+pqrstuvwxyzabcde5555555fghijklmnopqrst57777777uvwxyzabcdefgh[program 0 is finished]
+99999000000001111111[program 1 is finished]
+Nobody's left.</code></pre>
+<p>The rude one is gone, and the other two never noticed.</p>
+<h2 id="the-test"><span class="number">27.5</span> The test</h2>
+<p>A handler in S and one in M, lists that send some of the traps to S, returns into all modes, and the timer in between. We run the same kind of programs three times, once in each mode, and the comparison finds no difference in 153,000 instructions.</p>
+<h2 id="exercises"><span class="number">27.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-27-1"><p><a href="#ex-27-1" class="exercise-number">27.1</a> In which modes can you use the register with the number <code>342</code>? And <code>c01</code>? And <code>180</code>?</p>
+</div><div class="exercise" id="ex-27-2"><p><a href="#ex-27-2" class="exercise-number">27.2</a> A program in U does an <code>ecall</code>, and bit 8 of <code>medeleg</code> is 0. Which registers are written, and in which mode does it go on?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-27-3"><p><a href="#ex-27-3" class="exercise-number">27.3</a> Add a system call <code>SLEEP</code>: the program wants to rest for so many ticks of the kernel’s clock. What does the kernel do if everybody sleeps?</p>
+</div><div class="exercise" id="ex-27-4"><p><a href="#ex-27-4" class="exercise-number">27.4</a> Let a program in U jump to the address of <code>called</code>, straight into the kernel. What happens? Why isn’t it dangerous?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-27-5"><p><a href="#ex-27-5" class="exercise-number">27.5</a> The rude program could have written over the box of program 0 instead. Our kernel can’t prevent that yet. What would have to be checked, and by whom?</p>
+</div><div class="exercise" id="ex-27-6"><p><a href="#ex-27-6" class="exercise-number">27.6</a><code>print</code> in the kernel waits until there’s room in the queue. Meanwhile no program runs. What else could it do?</p>
+</div></div>

@@ -1,0 +1,75 @@
+<p>You type <code>echo hi</code>, press the return key, and the machine writes <code>hi</code>. In this chapter we follow what happens in between, with everything in it that we’ve built. It’s 2.7 million ticks, which would be a twentieth of a second on a real board.</p>
+<p>The lab writes down whenever one of some twenty functions of the kernel is called, and when. We’ll go through the list piece by piece.</p>
+<h2 id="the-key"><span class="number">39.1</span> The key</h2>
+<p>The terminal sends the letter on its wire, a start bit, eight bits and a stop bit. The receiver in the serial port puts it into the queue, and since the kernel has asked for it, <code>irq</code> goes to 1. The PLIC sees that number 10 is calling, that S wants to hear of it, and that nothing is more urgent. One tick later there’s a bit in <code>mip</code>. The instruction that’s just moving into M is thrown away, and the processor is in S, at the address in <code>stvec</code>.</p>
+<p>At this moment the scheduler was running, because everybody was asleep.</p>
+<pre data-lang="out"><code>     365  devintr
+     504  consoleintr
+     928  uartputc
+    1026  wakeup
+   59614  swtch</code></pre>
+<p><code>devintr</code> asks the PLIC who it was. <code>consoleintr</code> takes the letter, puts it into a buffer and sends it back to the terminal with <code>uartputc</code>, so that you see what you type. If it’s a return key, the line is complete, and <code>wakeup</code> wakes whoever waits for it. That’s the shell. The scheduler finds it and switches to it.</p>
+<p>Look at the times. From the wire to the letter on its way back it’s 900 ticks. From there to the switch it’s nearly 59,000. In <a href="../where-the-time-goes/">Chapter 40</a> we’ll find out why.</p>
+<h2 id="the-shell"><span class="number">39.2</span> The shell</h2>
+<pre data-lang="out"><code>   63040  usertrap
+   63652  sys_read
+   67318  usertrap
+   67840  sys_read
+   ...
+   90105  usertrap
+   90671  sys_fork
+  166315  uvmcopy
+  371641  usertrap
+  372274  sys_wait
+  377082  swtch              (2 times)</code></pre>
+<p>The shell was in the middle of a <code>read</code> when it fell asleep. Now it gets its letter, asks for the next, and so on, eight in all. Each <code>usertrap</code> is an <code>ecall</code>: up into S, over the trampoline, into the kernel’s table of pages, and all the way back.</p>
+<p>Then it makes a copy of itself with <code>fork</code>, and <code>uvmcopy</code> copies the pages. It goes to sleep with <code>wait</code>, and its copy runs.</p>
+<h2 id="the-program-from-the-disk"><span class="number">39.3</span> The program from the disk</h2>
+<pre data-lang="out"><code>  380574  usertrap
+  381264  sys_sbrk
+  615036  usertrap
+  615940  sys_exec
+  ...
+  994879  virtio_disk_rw
+  998034  swtch
+  998643  devintr
+  998924  virtio_disk_intr
+  999533  wakeup
+ 1068423  swtch</code></pre>
+<p>The copy asks for a little memory for what it has read, and then calls <code>exec</code>. The kernel looks for <code>echo</code> in the directory, finds its entry, and needs four blocks that it doesn’t have in its memory.</p>
+<p>For each of them it’s the same. <code>virtio_disk_rw</code> writes an order into the tables, rings at the disk, and the process goes to sleep. The disk circuit fetches the order through the cache, goes through its steps, stores 1024 bytes and rings at the PLIC. All that is so quick that the scheduler has hardly begun to look for something else to do. <code>virtio_disk_intr</code> finds out which order is finished and wakes the process.</p>
+<p>In between there was the timer (<code>clockintr</code>), as it is every five million ticks. It has nothing to do with our command and comes all the same.</p>
+<p>The four blocks go into new pages. The rest is what we’ve seen in <a href="../asking-the-kernel/">Chapter 37</a>: a new table of pages, and an <code>sret</code> to where the program begins.</p>
+<div class="note"><p class="title">What isn't there</p>
+<p>The program’s words went into the new pages as numbers, so some of them may still be in the cache for the numbers when F asks for the first instruction. That’s what <code>fence.i</code> is for. We looked for it in this kernel, and there’s none. The machine that xv6 was written for is a program without caches, and nobody noticed.</p>
+<p>On our board it has gone well every time, since the cache is small and the kernel does so much between loading a program and starting it that everything has long been written back. But that’s luck. On a board with a larger cache it would go wrong one day, and it would take somebody a long time to find out why.</p>
+</div>
+<h2 id="the-answer"><span class="number">39.4</span> The answer</h2>
+<pre data-lang="out"><code> 2520498  usertrap
+ 2521323  sys_write
+ 2523012  consolewrite
+ 2524435  uartputc           (2 times)
+ 2526671  usertrap
+ 2527263  sys_write
+ 2528449  consolewrite
+ 2529595  uartputc
+ 2530953  usertrap
+ 2531465  sys_exit
+ 2536328  wakeup</code></pre>
+<p><code>echo</code> runs, in U, with its own memory. It finds its word on the stack, where <code>exec</code> has put it, and calls <code>write</code>. The kernel can’t read the word directly, because it’s in another table of pages. It looks up the address by hand, walking through the program’s table in C as our walker does it in hardware, and copies the letters. <code>uartputc</code> puts each of them into the port’s queue, and from there they go out on the wire, 160 ticks for each.</p>
+<p>Then <code>echo</code> ends. Its pages go back into the list. The shell wakes up, prints a dollar sign and a space, and reads. There’s nothing to read, so it goes to sleep, and the scheduler goes round and round. We’re where we were.</p>
+<pre data-lang="out"><code> 2730088  usertrap
+ 2730660  sys_read
+ 2733771  swtch
+echo hi
+hi
+$</code></pre>
+<h2 id="one-tick"><span class="number">39.5</span> One tick</h2>
+<p>Let’s look the other way for a moment, not at the 2.7 million but at one of them. While <code>echo</code> loads the letter <code>h</code>, there are five instructions in the pipeline. The one in F was found in the cache, and F has already guessed the next. The one in D reads its registers, and one of them comes from W. The <code>lbu</code> in M has a virtual address, and the TLB turns it into a physical one while the cache reads both ways. One tag fits. A multiplexer chooses the byte, another fills up the zeros. All the while the timer counts, the PLIC compares priorities, and the serial port is in the middle of a bit.</p>
+<p>Each of these is a circuit from one of the chapters behind us, and there’s nothing in it that isn’t made of gates and flip-flops.</p>
+<h2 id="exercises"><span class="number">39.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-39-1"><p><a href="#ex-39-1" class="exercise-number">39.1</a> Make a table: how much of the 2.7 million ticks goes to reading the line, to <code>fork</code>, to <code>exec</code>, to <code>echo</code> itself and to cleaning up?</p>
+</div><div class="exercise" id="ex-39-2"><p><a href="#ex-39-2" class="exercise-number">39.2</a> Follow the letter <code>h</code> of <code>hi</code> from the key to the screen of the terminal. In which memories and registers does it stand, one after the other?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-39-3"><p><a href="#ex-39-3" class="exercise-number">39.3</a> Type the same command a second time. What’s different, and why?</p>
+</div><div class="exercise" id="ex-39-4"><p><a href="#ex-39-4" class="exercise-number">39.4</a> Add the names of other functions to <code>STORY</code>, for example <code>walkaddr</code> and <code>copyin</code>. Who calls them, and when?</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-39-5"><p><a href="#ex-39-5" class="exercise-number">39.5</a> A better kernel wouldn’t copy the pages in <code>fork</code>. Which other steps could you leave out for a command like this one?</p>
+</div></div>

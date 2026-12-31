@@ -1,0 +1,48 @@
+<p>A page fault has looked like a punishment so far. A program reaches for something that it doesn’t have, and the kernel stops it. But the kernel doesn’t have to do that. It may as well put the missing page into the table and go back to the same instruction. The program never finds out that anything was missing.</p>
+<h2 id="room-without-memory"><span class="number">30.1</span> Room without memory</h2>
+<p>Suppose a program says that it might need 32 MB for its numbers. Most programs ask for more than they’ll use, since they don’t know in advance. The kernel can say yes at once and do nothing. When the program uses a page for the first time, there’s a page fault, and then the kernel looks for a frame, fills it with zeros, enters it in the table and goes back.</p>
+<p>The stack is the same. Nobody knows how deep it’ll get. With pages we can put it at the end of a large empty room, and it gets a page whenever it grows into a new one.</p>
+
+
+<figure class="listing" id="lst-lazy30"><figcaption><span><b>Listing 30.1</b> Is this a place where the program may have something? Then it gets a page.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/lazy.c#L51-L57">programs/lazy.c</a></figcaption><pre data-lang="c" data-start="51"><code>  int is_big = address &gt;= BIG &amp;&amp; address &lt; BIG_END;
+  int is_stack = address &gt;= STACK_END - 0x100000 &amp;&amp; address &lt; STACK_END;
+  if ((cause == 13 || cause == 15) &amp;&amp; (is_big || is_stack)) {
+    map(root, address, (unsigned)new_page(), U | R | W);
+    __asm__ volatile("sfence.vma");
+    given++;
+    return kept;                       // the same instruction once more</code></pre></figure>
+
+
+<p>Two things are important here. The kernel doesn’t add 4 to <code>kept[0]</code>, as it does after an <code>ecall</code>. The instruction has to be done once more, and this time it’ll work. And that’s only possible because our traps are so exact: the instruction that failed hasn’t changed anything, and nothing behind it has either.</p>
+<h2 id="a-program-that-takes-what-it-wants"><span class="number">30.2</span> A program that takes what it wants</h2>
+
+
+<figure class="listing" id="lst-user30"><figcaption><span><b>Listing 30.2</b> It writes one number in every megabyte, adds them up, goes 100 calls deep, and then makes a mistake.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/06-risc-v-linux/labs/programs/lazy.c#L31-L38">programs/lazy.c</a></figcaption><pre data-lang="c" data-start="31"><code>  volatile unsigned *big = (volatile unsigned *)BIG;
+  unsigned sum = 0;
+  for (unsigned i = 0; i &lt; 0x800000; i += 0x40000) big[i] = i;
+  for (unsigned i = 0; i &lt; 0x800000; i += 0x40000) sum += big[i];
+  ask(PUT, sum == 0x7c00000 ? '+' : '-');
+  ask(PUT, deep(100) == 5050 ? '+' : '-');
+  *(volatile unsigned *)0 = 1;         // and here's a mistake
+  ask(PUT, '?');</code></pre></figure>
+
+
+<p><code>BIG</code> is at <code>40000000</code>, and there’s no memory at all at this address. In the kernel’s table there’s nothing for it either when the program starts.</p>
+<pre data-lang="out"><code>++
+cause 15 at 00010354, address 00000000
+pages given: 39</code></pre>
+<p>Both sums are right. The program has moved about in 32 MB and gone down a deep stack, and it all took 39 pages, which is 156K. The last store goes to address 0. That’s neither in the large room nor in the stack, so the kernel stops it.</p>
+<p>Address 0 is worth a word. In C a pointer that points nowhere is a 0. If somebody forgets to check, the program uses the address 0, and the kernel makes sure that nothing is ever there. A good part of all crashes that you’ve seen on your own computer were just this.</p>
+<div class="note"><p class="title">What else can be done with it</p>
+<p>A kernel can write a page to the disk that hasn’t been used for a long time, take it out of the table, and use the frame for something else. When the program comes back to it, there’s a page fault, and the kernel fetches it again. The programs can use more memory than there is.</p>
+<p>Or it copies a program without copying it. Both get the same frames, and none may write. Only when one of them does, there’s a page fault, and then that one page is copied. An operating system starts new programs by copying the old one, and most of the copy is thrown away a moment later, so this saves a lot. The A and D bits help it to decide.</p>
+</div>
+<h2 id="what-it-costs"><span class="number">30.3</span> What it costs</h2>
+<p>A page fault with everything that belongs to it takes about 9000 ticks here. Most of that is filling the page with zeros: 1024 stores in a loop, and 64 lines that have to be fetched and later written back.</p>
+<p>It has to be done. Otherwise the program could read what another one has left in the frame.</p>
+<h2 id="exercises"><span class="number">30.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-30-1"><p><a href="#ex-30-1" class="exercise-number">30.1</a> The stack of <code>deep(100)</code> needs 272 bytes for each call. How many pages is that? Check the 39 pages. The tables have pages as well. How many, and why aren’t they among the 39?</p>
+</div><div class="exercise" id="ex-30-2"><p><a href="#ex-30-2" class="exercise-number">30.2</a> In which order do the page faults come if the program begins a new second table?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-30-3"><p><a href="#ex-30-3" class="exercise-number">30.3</a> Let the kernel have only 20 frames for the program. If all are in use and a new one is needed, it has to take one away: copy it to a place that stands for the disk, and fetch it from there when it’s needed again. Which one would you take away?</p>
+</div><div class="exercise" id="ex-30-4"><p><a href="#ex-30-4" class="exercise-number">30.4</a> Copy the page of numbers in <code>same.c</code> only when somebody writes.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-30-5"><p><a href="#ex-30-5" class="exercise-number">30.5</a> The kernel says yes to everybody who wants memory, and hopes that they won’t use it all. What does it do if they do?</p>
+</div></div>

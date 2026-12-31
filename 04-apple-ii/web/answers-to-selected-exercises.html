@@ -1,0 +1,490 @@
+<p>Try the exercise first. Every program and circuit here has been run, and the files are in <code>04-apple-ii/exercises</code>. They have more in them than we can print. Those that change one of the lab circuits do it with <code>change</code>, from <a href="../taking-turns/">Chapter 7</a>: in the listings you’ll see pairs of texts, the old one and what’s put in its place.</p>
+<h2 id="chapter-1"><span class="number">B.1</span> Chapter 1</h2>
+<p><strong>1.</strong> 1920 boxes, and two bytes in each cycle. <strong>2.</strong> 40 cycles, which is 39 microseconds. <strong>3.</strong> 1024, and it needs 960 of them.</p>
+<p><strong><a href="../a-computer-you-can-look-at/#ex-1-4">Exercise 1.4</a></strong> 373 million bytes in a second, and nearly nine dots in each of our ticks.</p>
+<p><strong>5.</strong> A flip chart remembers by itself. The bulbs don’t, but the register does, and it’s wired to every bulb, so nobody has to do anything. Most calculators light their digits one after the other, very quickly, and need a circuit that never stops, just like a television. <strong>6.</strong> There’d be no quarrel about who may use the memory. But a program that wants to know what’s on the screen, or to move it up, would have to keep a copy of its own.</p>
+<h2 id="chapter-2"><span class="number">B.2</span> Chapter 2</h2>
+<p><strong>1.</strong> 1000 ÷ 14 is 71, and 6 are left over. So it’s tick 6 of column 6 in line 1. <strong>2.</strong> Columns 53 to 64, so 12 × 14 = 168. <strong>3.</strong> 64.1 µs, or 65.5 columns. You can take 65 or 66.</p>
+<p><strong><a href="../how-a-television-draws/#ex-2-4">Exercise 2.4</a></strong> Two numbers change: <code>line</code> goes to 311, and the long pulse moves to lines 248 to 251.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/02_europe.rb#L5-L8">02_europe.rb</a></figcaption><pre data-lang="ruby" data-start="5"><code>change('02_scan.rb', 'Scan', 'EuropeanScan', {
+  'line == 261' =&gt; 'line == 311',
+  '(line &gt;= 224) &amp; (line &lt; 228)' =&gt; '(line &gt;= 248) &amp; (line &lt; 252)'
+})</code></pre></figure>
+
+
+<p>There are 50.43 pictures in a second. <strong>5.</strong> Column 48 of lines 0, 1, 2, 3 and 4.</p>
+<p><strong><a href="../how-a-television-draws/#ex-2-7">Exercise 2.7</a></strong> The column would be the count divided by 14 and then what’s left of that after dividing by 65, and for the line you’d divide by 910. None of these is a round number in binary, so each needs a real division, in every tick. Three small counters do the same with nothing but comparisons.</p>
+<h2 id="chapter-3"><span class="number">B.3</span> Chapter 3</h2>
+<p><strong>1.</strong> The long pulse ends with line 227. Lines 228 to 261 are 34 lines, so it’s 34 × 910 = 30,940 ticks. <strong>2.</strong> <code>x</code> could never count, since sync is 0 during the whole picture. <strong>3.</strong> 14, since a column is seven dots of two ticks.</p>
+<p><strong><a href="../a-television-to-test-with/#ex-3-4">Exercise 3.4</a></strong> With the pulse at column 73, which is 25 columns late, there are 15 columns of the picture left. With 74, the next line begins to show on the right. So there’s always something in the window. Without the long pulse, the bottom of the frame was in row 157 when we tried it.</p>
+<p><strong><a href="../a-television-to-test-with/#ex-3-5">Exercise 3.5</a></strong> 40 columns to 192 lines is 5 to 24. So a spot is light if 24 times the column isn’t more than 5 times the line. Both products take one adder.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/03_triangle.rb#L6-L11">03_triangle.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>    # 24 * column &lt;= 5 * line, because 5 / 24 is 40 / 192
+    left = cat(lit(0, width: 1), column, lit(0, width: 4)) +
+           cat(lit(0, width: 2), column, lit(0, width: 3))
+    right = cat(lit(0, width: 1), line, lit(0, width: 2)) +
+            cat(lit(0, width: 3), line)
+    light = visible &amp; (left &lt;= right)</code></pre></figure>
+
+
+<p><strong><a href="../a-television-to-test-with/#ex-3-6">Exercise 3.6</a></strong> Give each spot in a small pattern a number from 0 to 7, in such a way that neighbors get very different numbers. A bar with brightness 3 lights the spots 0, 1 and 2.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/03_ramp.rb#L10-L15">03_ramp.rb</a></figcaption><pre data-lang="asm" data-start="10"><code>    # Every spot has a number from 0 to 7. It's light if its bar has more.
+    dot = tick[1]
+    spot = cat(dot ^ line[0], line[0], tick[2] ^ line[1])
+    inside = visible &amp; (column &gt;= 4) &amp; (column &lt; 36)
+    bar = column[4..2] - 1
+    video &lt;= inside &amp; (bar &gt; spot)</code></pre></figure>
+
+
+<p><strong>7.</strong> That’s still far below 1024, so it would work as it is.</p>
+<h2 id="chapter-4"><span class="number">B.4</span> Chapter 4</h2>
+<p><strong>1.</strong> <code>3E 02 02 1E 02 02 3E</code>. <strong>2.</strong> <code>35</code> is 53, and 53 × 8 + 3 = 427. <strong>3.</strong> <code>61</code> without the two highest bits is <code>21</code>, which is <code>!</code>. And 13 is the drawing of <code>M</code>.</p>
+<p><strong><a href="../letters-made-of-dots/#ex-4-4">Exercise 4.4</a>, <a href="../letters-made-of-dots/#ex-4-5">Exercise 4.5</a></strong> <code>04_signs.rb</code> shows both. With the bits in the opposite order, each letter is turned round, but the letters are still in the right order, because the shift register only ever holds one of them.</p>
+<p><strong><a href="../letters-made-of-dots/#ex-4-6">Exercise 4.6</a></strong> Every dot is four ticks wide, so the register has 28 bits and is loaded in every second column. Each row is shown twice if you use bits 3 to 1 of the line in place of 2 to 0.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/04_signs.rb#L28-L35">04_signs.rb</a></figcaption><pre data-lang="ruby" data-start="28"><code>change('04_sign.rb', 'Sign', 'Big', {
+  'wire :dots, width: 14' =&gt; 'wire :dots, width: 28',
+  'place &lt;= column[5..0]' =&gt; 'place &lt;= cat(lit(0, width: 1), column[5..1])',
+  'line[2..0])' =&gt; 'line[3..1])',
+  '[glyph[i], glyph[i]]' =&gt; '[glyph[i]] * 4',
+  'dots &lt;= mux(last, doubled' =&gt; 'dots &lt;= mux(last &amp; ~column[0], doubled',
+  'line[8..3] == 12' =&gt; 'line[8..4] == 6'
+})</code></pre></figure>
+
+
+<p><strong>7.</strong> The two memories, one after the other, and the way from the counter must fit into one tick. A register between the letter and the font would help. Then the dots come from the letter of the tick before, but since the column has been the same for 14 ticks, nothing else has to change.</p>
+<h2 id="chapter-5"><span class="number">B.5</span> Chapter 5</h2>
+<p><strong>1.</strong> <code>07F7</code> and <code>063C</code>. <strong>2.</strong> <code>0633</code> is line 12, column 11. <code>067B</code> is one of the holes. <strong>3.</strong> 896, 80 and 1015. <strong>4.</strong> Five: <code>C8 C5 CC CC CF</code>.</p>
+<p><strong><a href="../forty-letters-twenty-four-lines/#ex-5-5">Exercise 5.5</a></strong> 40 × <em>r</em> is 32 × <em>r</em> + 8 × <em>r</em>, which is one adder, and the column is another. The original gets by with one. A page in the Apple’s order looks like this on such a screen:</p>
+<pre data-lang="out"><code>THIS IS LINE 0
+THIS IS LINE 8
+THIS IS LINE 16
+        THIS IS LINE 1
+        THIS IS LINE 9
+        THIS IS LINE 17</code></pre>
+<p>The lines go to the right by 8 places after every third one. Those are the holes.</p>
+<p><strong><a href="../forty-letters-twenty-four-lines/#ex-5-6">Exercise 5.6</a></strong> Everything is one place further to the right. In tick 0 the RAM still shows the byte for the last address.</p>
+<p><strong>7.</strong> No. <code>letters</code> looks at one dot out of two ticks and only at the 192 rows in the window. A picture in which the second half of every dot was missing would be read without a complaint.</p>
+<p><strong><a href="../forty-letters-twenty-four-lines/#ex-5-8">Exercise 5.8</a></strong> A memory with 24 boxes of two bits, with <code>line[7..3]</code> as the address. One bit goes to the XOR in place of bit 7, or together with it, and the other to the AND with <code>showing</code>.</p>
+<h2 id="chapter-6"><span class="number">B.6</span> Chapter 6</h2>
+<p><strong>1.</strong> At the end of tick 13, and it’s there from tick 1 of the next cycle on. <strong>2.</strong> Nothing at all. The address changes one tick later too, so everything has moved by a tick. <strong>3.</strong> 2 + 2 + 2 + 3 = 9 cycles, or 126 ticks, not counting the reset.</p>
+<p><strong><a href="../fourteen-ticks-to-a-cycle/#ex-6-4">Exercise 6.4</a></strong> With 14, 7, 3 and 2 ticks, A is 42 in the end. With one it stays 0. The byte comes one tick after the address, so the processor needs that tick.</p>
+<p><strong><a href="../fourteen-ticks-to-a-cycle/#ex-6-5">Exercise 6.5</a></strong> <code>last</code> compares <code>tick</code> with 1 or with 13, and that’s all.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/06_turbo.rb#L23-L24">06_turbo.rb</a></figcaption><pre data-lang="ruby" data-start="23"><code>fast = {'tick == 13' =&gt; 'tick == mux(fast, lit(1, width: 4), lit(13, width: 4))',
+        "  input :rst\n" =&gt; "  input :rst\n  input :fast\n"}</code></pre></figure>
+
+
+<p><strong>6.</strong> A flip-flop looks at <code>enable</code> only at the clock’s edge. If it flickers before that, nobody sees it. A clock is looked at all the time.</p>
+<h2 id="chapter-7"><span class="number">B.7</span> Chapter 7</h2>
+<p><strong>1.</strong> The byte in tick 7 is the answer to the address in tick 6, and that was still the screen’s. <strong>2.</strong> Two in each cycle, so about two million. The screen uses 460,800. <strong>3.</strong> One round has 25 cycles, so 6400. That’s a bit more than a third of a picture.</p>
+<p><strong><a href="../taking-turns/#ex-7-4">Exercise 7.4</a></strong> From 5 to 12. With 4, the screen gets a wrong byte. With 13, the processor does.</p>
+<p><strong><a href="../taking-turns/#ex-7-5">Exercise 7.5</a></strong> <code>INC $0400</code> and <code>JMP</code> take 9 cycles, so the letter changes seven times in each line of the television. Each of the eight rows belongs to a different one.</p>
+<pre data-lang="out"><code>#######
+###..##
+###.###
+#....##
+###.###
+#.#####
+#.###.#
+#######</code></pre>
+<p><strong>6.</strong> It couldn’t, since the RAM needed nearly the whole cycle for one byte. Here it’s fourteen times as fast as the processor.</p>
+<p><strong><a href="../taking-turns/#ex-7-7">Exercise 7.7</a></strong> The processor’s address has to be there in tick 12 at the latest, and for a write in tick 13. So the third user could have, say, ticks 7 to 9 and take its byte at the end of tick 10.</p>
+<h2 id="chapter-8"><span class="number">B.8</span> Chapter 8</h2>
+<p><strong>1.</strong> RAM, nobody, ROM, nobody. <strong>2.</strong> 0. <strong>3.</strong> Bits 13 and 12 are both 1, so it’s <code>2FFC</code>. <strong>4.</strong> 6400 cycles, or 6.3 ms.</p>
+<p><strong><a href="../a-machine-that-knows-what-to-do/#ex-8-5">Exercise 8.5</a></strong> Line 12 begins at <code>0628</code>, and column 12 is at <code>0634</code>. Put that in the <code>STA</code> behind the <code>ORA</code>.</p>
+<p><strong><a href="../a-machine-that-knows-what-to-do/#ex-8-6">Exercise 8.6</a></strong> Page 0 has the pointer, and on a machine that uses its stack, page 1 has to be left alone too.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/08_programs.rb#L19-L31">08_programs.rb</a></figcaption><pre data-lang="asm" data-start="19"><code>  PAGE:   STX WHERE+1
+          LDY #0
+          LDA (WHERE),Y
+          PHA
+          LDA #$55
+          STA (WHERE),Y
+          CMP (WHERE),Y
+          BNE END1
+          LDA #$AA
+          STA (WHERE),Y
+          CMP (WHERE),Y
+          BNE END1
+          PLA</code></pre></figure>
+
+
+<p>It prints <code>C0</code>: that’s the first page that forgets. So there are 192 pages, or 48K.</p>
+<p><strong>7.</strong> In ours, the multiplexer takes one of them and nothing happens. If they share the wires, one may pull a wire up while the other pulls it down. The byte is rubbish, and the chips get warm.</p>
+<h2 id="chapter-9"><span class="number">B.9</span> Chapter 9</h2>
+<p><strong>1.</strong> Before: 39, 5 and <code>0680</code>. After: 0, 6 and <code>0700</code>. <strong>2.</strong> 48 bytes. The routine in the original has only 24, and hardly anybody understands it at first sight. <strong>3.</strong> Otherwise there’d be an <code>M</code> on the screen for every new line.</p>
+<p><strong><a href="../printing-at-the-bottom-of-the-page/#ex-9-4">Exercise 9.4</a></strong> 14 cycles for each letter in place of 16, so it’s 12,666 cycles in all. The program has 242 bytes. The addresses are built in, so <code>LDA</code> and <code>STA</code> save a cycle each. To get further, you’d have to do without the loops: two instructions for each letter, 8,280 cycles, and more than five thousand bytes.</p>
+<p><strong><a href="../printing-at-the-bottom-of-the-page/#ex-9-5">Exercise 9.5</a></strong> One box, with the number of the first line that moves. <code>SCROLL</code> begins with that instead of 0. The Apple II has it at <code>22</code>.</p>
+<p><strong><a href="../printing-at-the-bottom-of-the-page/#ex-9-6">Exercise 9.6</a></strong></p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/09_programs.rb#L48-L51">09_programs.rb</a></figcaption><pre data-lang="asm" data-start="48"><code>  CHANGE: CMP #$C5
+          BNE OTHER
+          LDA #$B3
+  OTHER:  JMP COUT1</code></pre></figure>
+
+
+<p>The address of <code>CHANGE</code> goes into <code>36</code> and <code>37</code>. <strong>7.</strong> For a moment two neighboring lines are the same. In which direction you copy matters even more: if you began at the bottom, each line would be copied over before it had been saved, and you’d end up with 24 times the last one.</p>
+<h2 id="chapter-10"><span class="number">B.10</span> Chapter 10</h2>
+<p><strong>1.</strong> <code>0 00001111 1 1</code> and <code>0 01011010 1 1</code>. (<code>5A</code> is the same from both sides.) <strong>2.</strong> Not if they’re both among the nine bits. The number of ones stays odd. <strong>3.</strong> 1432 and 857. 4095 is nearly five short bits and nearly three long ones, so it’s fine for both.</p>
+<p><strong><a href="../a-wire-from-the-keyboard/#ex-10-4">Exercise 10.4</a></strong> Not a single tick. Both wires go through two flip-flops, so the data must be there when the clock falls. That’s why a keyboard changes it half a bit earlier.</p>
+<p><strong><a href="../a-wire-from-the-keyboard/#ex-10-5">Exercise 10.5</a></strong> The receiver counts it as a bit, and the next byte is lost. The careful version keeps the last eight looks at the wire and changes its mind only if all of them agree.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/10_wires.rb#L38-L40">10_wires.rb</a></figcaption><pre data-lang="asm" data-start="38"><code>    seen &lt;= cat(seen[6..0], clk_2)
+    level = mux(seen == 255, lit(1, width: 1), mux(seen == 0, lit(0, width: 1), clk_3))
+    clk_3 &lt;= level</code></pre></figure>
+
+
+<p>It also forgives data that comes up to eight ticks late. <strong>6.</strong> A single wrong bit in the byte is noticed only by the parity. If two bits are lost and the wires happen to fit, only the last bit may tell.</p>
+<p><strong><a href="../a-wire-from-the-keyboard/#ex-10-7">Exercise 10.7</a></strong> See <code>10_sender.rb</code>. Eleven bits go into a shift register, a counter makes a bit 1192 ticks long, and the clock is 0 in the middle half of each. All 256 bytes come through.</p>
+<h2 id="chapter-11"><span class="number">B.11</span> Chapter 11</h2>
+<p><strong>1.</strong> <code>12 1C F0 12 F0 1C</code>. Shift goes on, an <code>A</code> is typed, shift goes off, and the last two do nothing. <strong>2.</strong> <code>14A</code>, or 330. <strong>3.</strong> That neither is down.</p>
+<p><strong><a href="../which-key-was-that/#ex-11-4">Exercise 11.4</a></strong> It doesn’t need more boxes. 64 is bit 6, so it’s enough to make that bit 0.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/11_keyboards.rb#L27-L28">11_keyboards.rb</a></figcaption><pre data-lang="ruby" data-start="27"><code>  'mux(typed, found[6..0], letter)' =&gt;
+    'mux(typed, cat(found[6] &amp; ~control, found[5..0]), letter)'</code></pre></figure>
+
+
+<p><strong><a href="../which-key-was-that/#ex-11-5">Exercise 11.5</a></strong> One more flip-flop remembers the <code>E0</code>, and an <code>F0</code> in between mustn’t make it forget.</p>
+<p><strong><a href="../which-key-was-that/#ex-11-6">Exercise 11.6</a></strong> One flip-flop for each of the two keys, and an OR.</p>
+<p><strong><a href="../which-key-was-that/#ex-11-8">Exercise 11.8</a></strong> The memory has eight places. The counters for writing and reading get one bit more than they need, so that you can tell a full queue from an empty one. When it’s full, <code>store</code> stays 0 and the new letter is dropped. That’s better than losing the first ones, because you see at once what’s missing.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/11_buffer.rb#L22-L25">11_buffer.rb</a></figcaption><pre data-lang="asm" data-start="22"><code>    full = (first_in[2..0] == first_out[2..0]) &amp; (first_in[3] ^ first_out[3])
+    store &lt;= fresh &amp; ~released &amp; (found != 0) &amp; ~full
+    new_letter &lt;= found[6..0]
+    key &lt;= cat((first_in != first_out), oldest)</code></pre></figure>
+
+
+<h2 id="chapter-12"><span class="number">B.12</span> Chapter 12</h2>
+<p><strong>1.</strong> <code>C005</code> is the same as <code>C000</code>. <code>C01A</code> gives 0, and takes the letter. <strong>2.</strong> 0, because nothing answers a read there. <strong>3.</strong> <code>41</code>, and then <code>C1</code> again.</p>
+<p><strong><a href="../a-box-that-changes-when-you-look-at-it/#ex-12-4">Exercise 12.4</a></strong> Use <code>fields[3]</code> for <code>flash</code>.</p>
+<p><strong><a href="../a-box-that-changes-when-you-look-at-it/#ex-12-5">Exercise 12.5</a></strong></p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/12_programs.rb#L6-L12">12_programs.rb</a></figcaption><pre data-lang="asm" data-start="6"><code>  BIGKEY: JSR KEYIN
+          CMP #$E1
+          BCC ASIS
+          CMP #$FB
+          BCS ASIS
+          AND #$DF
+  ASIS:   RTS</code></pre></figure>
+
+
+<p><strong><a href="../a-box-that-changes-when-you-look-at-it/#ex-12-6">Exercise 12.6</a></strong> It loses none, even if the bytes follow one another without a gap. One byte takes 8,800 ticks on the wire, or 630 cycles, and for an ordinary letter <code>GETLN</code> needs fewer. Only a scroll, with its 16,373 cycles, is longer. If you go on typing just after Return on the last line, up to 25 codes go by.</p>
+<p><strong>7.</strong> Three times, once for the read and twice for the write. It doesn’t matter, since the flag is 0 after the first.</p>
+<p><strong><a href="../a-box-that-changes-when-you-look-at-it/#ex-12-8">Exercise 12.8</a></strong> <code>irq_n</code> is <code>~waiting</code>. The handler loads <code>C000</code>, touches <code>C010</code>, puts the letter into the queue and moves the mark for its end. <code>KEYIN</code> then waits until the two marks differ. And everybody who changes both marks has to think of the critical sections in <a href="../../mos-6502/">Volume 3</a>.</p>
+<h2 id="chapter-13"><span class="number">B.13</span> Chapter 13</h2>
+<p><strong>1.</strong> <code>G</code> gives <code>77</code>, and adding <code>89</code> makes <code>00</code>. The space gives <code>10</code> and then <code>99</code>. Both are below <code>FA</code>. <strong>2.</strong> It shows box <code>2345</code>. If you only press Return, you get a new star. <strong>3.</strong> <code>FC58G</code>.</p>
+<p><strong><a href="../looking-around-inside/#ex-13-4">Exercise 13.4</a></strong> <code>300:A9 C1 20 ED FD 18 69 01 C9 DB D0 F6 60</code>, and then <code>300G</code>.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/13_programs.rb#L12-L21">13_programs.rb</a></figcaption><pre data-lang="ruby" data-start="12"><code>ALPHABET = &lt;&lt;~'END'
+          .ORG $0300
+          LDA #$C1
+  MORE:   JSR $FDED
+          CLC
+          ADC #1
+          CMP #$DB
+          BNE MORE
+          RTS
+END</code></pre></figure>
+
+
+<p><strong><a href="../looking-around-inside/#ex-13-5">Exercise 13.5</a></strong> Before <code>FIRST</code> moves on, look whether it’s the last box in its row. If so, go through the eight boxes once more and print them as letters.</p>
+<pre data-lang="out"><code>0300- C8 C5 CC CC CF 00 00 00 HELLO...</code></pre>
+<p><strong><a href="../looking-around-inside/#ex-13-6">Exercise 13.6</a></strong> <code>COPYTO</code> keeps the first number, and <code>COPYIT</code> does the work.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/13_programs.rb#L86-L99">13_programs.rb</a></figcaption><pre data-lang="ruby" data-start="86"><code>  EACH:   LDA (FIRST),Y
+          STA ($42),Y
+          INC $42
+          BNE SAME1
+          INC $43
+  SAME1:  LDA FIRST
+          CMP LAST
+          LDA FIRST+1
+          SBC LAST+1
+          BCS COPIED
+          INC FIRST
+          BNE EACH
+          INC FIRST+1
+          JMP EACH</code></pre></figure>
+
+
+<p><strong>7.</strong> A key that pulls the reset pin, and that’s what the Apple II has. The registers and what was on the screen are lost. The RAM isn’t touched, so your program is still there.</p>
+<h2 id="chapter-14"><span class="number">B.14</span> Chapter 14</h2>
+<p><strong>1.</strong> <code>LDA</code> touches <code>C054</code>. <code>STA</code> with X at 5 reads <code>C055</code> first and then writes to it, so it touches it twice, which makes no difference to a switch. <strong>2.</strong> You want to see the messages of the ROM. The original has no reset for these switches, so its program has to touch them. <strong>3.</strong> <code>08A8</code>.</p>
+<p><strong><a href="../switches-that-are-addresses/#ex-14-4">Exercise 14.4</a></strong> One line in the board, and a loop before the switch is touched.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/14_dark.rb#L7-L9">14_dark.rb</a></figcaption><pre data-lang="asm" data-start="7"><code>    dark = cat(line &gt;= 192, lit(0, width: 7))
+    from_keys = mux(in_keys, key,
+                    mux(addr == 0xc019, dark, lit(0, width: 8)))</code></pre></figure>
+
+
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/14_dark.rb#L17-L19">14_dark.rb</a></figcaption><pre data-lang="asm" data-start="17"><code>  DARK:   BIT $C019        ; wait until the picture is finished
+          BPL DARK
+          LDA $C054,Y</code></pre></figure>
+
+
+<p>Now all 60 pictures are right.</p>
+<p><strong><a href="../switches-that-are-addresses/#ex-14-5">Exercise 14.5</a></strong> Wait until bit 7 of <code>C019</code> goes from 1 to 0. Then the spot is at the top left. 96 lines later, or 6240 cycles, touch <code>C055</code>, and when it gets dark again, <code>C054</code>. The upper twelve lines come from page 1 and the lower ones from page 2.</p>
+<p><strong>6.</strong> With the RAM, writing the same byte fourteen times does no harm, except that in the screen’s half it would go to the wrong box. Taking the letter fourteen times is harmless. <strong>7.</strong> <code>STA</code> would do the same, but on a device where it does make a difference, a needless write is worse than a needless read. <code>BIT</code> leaves A alone.</p>
+<h2 id="chapter-15"><span class="number">B.15</span> Chapter 15</h2>
+<p><strong>1.</strong> Bit 0 of <code>3FD0</code>, and bit 6 of <code>2027</code>. <strong>2.</strong> 24 level lines, one in every eighth row. <strong>3.</strong> One dot in every seven, in those rows.</p>
+<p><strong><a href="../dots-of-our-own/#ex-15-4">Exercise 15.4</a></strong> The first and the last byte need a mask, and the ones between are <code>7F</code>. For 240 dots it takes 1143 cycles, and <code>PLOT</code> takes 59,401.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/15_dots.rb#L32-L41">15_dots.rb</a></figcaption><pre data-lang="asm" data-start="32"><code>  WHOLE:  ORA (DOTS),Y
+          STA (DOTS),Y
+          INY
+          LDA #$7F
+          CPY LASTY
+          BNE WHOLE
+  SHORT:  AND MASK
+          ORA (DOTS),Y
+          STA (DOTS),Y
+          RTS</code></pre></figure>
+
+
+<p><strong><a href="../dots-of-our-own/#ex-15-5">Exercise 15.5</a></strong> At a given byte it’s 16 rows with two <code>STA</code>s each. To put it at any dot, you have to shift every row by up to six places, and it can run into a third byte. Programs that had to be quick kept seven copies, already shifted.</p>
+<p><strong><a href="../dots-of-our-own/#ex-15-6">Exercise 15.6</a></strong> 115 cycles for a dot, with the loop around it, instead of 247.</p>
+<p><strong>7.</strong> XOR needs no memory for the background and no second routine. Where two things cross, the dots go out, and that looks like a hole. For a pointer or a frame it’s fine.</p>
+<p><strong><a href="../dots-of-our-own/#ex-15-8">Exercise 15.8</a></strong> In C, for instance. The original takes the column in X and Y together.</p>
+<h2 id="chapter-16"><span class="number">B.16</span> Chapter 16</h2>
+<p><strong>1.</strong> <code>0110</code> has red 17, green 59 and blue 91 percent: 43, 150, 232. <code>1001</code> has 83, 41 and 9: 212, 105, 23. <strong>2.</strong> 912 ticks for 65 cycles, so 1,020,484 in a second. <strong>3.</strong> <code>03 00</code>: two light dots side by side are a whole wave.</p>
+<p><strong><a href="../colors-from-a-black-and-white-signal/#ex-16-4">Exercise 16.4</a></strong> Where the curve is steep, there are single dots, and they’re violet or green. Draw each dot with its neighbor on the right. Then the middle is white, and only the edges have some color, which can’t be avoided.</p>
+<p><strong><a href="../colors-from-a-black-and-white-signal/#ex-16-5">Exercise 16.5</a></strong> Orange in one row and black in the next looks brown from a distance. Violet and white rows make a pink.</p>
+<p><strong>6.</strong> In the last half dot of the first byte, the dots of the late one haven’t begun yet. Our circuit repeats the last dot, so there’s a thin stripe of another color. In the original it depends on what was there too, and people who drew pictures for it learned to put the borders where it doesn’t show. <strong>7.</strong> The colors came out wrong or not at all. They needed a card that made the European signal, and a different clock.</p>
+<h2 id="chapter-17"><span class="number">B.17</span> Chapter 17</h2>
+<p><strong>1.</strong> <code>F9</code>. <strong>2.</strong> The upper half is dark red, and the lower half green. <strong>3.</strong> 14 ticks wide and four rows high. A row is as high as two ticks are wide, so it’s 14 to 8.</p>
+<p><strong><a href="../large-colored-blocks/#ex-17-5">Exercise 17.5</a></strong> That’s <code>SET</code> in <a href="../a-game/">Chapter 26</a>.</p>
+<p><strong><a href="../large-colored-blocks/#ex-17-6">Exercise 17.6</a></strong> Color 3 is violet in one line and green in the next, and so on. In the lab: <code>186 69 255</code>, then <code>69 186 0</code>. A real television would show the same with the dots of <a href="../colors-from-a-black-and-white-signal/">Chapter 16</a>, because its clock goes on from line to line.</p>
+<p><strong>7.</strong> The table has sixteen boxes with <code>00</code>, <code>11</code>, <code>22</code> and so on. <code>TAX</code> and <code>LDA TABLE,X</code> take 6 cycles in place of 14. <strong>8.</strong> Violet is <code>1100</code> and green is <code>0011</code>. Depending on where the border is, you may get two or three light ticks in a row that belong to neither, and a blue or whitish stripe.</p>
+<p><strong><a href="../large-colored-blocks/#ex-17-9">Exercise 17.9</a></strong> Two bytes in each cycle. With a second RAM next to the first, both get the same address and give one byte each. That’s what Apple did.</p>
+<h2 id="chapter-18"><span class="number">B.18</span> Chapter 18</h2>
+<p><strong>1.</strong> 54 gives 1154 cycles and 442 waves, half a percent too high. <strong>2.</strong> It has to be halved. Half of <code>PITCH</code> isn’t quite enough, because of the 20 cycles that don’t depend on it. <strong>3.</strong> Three times in a row. The first two cancel each other, but for a small jerk, so you’d hear nearly the same.</p>
+<p><strong><a href="../one-bit-of-sound/#ex-18-5">Exercise 18.5</a></strong> Call <code>TONE</code> for a short time, change <code>PITCH</code> by one, and so on. It goes from 200 waves in a second up to 580.</p>
+<p><strong><a href="../one-bit-of-sound/#ex-18-6">Exercise 18.6</a></strong> The averages go back and forth between 0.26 and 0.74, about 200 times in a second, so you hear a note of that pitch.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/18_sounds.rb#L35-L47">18_sounds.rb</a></figcaption><pre data-lang="asm" data-start="35"><code>  LOW1:   LDA $C030        ; out
+          NOP
+          NOP
+          NOP
+          NOP
+          LDA $C030        ; in again, 12 cycles later
+          LDX #4
+  LOW2:   DEX
+          BNE LOW2
+          NOP
+          NOP
+          DEY
+          BNE LOW1         ; 46 cycles in all</code></pre></figure>
+
+
+<p><strong>7.</strong> One cycle in 65 is longer, so a wave is longer or shorter by a tick or two. It’s a very small error, and it comes 15,700 times in a second, close to the limit of what people hear. No.</p>
+<p><strong><a href="../one-bit-of-sound/#ex-18-8">Exercise 18.8</a></strong> A register for the number, a counter and a flip-flop. If the counter compares with <em>equal</em>, and the new number is smaller than where the count is, it’ll go once all the way round. So reload it at the end of each half wave, and don’t let the new number in before that.</p>
+<h2 id="chapter-19"><span class="number">B.19</span> Chapter 19</h2>
+<p><strong>1.</strong> Yes, it’s running. Ours starts again, so the answer is right. In the original it would be too small. <strong>2.</strong> 6 or 7 steps of the knob for each column.</p>
+<p><strong><a href="../two-knobs-and-a-timer/#ex-19-3">Exercise 19.3</a></strong> With the counter in it, one round has 32 cycles, no matter where the knobs are. The largest number is 88.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/19_programs.rb#L13-L24">19_programs.rb</a></figcaption><pre data-lang="asm" data-start="13"><code>  ROUND:  LDA $C064        ; 4
+          ASL A            ; 2: bit 7 is in C now
+          TXA              ; 2
+          ADC #0           ; 2: one more, if it's still running
+          TAX              ; 2
+          LDA $C065
+          ASL A
+          TYA
+          ADC #0
+          TAY
+          DEC $10          ; 5
+          BNE ROUND        ; 3</code></pre></figure>
+
+
+<p><strong><a href="../two-knobs-and-a-timer/#ex-19-4">Exercise 19.4</a></strong> Call <code>PREAD</code> for both knobs. The one for up and down has to be made smaller, because there are only 192 rows. Taking away a quarter does it.</p>
+<p><strong>5.</strong> In the original you have to wait until the timer has gone off before you start it again. <strong>6.</strong> Movement, since the mouse can be picked up and put down somewhere else.</p>
+<p><strong><a href="../two-knobs-and-a-timer/#ex-19-7">Exercise 19.7</a></strong> The program makes the average of the signal larger and larger until the comparator changes its mind. Then the average is equal to the voltage. If you try the bits from the highest to the lowest, eight steps are enough for 256 values.</p>
+<h2 id="chapter-20"><span class="number">B.20</span> Chapter 20</h2>
+<p><strong>1.</strong> <code>C700</code> to <code>C7FF</code> and <code>C0F0</code> to <code>C0FF</code>. <strong>2.</strong> The keyboard and the switches are there. <strong>3.</strong> <code>LDA $C091</code> and <code>STA $C090</code>.</p>
+<p><strong><a href="../the-slots/#ex-20-4">Exercise 20.4</a></strong> Here’s the whole program. We tried it in slots 1 and 4.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/20_slots.rb#L8-L31">20_slots.rb</a></figcaption><pre data-lang="asm" data-start="8"><code>          PHA
+          TXA
+          PHA
+          TYA
+          PHA
+          JSR $FF58        ; there's an RTS
+          TSX
+          LDA $0100,X      ; Cn
+          ASL A
+          ASL A
+          ASL A
+          ASL A
+          TAY              ; n0
+  BUSY:   LDA $C081,Y
+          BMI BUSY
+          TSX
+          LDA $0103,X      ; the letter, below X and Y
+          STA $C080,Y
+          PLA
+          TAY
+          PLA
+          TAX
+          PLA
+          JMP $FDF0</code></pre></figure>
+
+
+<p><strong><a href="../the-slots/#ex-20-5">Exercise 20.5</a></strong> Whoever reads box 0 gets the low half, and in the same moment the high half is put aside. Box 1 shows what was put aside.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/20_clock.rb#L28">20_clock.rb</a></figcaption><pre data-lang="ruby" data-start="28"><code>    high &lt;= mux(touched &amp; ~addr[0], tenths[15..8], high)</code></pre></figure>
+
+
+<p><strong>6.</strong> See <a href="../a-machine-that-knows-what-to-do/">Chapter 8</a>, Exercise 7. <strong><a href="../the-slots/#ex-20-7">Exercise 20.7</a></strong> A card turns its 2K on when somebody uses its page <code>Cn</code>, and all cards turn theirs off when somebody touches <code>CFFF</code>. That’s the original’s rule, and it works as long as every program on a card touches <code>CFFF</code> before it begins.</p>
+<h2 id="chapter-21"><span class="number">B.21</span> Chapter 21</h2>
+<p><strong>1.</strong> 3, 0, 1, 2, and for track 4: 1, 0. <strong>2.</strong> 68 × 3 = 204 ms. <strong>3.</strong> On the inner ones.</p>
+<p><strong><a href="../a-head-over-a-turning-disk/#ex-21-4">Exercise 21.4</a></strong> In our drive the arm stays where it is. A real one stops halfway between the two coils, on a quarter track. A few programs used that to make their disks hard to copy.</p>
+<p><strong><a href="../a-head-over-a-turning-disk/#ex-21-5">Exercise 21.5</a></strong> 32,768 ticks, which is 2.3 ms. With 32,000 the arm falls further and further behind, and after 56 steps it’s on half track 62 instead of 66.</p>
+<p><strong>6.</strong> It could write some tracks at the odd places. A program that copies the even ones finds nothing there.</p>
+<p><strong><a href="../a-head-over-a-turning-disk/#ex-21-7">Exercise 21.7</a></strong> A wire for the pulses and one that says “write now”. In every tick 28, the bit under the head becomes what’s on the wire. Since our surface is a memory with bytes, you’d have to read the byte, change one bit and write it back.</p>
+<h2 id="chapter-22"><span class="number">B.22</span> Chapter 22</h2>
+<p><strong>1.</strong> <code>D5</code> and <code>CB</code>. The zeros in between are skipped. <strong>2.</strong> The second zero is found 140 ticks after the last pulse, so three bits must take longer than that. A bit may be as short as 47 ticks. <strong>3.</strong> Nothing. An empty register stays empty.</p>
+<p><strong><a href="../where-does-a-byte-begin/#ex-22-4">Exercise 22.4</a></strong> Four at most.</p>
+<pre data-lang="out"><code>5: E7 F9 FE FF FF FF
+6: CF F3 FC FF FF FF
+7: 9F E7 F9 FE FF FF</code></pre>
+<p><strong><a href="../where-does-a-byte-begin/#ex-22-5">Exercise 22.5</a></strong> <code>C3</code> has four zeros in a row, and the error grows with each. From <code>22_steps.rb</code>:</p>
+<pre data-lang="out"><code>FF 11111111  from 43 to 70 ticks a bit
+96 10010110  from 47 to 65 ticks a bit
+C3 11000011  from 51 to 61 ticks a bit
+81 10000001  from 53 to 60 ticks a bit</code></pre>
+<p><strong>6.</strong> One would do as well, but it takes twice as many bytes to get into step. <strong>7.</strong> Every 1 sets the count to 0, so all that matters is the speed over two or three bits. If we measured from the beginning, an error of one part in a thousand would be too much after 500 bits.</p>
+<p><strong><a href="../where-does-a-byte-begin/#ex-22-8">Exercise 22.8</a></strong> The state, the pulse, and whether the byte has been complete for a while. Out come the next state and what the shift register should do: nothing, clear, or push in a 0 or a 1.</p>
+<h2 id="chapter-23"><span class="number">B.23</span> Chapter 23</h2>
+<p><strong>1.</strong> <code>EE</code> and <code>EB</code>. <code>ROL</code> with C at 1 makes <code>DD</code> of the first, and <code>DD</code> AND <code>EB</code> is <code>C9</code>. <strong>2.</strong> Only <code>B7</code>. <code>C9</code> has two pairs of zeros, and <code>D5</code> no two ones side by side. <strong>3.</strong> 4096 of 6250 bytes, or 66 percent. The code takes up most of the rest. <strong>4.</strong> The pairs give 2, 1 and 3, with the two bits turned round. The six high bits are all 0.</p>
+<p><strong><a href="../six-bits-in-eight/#ex-23-5">Exercise 23.5</a></strong> 34, and 32 without <code>D5</code> and <code>AA</code>. A sector takes 411 codes, and 13 sectors fit on a track. That’s what Apple’s first disks had.</p>
+<p><strong><a href="../six-bits-in-eight/#ex-23-6">Exercise 23.6</a></strong> It finds every single wrong bit. If two codes next to each other are exchanged, it notices nothing, since XOR doesn’t care about the order.</p>
+<p><strong>7.</strong> Read it again. The dust may be gone on the next turn. After a few times, move the head away and back, and if that doesn’t help either, tell the person.</p>
+<p><strong><a href="../six-bits-in-eight/#ex-23-8">Exercise 23.8</a></strong> For instance: begins with a 1, never more than two zeros in a row, and doesn’t end with two. That gives 230, so it’s not quite enough. You’d have to allow some that begin with a 0, and then the card needs another way to find the beginning of a byte.</p>
+<h2 id="chapter-24"><span class="number">B.24</span> Chapter 24</h2>
+<p><strong>1.</strong> 27 cycles. <strong>2.</strong> It finds both. When a byte isn’t the one it wants, it looks whether that byte might be a <code>D5</code>. <strong>3.</strong> If the disk is slow, the program goes round its waiting loops more often and nothing is lost. If it’s fast, there are only two cycles to spare in <code>HIGHS</code>.</p>
+<p><strong><a href="../thirty-two-cycles-to-a-byte/#ex-24-4">Exercise 24.4</a></strong> All four fail. The round has exactly 32 cycles, and that looks right, but one cycle in 65 is two ticks longer. So the program falls behind by a tick for every byte, and after a hundred or so it’s too late.</p>
+<p><strong><a href="../thirty-two-cycles-to-a-byte/#ex-24-5">Exercise 24.5</a></strong> With 55 ticks all is well. With 54, two of four failed when we tried it, and with 50 no sector can be read at all.</p>
+<p><strong><a href="../thirty-two-cycles-to-a-byte/#ex-24-6">Exercise 24.6</a></strong></p>
+<pre data-lang="out"><code>in order: 0123456789ABCDEF0123
+every other one: 08192A3B4C5D6E7F0819</code></pre>
+<p>The second one is the order that we’ll use in <a href="../pulling-itself-up/">Chapter 25</a>.</p>
+<p><strong>7.</strong> Bytes would go by during the handler. It has to say <code>SEI</code> first. <strong>8.</strong> 32 cycles for each byte, whenever it likes. It costs a register, a flag, and somebody who clears it.</p>
+<h2 id="chapter-25"><span class="number">B.25</span> Chapter 25</h2>
+<p><strong>1.</strong> <code>50</code>. <strong>2.</strong> It would miss the one after next too, so leave two sectors in between. Then a track takes three turns. <strong>3.</strong> 0, so it goes to <code>SAME</code>.</p>
+<p><strong><a href="../pulling-itself-up/#ex-25-4">Exercise 25.4</a></strong> For 48 pages, up to the click:</p>
+<table>
+<thead>
+<tr>
+<th>Places later</th>
+<th>Milliseconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td>2780</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2580</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3950</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3950</td>
+</tr>
+<tr>
+<td>7</td>
+<td>4510</td>
+</tr>
+</tbody>
+</table>
+<p>Three is a little better than two. With two, sector 0 of the next track comes right after sector 15, while the arm is still moving, and a whole turn is lost.</p>
+<p><strong><a href="../pulling-itself-up/#ex-25-5">Exercise 25.5</a></strong> The program waits for <code>D5</code> for ever. The original does the same, and people knew that a drive that doesn’t stop turning means that the disk is empty or upside down. It would be better to give up after two turns and start the monitor.</p>
+<p><strong><a href="../pulling-itself-up/#ex-25-6">Exercise 25.6</a></strong> A pointer with <code>C7</code> in its high half, and three looks through it.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/25_slots.rb#L9-L24">25_slots.rb</a></figcaption><pre data-lang="asm" data-start="9"><code>  SLOT1:  STX $3D
+          LDY #1
+          LDA ($3C),Y
+          CMP #$20
+          BNE NOTHIS
+          LDY #3
+          LDA ($3C),Y
+          BNE NOTHIS
+          LDY #5
+          LDA ($3C),Y
+          CMP #$03
+          BNE NOTHIS
+          JMP ($3C)
+  NOTHIS: DEX
+          CPX #$C0
+          BNE SLOT1</code></pre></figure>
+
+
+<p><strong>7.</strong> It could, if the disk can be read at all, because every sector says which track it’s on. With a new disk, or with one of the odd tracks, it can’t.</p>
+<h2 id="chapter-26"><span class="number">B.26</span> Chapter 26</h2>
+<p><strong>1.</strong> 120. The ball goes on flying through an empty field. <strong>2.</strong> 255 gives 31 + 3 = 34, and 100 gives 12 + 1 = 13. <strong>3.</strong> <code>Y</code> goes up by one row and finds the brick. After the sound, <code>DY</code> is taken away again, so <code>Y</code> is what it was. Then <code>DY</code> is turned round from −1 to 1. <code>X</code> has moved on by one.</p>
+<p><strong><a href="../a-game/#ex-26-4">Exercise 26.4</a></strong> Count the bricks in a box. When it gets to 0, take something away from <code>SPEED</code> and jump back to where the wall is built.</p>
+<p><strong><a href="../a-game/#ex-26-5">Exercise 26.5</a></strong> Remember where the ball was, draw the new one, and then wipe the old one, unless it’s in the same place. As it was, the ball was missing in 7 of 160 pictures. Now it’s 1.</p>
+<p><strong>7.</strong> Let it see the ball a few pictures late, and let it turn the knob only a little at a time.</p>
+<h2 id="chapter-27"><span class="number">B.27</span> Chapter 27</h2>
+<p><strong>1.</strong> 12.9 million ticks, 918,000 cycles, and 54 pictures. <strong>2.</strong> Nothing in the table needs the keyboard. Without RAM, we’d get to step 3, where the first <code>JSR</code> comes back to the wrong place.</p>
+<p><strong><a href="../from-the-switch-to-the-game/#ex-27-3">Exercise 27.3</a></strong> From <code>27_stations.rb</code>:</p>
+<pre data-lang="out"><code>  13.4 ms  the program on the card begins
+  89.3 ms  the head is on track 0
+ 529.9 ms  the table is ready, reading
+ 622.5 ms  the loader begins
+ 682.7 ms  the game begins
+ 682.7 ms  blocks instead of text
+1842.8 ms  the motor stops</code></pre>
+<p><strong><a href="../from-the-switch-to-the-game/#ex-27-4">Exercise 27.4</a></strong> If the bit is in the data, the check fails, and the program reads the sector again and again and never gets on. In the sync bytes, nobody notices.</p>
+<p><strong>5.</strong> It starts again from the beginning. A program can leave a few bytes in the RAM that aren’t likely to be there by accident, and look for them after a reset. Later models did that.</p>
+<h2 id="chapter-28"><span class="number">B.28</span> Chapter 28</h2>
+<p><strong>1.</strong> <code>H%,,/</code>. <strong>2.</strong> A byte and nine cycles, and two boxes on the stack.</p>
+<p><strong><a href="../other-peoples-programs/#ex-28-3">Exercise 28.3</a></strong> The font gets another 32 drawings, and if bits 7, 6 and 5 are all 1, the screen takes those. <code>SCREEN</code> stores every code as it comes, so it needs no change. For the test we drew three letters, and the screen shows <code>Hello</code>.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/28_lower.rb#L26-L27">28_lower.rb</a></figcaption><pre data-lang="asm" data-start="26"><code>    small = byte[7] &amp; byte[6] &amp; byte[5]
+    glyph_at &lt;= cat(small, byte[5] &amp; ~small, byte[4..0], line[2..0])</code></pre></figure>
+
+
+<p><strong>5.</strong> The picture, dot by dot, and the sound, and how long a program takes. Not how the circuit does it. <strong>6.</strong> With a third opinion: a real machine, or its manual.</p>
+<h2 id="chapter-29"><span class="number">B.29</span> Chapter 29</h2>
+<p><strong>1.</strong> Any answer is good if you’ve thought of the programs that are there already. Most of them would never use it.</p>
+<p><strong><a href="../what-it-cant-do/#ex-29-3">Exercise 29.3</a></strong> The register is added to the number of the line, and if that’s 24 or more, 24 is taken away. <code>FIND</code> has to do the same sum, so that line 23 is still the bottom one.</p>
+
+
+<figure class="listing"><figcaption><span></span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/exercises/29_scroll.rb#L12-L14">29_scroll.rb</a></figcaption><pre data-lang="asm" data-start="12"><code>    sum = cat(lit(0, width: 1), line[7..3]) + cat(lit(0, width: 1), top)
+    row = mux(sum[5..0] &gt;= 24, sum[5..0] - 24, sum[5..0])
+    rows = cat(row[2..0], lit(0, width: 7))</code></pre></figure>
+
+
+<p><code>SCROLL</code> only wipes one line and changes the register. That’s 511 cycles, and before it was 16,373.</p>

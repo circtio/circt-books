@@ -1,0 +1,206 @@
+<p>The AND gate tells us that a byte is being taken. In this chapter we meet the rest of the gates, and a method that turns any table of decisions into a circuit. We’ll also write some tools to make testing less tiresome.</p>
+<h2 id="or-and-not"><span class="number">4.1</span> OR and NOT</h2>
+<p>An <em>OR</em> gate has two inputs, and its output is 1 when at least one of them is 1. We write it with an upright bar: <code>a | b</code>. This is a little different from the everyday “or”. If a café offers you tea or coffee, you’d be unpopular for taking both. An OR gate is happy with both.</p>
+<p>A <em>NOT</em> gate has one input, and its output is the opposite. We write it with a wavy line: <code>~a</code>. Turning a 0 into a 1 and a 1 into a 0 is called <em>inverting</em> it.</p>
+<figure id="fig-ornot"><svg viewBox="-11.8 -18.0 264.2 35.0" width="458" height="61" role="img" aria-label="The symbols for OR and NOT. The small circle is what tells you that a signal is being inverted."><path d="M0.0,-7.0 L32.0,-7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M0.0,7.0 L32.0,7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M57.0,0.0 L78.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M170.0,0.0 L190.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M215.0,0.0 L236.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="-4.0" y="-4.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a</tspan></text><text x="-4.0" y="10.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">b</tspan></text><path d="M28.0,-13.0 Q46.0,-13.0 57.0,0.0 Q46.0,13.0 28.0,13.0 Q36.0,0.0 28.0,-13.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><text x="82.0" y="3.0" text-anchor="start" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a | b</tspan></text><text x="166.0" y="3.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a</tspan></text><path d="M190.0,-10.0 L210.0,0.0 L190.0,10.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="212.6" cy="0.0" r="2.6" fill="white" stroke="#1b1b1b" stroke-width="1.1"></circle><text x="240.0" y="3.0" text-anchor="start" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">~a</tspan></text></svg><figcaption><b>Figure 4.1</b> The symbols for OR and NOT. The small circle is what tells you that a signal is being inverted.</figcaption></figure>
+<p>A table that lists the output of a circuit for every setting of its inputs is called a <em>truth table</em>. You made one at the end of the last chapter. Here are the tables for the gates we have.</p>
+<div class="table-wrap" id="tab-basic"><table>
+<caption><b>Table 4.1</b> Truth tables for AND, OR and NOT.</caption><thead>
+<tr>
+<th scope="col"><code>a</code></th>
+<th scope="col"><code>b</code></th>
+<th scope="col"><code>a &amp; b</code></th>
+<th scope="col"><code>a | b</code></th>
+<th scope="col"><code>~a</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="from-a-table-to-a-circuit"><span class="number">4.2</span> From a table to a circuit</h2>
+<p>In the last chapter, either side could be left waiting for the other. It would be useful to have a signal that says someone is waiting. That happens when <code>valid</code> and <code>ready</code> are different: one of them is 1 and the other is 0. None of our gates does this. Can we make a circuit that does?</p>
+<p>Start with the truth table, using <code>a</code> and <code>b</code> for the two inputs.</p>
+<div class="table-wrap" id="tab-xor"><table>
+<caption><b>Table 4.2</b> Someone is waiting when the inputs differ.</caption><thead>
+<tr>
+<th scope="col"><code>a</code></th>
+<th scope="col"><code>b</code></th>
+<th scope="col">Waiting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Two rows have a 1 in them. We’ll make a circuit that recognises each of those rows, and combine the two.</p>
+<p>Take the row where <code>a</code> is 1 and <code>b</code> is 0. An AND gate gives 1 when both its inputs are 1, so we need two signals that are both 1 in this row and in no other. <code>a</code> is one of them. For the other we use <code>~b</code>, which is 1 when <code>b</code> is 0. So <code>a &amp; ~b</code> is 1 for this row only.</p>
+<p>The other row has <code>a</code> = 0 and <code>b</code> = 1, and the same argument gives <code>~a &amp; b</code>.</p>
+<p>Someone is waiting if the first is 1 <em>or</em> the second is. So the circuit is</p>
+<pre data-lang="out"><code>(a &amp; ~b) | (~a &amp; b)</code></pre>
+<p>This works for any truth table with any number of inputs. For each row that should give 1, write an AND of all the inputs, inverting those that are 0 in that row. Then OR the results together. It may not be the smallest circuit that does the job, but it will be a correct one.</p>
+<h2 id="xor-and-xnor"><span class="number">4.3</span> XOR and XNOR</h2>
+<p>The circuit we just made turns up so often that it has a name and a symbol of its own. It’s called <em>XOR</em>, short for “exclusive or”, and it’s written <code>a ^ b</code>. Its output is 1 when the inputs are different. This one <em>is</em> the café’s “or”.</p>
+<p>If you invert it, you get a gate whose output is 1 when the inputs are the <em>same</em>. That’s called <em>XNOR</em>.</p>
+<figure id="fig-xor"><svg viewBox="-11.8 -18.0 289.8 35.0" width="502" height="61" role="img" aria-label="XOR and XNOR."><path d="M0.0,-7.0 L30.0,-7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M0.0,7.0 L30.0,7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M57.0,0.0 L78.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M170.0,-7.0 L200.0,-7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M170.0,7.0 L200.0,7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M232.0,0.0 L252.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="-4.0" y="-4.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a</tspan></text><text x="-4.0" y="10.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">b</tspan></text><path d="M28.0,-13.0 Q46.0,-13.0 57.0,0.0 Q46.0,13.0 28.0,13.0 Q36.0,0.0 28.0,-13.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M24.0,-13.0 Q32.0,0.0 24.0,13.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="82.0" y="3.0" text-anchor="start" fill="#1b1b1b" font-size="9"><tspan font-size="9.00">differ</tspan></text><text x="166.0" y="-4.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a</tspan></text><text x="166.0" y="10.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">b</tspan></text><path d="M198.0,-13.0 Q216.0,-13.0 227.0,0.0 Q216.0,13.0 198.0,13.0 Q206.0,0.0 198.0,-13.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M194.0,-13.0 Q202.0,0.0 194.0,13.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="229.6" cy="0.0" r="2.6" fill="white" stroke="#1b1b1b" stroke-width="1.1"></circle><text x="256.0" y="3.0" text-anchor="start" fill="#1b1b1b" font-size="9"><tspan font-size="9.00">same</tspan></text></svg><figcaption><b>Figure 4.2</b> XOR and XNOR.</figcaption></figure>
+<h2 id="some-tools-for-testing"><span class="number">4.4</span> Some tools for testing</h2>
+<p>If you did <a href="../the-first-circuit/#ex-3-5">Exercise 3.5</a> you’ll have found that misspelling the name of an input gives a wrong answer and no warning. The simulator ignores a name it doesn’t know. We’ll be setting inputs hundreds of times in this book, so it’s worth making some tools that are fussier.</p>
+<p>In Ruby you can teach the computer a new word with <code>def</code>. Here’s the first of ours.</p>
+
+
+<figure class="listing" id="lst-drive"><figcaption><span><b>Listing 4.1</b> A tool for setting inputs, called <code>drive</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/04_pins.rb#L1-L12">04_pins.rb</a></figcaption><pre data-lang="ruby" data-start="1"><code>require 'circt/components'
+
+H = CIRCT::HDL
+
+def drive(part, **values)
+  values.each do |name, value|
+    width = part.inputs.fetch(name).width
+    raise "bad #{name}=#{value}" unless (0...(1 &lt;&lt; width)).cover?(value)
+    part.set_input(name, value)
+  end
+  part.propagate
+end</code></pre></figure>
+
+
+<p>Once this has been defined, we can write</p>
+<pre data-lang="ruby"><code>drive(gate, valid: 1, ready: 0)</code></pre>
+<p>to set two inputs and let the change propagate, all in one line. Here’s what happens inside. <code>part</code> is the component we handed over, and <code>values</code> is the collection of names and numbers that came after it. Line 6 goes through them one pair at a time. Line 7 looks up the input with that name. The word <code>fetch</code> means “get this, and complain if it doesn’t exist”, which deals with misspellings. Line 8 complains if the number is too big for the input: for a single wire, only 0 and 1 are allowed. Line 9 sets the input, and line 11 lets everything propagate.</p>
+<p>It matters that <code>drive</code> leaves alone any input that you don’t mention. That will be handy when only one input is changing, but it also means that a test must set every input at least once, near the beginning.</p>
+<div class="note"><p class="title">Ruby: the small print of `drive`</p>
+<p>You can use <code>drive</code> without understanding every mark in it, but here they are. The two stars in <code>**values</code> mean “gather up all the <code>name: number</code> pairs”. <code>(0...n).cover?(value)</code> asks whether the value is at least 0 and less than <code>n</code>. And <code>1 &lt;&lt; width</code> is a way of writing 2<sup>width</sup>: write 1 in binary and put that many zeros after it.</p>
+</div>
+<p>The other two tools read outputs.</p>
+
+
+<figure class="listing" id="lst-check"><figcaption><span><b>Listing 4.2</b> Tools for reading outputs and checking them.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/04_pins.rb#L14-L23">04_pins.rb</a></figcaption><pre data-lang="ruby" data-start="14"><code>def read(part, *pins)
+  pins.map { |name| part.outputs.fetch(name).get }
+end
+
+def check(part, **expected)
+  actual = read(part, *expected.keys)
+  return if actual == expected.values
+
+  raise "#{part.name} expected #{expected}, got #{actual}"
+end</code></pre></figure>
+
+
+<p><code>read(gate, :take)</code> gives a list of the outputs you name. <code>check(gate, take: 1)</code> compares outputs with what you expected. If they agree, it does nothing. If they don’t, it stops the program and tells you what it expected and what it got. (In <code>read</code>, <code>pins.map { ... }</code> goes through a list and makes a new one from it, here a list of names into a list of values.)</p>
+<p>From now on, a line like <code>check(gate, take: 0)</code> will do the work of three or four lines of the last chapter.</p>
+<p>Line 3 of the file, <code>H = CIRCT::HDL</code>, sets up an abbreviation. Circt comes with a library of ready-made components, and <code>H</code> is our short name for it. <code>H::XnorGate</code>, for example, is the library’s XNOR gate.</p>
+<h2 id="building-everything-from-one-gate"><span class="number">4.5</span> Building everything from one gate</h2>
+<p>There’s one more gate to meet. A <em>NAND</em> is an AND followed by a NOT: its output is 0 when both inputs are 1, and 1 otherwise. (There’s also a <em>NOR</em>, an OR followed by a NOT.) NAND has a remarkable property. You can make every other gate out of it.</p>
+<ul>
+<li><strong>NOT.</strong> Connect the same signal to both inputs. <code>~(a &amp; a)</code> is just <code>~a</code>.</li>
+<li><strong>AND.</strong> Follow a NAND with a NOT, made as above. The two inversions cancel out.</li>
+<li><strong>OR.</strong> Invert both inputs before they go into a NAND: <code>~(~a &amp; ~b)</code>. When is that 0? Only when <code>~a</code> and <code>~b</code> are both 1, which is when <code>a</code> and <code>b</code> are both 0. Otherwise it’s 1. That’s OR.</li>
+</ul>
+<p>The last of these is an example of <em>De Morgan’s laws</em>, which say that you can swap an AND for an OR if you invert everything going in and everything coming out.</p>
+<p>Since any truth table can be made from AND, OR and NOT, it can be made from NAND alone. This isn’t only a curiosity. In many kinds of chip a NAND is the easiest gate to make.</p>
+<p>XOR takes four NANDs, arranged rather cleverly.</p>
+<figure id="fig-nandxor"><svg viewBox="-11.8 -47.0 304.5 94.0" width="528" height="163" role="img" aria-label="XOR made from four NAND gates."><path d="M0.0,-30.0 L20.0,-30.0 L20.0,-7.0 L44.0,-7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M0.0,30.0 L20.0,30.0 L20.0,7.0 L44.0,7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M20.0,-30.0 L20.0,-37.0 L124.0,-37.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M20.0,30.0 L20.0,37.0 L124.0,37.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="20.0" cy="-30.0" r="2" fill="#1b1b1b"></circle><circle cx="20.0" cy="30.0" r="2" fill="#1b1b1b"></circle><path d="M76.0,0.0 L104.0,0.0 L104.0,-23.0 L124.0,-23.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M104.0,0.0 L104.0,23.0 L124.0,23.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="104.0" cy="0.0" r="2" fill="#1b1b1b"></circle><path d="M156.0,-30.0 L180.0,-30.0 L180.0,-7.0 L204.0,-7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M156.0,30.0 L180.0,30.0 L180.0,7.0 L204.0,7.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><path d="M236.0,0.0 L262.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1.1"></path><text x="-4.0" y="-27.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a</tspan></text><text x="-4.0" y="33.0" text-anchor="end" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">b</tspan></text><path d="M44.0,-13.0 H58.0 A13,13 0 0 1 58.0,13.0 H44.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="73.6" cy="0.0" r="2.6" fill="white" stroke="#1b1b1b" stroke-width="1.1"></circle><text x="88.0" y="-6.0" text-anchor="middle" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">n</tspan></text><path d="M124.0,-43.0 H138.0 A13,13 0 0 1 138.0,-17.0 H124.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="153.6" cy="-30.0" r="2.6" fill="white" stroke="#1b1b1b" stroke-width="1.1"></circle><path d="M124.0,17.0 H138.0 A13,13 0 0 1 138.0,43.0 H124.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="153.6" cy="30.0" r="2.6" fill="white" stroke="#1b1b1b" stroke-width="1.1"></circle><path d="M204.0,-13.0 H218.0 A13,13 0 0 1 218.0,13.0 H204.0 z" fill="white" stroke="#1b1b1b" stroke-width="1.1"></path><circle cx="233.6" cy="0.0" r="2.6" fill="white" stroke="#1b1b1b" stroke-width="1.1"></circle><text x="266.0" y="3.0" text-anchor="start" fill="#1b1b1b" font-size="9"><tspan font-size="8.28" class="mono">a ^ b</tspan></text></svg><figcaption><b>Figure 4.3</b> XOR made from four NAND gates.</figcaption></figure>
+<p>You could work out why it does by thinking hard. It’s quicker to try all four settings, writing the value on every wire as you go. For <code>a</code> = 1 and <code>b</code> = 0: the first gate gives <code>n</code> = 1. The upper gate has 1 and 1, so it gives 0. The lower gate has 1 and 0, so it gives 1. The last gate has 0 and 1, and gives 1. The inputs differ and the output is 1, as it should be. Do the other three yourself.</p>
+<p>Here’s the circuit in circt, along with OR and AND made the same way.</p>
+
+
+<figure class="listing" id="lst-nand"><figcaption><span><b>Listing 4.3</b> XOR, OR and AND, made with nothing but AND-then-NOT.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/04_gates.rb#L3-L18">04_gates.rb</a></figcaption><pre data-lang="ruby" data-start="3"><code>class NandNetwork &lt; CIRCT::Component
+  input :a
+  input :b
+  output :different
+  output :either
+  output :both
+
+  behavior do
+    n = local(:n_ab, ~(a &amp; b), width: 1)
+    left = ~(a &amp; n)
+    right = ~(b &amp; n)
+    different &lt;= ~(left &amp; right)
+    either &lt;= ~(~a &amp; ~b)
+    both &lt;= ~(n &amp; n)
+  end
+end</code></pre></figure>
+
+
+<p>Line 11 has something new. The signal <code>n</code> is used in two places, so we give it a name. <code>local</code> makes a named signal inside the component, and <code>width: 1</code> says that it’s one bit. <code>left</code> and <code>right</code> in the next two lines are names too, for the outputs of the upper and lower gates.</p>
+<p>The test goes through the four settings. Its table was typed in from <a href="#tab-basic">Table 4.1</a> and <a href="#tab-xor">Table 4.2</a>, so it’s an independent opinion about what the circuit should do.</p>
+
+
+<figure class="listing" id="lst-gates-tb"><figcaption><span><b>Listing 4.4</b> Checking the circuits against a table.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/01-digital-logic/labs/04_gates.rb#L20-L37">04_gates.rb</a></figcaption><pre data-lang="ruby" data-start="20"><code>if $PROGRAM_NAME == __FILE__
+  net = NandNetwork.new
+  xnor = H::XnorGate.new
+  rows = [
+    # a  b  AND OR XOR XNOR
+    [0, 0, 0, 0, 0, 1],
+    [0, 1, 0, 1, 1, 0],
+    [1, 0, 0, 1, 1, 0],
+    [1, 1, 1, 1, 0, 1]
+  ]
+  rows.each do |a, b, both, either, different, same|
+    drive(net, a: a, b: b)
+    check(net, both: both, either: either, different: different)
+    drive(xnor, a0: a, a1: b)
+    check(xnor, y: same)
+    puts "#{a} #{b} -&gt; #{both} #{either} #{different} #{same}"
+  end
+end</code></pre></figure>
+
+
+<p>The first line of the file, <code>require_relative '04_pins'</code>, borrows the tools from the file we wrote above.</p>
+<h2 id="exercises"><span class="number">4.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-4-1"><p><a href="#ex-4-1" class="exercise-number">4.1</a> Write the truth table of <code>~(a | b)</code>, and of <code>~a &amp; ~b</code>. What do you notice?</p>
+</div><div class="exercise" id="ex-4-2"><p><a href="#ex-4-2" class="exercise-number">4.2</a> A circuit has three inputs, and its output should be 1 when exactly two of them are 1. Write its truth table and then a circuit for it, using the method in this chapter.</p>
+</div><div class="exercise" id="ex-4-3"><p><a href="#ex-4-3" class="exercise-number">4.3</a> A light on a staircase has a switch at the top and another at the bottom. Flipping either one must change the light. Which gate is that? How would you add a third switch halfway up?</p>
+</div><div class="exercise" id="ex-4-4"><p><a href="#ex-4-4" class="exercise-number">4.4</a> Finish checking <a href="#fig-nandxor">Figure 4.3</a> for the other three settings of <code>a</code> and <code>b</code>.</p>
+</div><div class="exercise" id="ex-4-5"><p><a href="#ex-4-5" class="exercise-number">4.5</a> How many different truth tables are there for a gate with two inputs? We’ve named six. Describe two of the others.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-4-6"><p><a href="#ex-4-6" class="exercise-number">4.6</a> In <a href="#lst-nand">Listing 4.3</a>, remove the first <code>~</code> on line 14. Which rows of the test fail? Predict it first.</p>
+</div><div class="exercise" id="ex-4-7"><p><a href="#ex-4-7" class="exercise-number">4.7</a> Do <a href="../the-first-circuit/#ex-3-5">Exercise 3.5</a> again, using <code>drive</code> in place of <code>set_input</code>. What happens now?</p>
+</div><div class="exercise" id="ex-4-8"><p><a href="#ex-4-8" class="exercise-number">4.8</a> Ruby also has a sign <code>&amp;&amp;</code>, which means “and” when Ruby itself is making a decision. In <code>03_accept.rb</code>, write <code>take &lt;= valid &amp;&amp; ready</code>. Which row fails? (Ruby looks at <code>valid</code>, sees that there is such a thing, and hands back <code>ready</code>. No gate is made. In a circuit, always use the single <code>&amp;</code>.)</p>
+</div><h3>To design</h3><div class="exercise" id="ex-4-9"><p><a href="#ex-4-9" class="exercise-number">4.9</a> Make a component <code>Waiting</code> with inputs <code>valid</code> and <code>ready</code> and three outputs. <code>starved</code> is 1 when we’re ready and there’s no byte. <code>blocked</code> is 1 when there’s a byte and we aren’t ready. <code>waiting</code> is 1 in either case. Test it with <code>drive</code> and <code>check</code>.</p>
+</div><div class="exercise" id="ex-4-10"><p><a href="#ex-4-10" class="exercise-number">4.10</a> Two helpers share one adding machine. If both offer a byte, the first is served and the second waits. The inputs are <code>valid1</code>, <code>valid2</code> and <code>ready</code>, and the outputs are <code>take1</code> and <code>take2</code>. Write the truth table with all eight rows before you write the circuit.</p>
+</div></div>

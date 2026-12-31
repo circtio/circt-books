@@ -1,0 +1,157 @@
+<p>Our assembler makes programs easier to write, but you still have to think in tiny steps. To work out 6 × 7 + 58, you have to think about where each number is and what’s in A. It would be nice to write just</p>
+<pre data-lang="out"><code>6 7 TIMES 58 PLUS SHOW</code></pre>
+<p>and have the machine do it. In this chapter we’ll make it do that, and it takes surprisingly little. We need it for the last program in this book, but the idea is much older than that program, and it’s in use to this day.</p>
+<h2 id="a-stack-for-numbers"><span class="number">26.1</span> A stack for numbers</h2>
+<p>Look at that line again. The numbers come first and what’s to be done with them comes afterwards. <code>6</code> means “put 6 on a stack”. <code>7</code> puts a 7 on top of it. <code>TIMES</code> takes the top two off, multiplies them, and puts 42 back. Then <code>58</code> goes on, <code>PLUS</code> makes 100, and <code>SHOW</code> takes it off and shows it.</p>
+<div class="table-wrap" id="tab-stackrun"><table>
+<caption><b>Table 26.1</b> The stack, with its top on the right.</caption><thead>
+<tr>
+<th scope="col">Word</th>
+<th scope="col">Stack afterwards</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>6</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>7</code></td>
+<td>6 7</td>
+</tr>
+<tr>
+<td><code>TIMES</code></td>
+<td>42</td>
+</tr>
+<tr>
+<td><code>58</code></td>
+<td>42 58</td>
+</tr>
+<tr>
+<td><code>PLUS</code></td>
+<td>100</td>
+</tr>
+<tr>
+<td><code>SHOW</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>There are no brackets, no names for the results in between, and no question about what comes first. Each word needs to know only one thing: where the stack is.</p>
+<p>We’ll keep this stack in page zero, with X as its pointer. <code>0,X</code> is the top number and <code>1,X</code> the one below. (With page one we have a stack already, but we’ll need it for something else.)</p>
+
+
+<figure class="listing" id="lst-plus26"><figcaption><span><b>Listing 26.1</b> Add the top two.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/26_words.rb#L45-L50">26_words.rb</a></figcaption><pre data-lang="asm" data-start="45"><code>  PLUS:   CLC              ; add the top two
+          LDA 1,X
+          ADC 0,X
+          INX
+          STA 0,X
+          JMP NEXT</code></pre></figure>
+
+
+<h2 id="a-list-of-addresses"><span class="number">26.2</span> A list of addresses</h2>
+<p>Now, how do we get from one word to the next? We could write a subroutine for each word, and the program would be a row of <code>JSR</code>s. That works. But then two of every three bytes are addresses and the third is always <code>20</code>. Why write the <code>20</code> every time? Let’s leave it out, and have only the addresses.</p>
+
+
+<figure class="listing" id="lst-list26"><figcaption><span><b>Listing 26.2</b> The whole program.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/26_words.rb#L17">26_words.rb</a></figcaption><pre data-lang="asm" data-start="17"><code>  LIST:   .WORD NUM,6,NUM,7,TIMES,NUM,58,PLUS,SHOW,HALT</code></pre></figure>
+
+
+<p>That isn’t 6502 code. The processor can’t run it. It’s a list of data, and we need a little program that goes down the list, reads one address after the other, and jumps there.</p>
+
+
+<figure class="listing" id="lst-next26"><figcaption><span><b>Listing 26.3</b> Go on to the next word.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/26_words.rb#L19-L31">26_words.rb</a></figcaption><pre data-lang="asm" data-start="19"><code>  NEXT:   LDY #0           ; read the next address in the list
+          LDA (IP),Y
+          STA HOLD
+          INY
+          LDA (IP),Y
+          STA HOLD+1
+          CLC
+          LDA IP
+          ADC #2
+          STA IP
+          BCC GO
+          INC IP+1
+  GO:     JMP (HOLD)</code></pre></figure>
+
+
+<p><code>IP</code> is a pointer in page zero that says where we are in the list. <code>NEXT</code> reads the address that it points to, moves it on by two, and jumps with <code>JMP ( )</code>. And every word ends with <code>JMP NEXT</code>.</p>
+<p><code>IP</code> is the program counter of a machine that doesn’t exist. Its instructions are addresses, its registers are a stack, and it’s made of software. We’ve built processors out of gates, and here’s one made of instructions. A program that reads another program and carries it out is called an <em>interpreter</em>. This kind, where the program is a list of addresses, is called <em>threaded code</em>, as if the words were beads on a string.</p>
+<p>A number in the list needs some help, since <code>6</code> isn’t the address of anything. So there’s a word <code>NUM</code> in front of it, which takes the <em>next</em> thing in the list, puts it on the stack, and moves <code>IP</code> past it.</p>
+<pre data-lang="out"><code>6 7 TIMES 58 PLUS SHOW gives 100, in 496 cycles</code></pre>
+<p>496 cycles is a lot, for something that could be done in about 150. <code>NEXT</code> takes 38 of them for every word. That’s what it costs. What we get for it is that programs are short: two bytes for each word.</p>
+<h2 id="words-made-of-words"><span class="number">26.3</span> Words made of words</h2>
+<p>Here’s what makes it more than a trick. Suppose you often need a square. You’d like to say</p>
+<pre data-lang="out"><code>SQUARE means DUP TIMES</code></pre>
+<p>where <code>DUP</code> puts a second copy of the top number on the stack. Then <code>SQUARE</code> is a word like any other, but what’s behind it isn’t 6502 code. It’s another list.</p>
+<p>So <code>NEXT</code> would have to know which words are code and which are lists. Our solution will be: every word begins with the <em>address of the code that carries it out</em>. For a word like <code>PLUS</code>, that’s the address right behind it.</p>
+
+
+<figure class="listing" id="lst-plusn"><figcaption><span><b>Listing 26.4</b> A word that’s made of instructions.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/26_nest.rb#L69-L75">26_nest.rb</a></figcaption><pre data-lang="asm" data-start="69"><code>  PLUS:   .WORD *+2        ; add the top two
+          CLC
+          LDA 1,X
+          ADC 0,X
+          INX
+          STA 0,X
+          JMP NEXT</code></pre></figure>
+
+
+<p>(<code>*+2</code> is the address of this line plus two, so it points at the <code>CLC</code>.) For a word that’s made of words, it’s the address of a piece of program named <code>ENTER</code>.</p>
+
+
+<figure class="listing" id="lst-square"><figcaption><span><b>Listing 26.5</b> Words made of words, and the main list.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/26_nest.rb#L97-L99">26_nest.rb</a></figcaption><pre data-lang="asm" data-start="97"><code>  SQUARE: .WORD ENTER, DUP, TIMES, EXIT
+  SUMSQ:  .WORD ENTER, SQUARE, NUM, 6, SQUARE, PLUS, EXIT
+  MAIN:   .WORD NUM, 8, SUMSQ, SHOW, HALT</code></pre></figure>
+
+
+<p><code>ENTER</code> saves <code>IP</code> and goes on with the word’s own list. <code>EXIT</code>, at the end of the list, takes the old <code>IP</code> back.</p>
+
+
+<figure class="listing" id="lst-enter"><figcaption><span><b>Listing 26.6</b> Into a list, and out again.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/26_nest.rb#L35-L53">26_nest.rb</a></figcaption><pre data-lang="asm" data-start="35"><code>  ENTER:  LDA IP+1         ; a word made of words: save our place
+          PHA
+          LDA IP
+          PHA
+          CLC              ; and go on at W+2
+          LDA W
+          ADC #2
+          STA IP
+          LDA W+1
+          ADC #0
+          STA IP+1
+          JMP NEXT
+
+  EXIT:   .WORD *+2        ; the end of such a word
+          PLA
+          STA IP
+          PLA
+          STA IP+1
+          JMP NEXT</code></pre></figure>
+
+
+<p>It’s <code>JSR</code> and <code>RTS</code>, for the machine that doesn’t exist. And the old places go on the 6502’s own stack, in page one. So there are two stacks, one for numbers and one for places. They don’t get in each other’s way, as they would if there were only one.</p>
+<p><code>SUMSQ</code> uses <code>SQUARE</code> twice, so there are lists inside lists. You could go on like that and build larger and larger words, with nothing but lists of addresses.</p>
+<h2 id="an-instruction-in-page-zero"><span class="number">26.4</span> An instruction in page zero</h2>
+<p>With the new layout, <code>NEXT</code> finds the address of a word, and at that address there’s <em>another</em> address, where the code is. So it takes a jump through two pointers. The 6502 has <code>JMP ( )</code>, which goes through one. This is the usual way out:</p>
+
+
+<figure class="listing" id="lst-nextn"><figcaption><span><b>Listing 26.7</b> A jump that’s made on the spot.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/03-mos-6502/labs/26_nest.rb#L18-L25">26_nest.rb</a></figcaption><pre data-lang="asm" data-start="18"><code>  NEXT:   LDY #0           ; W is the next address in the list
+          LDA (IP),Y
+          STA W
+          INY
+          LDA (IP),Y
+          STA W+1
+          JSR ALONG
+          JMP W-1          ; do the JMP ( ) that we've made there</code></pre></figure>
+
+
+<p><code>W</code> holds the address of the word. In the box in front of <code>W</code>, the program has put <code>6C</code> at the very beginning, and that’s the opcode of <code>JMP ( )</code>. So the three boxes from <code>W-1</code> on hold a complete instruction, <code>JMP (</code>the word<code>)</code>, and <code>JMP W-1</code> goes there and does it. The program writes an instruction, in page zero, and then runs it.</p>
+<p>To the processor there’s no difference between a program and its data. We said that in the first volume, when we put the program in the same memory as the numbers. A program that changes itself is called <em>self-modifying</em>, and it’s usually a bad idea, because it’s hard to follow. Here it’s done in one place, on purpose, and saves many cycles.</p>
+<pre data-lang="out"><code>8 x 8 + 6 x 6 = 100, in 1289 cycles</code></pre>
+<p>But keep that <code>JMP ( )</code> in mind, and what <a href="../pointers-and-a-famous-mistake/">Chapter 15</a> said about it.</p>
+<h2 id="exercises"><span class="number">26.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-26-1"><p><a href="#ex-26-1" class="exercise-number">26.1</a> Write 3 × (4 + 5) and (1 + 2) × (3 + 4) with the numbers first. What’s the largest number of things on the stack in each?</p>
+</div><div class="exercise" id="ex-26-2"><p><a href="#ex-26-2" class="exercise-number">26.2</a> Which stack holds what, at the moment when <code>TIMES</code> is running inside the second <code>SQUARE</code> inside <code>SUMSQ</code>?</p>
+</div><div class="exercise" id="ex-26-3"><p><a href="#ex-26-3" class="exercise-number">26.3</a> Count the cycles from the <code>LDY #0</code> of <code>NEXT</code> in <a href="#lst-next26">Listing 26.3</a> to the end of its <code>JMP</code>, if there’s no carry.</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-26-4"><p><a href="#ex-26-4" class="exercise-number">26.4</a> Add words to <code>26_nest.rb</code>: <code>SWAP</code>, which exchanges the top two numbers, and <code>DROP</code>, which throws the top one away. Then define <code>OVER</code>, which copies the second number to the top.</p>
+</div><div class="exercise" id="ex-26-5"><p><a href="#ex-26-5" class="exercise-number">26.5</a> Add a word <code>UNTIL</code>: it takes a number off the stack, and if it’s 0, jumps back in the list, to an address that comes after it. Use it to show the numbers from 5 down to 1.</p>
+</div><h3>To design</h3><div class="exercise" id="ex-26-6"><p><a href="#ex-26-6" class="exercise-number">26.6</a> Suppose you could add one instruction to the 6502 to make <code>NEXT</code> faster. What would it do, and how many cycles would it need? Which registers would you want?</p>
+</div></div>

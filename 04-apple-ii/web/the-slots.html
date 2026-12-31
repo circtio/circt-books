@@ -1,0 +1,99 @@
+<p>Nobody can build into a computer everything that people will want. When the Apple II was made there were hardly any disk drives for small computers, and nobody knew yet that they’d want a mouse. So Wozniak left room. At the back of the board there are eight sockets, the <em>slots</em>, and into each of them you can put a <em>card</em> with a circuit of your own.</p>
+<p>Every slot has the same wires: the address, the data, <code>rw</code>, the clocks, reset and interrupt. That’s a <em>bus</em>, the same idea as in <a href="../../digital-logic/">Volume 1</a>, only that it has sockets in it now.</p>
+<h2 id="a-piece-of-the-map-for-each"><span class="number">20.1</span> A piece of the map for each</h2>
+<p>A card needs addresses. On other computers of the time you had to set little switches on the card, and if two cards had the same setting, neither worked. On the Apple II the board does the choosing. Slot <em>n</em> gets</p>
+<div class="table-wrap" id="tab-slots20"><table>
+<caption><b>Table 20.1</b> What belongs to slot <em>n</em>.</caption><thead>
+<tr>
+<th scope="col">Addresses</th>
+<td></td>
+<th scope="col">For slot 1</th>
+<th scope="col">For slot 6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>page <code>C0</code> + <em>n</em></td>
+<td>256 boxes, usually a ROM with a program</td>
+<td><code>C100</code> to <code>C1FF</code></td>
+<td><code>C600</code> to <code>C6FF</code></td>
+</tr>
+<tr>
+<td><code>C080</code> + 16 × <em>n</em>, and 15 more</td>
+<td>16 boxes for the registers</td>
+<td><code>C090</code> to <code>C09F</code></td>
+<td><code>C0E0</code> to <code>C0EF</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>And two wires in each slot aren’t shared with the others. The board pulls one of them when an address is in the slot’s page, and the other when it’s in its sixteen boxes. So a card has to look only at the low bits of the address. It works in any slot, and it needn’t know which one it’s in.</p>
+
+
+<figure class="listing" id="lst-slots20"><figcaption><span><b>Listing 20.1</b> Two decoders. In each result, at most one bit is 1, and that’s the slot’s.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/20_board.rb#L157-L161">20_board.rb</a></figcaption><pre data-lang="ruby" data-start="157"><code>    # Slot n has the page Cn and sixteen boxes from C080 + 16n.
+    card_rom &lt;= mux(addr[15..11] == 0b11000, lit(1, width: 8) &lt;&lt; addr[10..8],
+                    lit(0, width: 8))
+    card_box &lt;= mux(addr[15..7] == 0b110000001, lit(1, width: 8) &lt;&lt; addr[6..4],
+                    lit(0, width: 8))</code></pre></figure>
+
+
+<p><code>lit(1, width: 8) &lt;&lt; addr[10..8]</code> pushes a 1 to the place whose number is in the three bits. It’s the decoder from <a href="../../digital-logic/">Volume 1</a> in one line.</p>
+<p>A card may also want to remember something in the RAM, and here the 64 holes from <a href="../forty-letters-twenty-four-lines/">Chapter 5</a> come in handy. Eight of them belong to each slot. No program puts text there, so nobody will write over them.</p>
+<h2 id="a-program-on-the-card"><span class="number">20.2</span> A program on the card</h2>
+<p>The clever part is the ROM. Whoever makes a card knows best how to talk to it, so the program for it is <em>on the card</em>. It arrives in the computer when you plug it in, at an address that everybody knows.</p>
+<p>Our first card is for a printer. A printer is much slower than a computer. So there’s a register for the letter, <code>paper</code>, and a flag, <code>printing</code>, that’s 1 until the printer says that it’s finished.</p>
+
+
+<figure class="listing" id="lst-printer20"><figcaption><span><b>Listing 20.2</b> A letter goes in at box 0. The flag can be read in any of the sixteen.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/20_printer.rb#L39-L45">20_printer.rb</a></figcaption><pre data-lang="ruby" data-start="39"><code>  sequential clock: :clk, reset: :rst, reset_values: {
+    paper: 0, printing: 0
+  } do
+    accept = write &amp; (addr[3..0] == 0)
+    paper &lt;= mux(accept, data_in, paper)
+    printing &lt;= accept | (printing &amp; ~printed)
+  end</code></pre></figure>
+
+
+<p>And here’s the program in its ROM.</p>
+
+
+<figure class="listing" id="lst-printrom20"><figcaption><span><b>Listing 20.3</b> Wait for the printer, give it the letter, and go on to the screen.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/20_printer.rb#L7-L12">20_printer.rb</a></figcaption><pre data-lang="asm" data-start="7"><code>          PHA
+  BUSY:   LDA $C091        ; is it still printing the last one?
+          BMI BUSY
+          PLA
+          STA $C090
+          JMP $FDF0        ; show it on the screen too</code></pre></figure>
+
+
+<p>It has to do what <code>COUT1</code> does: take a letter in A and leave X and Y alone. At the end it jumps to <code>COUT1</code>, so that you see on the screen what’s being printed.</p>
+<h2 id="plugging-it-in"><span class="number">20.3</span> Plugging it in</h2>
+<p>How does everything that the computer prints get to this program? In <a href="../printing-at-the-bottom-of-the-page/">Chapter 9</a> we put a hook into <code>COUT</code>, the pointer in boxes <code>36</code> and <code>37</code>. We store <code>C100</code> there, and that’s all. You can even do it by hand, in the monitor.</p>
+<pre data-lang="out"><code>On the screen:
+*C100.C10D
+
+C100- 48 AD 91 C0 30 FB 68 8D
+C108- 90 C0 4C F0 FD 00
+*36:00 C1
+
+*300.303
+
+0300- 00 00 00 00
+*
+On paper:
+
+*300.303
+
+0300- 00 00 00 00
+*</code></pre>
+<p><code>36:00 C1</code> puts the two bytes into the hook. From the next letter on, <code>COUT</code> goes by way of the card. The monitor hasn’t changed at all, and it doesn’t know that there’s a printer. It was finished long before anybody thought of one.</p>
+<p>If you’ve used an Apple II, you’ll remember <code>PR#1</code>. That’s what it did.</p>
+<div class="note"><p class="title">Two pointers and a page</p>
+<p>The whole arrangement rests on agreements, not on circuits: the program is at <code>Cn00</code>, it takes a letter in A, it keeps X and Y. People often think of the hardware when they praise the slots. But without the agreements, every program would have to know every card.</p>
+</div>
+<h2 id="exercises"><span class="number">20.4</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-20-1"><p><a href="#ex-20-1" class="exercise-number">20.1</a> Which addresses belong to slot 7?</p>
+</div><div class="exercise" id="ex-20-2"><p><a href="#ex-20-2" class="exercise-number">20.2</a> The page of slot 0 would be <code>C000</code>. Why can’t it have one?</p>
+</div><div class="exercise" id="ex-20-3"><p><a href="#ex-20-3" class="exercise-number">20.3</a> Our printer card can only be used in slot 1. Which instructions in its ROM are to blame?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-20-4"><p><a href="#ex-20-4" class="exercise-number">20.4</a> A program on a card can find out which slot it’s in. It calls an <code>RTS</code> somewhere in the ROM and then looks at the stack, where its own address is still lying. Write the printer’s program in this way. <code>STA $C080,X</code> with the slot number times 16 in X will help.</p>
+</div><div class="exercise" id="ex-20-5"><p><a href="#ex-20-5" class="exercise-number">20.5</a> Build a card that counts tenths of a second. Reading box 0 gives the low half and box 1 the high half. Remember what we learned about reading a pair in <a href="../../mos-6502/">Volume 3</a>.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-20-6"><p><a href="#ex-20-6" class="exercise-number">20.6</a> Two cards could answer at the same address by mistake. In a computer with shared wires, what happens then? What about our multiplexer?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-20-7"><p><a href="#ex-20-7" class="exercise-number">20.7</a> A card might need more than 256 bytes for its program. The Apple II has 2K at <code>C800</code> that all the slots share, and a rule for whose turn it is. What could the rule be?</p>
+</div></div>

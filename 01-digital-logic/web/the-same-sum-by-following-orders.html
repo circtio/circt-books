@@ -1,0 +1,164 @@
+<p>Our machine does one job. If you’d rather have the largest byte than the sum, you have to change the circuit. In <a href="../boxes-full-of-instructions/">Chapter 16</a> we met another way to go about things: a processor, which reads its orders from a memory. Give it different orders and it does a different job.</p>
+<p>In this chapter we’ll give our three bytes to a real processor, a small one called CPU8, and watch it work through the program from <a href="../boxes-full-of-instructions/">Chapter 16</a>. We won’t take it apart completely. But you’ll recognise nearly everything in it.</p>
+<h2 id="whats-inside"><span class="number">23.1</span> What’s inside</h2>
+<p>Most of the parts will be familiar, but there are two registers that we haven’t met. The <em>instruction register</em> holds the instruction that’s being carried out, and the <em>data register</em> holds the number that has just been read from the memory. We’ll see why they’re needed.</p>
+<figure id="fig-cpu"><svg viewBox="-35.0 -23.0 461.8 175.6" width="707" height="269" role="img" aria-label="CPU8, simplified. The dashed lines are control."><path d="M31.0,17.8 L56.1,17.8 L56.1,0.0 L81.2,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M81.2,0.0 L75.7,2.4 L75.7,-2.4 z" fill="#1b1b1b"></path><path d="M31.0,93.8 L56.1,93.8 L56.1,111.6 L81.2,111.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M81.2,111.6 L75.7,114.0 L75.7,109.2 z" fill="#1b1b1b"></path><path d="M81.2,55.8 L31.0,55.8" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M31.0,55.8 L36.5,53.4 L36.5,58.2 z" fill="#1b1b1b"></path><path d="M165.2,0.0 L210.0,0.0" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M210.0,0.0 L204.5,2.4 L204.5,-2.4 z" fill="#1b1b1b"></path><path d="M165.2,111.6 L210.0,111.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M210.0,111.6 L204.5,114.0 L204.5,109.2 z" fill="#1b1b1b"></path><path d="M294.0,111.6 L338.8,111.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M338.8,111.6 L333.3,114.0 L333.3,109.2 z" fill="#1b1b1b"></path><path d="M380.8,130.6 L380.8,148.6 L252.0,148.6 L252.0,130.6" fill="none" stroke="#1b1b1b" stroke-width="1"></path><path d="M252.0,130.6 L254.4,136.1 L249.6,136.1 z" fill="#1b1b1b"></path><path d="M252.0,19.0 L252.0,92.6" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M252.0,92.6 L249.6,87.1 L254.4,87.1 z" fill="#1b1b1b"></path><path d="M294.0,0.0 L380.8,0.0 L380.8,92.6" fill="none" stroke="#1b1b1b" stroke-width="1" stroke-dasharray="3 2.4"></path><path d="M380.8,92.6 L378.4,87.1 L383.2,87.1 z" fill="#1b1b1b"></path><rect x="-31.0" y="5.8" width="62.0" height="100.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M-26.0,105.8 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="0.0" y="58.9" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Memory</tspan></text><rect x="81.2" y="-19.0" width="84.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M86.2,19.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="123.2" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Instruction</tspan></text><text x="123.2" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">register</tspan></text><rect x="81.2" y="92.6" width="84.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M86.2,130.6 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="123.2" y="114.7" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Data register</tspan></text><rect x="210.0" y="-19.0" width="84.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M215.0,19.0 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="252.0" y="-1.6" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Decoder and</tspan></text><text x="252.0" y="8.2" text-anchor="middle" fill="#333" font-size="8"><tspan font-size="8.00">controller</tspan></text><rect x="210.0" y="92.6" width="84.0" height="38.0" fill="white" stroke="#1b1b1b" stroke-width="1"></rect><text x="252.0" y="114.7" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">ALU</tspan></text><rect x="338.8" y="92.6" width="84.0" height="38.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M343.8,130.6 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="380.8" y="114.7" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">Accumulator</tspan></text><rect x="81.2" y="40.8" width="84.0" height="30.0" fill="#dfe6f2" stroke="#1b1b1b" stroke-width="1"></rect><path d="M86.2,70.8 l5,-7 l5,7" fill="none" stroke="#1b1b1b" stroke-width=".8"></path><text x="123.2" y="58.9" text-anchor="middle" font-weight="600" fill="#1b1b1b" font-size="9.5"><tspan font-size="9.50">PC</tspan></text><text x="256.0" y="58.8" text-anchor="start" fill="#222" font-size="8.5"><tspan font-size="8.50">job</tspan></text><text x="337.4" y="-4.0" text-anchor="middle" fill="#222" font-size="8.5"><tspan font-size="8.50">write</tspan></text></svg><figcaption><b>Figure 23.1</b> CPU8, simplified. The dashed lines are control.</figcaption></figure>
+<p>Go round it and name the parts.</p>
+<ul>
+<li>The <em>PC</em> holds the address of the next instruction (<a href="../boxes-full-of-instructions/">Chapter 16</a>).</li>
+<li>The <em>memory</em> holds the instructions and the numbers (<a href="../boxes-with-numbers-on-them/">Chapter 15</a>).</li>
+<li>The <em>accumulator</em> holds the total, and with the <em>ALU</em> it makes a loop (Chapters 11 and 13).</li>
+<li>The <em>decoder</em> turns an opcode into control signals (<a href="../boxes-full-of-instructions/">Chapter 16</a>).</li>
+<li>The <em>controller</em> is a finite state machine (Chapters 14 and 19).</li>
+</ul>
+<h2 id="one-thing-at-a-time"><span class="number">23.2</span> One thing at a time</h2>
+<p>The scanner could read a byte and add it on the same edge, because it always knew what it wanted from the memory. A processor doesn’t. First it has to read an instruction. Only then does it know that it needs a number, and which box it’s in. So then it has to read the memory again.</p>
+<p>The memory can show only one box at a time, so these two readings have to be done in different cycles. For each instruction, the controller goes through several states.</p>
+<div class="table-wrap" id="tab-states"><table>
+<caption><b>Table 23.1</b> The controller’s states. CPU8 numbers them in hex.</caption><thead>
+<tr>
+<th scope="col">State</th>
+<th scope="col">Name</th>
+<th scope="col">What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01</code></td>
+<td>fetch</td>
+<td>Read the instruction that the PC points at</td>
+</tr>
+<tr>
+<td><code>02</code></td>
+<td>decode</td>
+<td>Work out what it says, and move the PC on</td>
+</tr>
+<tr>
+<td><code>05</code></td>
+<td>read</td>
+<td>Read the number it needs</td>
+</tr>
+<tr>
+<td><code>06</code></td>
+<td>execute</td>
+<td>Change the accumulator</td>
+</tr>
+<tr>
+<td><code>07</code></td>
+<td>write</td>
+<td>Write the accumulator into the memory</td>
+</tr>
+<tr>
+<td><code>FF</code></td>
+<td>halt</td>
+<td>Stop here</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>To <em>fetch</em>, <em>decode</em> and <em>execute</em>, again and again: that’s what every processor does, from the one in a washing machine to the one in a supercomputer.</p>
+<h2 id="following-one-instruction"><span class="number">23.3</span> Following one instruction</h2>
+<p>The lab <code>23_cpu.rb</code> puts the program <code>1A 3B 3C 2D F0</code> in the memory at address 0, and our three bytes in boxes 10 to 12. It puts <code>55</code> in box 13, where the answer will go. If the program failed to write anything, we’d still see the <code>55</code> there.</p>
+<p>Then it gives the processor one clock cycle after another, and prints a line for each. Here are the four lines for the second instruction, <code>3B</code>: “add the number in box 11”.</p>
+<pre data-lang="out"><code> 5 01 0001 F8 0001 10 F8 0
+ 6 02 0001 F8 0001 00 F8 0
+ 7 05 0002 F8 000B 10 F8 0
+ 8 06 0002 F8 0002 00 11 0</code></pre>
+<p>The columns are the number of the cycle, the state, the PC, the accumulator before the edge, the address going to the memory, whether the memory is being read and written, the accumulator after the edge, and the Z flag.</p>
+<p><em>Cycle 5, fetch.</em> The PC says <code>0001</code>, so that’s the address. The byte there is <code>3B</code>. It goes into the instruction register.</p>
+<p><em>Cycle 6, decode.</em> The decoder sees a 3 and gets the ALU ready to add. The PC moves on to <code>0002</code>.</p>
+<p><em>Cycle 7, read.</em> The address changes to <code>000B</code>, which is 11. It comes from the instruction itself. The byte there, <code>19</code>, goes into the data register.</p>
+<p><em>Cycle 8, execute.</em> The ALU adds the accumulator, <code>F8</code>, and the data register, <code>19</code>. The accumulator becomes <code>11</code>. The total has wrapped, as it always does at this point.</p>
+<p>Now look at the address in cycle 8. It has gone back to <code>0002</code>, where the <em>next instruction</em> is. So the memory is showing <code>3C</code>. If the ALU took its number straight from the memory at that moment, it would add <code>F8</code> and <code>3C</code>, which is wrong. That’s why there’s a data register. The number we wanted was on the wires for one cycle only, and somebody had to write it down.</p>
+<p>The instruction register is there for the same reason. By cycle 7 the memory is showing something else, but the processor still needs to know what it was asked to do.</p>
+<h2 id="counting-the-cycles"><span class="number">23.4</span> Counting the cycles</h2>
+<div class="table-wrap" id="tab-cpucost"><table>
+<caption><b>Table 23.2</b> The whole program.</caption><thead>
+<tr>
+<th scope="col">Cycles</th>
+<th scope="col">Instruction</th>
+<th scope="col">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>(getting started)</td>
+<td></td>
+</tr>
+<tr>
+<td>1–4</td>
+<td>load from box 10</td>
+<td>accumulator = <code>F8</code></td>
+</tr>
+<tr>
+<td>5–8</td>
+<td>add box 11</td>
+<td>accumulator = <code>11</code></td>
+</tr>
+<tr>
+<td>9–12</td>
+<td>add box 12</td>
+<td>accumulator = <code>2A</code></td>
+</tr>
+<tr>
+<td>13–15</td>
+<td>store in box 13</td>
+<td>box 13 = <code>2A</code></td>
+</tr>
+<tr>
+<td>16–17</td>
+<td>stop</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It takes eighteen cycles. In that time the processor reads the memory eight times: five times for instructions, and three times for our bytes. The scanner took one cycle to start and three to add.</p>
+<p>So a machine that’s built for one job does it in fewer steps, because nobody has to tell it what the job is. A processor spends much of its time finding out what to do next. What you get in return is that you can change its mind. That’s a very good bargain, and it’s why there are processors in so many things. But where speed matters most, as in drawing pictures on a screen, you’ll often find a special circuit doing the work, with a processor telling it when to start.</p>
+<p>(We can’t say that the scanner is four times <em>faster</em>. That depends on how long each machine’s cycle has to be, and we haven’t measured it.)</p>
+<h2 id="do-they-agree"><span class="number">23.5</span> Do they agree?</h2>
+<p>The last lab gives three lists to both machines.</p>
+<div class="table-wrap" id="tab-agree"><table>
+<caption><b>Table 23.3</b> The scanner and CPU8.</caption><thead>
+<tr>
+<th scope="col">Bytes</th>
+<th scope="col">Scanner</th>
+<th scope="col">CPU8</th>
+<th scope="col">CPU8’s Z flag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>F8 19 19</code></td>
+<td><code>2A</code></td>
+<td><code>2A</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>FD 03 00</code></td>
+<td><code>00</code></td>
+<td><code>00</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>FD 02 00</code></td>
+<td><code>FF</code></td>
+<td><code>FF</code></td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>They agree every time.</p>
+<p>In the second row the sum is exactly 256, so the total has wrapped to 0, and the ALU has set the Z flag. Now, here’s an interesting thought. Suppose there were an instruction that said “jump to line 9, but <em>only if Z is 1</em>”. Then the program could do one thing if the checksum came to zero and something else if it didn’t. It could look at a number and make up its mind.</p>
+<p>With one instruction like that, a list of orders becomes something much more powerful. You can repeat a step until a count reaches zero, and add up a list of any length. You can compare two things and choose. Almost everything that computers do is made out of such choices.</p>
+<p>That’s where the next volume begins. You have all the parts. We’re going to build a processor.</p>
+<h2 id="exercises"><span class="number">23.6</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-23-1"><p><a href="#ex-23-1" class="exercise-number">23.1</a> Write out the four lines for the third instruction, <code>3C</code>, which is carried out in cycles 9 to 12.</p>
+</div><div class="exercise" id="ex-23-2"><p><a href="#ex-23-2" class="exercise-number">23.2</a> How many cycles would CPU8 need to add up <em>n</em> bytes with a program like this one: a load, then an add for each of the others, then a store and a stop?</p>
+</div><div class="exercise" id="ex-23-3"><p><a href="#ex-23-3" class="exercise-number">23.3</a> With the codes in <a href="../boxes-full-of-instructions/">Chapter 16</a>, why can’t you write a program to add up a hundred bytes?</p>
+</div><div class="exercise" id="ex-23-4"><p><a href="#ex-23-4" class="exercise-number">23.4</a> The scanner has three registers: the address, the number of bytes left and the total. Suppose a program were to add up a long list by repeating the same few instructions. What would it have to keep, and where?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-23-5"><p><a href="#ex-23-5" class="exercise-number">23.5</a> Change the program so that it also stores the total after the first addition, in box 14. You’ll need to change some of the checks as well. How many cycles does it take now?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-23-6"><p><a href="#ex-23-6" class="exercise-number">23.6</a> The opcode 4 means “subtract”. Write a program that works out the <em>negative</em> of the checksum and stores it in a fourth box. Then write another that adds up all four boxes. What must the answer be, and why would that be a useful thing to put at the end of a file?</p>
+</div><div class="exercise" id="ex-23-7"><p><a href="#ex-23-7" class="exercise-number">23.7</a> Draw a machine in which CPU8 and the scanner share one memory, and the processor tells the scanner when to start. Make a table like <a href="../sharing-the-memory/#tab-own">Table 20.1</a> to show whose turn it is. What does the processor do while it waits?</p>
+</div></div>

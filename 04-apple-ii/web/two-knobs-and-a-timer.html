@@ -1,0 +1,62 @@
+<p>For a game you want something better than keys. The Apple II came with two small boxes, each with a knob and a button. People called them <em>paddle</em>, after the game that they were made for.</p>
+<p>A knob isn’t digital. Inside there’s a resistor that you can change by turning. How does a program find out where the knob stands? There are chips that measure a voltage and give a number, but in 1977 they cost too much. So the Apple II measures <em>time</em>.</p>
+<h2 id="filling-a-bucket"><span class="number">19.1</span> Filling a bucket</h2>
+<p>Think of a bucket under a tap. The more you open the tap, the sooner the bucket is full. If you know the bucket, you can tell how far the tap is open by looking at your watch.</p>
+<p>The bucket is a capacitor, a part that stores electric charge, and the tap is the resistor in the knob. A small chip empties the capacitor when a program touches <code>C070</code>, and then lets it fill up through the resistor. Until it’s full, bit 7 of the box <code>C064</code> is 1. With the knob all the way to the left that takes no time at all, and all the way to the right it takes about three milliseconds.</p>
+<p>A circuit like this, which is started once, stays on for a while and then goes off by itself, is called a <em>one-shot</em>.</p>
+<p>We have no capacitors, but we’ve got counters. Our <code>Knobs</code> gets the position of the knob as a number from 0 to 255 and makes the same signal from it.</p>
+
+
+<figure class="listing" id="lst-answer19"><figcaption><span><b>Listing 19.1</b> The buttons at <code>C061</code> and <code>C062</code>, the timers at <code>C064</code> and <code>C065</code>.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/19_knobs.rb#L21-L25">19_knobs.rb</a></figcaption><pre data-lang="ruby" data-start="21"><code>  behavior do
+    answer &lt;= case_select(addr[2..0], {
+      1 =&gt; button0, 2 =&gt; button1, 4 =&gt; passed &lt; knob0, 5 =&gt; passed &lt; knob1
+    }, default: lit(0, width: 1))
+  end</code></pre></figure>
+
+
+
+
+<figure class="listing" id="lst-timers19"><figcaption><span><b>Listing 19.2</b> <code>passed</code> goes up by one in every eleventh cycle, until it gets to 255.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/19_knobs.rb#L30-L36">19_knobs.rb</a></figcaption><pre data-lang="ruby" data-start="30"><code>    start = touched &amp; (addr[7..4] == 7)
+    around = eleven == 10
+    step = last &amp; around &amp; (passed != 255)
+    eleven &lt;= mux(start | (last &amp; around), lit(0, width: 4),
+                  mux(last, eleven + 1, eleven))
+    passed &lt;= mux(start, lit(0, width: 8), mux(step, passed + 1, passed))
+  end</code></pre></figure>
+
+
+<p>Why eleven cycles? You’ll see that when you look at the program.</p>
+<h2 id="reading-the-knob"><span class="number">19.2</span> Reading the knob</h2>
+
+
+<figure class="listing" id="lst-pread19"><figcaption><span><b>Listing 19.3</b> X says which knob. The answer is in Y.</span><a class="file" href="https://github.com/circtio/circt-books/blob/main/04-apple-ii/labs/19_knob_rom.rb#L4-L11">19_knob_rom.rb</a></figcaption><pre data-lang="asm" data-start="4"><code>  PREAD:  LDA $C070        ; start the timers
+          LDY #0
+  COUNT:  LDA $C064,X      ; 4 cycles
+          BPL ENOUGH       ; 2
+          INY              ; 2
+          BNE COUNT        ; 3, which makes 11
+          DEY
+  ENOUGH: RTS</code></pre></figure>
+
+
+<p>It touches <code>C070</code> and then counts how often it can go round until bit 7 is 0. One round takes 4 + 2 + 2 + 3 = 11 cycles. The people at Apple chose the resistor and the capacitor so that the knob, turned all the way, gives 255 with this program. Our timer counts in elevens for the same reason.</p>
+<p>The counter starts 4 cycles after the touch or so, and the look at <code>C064</code> comes somewhere in each round. So the answer could be off by one. The lab tries a few positions.</p>
+<pre data-lang="out"><code>knobs at 00 and FF, buttons 0 0:  00 FF
+knobs at 01 and 80, buttons 1 0:  01 80*
+knobs at 32 and C8, buttons 0 1:  32 C8 *
+knobs at C8 and 07, buttons 1 1:  C8 07**
+knobs at FF and 00, buttons 0 0:  FF 00</code></pre>
+<p>They all come out exactly right. With a real knob the last digit would never stand quite still.</p>
+<h2 id="the-bits-that-arent-there"><span class="number">19.3</span> The bits that aren’t there</h2>
+<p><code>C061</code>, <code>C062</code> and <code>C064</code> have only one bit that means something, bit 7. What are the other seven? In our machine they’re 0. In a real Apple II no chip drives those wires, and the processor finds what was last on them. That’s usually the byte that the screen has just fetched. Now and then a program made use of it, to find out where the spot is. It’s the clever trick that we mentioned in <a href="../switches-that-are-addresses/">Chapter 14</a>. Our machine has separate wires, so it can’t be done here.</p>
+<h2 id="where-the-time-goes"><span class="number">19.4</span> Where the time goes</h2>
+<p>Reading a knob takes up to 255 × 11 = 2800 cycles, a sixth of a picture. Two knobs take a third. If a game reads both of them for every picture, not much is left for anything else.</p>
+<p>The two timers start together, so couldn’t you measure both at once? You could, with a loop that looks at both, but the loop would be longer and the steps coarser. There’s always something to pay.</p>
+<h2 id="exercises"><span class="number">19.5</span> Exercises</h2><div class="exercises"><h3>With a pencil</h3><div class="exercise" id="ex-19-1"><p><a href="#ex-19-1" class="exercise-number">19.1</a> After <code>PREAD</code> for knob 0, which was at 10, the program calls <code>PREAD</code> for knob 1 at once. Knob 1 is at 200. Is its timer still running from the first time? What does our circuit do, and is the answer right?</p>
+</div><div class="exercise" id="ex-19-2"><p><a href="#ex-19-2" class="exercise-number">19.2</a> How exact is a knob on the paddle, if you want to choose one of the 40 columns with it?</p>
+</div><h3>With the computer</h3><div class="exercise" id="ex-19-3"><p><a href="#ex-19-3" class="exercise-number">19.3</a> Write the loop that reads both knobs at the same time. How many cycles is one round, and what’s the largest number you get?</p>
+</div><div class="exercise" id="ex-19-4"><p><a href="#ex-19-4" class="exercise-number">19.4</a> Write a program that draws with the two knobs, one for left and right and the other for up and down. The button wipes the screen.</p>
+</div><h3>To think about</h3><div class="exercise" id="ex-19-5"><p><a href="#ex-19-5" class="exercise-number">19.5</a> In the original, <code>C070</code> has no effect on a timer that’s still running. Ours starts again. What’s the difference for a program?</p>
+</div><div class="exercise" id="ex-19-6"><p><a href="#ex-19-6" class="exercise-number">19.6</a> A mouse gives you movement rather than a position. Which of the two would you want for a pointer on the screen, and why?</p>
+</div><h3>To design</h3><div class="exercise" id="ex-19-7"><p><a href="#ex-19-7" class="exercise-number">19.7</a> With a comparator, a chip that says which of two voltages is higher, and a signal that’s 1 for an adjustable part of the time (<a href="../one-bit-of-sound/">Chapter 18</a>), you can measure a voltage. How?</p>
+</div></div>
