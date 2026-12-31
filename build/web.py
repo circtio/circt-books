@@ -135,7 +135,7 @@ class Web(Book):
                     'part': len(s.parts) if c == 'chapter' else 0}
             head.drop_tree(); s.tidy(sec, page); page['sections'] = s.headings(sec); s.where[i] = page['slug']
             for e in sec.iter():
-                if e.get('id'): s.where[e.get('id')] = (page['slug'], e.get('id'))
+                if e is not sec and e.get('id'): s.where[e.get('id')] = (page['slug'], e.get('id'))
             page['sec'] = sec; out.append(page)
         slugs = [p['slug'] for p in out]
         for x in {x for x in slugs if slugs.count(x) > 1}: problems.append(f'{s.name}: two pages called {x}')

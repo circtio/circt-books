@@ -54,7 +54,7 @@ puts gate.get_output(:take)</code></pre></figure>
 
 
 <p>Line 13 makes a component of the kind we described and calls it <code>gate</code>. You can have a description without having the thing, just as you can have a plan of a house without the house; <code>.new</code> is what builds it. Lines 15 and 16 put a 1 on each input. Line 17 tells the simulator to work out what follows, which is called letting the change <em>propagate</em>. In line 18, <code>get_output</code> reads the output, and <code>puts</code> shows it on the screen. Then we put 0 on <code>ready</code> and look again.</p>
-<p>Before you can run this, your computer needs some software, and <a href="../setting-up/#setup">Appendix A</a> explains what to do. When you’ve finished there, type this:</p>
+<p>Before you can run this, your computer needs some software, and <a href="../setting-up/">Appendix A</a> explains what to do. When you’ve finished there, type this:</p>
 <pre data-lang="sh"><code>bundle exec ruby "$BOOK/03_first.rb"</code></pre>
 <p>You should see</p>
 <pre data-lang="out"><code>1
