@@ -1,0 +1,2 @@
+34370 instructions, no difference
+1.26 ticks for each

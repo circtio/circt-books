@@ -25,6 +25,12 @@ So the processor gets two more flip-flops. They say what kind of program is runn
 
 There’s no instruction for changing the mode. It changes in two ways only. A trap goes up, and a return goes down. \emph{And with a trap goes a jump to an address that the one above has chosen.} So U can get into S at any time, with an \code{ecall}, but it can’t choose where it arrives. The whole protection rests on this one idea.
 
+\begin{figure}[H]
+\centering
+\input{figures/fig-modes27}
+\caption{Up with a trap, down with a return.}\label{fig-modes27}
+\end{figure}
+
 \section{Why three?}
 
 Two would do for a small machine. The third has practical reasons. Each board is a little different. The timer may be somewhere else, or the way to switch it off. If a small program in M knows these things, and offers them to everybody in the same way, the operating system in S doesn’t have to know the board. We’ll see such a program in Part VI.
@@ -59,21 +65,21 @@ We had a mistake in a lab of this chapter that took a while to find. To go back 
 
 Now we write the program that’s in charge. It’s called a \index{kernel}\emph{kernel}. \code{machine.S} is the small part in M. It sets up the lists, starts \code{main} in S, and passes on the timer: it sets the next alarm and makes an interrupt for S pending, with number 1.
 
-\listing{lst-lists27}{Nearly everything goes to S.}{../labs/programs/machine.S}{6}{9}
+{\riscv\listing{lst-lists27}{Nearly everything goes to S.}{../labs/programs/machine.S}{6}{9}}
 
 \noindent The kernel has three programs, and all run in U. They can’t do anything but calculate, and ask. For asking there’s an agreement: the number of what they want goes to \code{a7}, a value to \code{a0}, and then there’s an \code{ecall}. The answer comes back in \code{a0}. This is called a \index{system call}\emph{system call}.
 
-\listing{lst-ask27}{Asking. The compiler is told to use exactly these two registers.}{../labs/programs/calls.h}{6}{11}
+{\inC\listing{lst-ask27}{Asking. The compiler is told to use exactly these two registers.}{../labs/programs/calls.h}{6}{11}}
 
 \noindent On the other side, \code{choose} gets all the traps.
 
-\listing{lst-choose27}{What to do with a program? If it asked for something, go on behind the \code{ecall}, 4 bytes further.}{../labs/programs/kernel.c}{41}{54}
+{\inC\listing{lst-choose27}{What to do with a program? If it asked for something, go on behind the \code{ecall}, 4 bytes further.}{../labs/programs/kernel.c}{41}{54}}
 
 \noindent If the cause is something else, the program has done something that it may not do. The kernel says so, takes it off the list, and goes on with the next one.
 
 The third program is rude. After ten letters it tries to switch off the interrupts.
 
-\listing{lst-rude27}{All mine!}{../labs/programs/kernel.c}{86}{87}
+{\inC\listing{lst-rude27}{All mine!}{../labs/programs/kernel.c}{86}{87}}
 
 \begin{terminal}
 abcdefghijklmno11111111!!!!!!!!!!
@@ -88,7 +94,7 @@ Nobody's left.
 
 \section{The test}
 
-A handler in S and one in M, delegation, returns into all modes, and the timer in between. We run the same kind of programs three times, once in each mode, and the comparison finds no difference in 153,000 instructions.
+A handler in S and one in M, lists that send some of the traps to S, returns into all modes, and the timer in between. We run the same kind of programs three times, once in each mode, and the comparison finds no difference in 153,000 instructions.
 
 \needspace{8\baselineskip}
 \section{Exercises}

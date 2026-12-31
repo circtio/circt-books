@@ -29,13 +29,19 @@ One order consists of three pieces: a head that says whether to read or to write
 \end{booktable}
 \end{table}
 
-\listing{lst-order34}{Placing an order: three pieces, one entry in the table of orders, and one more on the count.}{../labs/programs/disk.c}{36}{46}
+{\inC\listing{lst-order34}{Placing an order: three pieces, one entry in the table of orders, and one more on the count.}{../labs/programs/disk.c}{36}{46}}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-tables34}
+\caption{One order. Everything here is in the large memory.}\label{fig-tables34}
+\end{figure}
 
 \noindent The count only goes up. The disk compares it with its own, and if there’s a difference there’s something to do. Neither side ever writes what the other one writes, so nobody needs a lock.
 
 The last lines wait until the disk’s count has caught up. A real kernel would do something else in the meantime.
 
-\begin{note}{Two things that cost us an afternoon}
+\begin{note}{Two mistakes of our own}
 The word \code{FENCE} in the listing isn’t there for show. The compiler doesn’t know that somebody else reads and writes these tables. It saw that \code{other} was filled with zeros at the start, that nobody in the program ever stored anything there, and concluded that it could as well compare with zeros. The disk had done its work, and the program never looked. The \code{fence} tells the compiler, and the processor, that everything in the memory may have changed.
 
 And our first \code{struct} for the table of what’s done had one entry too few. So the variable behind it was in a place where the disk writes. A circuit that writes into the memory doesn’t care about your \code{struct}, nor about the pages of the program. It uses physical addresses, and nothing checks them.

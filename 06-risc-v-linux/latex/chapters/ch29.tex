@@ -22,7 +22,13 @@ If a page isn’t known, somebody has to go through the tables. It could be a pr
 
 \noindent It gets its words through the cache for the numbers. While it walks, M waits anyway, so the cache is free, and the tables are often in there.
 
-What if there’s no entry? The walker doesn’t care. It teaches the TLB that this page has \emph{no rights}. When M asks again, the page is known and nothing is allowed, and that’s a page fault like any other. This way there’s only one place in the design where faults are found.
+\begin{figure}[H]
+\centering
+\input{figures/fig-mmu29}
+\caption{From a virtual address to the memory. Only if the page isn’t known does the walker have to go.}\label{fig-mmu29}
+\end{figure}
+
+\noindent What if there’s no entry? The walker doesn’t care. It teaches the TLB that this page has \emph{no rights}. When M asks again, the page is known and nothing is allowed, and that’s a page fault like any other. This way there’s only one place in the design where faults are found.
 
 \roomfor{110}{119}
 \section{What’s allowed?}
@@ -43,9 +49,9 @@ We forget the pages after a page fault, too. A kernel may put a missing page int
 
 To try all this, we let the same program run twice. There’s one copy of the instructions in the memory, and both have it in their tables at \code{00010000}. The variable \code{number} is on the next page, and there each has its own frame.
 
-\listing{lst-map29}{A program’s memory: a page of instructions, a page of numbers, a page for the stack.}{../labs/programs/same.c}{90}{92}
+{\inC\listing{lst-map29}{A program’s memory: a page of instructions, a page of numbers, a page for the stack.}{../labs/programs/same.c}{90}{92}}
 
-\listing{lst-mapf29}{\code{map} puts an entry into the table. If the second table isn’t there yet, it’s made.}{../labs/programs/pages.c}{13}{18}
+{\inC\listing{lst-mapf29}{\code{map} puts an entry into the table. If the second table isn’t there yet, it’s made.}{../labs/programs/pages.c}{13}{18}}
 
 \noindent Each program counts up in its \code{number}, one in steps of 1 and one in steps of 100. When they’re finished, they print the address of the variable.
 
@@ -68,7 +74,14 @@ We forgot one address when we wrote this. At the end the kernel stores something
 
 The random programs run with a table now, in which some pages are missing, some are read-only and some belong to the wrong mode. The model translates with Listing~\ref{lst-translate28}, and the circuit with TLB and walker.
 
-@@
+\begin{terminal}
+In mode 0:
+249790 instructions, no difference, 4.36 ticks for each
+In mode 1:
+239267 instructions, no difference, 4.52 ticks for each
+In mode 3:
+92775 instructions, no difference, 5.63 ticks for each
+\end{terminal}
 
 \needspace{8\baselineskip}
 \section{Exercises}

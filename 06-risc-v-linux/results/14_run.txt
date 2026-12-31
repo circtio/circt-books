@@ -1,0 +1,16 @@
+tick  F           D           X           M           W
+   0  00 addi a0  -           -           -           -
+   1  04 addi a0  00 addi a0  -           -           -
+   2  08 bne      04 addi a0  00 addi a0  -           -
+   3  0c addi a1  08 bne      04 addi a0  00 addi a0  -
+   4  10 addi a2  0c addi a1  08 bne      04 addi a0  00 addi a0
+   5  04 addi a0  -           -           08 bne      04 addi a0
+   6  08 bne      04 addi a0  -           -           08 bne
+   7  0c addi a1  08 bne      04 addi a0  -           -
+   8  10 addi a2  0c addi a1  08 bne      04 addi a0  -
+   9  14 addi a3  10 addi a2  0c addi a1  08 bne      04 addi a0
+  10  -           14 addi a3  10 addi a2  0c addi a1  08 bne
+  11  -           -           14 addi a3  10 addi a2  0c addi a1
+  12  -           -           -           14 addi a3  10 addi a2
+  13  -           -           -           -           14 addi a3
+a0 = 0  a1 = 1  a2 = 2  a3 = 3

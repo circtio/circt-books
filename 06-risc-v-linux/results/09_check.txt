@@ -1,0 +1,2 @@
+34370 instructions, no difference
+37 kinds, the rarest: bne 423 times

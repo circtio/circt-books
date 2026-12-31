@@ -30,6 +30,12 @@ The simplest rule is to give each line one place where it may be. We cut the add
 
 \noindent So the lines from \code{80000040}, \code{80001040} and \code{80002040} all have to go to the same place, number 1. To know which of them is there at the moment, we keep the upper 20 bits next to the line. It’s the same thing that we did with the table of branches in Chapter 15. In most books these bits are called the \index{tag}\emph{tag}.
 
+\begin{figure}[H]
+\centering
+\input{figures/fig-cache19}
+\caption{Looking for a word in the cache. The middle of the address chooses a line, and the upper part is compared with the tag.}\label{fig-cache19}
+\end{figure}
+
 \listing{lst-found19}{Is it here? The line has to be valid, and the upper bits have to agree.}{../labs/19_cache.rb}{35}{38}
 
 \noindent When it’s there, that’s called a \emph{hit}\index{hit, in a cache}, and when it isn’t, a \emph{miss}\index{miss, in a cache}.

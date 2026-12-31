@@ -50,7 +50,7 @@ There was a chip for all this in the 1980s, the 16550. It became so common that 
 
 \noindent The interrupts have to wait until Chapter 31. Until then we ask register 5.
 
-\listing{lst-put22}{Two functions, one for each direction. \code{while (…) \{\}} does nothing until the condition fails.}{../labs/programs/serial.c}{7}{15}
+{\inC\listing{lst-put22}{Two functions, one for each direction. \code{while (…) \{\}} does nothing until the condition fails.}{../labs/programs/serial.c}{7}{15}}
 
 \begin{note}{A letter that's gone}
 Look at \code{get}. Reading register 0 takes a letter out of the queue. If anything reads it twice, a letter is lost. That’s a load that changes something, and it’s the reason why the processor must never do a load from a device just to see what’s there, on a wrong path for example. Ours only goes to the memory in M, and what gets that far is certain.
@@ -64,7 +64,7 @@ At the other end of the wire there’s a component that writes down everything t
 
 \noindent \code{echo} reads a line and writes it back to front.
 
-\listing{lst-echo22}{\code{for (;;)} goes on forever, and \code{break} leaves it. \code{line[length++]} uses \code{length} first and then adds 1, and \code{-{}-length} does it the other way around.}{../labs/programs/echo.c}{5}{15}
+{\inC\listing{lst-echo22}{\code{for (;;)} goes on forever, and \code{break} leaves it. \code{line[length++]} uses \code{length} first and then adds 1, and \code{-{}-length} does it the other way around.}{../labs/programs/echo.c}{5}{15}}
 
 \begin{terminal}
 Type something: A man, a plan

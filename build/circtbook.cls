@@ -69,6 +69,8 @@
   breaklines=true,breakindent=14pt,aboveskip=2pt,belowskip=2pt,morekeywords={require_relative,input,output,wire,instance,port,parameter,behavior,sequential,raise}}
 % programs in assembly language: only the comments are marked
 \newcommand{\assembly}{\lstset{language={},morecomment=[l]{;}}}
+\newcommand{\riscv}{\lstset{language={},morecomment=[l]{\#}}}
+\newcommand{\inC}{\lstset{language=C}}
 \newcounter{listing}[chapter]
 \renewcommand{\thelisting}{\thechapter.\arabic{listing}}
 \newcommand{\listinghead}[2]{\par\addvspace{9pt}\noindent\rule{\linewidth}{.7pt}\par\nobreak\vskip2pt

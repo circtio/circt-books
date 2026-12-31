@@ -1,0 +1,10 @@
+  36919  acquire
+  36920  release
+  73854  holding
+ 116786  push_off
+ 116785  pop_off
+ 432417  mycpu
+    520  wakeup
+    456  releasesleep
+    310  brelse
+    480  sys_write

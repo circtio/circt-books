@@ -30,7 +30,13 @@ xv6 calls two sectors a \emph{block}, so that’s 1024 bytes, and the disk has 1
 
 \noindent For each file there’s an entry of 64 bytes in the blocks from 32 on. It says how long the file is, and in which blocks its contents are. The first twelve block numbers are in the entry itself. If the file is longer, the entry has the number of a block that’s full of numbers. You know the idea from Volume 4, and from Chapter 28.
 
-The entry doesn’t have a name in it. Names are in \emph{directories}, and a directory is a file like any other. In it are pairs: a name and the number of an entry. When you typed \code{ls}, the third column was this number.
+\begin{figure}[H]
+\centering
+\input{figures/fig-file38}
+\caption{How to get from a name to the bytes of a file.}\label{fig-file38}
+\end{figure}
+
+\noindent The entry doesn’t have a name in it. Names are in \emph{directories}, and a directory is a file like any other. In it are pairs: a name and the number of an entry. When you typed \code{ls}, the third column was this number.
 
 \section{Watching the disk}
 

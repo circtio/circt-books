@@ -1,0 +1,70 @@
+   0.2  The firmware is here.
+   0.6  Linux version 6.19.0-11773-g8bf22c33e7a1-dirty (@f47b63464f0a) (riscv64-linux-gnu-gcc (Debian 12.2.0-13) 12.2.0, GNU ld (GNU Binutils for Debian) 2.40) #2 PREEMPT Tue Mar  3 03:00:16 UTC 2026
+   0.6  OF: fdt: Ignoring memory range 0x80000000 - 0x80400000
+   0.6  Machine model: circt,book6
+   0.6  SBI specification v0.2 detected
+   0.6  SBI implementation ID=0x0 Version=0x0
+   0.6  SBI TIME extension detected
+   0.6  SBI RFENCE extension detected
+   0.8  earlycon: uart8250 at MMIO 0x10000000 (options '')
+   0.8  printk: legacy bootconsole [uart8250] enabled
+   2.6  OF: reserved mem: 0x80000000..0x8003ffff (256 KiB) nomap non-reusable firmware@80000000
+   3.2  riscv: base ISA extensions 
+   3.2  riscv: ELF capabilities 
+   3.2  Ticket spinlock: enabled
+   3.2  Zone ranges:
+   3.4    Normal   [mem 0x0000000080400000-0x0000000081ffffff]
+   3.4  Movable zone start for each node
+   3.4  Early memory node ranges
+   3.4    node   0: [mem 0x0000000080400000-0x0000000081ffffff]
+   3.4  Initmem setup node 0 [mem 0x0000000080400000-0x0000000081ffffff]
+   4.6  Kernel command line: console=ttyS0 earlycon=uart8250,mmio,0x10000000 rdinit=/sbin/init
+   4.6  printk: log buffer data + meta data: 4096 + 12800 = 16896 bytes
+   4.8  Dentry cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+   4.8  Inode-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+   4.8  Built 1 zonelists, mobility grouping on.  Total pages: 7168
+   4.8  mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+   5.8  SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+   6.2  rcu: Preemptible hierarchical RCU implementation.
+   6.2  rcu: RCU calculated value of scheduler-enlistment delay is 25 jiffies.
+   6.4  NR_IRQS: 64, nr_irqs: 64, preallocated irqs: 0
+   6.4  riscv-intc: 32 local interrupts mapped
+   6.4  rcu: srcu_init: Setting srcu_struct sizes based on contention.
+   6.6  clocksource: riscv_clocksource: mask: 0xffffffffffffffff max_cycles: 0x24e6a1710, max_idle_ns: 440795202120 ns
+   6.6  sched_clock: 64 bits at 10MHz, resolution 100ns, wraps every 4398046511100ns
+   6.8  Console: colour dummy device 80x25
+   6.8  Calibrating delay loop (skipped), value calculated using timer frequency.. 20.00 BogoMIPS (lpj=40000)
+   7.0  pid_max: default: 32768 minimum: 301
+   7.2  Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+   7.2  Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+   7.8  VFS: Finished mounting rootfs on nullfs
+  10.2  ASID allocator disabled (0 bits)
+  10.4  rcu: Hierarchical SRCU implementation.
+  10.4  rcu: 	Max phase no-delay instances is 1000.
+  11.4  Memory: 6708K/28672K available (1738K kernel code, 8285K rwdata, 4096K rodata, 4129K init, 65K bss, 21364K reserved, 0K cma-reserved)
+  11.8  devtmpfs: initialized
+  13.4  clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+  13.6  posixtimers hash table entries: 512 (order: 0, 2048 bytes, linear)
+  13.6  futex hash table entries: 256 (4096 bytes on 1 NUMA nodes, total 4 KiB, linear).
+  14.0  DMA: preallocated 128 KiB GFP_KERNEL pool for atomic allocations
+  17.0  clocksource: Switched to clocksource riscv_clocksource
+  34.4  Unpacking initramfs...
+  34.8  workingset: timestamp_bits=30 max_order=11 bucket_order=0
+  35.2  io scheduler mq-deadline registered
+  35.2  io scheduler kyber registered
+  38.0  riscv-plic: plic@c000000: mapped 32 interrupts with 1 handlers for 2 contexts.
+  39.8  Serial: 8250/16550 driver, 1 ports, IRQ sharing disabled
+  42.8  printk: legacy console [ttyS0] disabled
+  44.6  10000000.serial: ttyS0 at MMIO 0x10000000 (irq = 1, base_baud = 115200) is a 16550A
+  44.8  printk: legacy console [ttyS0] enabled
+  44.8  printk: legacy console [ttyS0] enabled
+  45.0  printk: legacy bootconsole [uart8250] disabled
+  45.0  printk: legacy bootconsole [uart8250] disabled
+  68.8  Freeing initrd memory: 380K
+  79.4  clk: Disabling unused clocks
+  86.8  Freeing unused kernel image (initmem) memory: 4128K
+  86.8  Run /sbin/init as init process
+  89.6  / # echo $((6*7))
+  89.6  42
+
+90 million ticks, 33 million instructions

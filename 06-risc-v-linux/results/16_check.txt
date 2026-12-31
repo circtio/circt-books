@@ -1,0 +1,2 @@
+36538 instructions, no difference
+11.99 ticks for each

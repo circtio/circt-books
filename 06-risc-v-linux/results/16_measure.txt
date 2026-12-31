@@ -1,0 +1,2 @@
+rv32i  result 136960, 167909 instructions, 184900 ticks
+rv32im result 136960,  14777 instructions, 152400 ticks

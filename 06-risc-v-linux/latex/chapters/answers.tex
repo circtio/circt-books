@@ -1,0 +1,536 @@
+\chapter{Answers to Selected Exercises}\label{answers}
+
+Try the exercise first. Every program and circuit here has been run, and the files are in \code{06-risc-v-linux/exercises}. They have more in them than we can print. Those that change one of our circuits do it with \code{change} from Chapter 9.
+
+\section{Chapter 1}
+
+\textbf{1.} 2 to the power of 32, and 262,144 banks. \textbf{2.} A turn is 500,000 instructions. The other nine have their turns in between, so it waits for nine hundredths of a second. \textbf{3.} Each runs four times. Without the fetching, \code{LD A,(DE)}, \code{ADC A,(HL)} and \code{LD (HL+),A} visit the memory once each, and the other three not at all.
+
+\textbf{4.} In the memory, or nowhere. If it always begins at the same place and has finished its work when it gives the processor away, there’s nothing to keep.
+
+\section{Chapter 2}
+
+\textbf{1.} \code{addi a0, zero, 0}, \code{addi a0, zero, -1}, \code{xori a0, a0, -1} and \code{sltiu a0, a1, 1}.
+
+\textbf{Exercise~\ref{ex-carry2}} After \code{add a2, a0, a1} you do \code{sltu t0, a2, a1}. If there was a carry, the sum is smaller than what was added.
+
+\listing{ans-carry2}{A sum of 64 bits in four instructions.}{../exercises/02_carry.rb}{5}{8}
+
+\noindent \textbf{3.} \code{lui a0, 0x12345} and \code{addi a0, a0, 0x678}. With \code{fff} at the end, \code{addi} would add $-$1. So the upper part has to be one larger: \code{lui a0, 0x12346} and \code{addi a0, a0, -1}.
+
+\textbf{4.} A store writes the lowest bits and throws the others away. There’s nothing to fill up, so the sign doesn’t matter. \textbf{5.} A load, an addition and a store, and maybe a \code{lui} for the address. It’s a loss if you count once. In a loop the number stays in a register, and each round needs only one instruction.
+
+\section{Chapter 3}
+
+\textbf{1.} \code{407302b3} and \code{ff010113}. \textbf{2.} \code{lw a0, 0(a0)}.
+
+\textbf{Exercise~\ref{ex-zero3}} Neither is an instruction. A memory in which nothing has been written is often full of zeros or full of ones. If a program gets lost and ends up there, it stops at once.
+
+\textbf{Exercise~\ref{ex-dis3}} The model’s \code{explain} does most of the work. Of 20,000 random instructions, all come back as the same word.
+
+\listing{ans-dis3}{What’s written behind the name depends on the shape.}{../exercises/03_text.rb}{7}{16}
+
+\noindent \textbf{5.} A \code{lui} puts the upper part of the address into a register, and a \code{jalr} jumps to it with the lower twelve bits as the distance. With \code{auipc} instead of \code{lui} it’s relative to the PC.
+
+\section{Chapter 4}
+
+\textbf{1.} $-$1 and 2047. \textbf{2.} \code{d} is 12, \code{a} is 10, \code{b} is 11 and \code{n} is 0. Afterwards there’s a 12 in \code{a2}.
+
+\textbf{Exercise~\ref{ex-fib4}} The last of them is 4181.
+
+\listing{ans-fib4}{Two registers hold the last two numbers.}{../exercises/04_fibonacci.rb}{8}{14}
+
+\noindent \textbf{5.} No. Both would make the same mistake. The chart has to be checked against the document, and the programs from the compiler in Chapter 10 are a test, because the compiler has its own chart.
+
+\section{Chapter 5}
+
+\textbf{1.} \code{borrow} is 0, since \code{a} is larger if you ignore the sign. The signs differ, so \code{smaller} is 1. \code{less} is 1 and \code{below} is 0. \textbf{2.} \code{free} is \code{0fffffff}, \code{right} begins as \code{0f000000}, \code{ones \& \textasciitilde{}free} is \code{f0000000}, and together they’re \code{ff000000}.
+
+\textbf{Exercise~\ref{ex-shifter5}} Each round either moves or doesn’t.
+
+\listing{ans-shifter5}{Moving by a fixed distance is only a matter of wires.}{../exercises/05_shifter.rb}{14}{18}
+
+\noindent \textbf{5.} Yes. A subtraction is an addition with all bits of \code{b} turned over and a carry of 1 at the beginning. It takes an exclusive or for each bit of \code{b}, and saves an adder.
+
+\section{Chapter 6}
+
+\textbf{1.} For \code{sub}: \code{writes} and \code{other} are 1, \code{which} is 0, and the rest is 0. For \code{lui}: \code{writes}, \code{from\_zero} and \code{use\_imm} are 1, and \code{imm} is \code{000f4000}. \textbf{2.} \code{lui} can only make multiples of 4096, and 999,424 is 244 of them. The \code{addi} behind it adds the 576 that are missing.
+
+\textbf{Exercise~\ref{ex-abs6}} \code{80000000} gives \code{80000000}. It’s $-$2,147,483,648, and the largest positive number with 32 bits is one less than what we’d need.
+
+\textbf{5.} From the PC through the instruction memory, the decoder, the registers and the ALU to the registers again. The clock can’t be faster than that, not even for instructions that need only half of it.
+
+\section{Chapter 7}
+
+\textbf{1.} The lane is 2. For \code{sb}, the mask is 0100 and \code{d\_out} is \code{c3c3c3c3}. For \code{sh} it’s 1100 and \code{00c300c3}. \textbf{2.} \code{ffffff80}, \code{00000080}, \code{ffffff80}, \code{0000ff80} and \code{7f01ff80}.
+
+\textbf{Exercise~\ref{ex-copy7}} 1800 ticks byte by byte, 525 word by word. If the addresses aren’t aligned, it’s 1803.
+
+\listing{ans-copy7}{Words, as long as both addresses are aligned and four bytes are left.}{../exercises/07_copy.rb}{7}{12}
+
+\noindent \textbf{4.} Such a word lies in two rows, so it takes two visits and some multiplexers. Those who read data that somebody else has arranged are glad about it. Everybody pays, because the path from the memory gets longer for every load. \textbf{5.} For a load: \code{andi} for the row, \code{lw}, \code{slli} for the distance, \code{srl}, \code{andi} with 255. A store has to read the word, clear the old byte, move the new one to its place, put them together and write.
+
+\section{Chapter 8}
+
+\textbf{1.} \code{below} is 1, because $-$1 is the largest number if you ignore the sign. So \code{truth} is 1, and \code{f3[0]} is 1 as well. It doesn’t jump. \textbf{2.} 4 at the beginning, 1 for the first number, 5 for each of six rounds, 2 more for each of the two times that a larger one is found, 3 for the last round and 2 at the end.
+
+\textbf{Exercise~\ref{ex-hanoi8}} 800 bytes, 8 for each call. It takes 1106 ticks for 5050.
+
+\textbf{Exercise~\ref{ex-sort8}} 177 ticks for seven numbers. Two next to each other are swapped if they’re in the wrong order, again and again.
+
+\textbf{5.} A subroutine that’s called by another one can come back through \code{t0}, and \code{ra} doesn’t have to be saved. Compilers use it for small pieces at the beginning and the end of functions.
+
+\section{Chapter 9}
+
+\textbf{Exercise~\ref{ex-far9}} The mistake is in bit 11 of the distance, so it only shows if you jump over more than 2K.
+
+\listing{ans-far9}{Forward, back and forward again.}{../exercises/09_far.rb}{9}{16}
+
+\noindent \textbf{Exercise~\ref{ex-more9}} Our three were found in the first or the third program. This one wasn’t found at all: an address that loses its uppermost bit. All the boxes of our programs are near \code{00010000}, so nobody noticed. The C programs from Chapter 10 on live at \code{80000000}.
+
+\textbf{4.} Look it up in the document. If we’ve misunderstood that, both are wrong in the same way. \code{mulhsu} in Chapter 16 is a good candidate. \textbf{5.} \code{jalr} jumps to a distance from a register, and that register has to hold the beginning of the program.
+
+\section{Chapter 10}
+
+\textbf{1.} 6. \textbf{2.} \code{int length(const char *text) \{ int n = 0; while (text[n] != 0) n++; return n; \}} \textbf{3.} The lower four bits of \code{30} are 0, and a digit has only four bits. So there’s never a carry, and an or does the same as an addition.
+
+\textbf{Exercise~\ref{ex-size10}} 6171 takes 261 steps. Our processor needs 4.9 million ticks to find that out.
+
+\textbf{6.} Something else is there, perhaps the return address of the function. You’ll see it when the function returns, and that may be long after, or never.
+
+\section{Chapter 11}
+
+\textbf{1.} \code{makes} and \code{passes} are 00000001 and 01111110, then 00000011 and 01111100, then 00001111 and 01110000, then 01111111 and 00000000. The sum is 10000000, or 128. \textbf{2.} There are two memories on the way, one for the instructions and one for the numbers, and each was counted as 32 gates. The other 54 gates take 5.4 ns, and with 6 ns for the memories that’s 11.4. The memories are the largest part.
+
+\textbf{Exercise~\ref{ex-slow11}} 169 gates instead of 118. More than half of the difference to a fast adder is the carry of a single subtraction.
+
+\textbf{5.} The one that walks. It’s a third of the size, and the clock is slow enough. \textbf{6.} The clock would have to know which instruction it is before the tick begins. It’s simpler to let long instructions take two ticks.
+
+\section{Chapter 12}
+
+\textbf{1.} 104 and 1,000,004. For each it’s 1.04 and 1.000004. \textbf{2.} Three. In the second program only \code{a0} is waited for, so it’s three in total, and eight instructions instead of five.
+
+\textbf{Exercise~\ref{ex-nops12}} 1.42 ticks for each instruction that isn’t a \code{nop}, although the programs are random. A real program uses its last result more often.
+
+\textbf{4.} 65, 171, 132 and 71 bits, so 439. \textbf{5.} \code{auipc}, branches and \code{jal} need it to calculate, and \code{jal} for the way back. Later it’s needed to say \emph{where} something went wrong.
+
+\section{Chapter 13}
+
+\textbf{1.} \code{addi a1}: \code{a0} from M. \code{add a2}: \code{a1} from M, \code{a0} from W. \code{sw}: \code{a2} from M. \code{addi a4}: \code{a3} from W, after a bubble. \code{add a5}: \code{a4} from M, and \code{a3} was read in D. \textbf{2.} Do the second \code{lw} before the \code{addi}. Then nobody has to wait, and it saves two ticks.
+
+\textbf{Exercise~\ref{ex-wait13}} \code{primes} takes 67,600 ticks instead of 48,200, and \code{sort} 114,700 instead of 86,400.
+
+\listing{ans-wait13}{D looks for its registers in X and in M.}{../exercises/13_wait.rb}{9}{12}
+
+\noindent \textbf{5.} Yes, with one more way for a value, from W to M. And D would have to know that it’s the number that’s missing and not the address.
+
+\section{Chapter 14}
+
+\textbf{1.} 1000 instructions, two ticks for each of 99 jumps, and 4 at the beginning: 1202. \textbf{2.} No. A branch that jumps has thrown everything away behind it when it was in X.
+
+\textbf{Exercise~\ref{ex-early14}} Not much. \code{primes} goes from 48,200 to 48,000 ticks and \code{sort} from 86,400 to 84,100. Most jumps are branches, and those have to wait for X.
+
+\listing{ans-early14}{D may turn, unless X turns in the same tick. X belongs to an older instruction.}{../exercises/14_early.rb}{10}{14}
+
+\noindent \textbf{5.} One of the two lost ticks can be used. But then the program knows how long the pipeline is. With seven stages more is lost, and the old programs still expect exactly one instruction behind each branch.
+
+\section{Chapter 15}
+
+\textbf{1.} The counter is wrong once in each round, and once more at the very beginning: 6. A single bit is wrong twice in each round, 10 in total. \textbf{2.} They have the same place in the table. Each of them throws the other one out if it jumps, and neither is ever known.
+
+\textbf{Exercise~\ref{ex-one15}} \code{primes} takes 1.115 ticks for each instruction instead of 1.089, and \code{sort} 1.115 instead of 1.101.
+
+\textbf{Exercise~\ref{ex-sizes15}} With 16 places it’s 1.092 and 1.135, with 4 places 1.114 and 1.163, and with one 1.138 and 1.187. Even a single place is better than none, because most of the time is spent in one small loop.
+
+\textbf{5.} It could look at the instruction, which has just come from the memory. \code{jal} and \code{jalr} that write \code{ra} are calls, and a \code{jalr} that jumps to \code{ra} is a return. Or the table remembers what kind it was.
+
+\section{Chapter 16}
+
+\textbf{1.} \code{high} and \code{low} after each tick: 0011 0101, 0100 1010, 0010 0101, 0100 0010. That’s 66. \textbf{2.} $-$3 and $-$1. In Ruby it’s $-$4 and 1.
+
+\textbf{Exercise~\ref{ex-early16}} \code{matrix} takes 42,100 ticks instead of 152,400. Its numbers are small.
+
+\textbf{Exercise~\ref{ex-tree16}} Eight rows, and three rounds of adders. For 32 bits it would be 32 rows and five rounds.
+
+\listing{ans-tree16}{Two by two, until only one is left.}{../exercises/16_tree.rb}{19}{24}
+
+\section{Chapter 17}
+
+\textbf{1.} 5.5 ns are 182 million ticks in a second. In \code{primes}, an instruction leaves X in 91 of 100 ticks, so it’s about 166 million instructions. \textbf{2.} An addition would take two ticks, so every instruction that needs the result of the one before would have to wait. The clock gets a fifth faster. But in most programs every second or third instruction would wait, and that costs more than it gains.
+
+\textbf{Exercise~\ref{ex-lost17}} Without the table, \code{primes} spends 29.0 percent of its time on wrong paths instead of 2.3, and \code{sort} 20.8 instead of 8.8. \code{matrix} hardly notices, because it multiplies most of the time.
+
+\textbf{5.} Two of which the second needs the result of the first, two loads or stores, and two branches. You need the decoder and the ALU twice, and registers with four outputs and two inputs.
+
+\section{Chapter 18}
+
+\textbf{1.} 112, and 22. \textbf{2.} 240 ticks, and as many instructions or more.
+
+\textbf{Exercise~\ref{ex-finding18}} With 1, \code{primes} takes 4.36 ticks for each instruction, with 20 it’s 31.82.
+
+\textbf{Exercise~\ref{ex-fair18}} It stands still after 12 instructions. F always wants something. So when M asks, F is always first, and M never gets its turn. But F can’t go on either until M is done.
+
+\textbf{5.} M can’t ask forever, because it needs new instructions, and they come from F. As soon as M has nothing left to do, F gets its turn.
+
+\section{Chapter 19}
+
+\textbf{1.} \code{80000000}: tag \code{80000}, line 0, word 0. \code{80000ffc}: tag \code{80000}, line 63, word 15. \code{80001000}: tag \code{80001}, line 0, word 0. So it’s the first and the third. \textbf{2.} The loop goes up to \code{800000d0}, which makes four lines and four misses, however often it runs. \textbf{3.} 64 times 512 + 20 + 1 bits are 34,112. 1344 of them aren’t data.
+
+\textbf{Exercise~\ref{ex-line19}} 62,100 ticks if they’re 4096 bytes apart, and 8200 if they’re 4160 apart. In the first case each call throws the other function out.
+
+\textbf{5.} Yes, and it’s done. It’s a guess, so it can be wrong. Then the memory was busy for nothing, and something useful may have been thrown out.
+
+\section{Chapter 20}
+
+\textbf{1.} About 22 if it wasn’t changed, and 44 if it was, and one or two to notice. \textbf{2.} With one way, nothing’s ever there. With two, it’s no better: the third list always throws out what’s needed next. With four, everything’s there after the first round.
+
+\textbf{Exercise~\ref{ex-through20}} 3857 stores, and not a single line was written back. The list of \code{sort} fits into the cache and stays there. Without write back, 3857 words would have gone to the large memory, each with seven ticks.
+
+\textbf{5.} The device may read a word that has been changed in the cache only. Or it writes, and the cache still has the old one. A program could write everything back before, and forget it afterwards. In Chapter 34 our disk goes through the cache. \textbf{6.} One bit for two ways. With four there are 24 orders, so five bits.
+
+\section{Chapter 21}
+
+\textbf{1.} 32M words, so 25. \textbf{2.} Nothing useful in both cases. At \code{10000100} there’s no device, and the wires are 0. The other one looks like memory to the processor, but no chip is there.
+
+\textbf{Exercise~\ref{ex-leds21}} The hardware is one register and one comparison.
+
+\listing{ans-leds21}{The new device.}{../exercises/21_leds.rb}{8}{12}
+
+\begin{terminal}
+   100  .......O
+   700  ......O.
+  1320  .....O..
+  1940  ....O...
+  2540  ...O....
+\end{terminal}
+
+\noindent \textbf{4.} In X it isn’t certain yet that the instruction will really be done. A store can’t be taken back.
+
+\section{Chapter 22}
+
+\textbf{1.} 0, then 1 0 1 1 0 1 1 0, then 1. \textbf{2.} The middle of the stop bit is nine and a half bits after the beginning, so it’s 0.285 bits too late. It goes wrong if it’s half a bit, at 5.3 percent.
+
+\textbf{Exercise~\ref{ex-lost22}} 19 of 108 letters: \code{abcdefghijklmnopqoz}. The first 16 fit into the queue. After that, only now and then a letter finds a free place, whenever another one has gone out.
+
+\textbf{Exercise~\ref{ex-calc22}} It’s a function that reads digits until something else comes, and the something else says what to do.
+
+{\inC\listing{ans-calc22}{Each digit makes the number ten times as large.}{../exercises/22_calculator.c}{4}{16}}
+
+\noindent \textbf{5.} When the queue is empty, there’s room for 16 letters. So \code{put} could ask once and then store 16 without asking.
+
+\section{Chapter 23}
+
+\textbf{1.} With 32 bytes it’s 3029 misses with 14 ticks, together 42,000. With 30 ticks for the first word: 176,000 for 64 bytes, 112,000 for 32, 88,000 for 16 and 160,000 for 4. \textbf{2.} 2.45 ticks, and 1.58. Three more hits out of a hundred, and it’s a third faster.
+
+\textbf{Exercise~\ref{ex-turns23}} With 4096 bytes and two ways it’s 6.10 percent instead of 5.65. With four ways it’s 5.72 instead of 5.09. For that we save the bits that remember the order.
+
+\textbf{5.} The list has 79 lines, and the cache has room for 64. With one way, 15 places are used by two lines each. These 30 miss each time, and the other 49 are hits. With four ways there are 16 rows, and in 15 of them five lines fight for four places. If you always throw out the one that hasn’t been used for longest, it’s the one that comes next, so 75 miss. It would be better to throw out any one of them.
+
+\section{Chapter 24}
+
+\textbf{1.} It goes back to the \code{ecall}, and is there again at once, forever. \textbf{2.} The program doesn’t use \code{t1}, and we’ve written both. In general the handler mustn’t change anything. \code{mscratch} can hold the address of a place where the first register can go.
+
+\textbf{Exercise~\ref{ex-lazy24}} The handler puts all registers into a box, so that it can write the result to the place of any of them. Bits 7 to 11 of the instruction say which.
+
+\listing{ans-lazy24}{Byte by byte, beginning with the highest. Then the result goes into the box.}{../exercises/24_lazy.rb}{33}{42}
+
+\noindent \textbf{5.} It has to put \code{mepc} and \code{mcause} away before it does anything that could go wrong. \textbf{6.} The one in M is older. If X had taken its trap, the one in M would have been thrown away or would have had to be waited for.
+
+\section{Chapter 25}
+
+\textbf{1.} Seven minutes. For 64 bits, 58,000 years. \textbf{2.} Read the upper half, then the lower, then the upper again. If the upper one has changed, do it once more.
+
+\textbf{Exercise~\ref{ex-late25}} Between 7 and 40 ticks, 23.6 on average. The longest are those in which the program is dividing. A division takes 33 ticks, and nobody interrupts it.
+
+\textbf{5.} A pulse that comes while interrupts are switched off would be lost, unless somebody remembers it. \textbf{6.} The first, since it doesn’t matter how late the handler comes. But if it’s ever late by more than one \code{PAUSE}, the alarm is in the past, and it rings again and again until it has caught up.
+
+\section{Chapter 26}
+
+\textbf{1.} \code{a0} holds the address of the box. As soon as it’s overwritten, nothing more can be loaded. \textbf{2.} Each would write over the return addresses of the other.
+
+\textbf{Exercise~\ref{ex-three26}} The turns are in a list, and program 0 is in it twice.
+
+\begin{terminal}
+aaaaaaaaaaaa0123456789aaaaaaaaaaa************aaaaaaaaaaaa...
+\end{terminal}
+
+\noindent \textbf{5.} The queue has 16 places, and each of the two stores only one letter after it has found the queue empty. So there’s always room, and it doesn’t happen here. With 17 programs it could. \textbf{6.} It’ll never run again.
+
+\section{Chapter 27}
+
+\textbf{1.} \code{342} only in M, \code{180} in S and M. \code{c01} can be read by all three if those above allow it. \textbf{2.} \code{mepc}, \code{mcause}, \code{mtval} and \code{mstatus}. It goes on in M.
+
+\textbf{Exercise~\ref{ex-sleep27}} Each program has a number that says when it wants to wake up. If all are asleep, the kernel does a \code{wfi} and waits for the timer by itself. In our run, all 24 ticks of the kernel’s clock went by like that.
+
+{\inC\listing{ans-sleep27}{There’s work left, but not now.}{../exercises/27_sleep.c}{34}{38}}
+
+\noindent \textbf{4.} The first instruction there uses \code{sscratch}, and in U that’s a trap with cause 2. The program could read the kernel’s instructions, but not do them. \textbf{5.} Every address of every load and store. That can only be done by the hardware, and it’s what the next chapter is about.
+
+\section{Chapter 28}
+
+\textbf{1.} 511 in the first table, 1022 in the second, and byte \code{ffc}. \textbf{2.} Three: the first table, and two second ones. \textbf{3.} Bits 6 and 7, A and D. The page was written.
+
+\textbf{Exercise~\ref{ex-list28}}
+
+\begin{terminal}
+00400000..00402fff -> 80020000  VR-XU
+00403000..00403fff -> 80030000  VRW-U
+00409000..00409fff -> 80025000  VRW-U
+80000000..803fffff -> 80000000  VRWX-
+\end{terminal}
+
+\noindent \textbf{5.} The instructions, with R, X and U. The numbers that never change too, with R and U. \textbf{6.} The same frame in both tables, with W. They can work on something together without asking the kernel for each byte.
+
+\section{Chapter 29}
+
+\textbf{1.} Three lines have to be fetched: one from each table, and the one with the word itself. \textbf{2.} 64 pages are 256K. If it takes one word from every page, it’s only 64 words.
+
+\textbf{Exercise~\ref{ex-tlb29}} You hardly notice. \code{same} takes 139,600 ticks with 64 places, 141,200 with 8 and 143,100 with one. Our programs only use a handful of pages, and the tables are in the cache.
+
+\textbf{5.} A number for each program. The TLB compares it together with the page. RISC-V has a place for it in \code{satp}. \textbf{6.} The cache can only answer one question in each tick. But when the walker’s at work, M is waiting for it anyway.
+
+\section{Chapter 30}
+
+\textbf{1.} 101 calls with 272 bytes are 27,472, so 7 pages, and 32 for the big list. The tables take 11 pages: the first one, one for the program, eight for the 32 MB and one for the stack. \code{map} takes them without counting. \textbf{2.} There’s only one. The walker finds no second table and reports the page fault, and \code{map} makes both.
+
+\textbf{Exercise~\ref{ex-swap30}} Our kernel goes through the frames in a circle and takes the first that hasn’t been used since it came by the last time. The A in the table tells. 72 pages were given out, 52 taken away and 33 brought back.
+
+{\inC\listing{ans-swap30}{Who hasn’t been used? Its page goes to the “disk”, and its entry is cleared.}{../exercises/30_swap.c}{78}{88}}
+
+\noindent \textbf{5.} It can take pages away, as in the last exercise. If the disk is full too, it can only stop a program. Linux does that.
+
+\section{Chapter 31}
+
+\textbf{1.} The disk, because it’s the lower number. Then the serial port. \textbf{2.} That device never rings again.
+
+\textbf{Exercise~\ref{ex-out31}} The answer depends on the wire.
+
+{\inC\listing{ans-out31}{If the queue is empty, there’s room for sixteen letters.}{../exercises/31_out.c}{36}{39}}
+
+\begin{terminal}
+16 ticks for a bit
+  waiting       210100 ticks, the other one counted to 19552
+  with a list   349700 ticks, the other one counted to 32941
+160 ticks for a bit
+  waiting      1066900 ticks, the other one counted to 99294
+  with a list   702500 ticks, the other one counted to 104951
+\end{terminal}
+
+\noindent On our board a letter is out after 160 ticks, and that’s quicker than an interrupt. So it gets worse. If the wire is ten times as slow, which is still faster than a real one, the letters are out in two thirds of the time, and the other program has got further as well.
+
+\section{Chapter 32}
+
+\textbf{1.} 2. One of the two adds last, and it has already added once before, so it can’t find a 0 any more. \textbf{2.} \code{lr.w t0, (a0)}, \code{addi t0, t0, 1}, \code{sc.w t1, t0, (a0)}, and back to the beginning if \code{t1} isn’t 0.
+
+\textbf{Exercise~\ref{ex-give32}} 505,700 ticks instead of 740,100. Without it, a program that finds the lock taken goes on asking for the whole of its turn, and nobody could give the lock back meanwhile.
+
+\textbf{5.} Both wait forever. It can’t happen if everybody takes the locks in the same order. \textbf{6.} It’s enough if there’s only one processor and it doesn’t take long. A second processor doesn’t care about the interrupts of the first.
+
+\section{Chapter 33}
+
+\textbf{1.} \code{li a0, 0}. \textbf{2.} Two words and two lines, because \code{80000040} is where the next line begins.
+
+\textbf{Exercise~\ref{ex-count33}} 62.7 percent of 685,344 instructions are short. The kernel’s instructions take 1838 KB, and without the short ones it would be 2677. The most common are \code{lw}, \code{sw}, \code{add}, \code{mv} and \code{li}.
+
+\textbf{5.} F has become a good deal more complicated, and a page fault can now happen in the middle of an instruction. Everybody profits whose cache for instructions is too small.
+
+\section{Chapter 34}
+
+\textbf{1.} It reads ten words to find out what it’s supposed to do. Then it writes 128 with the data, one byte for the answer and three words into the table of what’s done. \textbf{2.} 0, 7 and 0.
+
+\textbf{Exercise~\ref{ex-two34}} It does both, in the order in which they are in the table of orders. It goes on until its own count is the same as the program’s.
+
+{\inC\listing{ans-two34}{Two orders, and one ring.}{../exercises/34_two.c}{52}{56}}
+
+\noindent \textbf{5.} It has to look up the physical address, as the walker does. If the data goes over the end of a page, the next page may be somewhere else entirely. Then it takes two pieces, each with its own address.
+
+\section{Chapter 35}
+
+\textbf{1.} About 130 times as long, so 480 million ticks, or ten seconds. \textbf{2.} 0.77. That’s 1.3 ticks for each instruction, so nearly everything that was needed was in the caches.
+
+\textbf{Exercise~\ref{ex-first35}} The processor says in which mode it is, and the list of functions says where the handlers begin.
+
+\begin{terminal}
+S from tick 327, U from tick 5628675, $ at 24174000
+traps from the kernel: 33, from programs: 31
+\end{terminal}
+
+\noindent M is needed for 327 ticks only. The first program has to wait for the 3.6 million ticks in which the memory is filled, and for the devices. The traps from the programs are system calls. The 33 from the kernel fit with what we’ll see later: 29 blocks have come from the disk by then, and the timer rings every five million ticks, so four times.
+
+\textbf{5.} Zero often looks like a good number: an empty list, a count that hasn’t begun. A program with such a mistake may work for years. With ones it goes wrong at once.
+
+\section{Chapter 36}
+
+\textbf{1.} Six. It’s the first table, and one second table each for \code{02000000}, \code{0c000000}, \code{10000000} and \code{80000000}, and one for the stacks and the last page together. \textbf{2.} Nine: six pages, the first table and two second ones. It shares only the trampoline.
+
+\textbf{Exercise~\ref{ex-free36}} The lab reads the list once. After that it counts who calls \code{kalloc}, which takes a page, and \code{kfree}, which gives one back, because while something is going on, a part of the list is only in the cache.
+
+\begin{terminal}
+the shell waits: 132 pages are free
+cat has started: 23 taken, 15 given back, 124 are free
+cat is finished: 0 taken, 6 given back, 130 are free
+\end{terminal}
+
+\noindent Two pages are missing in the end. We hadn’t expected that and went to look. The function that gives back the tables goes through 512 entries in each of them, and ours have 1024. xv6 was first written for processors with 64 bits, where a table has 512, and in the version for 32 bits this place was overlooked. The second table with the trampoline belongs to entry 1023, so it’s never found. One is lost when \code{exec} throws away the old memory, and one when \code{cat} ends. With only 1 MB, there would be no room left for a new program after some fifty commands.
+
+\textbf{4.} No. When \code{satp} changes, the PC stays the same. The next instruction has to be at the same address in the new table. \textbf{5.} The parent does it, in \code{wait}. A process can’t give back the stack that it’s standing on.
+
+\section{Chapter 37}
+
+\textbf{2.} They’d both do the same, and nobody would call \code{exec}.
+
+\textbf{Exercise~\ref{ex-most37}} \code{write} is the most frequent, once for each letter. But it’s not the slowest.
+
+\begin{terminal}
+    1  wait    22272 thousand ticks
+   20  open    11369 thousand ticks
+   67  read     4890 thousand ticks
+  480  write    1863 thousand ticks
+   20  fstat     763 thousand ticks
+   20  close     763 thousand ticks
+\end{terminal}
+
+\noindent \code{wait} is the shell, which waits for all the others. Half of the time goes into opening files. Chapter 40 explains why.
+
+\textbf{5.} Give both the same frames without the right to write, and copy a page only when somebody writes. \textbf{6.} \code{wfi}. The processor stops until something happens.
+
+\section{Chapter 38}
+
+\textbf{1.} 268 blocks, or 274,432 bytes. \textbf{2.} The new blocks are there, but the list is empty, so xv6 ignores them, and the disk is as it was before. If the power fails in step 4, the list is either cleared or not. If it isn’t, everything is copied once more.
+
+\textbf{Exercise~\ref{ex-pull38}} We stopped after a certain number of blocks had been written, and asked for \code{cat new} on the new computer.
+
+\begin{center}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  Blocks written & What’s there \\
+\midrule
+  2, 3 & \code{cat: cannot open new} \\
+  4, 7, 9 & the file, and nothing in it \\
+  14 & \code{hello}, but without the new line \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{center}
+
+\noindent The fourth block is the list of the first transaction, and with it the file exists, although nothing has been written to its place yet. The twelfth is the list of the second one, with the word. The new line would have been the third. There’s never half a file, or a file that points at blocks of another.
+
+\listing{ans-pull38}{Counting the blocks. Each time something has been read or written, \code{count} goes up.}{../exercises/38_plug.rb}{22}{28}
+
+\noindent \textbf{Exercise~\ref{ex-image38}} Each entry has 64 bytes: four short numbers, the length and 13 block numbers.
+
+\listing{ans-image38}{A file’s contents, from the numbers of its blocks.}{../exercises/38_image.rb}{12}{16}
+
+\noindent \textbf{5.} That everything before must be on the disk before anything after it is written. Real disks have such an order, and operating systems use it.
+
+\section{Chapter 39}
+
+\textbf{1.} For example like this. The numbers are rounded, and they come from the listings in this chapter and from the one in Chapter 37.
+
+\begin{center}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+   & Thousand ticks \\
+\midrule
+  reading the line & 90 \\
+  \code{fork} & 290 \\
+  \code{sbrk}, a little memory for the copy & 235 \\
+  \code{exec} & 1900 \\
+  \code{echo} itself & 10 \\
+  cleaning up, until the dollar sign is there & 200 \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{center}
+
+\noindent \textbf{2.} In the shift register of the serial port, in its queue, in a register of the processor, and in the kernel’s buffer for the terminal. From there it goes to the shell’s memory, and with \code{fork} into the memory of the copy. \code{exec} puts it on the stack of \code{echo}. \code{write} brings it back into the kernel, and then it’s in the queue for sending and in the other shift register. On the way it’s also been in the cache many times.
+
+\textbf{Exercise~\ref{ex-again39}}
+
+\begin{terminal}
+2721 thousand ticks, 4 blocks from the disk
+1941 thousand ticks, 0 blocks from the disk
+2014 thousand ticks, 0 blocks from the disk
+\end{terminal}
+
+\noindent The four blocks of \code{echo} are still among the thirty that the kernel keeps, so the disk isn’t needed any more. And the kernel’s own instructions and numbers are in the caches from the first time.
+
+\textbf{5.} The copy of the shell’s memory is thrown away in \code{exec} right after it’s been made. If the kernel had a call that starts a new program directly, most of \code{fork} could go. The pages needn’t be filled with ones when they’re given back, either.
+
+\section{Chapter 40}
+
+\textbf{1.} 15.5 of 100 parts are saved, so it’s 1.18 times as fast. \textbf{2.} 1.33 times. And with a thousand times, not quite 2. \textbf{3.} 3900 ticks for each letter, and 8 percent of the whole.
+
+\textbf{Exercise~\ref{ex-boot40}} The locks come first here too, and \code{memset}, which fills the free pages one after another.
+
+\begin{terminal}
+24240 thousand ticks
+  24.5%  mycpu
+  22.0%  memset
+  18.3%  push_off
+  12.1%  pop_off
+   7.7%  holding
+   5.7%  acquire
+   3.7%  release
+   2.0%  wakeup
+\end{terminal}
+
+\noindent \textbf{Exercise~\ref{ex-ret40}} We looked at 400,000 ticks in the middle of \code{ls}.
+
+\begin{terminal}
+300284 instructions in 400000 ticks, 14950 rets, 13566 guessed wrong
+\end{terminal}
+
+\noindent One instruction in twenty is a \code{ret}, and nine guesses out of ten are wrong. The small functions for the locks are called from a different place each time, so the last place is nearly always the wrong one. A wrong guess costs two ticks, so with a perfect one we’d save 27,000 ticks, or 7 percent.
+
+\textbf{6.} Many answers are possible. \code{mycpu} takes the most time, and all it does is to work out an address from the number of the processor. If one of the registers held this address all the time, \code{mycpu} wouldn’t be needed. That doesn’t even take a new instruction, only an agreement.
+
+\section{Chapter 41}
+
+\textbf{1.} Look at the numbers in pairs. Number 1 is the processor’s own collector of interrupts, and there the timer rings with 7. The 3 is a second interrupt that a program can cause by itself. Linux expects it in the list, although we don’t have it. \textbf{2.} While it’s being changed in two steps, there would be a moment with the new lower half and the old upper one, and it might ring.
+
+\textbf{Exercise~\ref{ex-print41}} In front of the text there are the numbers 3, for a property, 9, for its length with the zero at the end, and \code{1b}, the place where the name \code{compatible} stands in the list of names.
+
+\textbf{Exercise~\ref{ex-nomul41}} 200 multiplications take 12,700 ticks with the circuit, 22,700 with a subroutine and 53,900 with a firmware that pretends. Being called away and coming back costs more than the multiplication.
+
+{\inC\listing{ans-nomul41}{The numbers come from the box, and the result goes back there.}{../exercises/41_multiply.c}{28}{32}}
+
+\section{Chapter 42}
+
+\textbf{1.} 1.8 seconds.
+
+\textbf{Exercise~\ref{ex-commands42}} Two of the files say something about our board.
+
+\begin{terminal}
+/ # cat /proc/cpuinfo
+processor       : 0
+hart            : 0
+isa             : rv32
+mmu             : sv32
+mvendorid       : 0x0
+marchid         : 0x0
+mimpid          : 0x0
+hart isa        : rv32
+
+/ # cat /proc/interrupts
+           CPU0       
+  1:          6 SiFive PLIC  10 Edge      ttyS0
+  5:        428 RISC-V INTC   5 Edge      riscv-timer
+\end{terminal}
+
+\noindent \code{sv32} is the name of the tables with two levels. The three zeros are the maker, the kind and the version of the processor. Linux asks the firmware for them, and ours knows nothing about it. In the second file you see the serial port with its number 10 at the PLIC, and the timer. Its interrupt is number 5, the one for S, since the firmware passes it on. The counts depend on what you’ve typed before.
+
+\textbf{Exercise~\ref{ex-profile42}} It goes into many small things.
+
+\begin{terminal}
+   4.3%  blake2s_compress_generic
+   3.9%  kernfs_name_hash
+   3.8%  _parse_integer_limit
+   3.6%  __pi_memset
+   2.4%  __pi_memcpy
+   1.6%  kernfs_root
+\end{terminal}
+
+\noindent The first one stirs the numbers from which Linux makes its random numbers. Those with \code{kernfs} belong to the files in \code{/sys}, where there’s one for nearly everything the kernel knows. No function stands out as the locks did in xv6, so there’s no single place where a change to the processor would help much.

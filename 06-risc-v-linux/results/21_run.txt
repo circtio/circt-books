@@ -1,0 +1,4 @@
+Hello from C              600 ticks,  2.69 for each instruction
+303 primes below 2000   32500 ticks,  1.16 for each instruction
+0 63773 0 mistakes      71500 ticks,  1.14 for each instruction
+136960                 154000 ticks, 10.41 for each instruction

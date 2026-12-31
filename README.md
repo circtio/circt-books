@@ -10,7 +10,7 @@ They're meant to be read in order. Each uses only what the earlier ones have tau
 | [3 From an 8-bit CPU to the MOS 6502](03-mos-6502) | a 6502 | rewritten |
 | [4 From the 6502 to an Apple II System](04-apple-ii) | the computer around it | rewritten |
 | [5 From the Apple II to a Game Boy System](05-game-boy) | a console | rewritten |
-| [6 From the Game Boy to Linux on RISC-V](06-risc-v-linux) | a computer that boots Linux | original edition |
+| [6 From the Game Boy to Linux on RISC-V](06-risc-v-linux) | a computer that runs xv6, and at the end Linux | rewritten |
 
 ## What's in a book's folder
 
@@ -19,11 +19,11 @@ They're meant to be read in order. Each uses only what the earlier ones have tau
 - `manuscript/`, the text that the LaTeX is written from.
 - `labs/`, the programs printed in the book, and `results/`, what they print when they're run.
 - `exercises/`, the programs in the answers.
-- `trace_42.vcd`, a waveform from `labs/trace_42.rb` (not in volumes 4 and 5).
+- `trace_42.vcd`, a waveform from `labs/trace_42.rb` (not in volumes 4 to 6).
 - `original/`, the PDF of the first edition.
 
-Volumes that haven't been rewritten yet have only the original PDF, its labs and their results. There is no LaTeX for the original
-editions, which were made with another program.
+There is no LaTeX for the original editions, which were made with another program.
+The labs of volume 6 also need `clang` and `lld`, because it has programs in C.
 
 ## Making the PDFs
 
@@ -48,4 +48,4 @@ ruby ../circt-books/run.rb 02 05_cpu.rb
 ```
 
 `STYLE.md` says how the books are written, and `SERIES.md` what each volume hands to the next.
-Code quoted from circt is under the MIT licence in `LICENSES/circt-MIT.txt`.
+Code quoted from circt is under the MIT licence in `LICENSES/circt-MIT.txt`. A few lines of xv6 are quoted in volume 6, under its MIT licence in `LICENSES/xv6-MIT.txt`.

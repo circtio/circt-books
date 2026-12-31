@@ -110,7 +110,9 @@ class Latex(Book):
         # inside a <<~END ... END the lines are a program for one of our processors
         above = open(f).read().split('\n')[:int(a) - 1]; inside = False
         for l in above: inside = "<<~'END'" in l or (inside and not re.match(r'\s*END\b', l))
-        if inside: return '{\\assembly' + s.listed(e, cap, p, a, b) + '}\n\n'
+        sort = {'.c': 'inC', '.h': 'inC', '.S': 'riscv', '.ld': 'inC'}.get(os.path.splitext(f)[1])
+        if inside: sort = 'riscv' if '/06-' in f else 'assembly'
+        if sort: return '{\\' + sort + s.listed(e, cap, p, a, b) + '}\n\n'
         return s.listed(e, cap, p, a, b) + '\n\n'
 
     def listed(s, e, cap, p, a, b):

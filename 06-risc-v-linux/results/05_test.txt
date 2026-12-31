@@ -1,0 +1,2 @@
+ALU: 20000 sums right
+registers: 5000 ticks right

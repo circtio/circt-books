@@ -4,7 +4,7 @@ So far we’ve written every program in assembly language. For the programs in t
 
 \section{C}
 
-\emph{C}\index{C, the language} is a language from the early 1970s, made for writing an operating system. A program that translates C into instructions is called a \index{compiler}\emph{compiler}. The one that we use is called \emph{clang}.
+\emph{C}\index{C, the language} is a language from the early 1970s, made for writing an operating system. As with circt in Volume 1, it takes a \index{compiler}\emph{compiler} to translate it, and what comes out this time isn’t gates but instructions. The one that we use is called \emph{clang}.
 
 Here’s the program from the last chapter once more, as you’d write it in C.
 
@@ -35,13 +35,13 @@ There’s no difference between a pointer to one number and a pointer to a whole
 
 With a pointer, a program can write into any box that it likes. Our board has the paper at \code{10000000}, and this is how you reach it.
 
-\listing{lst-paper10}{\code{\#define} gives a name to a piece of text. Wherever \code{PAPER} appears, the text is put in its place.}{../labs/programs/paper.c}{1}{4}
+{\inC\listing{lst-paper10}{\code{\#define} gives a name to a piece of text. Wherever \code{PAPER} appears, the text is put in its place.}{../labs/programs/paper.c}{1}{4}}
 
 \noindent \code{(volatile unsigned *)0x10000000} takes the number and says “that’s the address of an unsigned number”. The star in front goes there. The word \code{volatile} tells the compiler that this box isn’t an ordinary one. Otherwise it might think: this program writes into the same box five times without ever reading it, so I’ll leave out the first four.
 
 Texts are lists of bytes with a 0 at the end.
 
-\listing{lst-print10}{Printing a text. \code{const} promises that we don’t change it.}{../labs/programs/tools.c}{3}{8}
+{\inC\listing{lst-print10}{Printing a text. \code{const} promises that we don’t change it.}{../labs/programs/tools.c}{3}{8}}
 
 \begin{note}{A list that ends with 0}
 This is the oldest agreement in C, and the most dangerous one. If somebody forgets the 0, \code{print} goes on through the memory until it happens to find one.
@@ -51,20 +51,20 @@ This is the oldest agreement in C, and the most dangerous one. If somebody forge
 
 Several files are translated one by one, and then a second program, the \index{linker}\emph{linker}, puts the pieces one after the other in the memory and fills in the addresses. It has to be told where. That’s in \code{table.ld}.
 
-\listing{lst-link10}{The plan of the memory: first the instructions, then the fixed texts, then variables with a value at the start, and then the ones that begin with 0.}{../labs/programs/table.ld}{1}{9}
+{\inC\listing{lst-link10}{The plan of the memory: first the instructions, then the fixed texts, then variables with a value at the start, and then the ones that begin with 0.}{../labs/programs/table.ld}{1}{9}}
 
 \noindent Everything begins at \code{80000000}. It’s an old custom on RISC-V machines that the large memory is there, with the devices below. We could have chosen anything, but we’ll want to run programs of other people.
 
 A C program begins with the function \code{main}. Somebody has to call it, and before that somebody has to give it a stack.
 
-\listing{lst-start10}{The first instructions of every program. After \code{main} returns, a store to \code{100000} stops the machine.}{../labs/programs/start.S}{4}{8}
+{\riscv\listing{lst-start10}{The first instructions of every program. After \code{main} returns, a store to \code{100000} stops the machine.}{../labs/programs/start.S}{4}{8}}
 
 \noindent One more thing is missing. Our processor can’t multiply or divide. When the compiler comes across a division, it calls a function with the name \code{\_\_udivsi3} and expects that there is one. Ours is in \code{divide.c}, and it’s long division, bit by bit, as in Volume 3.
 
 \roomfor{3}{12}
 \section{The first program}
 
-\listing{lst-hello10}{\code{\textquotesingle{}\textbackslash{}n\textquotesingle{}} is the letter that starts a new line.}{../labs/programs/hello.c}{3}{8}
+{\inC\listing{lst-hello10}{\code{\textquotesingle{}\textbackslash{}n\textquotesingle{}} is the letter that starts a new line.}{../labs/programs/hello.c}{3}{8}}
 
 \begin{terminal}
 Hello from C
@@ -82,7 +82,7 @@ Hello from C
 
 It’s worth looking at. Here’s \code{print\_number}, which prints a number in decimal, first in C and then in instructions.
 
-\listing{lst-number10}{It calls itself for all the digits but the last.}{../labs/programs/tools.c}{10}{13}
+{\inC\listing{lst-number10}{It calls itself for all the digits but the last.}{../labs/programs/tools.c}{10}{13}}
 
 \begin{terminal}
 80000094 <print_number>:

@@ -1,0 +1,18 @@
+tick  F           D           X           M           W
+   0  00 addi a0  -           -           -           -
+   1  04 addi a1  00 addi a0  -           -           -
+   2  08 addi a2  04 addi a1  00 addi a0  -           -
+   3  0c addi a3  08 addi a2  04 addi a1  00 addi a0  -
+   4  10 addi a4  0c addi a3  08 addi a2  04 addi a1  00 addi a0
+   5  14 add a5   10 addi a4  0c addi a3  08 addi a2  04 addi a1
+   6  18 add a6   14 add a5   10 addi a4  0c addi a3  08 addi a2
+   7  1c sub a7   18 add a6   14 add a5   10 addi a4  0c addi a3
+   8  20 addi s2  1c sub a7   18 add a6   14 add a5   10 addi a4
+   9  24 sw       20 addi s2  1c sub a7   18 add a6   14 add a5
+  10  28 lw s3    24 sw       20 addi s2  1c sub a7   18 add a6
+  11  -           28 lw s3    24 sw       20 addi s2  1c sub a7
+  12  -           -           28 lw s3    24 sw       20 addi s2
+  13  -           -           -           28 lw s3    24 sw
+  14  -           -           -           -           28 lw s3
+a5 = 12  a6 = 16  a7 = -6  s3 = 12
+a0 = 5  a1 = 1  a2 = 2  a3 = 3  a4 = 9

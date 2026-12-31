@@ -1,0 +1,8 @@
+00400010 = 1 | 0 | 010   run    mode 0   80020010
+00401abc = 1 | 1 | abc   write  mode 0   80025abc
+00400010 = 1 | 0 | 010   write  mode 0   cause 15
+00405000 = 1 | 5 | 000   read   mode 0   cause 13
+00405000 = 1 | 5 | 000   read   mode 1   80023000
+00402000 = 1 | 2 | 000   read   mode 0   cause 13
+00800000 = 2 | 0 | 000   read   mode 0   cause 13
+entry of the page that was written: 200094d7

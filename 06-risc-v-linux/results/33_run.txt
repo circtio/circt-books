@@ -1,0 +1,6 @@
+primes  rv32im     367 bytes,  34800 ticks
+primes  rv32imc    267 bytes,  38800 ticks
+sort    rv32im     675 bytes,  73900 ticks
+sort    rv32imc    469 bytes,  78500 ticks
+matrix  rv32im    1028 bytes, 154400 ticks
+matrix  rv32imc    794 bytes, 154300 ticks

@@ -1,0 +1,62 @@
+\chapter{Setup}\label{setup}
+
+If you’ve done Volume 5, nearly everything is installed already. Otherwise see the Setup appendix of Volume 1. From Chapter 10 on you also need the C compiler \code{clang} and the linker \code{lld}. On Debian or Ubuntu, this is enough:
+
+\begin{terminal}
+sudo apt-get install clang lld
+\end{terminal}
+
+\noindent Any version that knows \code{-{}-target=riscv32} will do. Another version may translate a little differently, and then the numbers of ticks aren’t quite the same as ours.
+
+\section{Running a lab}
+
+\begin{terminal}
+cd circt-books
+export BOOK="$PWD/06-risc-v-linux/labs"
+export CIRCT_WORKSPACE="$PWD/../circt-workspace"
+cd ../circt-workspace
+bundle exec ruby "$BOOK/12_run.rb"
+\end{terminal}
+
+\noindent The labs of this volume use a few files from Volumes 3 and 5, so the folders \code{03-mos-6502} and \code{05-game-boy} have to be there too. The C programs are in \code{labs/programs}, and \code{10\_c.rb} translates them when they’re needed.
+
+The kernels aren’t in our repository. They belong to circt, in the folder \code{examples/riscv/software/bin} of \code{circt-workspace}: the file with xv6, its disk, Linux and the files for it. The labs find them with \code{CIRCT\_WORKSPACE}. xv6 is free software under the MIT licence, and Linux is under the GPL.
+
+\section{The machine in stages}
+
+There are many files called \code{core}, \code{decoder} or \code{board}. The number says after which chapter it looks like that. They all call the processor \code{Core} and the machine \code{Board}, so you can use only one of each in a program.
+
+\begin{table}[H]
+\caption{Which file has what.}\label{tab-boardsA}
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+  File & What’s new \\
+\midrule
+  \code{06\_cpu.rb} to \code{08\_cpu.rb} & one instruction in each tick \\
+  \code{12\_core.rb} to \code{16\_core.rb} & five stages: forwarding, jumps, guesses, multiplying \\
+  \code{18\_board.rb} & the large memory \\
+  \code{19\_board.rb}, \code{20\_board.rb} & the caches \\
+  \code{21\_board.rb}, \code{22\_board.rb} & devices and the serial port \\
+  \code{24\_board.rb}, \code{25\_board.rb} & traps, the timer and interrupts \\
+  \code{27\_board.rb} & three modes \\
+  \code{29\_board.rb} & tables, TLB and walker \\
+  \code{31\_board.rb} & the collector for interrupts \\
+  \code{32\_board.rb}, \code{33\_board.rb} & atomic and short instructions \\
+  \code{34\_board.rb} & the disk: the complete machine \\
+\bottomrule
+\end{tabular}
+\end{booktable}
+\end{table}
+
+\noindent If you write a program of your own, use \code{34\_board.rb} with \code{34\_desk.rb}. \code{34\_run.rb} shows how. It’s a short file.
+
+\section{How long things take}
+
+At the beginning of each lab the machine is compiled, and that takes a few seconds. After that, the complete machine does somewhere between ten and a hundred thousand ticks in a second, depending on how closely the lab looks. So the labs up to Chapter 34 take less than two minutes each, and most of them much less.
+
+xv6 needs one or two minutes until its shell waits for you. \code{35\_run.rb} to \code{40\_profile.rb} take between two and ten minutes. In \code{40\_count.rb} each tick is looked at, so it takes longer than that. \code{42\_run.rb} starts Linux, which takes about a quarter of an hour. \code{35\_xv6.rb} fills all of the memory as xv6 was written to do, and that’s the better part of an hour.
+
+\section{What you should see}
+
+The folder \code{06-risc-v-linux/results} has what each lab printed when we ran it.

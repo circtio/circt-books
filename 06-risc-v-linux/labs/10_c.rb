@@ -14,10 +14,10 @@ def program(name, *flags, march: 'rv32i', from: %w[start.S paper.c tools.c divid
 end
 
 def translate_to(folder, name, from, flags, march, map)
-  sources = ["#{name[/\w+/]}.c", *from].map { |source| File.join(PROGRAMS, source) }
+  sources = ["#{name[/[^-]+/]}.c", *from].map { |source| File.join(PROGRAMS, source) }
   parts = sources.map do |source|
     part = File.join(folder, "#{File.basename(source)}.o")
-    call('clang', *FLAGS, *flags, "-march=#{march}", '-c', source, '-o', part)
+    call('clang', *FLAGS, *flags, "-I#{PROGRAMS}", "-march=#{march}", '-c', source, '-o', part)
     part
   end
   call('ld.lld', '--gc-sections', '--discard-locals', '-T', File.join(PROGRAMS, map), *parts, '-o', File.join(folder, 'whole'))

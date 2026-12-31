@@ -1,0 +1,8 @@
+r     add sub sll slt sltu xor srl sra or and
+i     addi slti sltiu xori ori andi lb lh lw lbu lhu jalr
+shift slli srli srai
+u     lui auipc
+s     sb sh sw
+b     beq bne blt bge bltu bgeu
+j     jal
+37 instructions

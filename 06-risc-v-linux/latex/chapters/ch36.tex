@@ -80,7 +80,7 @@ The shell has six pages in its table. How many frames does it use up altogether,
 \exlevel{With the computer}
 
 \begin{exercise}\label{ex-free36}
-The free pages of xv6 are in a list: the first word of each free page is the address of the next. Find the beginning of the list with the help of \code{xv6\_kernel.nm}, and count the free pages before and after \code{cat} has been started.
+The free pages of xv6 are in a list: the first word of each free page is the address of the next. Find the beginning of the list with the help of \code{xv6\_kernel.nm}, and count the free pages when the shell is waiting, while \code{cat} is running, and after it has finished. Something isn’t as it should be.
 \end{exercise}
 
 \exlevel{To think about}

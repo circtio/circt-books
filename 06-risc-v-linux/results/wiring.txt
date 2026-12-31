@@ -1,0 +1,474 @@
+{
+  "Board": {
+    "type": "Board",
+    "inputs": {
+      "irq_software": 1,
+      "irq_timer": 1,
+      "irq_external": 1,
+      "inst_data": 32,
+      "inst_ptw_pte1": 32,
+      "inst_ptw_pte0": 32,
+      "data_ptw_pte1": 32,
+      "data_ptw_pte0": 32,
+      "data_rdata": 32,
+      "debug_reg_addr": 5,
+      "clk": 1,
+      "rst": 1,
+      "start": 32,
+      "typed": 12,
+      "read_at": 16
+    },
+    "outputs": {
+      "inst_addr": 32,
+      "inst_ptw_addr1": 32,
+      "inst_ptw_addr0": 32,
+      "data_ptw_addr1": 32,
+      "data_ptw_addr0": 32,
+      "data_addr": 32,
+      "data_wdata": 32,
+      "data_we": 1,
+      "data_re": 1,
+      "data_funct3": 3,
+      "debug_reg_data": 32,
+      "debug_pc": 32,
+      "letter": 8,
+      "written": 16,
+      "stopped": 1,
+      "count": 32,
+      "done": 1,
+      "done_pc": 32,
+      "done_rd": 5,
+      "done_value": 32,
+      "trapped": 1
+    }
+  },
+  "Processor": {
+    "type": "Processor",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "start": 32,
+      "time": 64,
+      "timer_irq": 1,
+      "device_irq": 2,
+      "from_mem": 32,
+      "beat": 1,
+      "over": 1,
+      "dev_in": 32,
+      "disk_want": 1,
+      "disk_store": 1,
+      "disk_at": 32,
+      "disk_mask": 4,
+      "disk_out": 32
+    },
+    "outputs": {
+      "ask": 1,
+      "write": 1,
+      "at": 30,
+      "to_mem": 32,
+      "dev_want": 1,
+      "dev_store": 1,
+      "dev_at": 32,
+      "dev_out": 32,
+      "disk_in": 32,
+      "disk_ok": 1,
+      "done": 1,
+      "done_pc": 32,
+      "done_rd": 5,
+      "done_value": 32,
+      "trapped": 1
+    }
+  },
+  "Core": {
+    "type": "Core",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "start": 32,
+      "i_word": 32,
+      "i_ok": 1,
+      "i_nothing": 1,
+      "i_fault": 1,
+      "d_word": 32,
+      "d_ok": 1,
+      "d_nothing": 1,
+      "d_fault": 1,
+      "cleaned": 1,
+      "time": 64,
+      "timer_irq": 1,
+      "device_irq": 2
+    },
+    "outputs": {
+      "i_look": 32,
+      "i_addr": 32,
+      "d_look": 32,
+      "d_want": 1,
+      "d_addr": 32,
+      "d_store": 1,
+      "d_changes": 1,
+      "d_mask": 4,
+      "d_out": 32,
+      "clean": 1,
+      "forget": 1,
+      "mode": 2,
+      "data_mode": 2,
+      "satp": 32,
+      "sum": 1,
+      "mxr": 1,
+      "forget_pages": 1,
+      "done": 1,
+      "done_pc": 32,
+      "done_rd": 5,
+      "done_value": 32,
+      "trapped": 1
+    }
+  },
+  "Fetch": {
+    "type": "Fetch",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "start": 32,
+      "go": 1,
+      "turn": 1,
+      "turn_to": 32,
+      "word": 32,
+      "ok": 1,
+      "bad": 1,
+      "learn": 1,
+      "learn_pc": 32,
+      "learn_to": 32,
+      "learn_taken": 1
+    },
+    "outputs": {
+      "look": 32,
+      "addr": 32,
+      "ready": 1,
+      "pc": 32,
+      "inst": 32,
+      "guess": 32,
+      "spoiled": 1,
+      "bad_at": 32,
+      "short": 1
+    }
+  },
+  "Expand": {
+    "type": "Expand",
+    "inputs": {
+      "short": 16
+    },
+    "outputs": {
+      "long": 32
+    }
+  },
+  "Decoder": {
+    "type": "Decoder",
+    "inputs": {
+      "inst": 32
+    },
+    "outputs": {
+      "writes": 1,
+      "from_pc": 1,
+      "from_zero": 1,
+      "use_imm": 1,
+      "imm": 32,
+      "which": 3,
+      "other": 1,
+      "load": 1,
+      "store": 1,
+      "branch": 1,
+      "jal": 1,
+      "jalr": 1,
+      "reads_a": 1,
+      "reads_b": 1,
+      "late": 1,
+      "maths": 1,
+      "fence": 1,
+      "system": 1,
+      "legal": 1,
+      "atomic": 1
+    }
+  },
+  "Registers": {
+    "type": "Registers",
+    "inputs": {
+      "clk": 1,
+      "writes": 1,
+      "rd": 5,
+      "value": 32,
+      "rs1": 5,
+      "rs2": 5
+    },
+    "outputs": {
+      "a": 32,
+      "b": 32
+    }
+  },
+  "Alu": {
+    "type": "Alu",
+    "inputs": {
+      "a": 32,
+      "b": 32,
+      "which": 3,
+      "other": 1
+    },
+    "outputs": {
+      "result": 32,
+      "equal": 1,
+      "less": 1,
+      "below": 1
+    }
+  },
+  "MulDiv": {
+    "type": "MulDiv",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "want": 1,
+      "which": 3,
+      "a": 32,
+      "b": 32
+    },
+    "outputs": {
+      "result": 32,
+      "ok": 1
+    }
+  },
+  "Csr": {
+    "type": "Csr",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "number": 12,
+      "write": 1,
+      "other": 32,
+      "how": 2,
+      "trap": 1,
+      "cause": 6,
+      "tval": 32,
+      "pc": 32,
+      "mret": 1,
+      "sret": 1,
+      "retired": 1,
+      "timer_irq": 1,
+      "device_irq": 2,
+      "time": 64
+    },
+    "outputs": {
+      "value": 32,
+      "allowed": 1,
+      "target": 32,
+      "back": 32,
+      "irq": 1,
+      "irq_cause": 6,
+      "irq_waiting": 1,
+      "mode": 2,
+      "data_mode": 2,
+      "satp": 32,
+      "sum": 1,
+      "mxr": 1
+    }
+  },
+  "Tlb": {
+    "type": "Tlb",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "page": 20,
+      "learn": 1,
+      "new_page": 20,
+      "new_frame": 20,
+      "new_rights": 8,
+      "forget": 1
+    },
+    "outputs": {
+      "known": 1,
+      "frame": 20,
+      "rights": 8
+    }
+  },
+  "Walker": {
+    "type": "Walker",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "root": 20,
+      "i_lost": 1,
+      "i_page": 20,
+      "d_lost": 1,
+      "d_page": 20,
+      "d_changes": 1,
+      "from_cache": 32,
+      "ok": 1
+    },
+    "outputs": {
+      "want": 1,
+      "at": 32,
+      "store": 1,
+      "to_cache": 32,
+      "learn_i": 1,
+      "learn_d": 1,
+      "page": 20,
+      "frame": 20,
+      "rights": 8
+    }
+  },
+  "Cache": {
+    "type": "Cache",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "look": 12,
+      "want": 1,
+      "addr": 32,
+      "store": 1,
+      "mask": 4,
+      "din": 32,
+      "forget": 1,
+      "clean": 1,
+      "from_mem": 32,
+      "beat": 1,
+      "over": 1
+    },
+    "outputs": {
+      "word": 32,
+      "ok": 1,
+      "cleaned": 1,
+      "ask": 1,
+      "write": 1,
+      "at": 30,
+      "to_mem": 32
+    }
+  },
+  "Arbiter": {
+    "type": "Arbiter",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "i_ask": 1,
+      "d_ask": 1,
+      "over": 1
+    },
+    "outputs": {
+      "i_turn": 1,
+      "d_turn": 1
+    }
+  },
+  "Dram": {
+    "type": "Dram",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "ask": 1,
+      "write": 1,
+      "at": 30,
+      "last": 4
+    },
+    "outputs": {
+      "beat": 1,
+      "over": 1,
+      "chip_at": 30,
+      "chip_write": 1
+    }
+  },
+  "Serial": {
+    "type": "Serial",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "we": 1,
+      "re": 1,
+      "at": 3,
+      "din": 8,
+      "rx": 1
+    },
+    "outputs": {
+      "dout": 8,
+      "tx": 1,
+      "irq": 1
+    }
+  },
+  "LetterQueue": {
+    "type": "LetterQueue",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "put": 1,
+      "din": 8,
+      "take": 1
+    },
+    "outputs": {
+      "dout": 8,
+      "empty": 1,
+      "full": 1
+    }
+  },
+  "Terminal": {
+    "type": "Terminal",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "from_board": 1,
+      "typed": 12,
+      "read_at": 16
+    },
+    "outputs": {
+      "to_board": 1,
+      "written": 16,
+      "letter": 8
+    }
+  },
+  "Timer": {
+    "type": "Timer",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "we": 1,
+      "at": 16,
+      "din": 32
+    },
+    "outputs": {
+      "dout": 32,
+      "time": 64,
+      "irq": 1
+    }
+  },
+  "Plic": {
+    "type": "Plic",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "we": 1,
+      "re": 1,
+      "at": 24,
+      "din": 32,
+      "disk": 1,
+      "serial": 1
+    },
+    "outputs": {
+      "dout": 32,
+      "irq": 2
+    }
+  },
+  "Disk": {
+    "type": "Disk",
+    "inputs": {
+      "clk": 1,
+      "rst": 1,
+      "we": 1,
+      "at": 12,
+      "din": 32,
+      "from_mem": 32,
+      "ok": 1
+    },
+    "outputs": {
+      "dout": 32,
+      "irq": 1,
+      "want": 1,
+      "store": 1,
+      "mem_at": 32,
+      "mask": 4,
+      "to_mem": 32
+    }
+  }
+}

@@ -1,0 +1,9 @@
+lui forgets to leave the register out   program 1: lui at 78, instruction 30
+sra doesn't keep the sign               program 2: srai at 14c, instruction 77
+slt is wrong if the signs differ        program 1: slt at 198, instruction 90
+x0 can be written                       program 1: sra at 3f8, instruction 213
+lb never has a sign                     program 2: lb at 4c8, instruction 273
+sh always goes to the lower half        program 1: lhu at 348, instruction 174
+jalr keeps bit 0                        program 1: sub at 190, instruction 88
+bgeu looks at the sign                  program 1: sub at 150, instruction 78
+a branch 4K back is wrong               not found

@@ -11,9 +11,7 @@ Each volume starts where the last one stopped and may use only what has been tau
 | 3 To the MOS 6502 | A 6502, in stages, right in every cycle | Vols. 1-2 | Addressing modes, flags in full, shift-and-add multiplying, counting in tens, overlapping two instructions, guessing the page, a stack in memory, interrupts by level and by edge, synchronizers, random and constrained random testing, a second opinion, breakpoints, a small board with a timer, threaded code |
 | 4 To an Apple II | A computer around the 6502 | Vols. 2-3 | Buses with several users, address maps, clock phases, keyboard, video from memory, sound, disk encoding |
 | 5 To a Game Boy | A console | Vols. 2-4 | Tiles and scrolling, queues between circuits, microcode, a boot ROM that switches itself off, bank switching, sleeping processors, objects and associative memory, DMA, timers, serial exchange, sound circuits, color palettes, two speeds |
-| 6 To Linux on RISC-V | A 32/64-bit computer | All | Wide words, pipelined processors, hazards, caches, privilege, virtual memory, device interrupts, booting an operating system |
-
-The right-hand column for volume 6 is a plan. It gets refined from the original manuscript when the volume is written.
+| 6 To Linux on RISC-V | A computer for operating systems | All, above all vols. 3 and 5 | 32-bit instructions, a little C, fast adders and the longest path, pipelines with forwarding and guesses, multiplying and dividing in hardware, slow memories, caches and write back, serial ports, traps, modes, pages and TLBs, an interrupt controller, atomic instructions, a disk with DMA, xv6 from the inside, measuring, firmware, starting Linux |
 
 ## Handed on from volume 1
 
@@ -62,3 +60,10 @@ The right-hand column for volume 6 is a plan. It gets refined from the original 
 - A boot ROM that hands over and disappears (ch. 17).
 - A test from somebody else that found what ours couldn't, because of what we'd left out of our random numbers (ch. 32).
 - What this machine can't do: more than 64K at once, wide sums, more than one program, protection (ch. 35). The words *operating system* and RISC-V are introduced there. Those are the first questions of volume 6.
+
+## Where volume 6 ends
+
+- The finished machine is `Board` in `06-risc-v-linux/labs/34_board.rb`, with `Computer` (`34_desk.rb`). It has 32 bits throughout: the 64-bit processor of the first edition was left out.
+- Parts IV and V are about operating systems. First the reader's own small kernel, then xv6 (ch. 35-40). Linux has the last part (ch. 41-42).
+- C is introduced in ch. 10 as far as it's needed to read short programs, and grows in ch. 24-32.
+- The last chapter goes back to the sheet of paper in volume 1.

@@ -1,0 +1,33 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (364,132);
+\path[draw,line width=1bp] (54,82) -- (54,112) -- (132,112);
+\path[fill=ink] (132,112) -- (126.5,109.6) -- (126.5,114.4) -- cycle;
+\path[draw,line width=1bp] (232,112) -- (260,112);
+\path[fill=ink] (260,112) -- (254.5,109.6) -- (254.5,114.4) -- cycle;
+\path[draw,line width=1bp] (232,66) -- (260,66);
+\path[fill=ink] (260,66) -- (254.5,63.6) -- (254.5,68.4) -- cycle;
+\path[draw,line width=1bp] (232,20) -- (260,20);
+\path[fill=ink] (260,20) -- (254.5,17.6) -- (254.5,22.4) -- cycle;
+\path[draw,line width=1bp] (182,96) -- (182,82);
+\path[fill=ink] (182,82) -- (179.6,87.5) -- (184.4,87.5) -- cycle;
+\path[draw,line width=1bp] (182,50) -- (182,36);
+\path[fill=ink] (182,36) -- (179.6,41.5) -- (184.4,41.5) -- cycle;
+\path[draw,line width=1bp,fill=memory] (4,82) rectangle (104,50);
+\node[lab] at (54,67.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily orders}};
+\node[lab,text=black!80] at (54,57.8) {{\fontsize{8}{9.6}\selectfont\sffamily first piece is 0}};
+\path[draw,line width=1bp,fill=memory] (132,128) rectangle (232,96);
+\node[lab] at (182,113.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily piece 0}};
+\node[lab,text=black!80] at (182,103.8) {{\fontsize{8}{9.6}\selectfont\sffamily then 1}};
+\path[draw,line width=1bp,fill=memory] (132,82) rectangle (232,50);
+\node[lab] at (182,67.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily piece 1}};
+\node[lab,text=black!80] at (182,57.8) {{\fontsize{8}{9.6}\selectfont\sffamily then 2}};
+\path[draw,line width=1bp,fill=memory] (132,36) rectangle (232,4);
+\node[lab] at (182,21.6) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily piece 2}};
+\node[lab,text=black!80] at (182,11.8) {{\fontsize{8}{9.6}\selectfont\sffamily the last}};
+\path[draw,line width=1bp,fill=memory] (260,128) rectangle (360,96);
+\node[lab] at (310,108.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily read, sector 1}};
+\path[draw,line width=1bp,fill=memory] (260,82) rectangle (360,50);
+\node[lab] at (310,62.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily 512 bytes}};
+\path[draw,line width=1bp,fill=memory] (260,36) rectangle (360,4);
+\node[lab] at (310,16.9) {\bfseries{\fontsize{9.5}{11.4}\selectfont\sffamily how it went}};
+\end{tikzpicture}%

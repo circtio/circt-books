@@ -12,3 +12,5 @@ preview/
 */latex/*.fdb_latexmk
 */latex/*.xdv
 */latex/*.pdf
+# Translated C programs
+*-rv32*.bin

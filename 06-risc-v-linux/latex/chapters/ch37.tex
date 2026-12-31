@@ -96,7 +96,13 @@ swtch:  sw   ra, 0(a0)
 
 What does waiting look like? In the kernel, a process that has nothing to do calls \code{sleep} with a number that says what it’s waiting for. Any number will do as long as both sides use the same, and xv6 takes the address of whatever it is, such as the buffer of the terminal. Its state in the list changes to \emph{sleeping}, and the scheduler passes over it. When a key comes, the handler calls \code{wakeup} with the same number, and all who were waiting for that are ready again.
 
-There’s a trap in it, of the other kind. Suppose the process looks into the buffer, finds nothing, and decides to go to sleep. Just then a key comes. The handler calls \code{wakeup}, and nobody’s asleep yet. Then the process lies down and sleeps forever. So looking and lying down have to be protected by a lock, and \code{sleep} gives the lock back only when the process is marked as sleeping.
+\begin{figure}[H]
+\centering
+\input{figures/fig-states37}
+\caption{The life of a process.}\label{fig-states37}
+\end{figure}
+
+\noindent There’s a trap in it, of the other kind. Suppose the process looks into the buffer, finds nothing, and decides to go to sleep. Just then a key comes. The handler calls \code{wakeup}, and nobody’s asleep yet. Then the process lies down and sleeps forever. So looking and lying down have to be protected by a lock, and \code{sleep} gives the lock back only when the process is marked as sleeping.
 
 \needspace{8\baselineskip}
 \section{Exercises}

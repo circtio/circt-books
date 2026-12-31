@@ -1,0 +1,28 @@
+
+xv6 kernel is booting
+
+init: starting sh
+$ 
+[24200 thousand ticks, 18572 thousand instructions]
+ls
+.              1 1 1024
+..             1 1 1024
+README         2 2 1982
+cat            2 3 20344
+echo           2 4 19228
+forktest       2 5 10784
+grep           2 6 23168
+init           2 7 19784
+kill           2 8 19064
+ln             2 9 19060
+ls             2 10 22476
+mkdir          2 11 19168
+rm             2 12 19156
+sh             2 13 36344
+stressfs       2 14 20276
+usertests      2 15 107772
+wc             2 16 21056
+zombie         2 17 18580
+console        3 18 0
+$ 
+[46900 thousand ticks]

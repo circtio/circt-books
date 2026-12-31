@@ -32,7 +32,16 @@ $ ls
 Let’s count this time. A second lab watches every tick and writes down how often each function is called. It takes ten minutes.
 
 \begin{terminal}
-@C40
+  36919  acquire
+  36920  release
+  73854  holding
+ 116786  push_off
+ 116785  pop_off
+ 432417  mycpu
+    520  wakeup
+    456  releasesleep
+    310  brelse
+    480  sys_write
 \end{terminal}
 
 \noindent 480 letters are printed, and for each of them the kernel does something. But 37,000 locks? Look at \code{wakeup}. It’s called 520 times. xv6 has a list with room for 64 processes, and each place has its own lock. \code{wakeup} goes through all 64, takes the lock, looks if somebody’s sleeping there with the right number, and gives the lock back. There are three processes, and 61 places are empty. 520 times 64 is 33,280, and that’s nine tenths of all the locks.
@@ -66,7 +75,7 @@ And if \code{mycpu} took no time at all? Then 71.2 percent would be left, and we
 \midrule
   \code{mycpu} without a function call, a third of the time & 80.8\% & 1.24 \\
   all lock functions twice as fast & 57.7\% & 1.73 \\
-  \code{wakeup} skips the 61 places that are empty & about 28\% & about 3.6 \\
+  \code{wakeup} skips the 61 places that are empty & about 27\% & about 3.6 \\
   a disk that takes no time & nearly 100\% & 1.0 \\
 \bottomrule
 \end{tabular}

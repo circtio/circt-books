@@ -50,7 +50,7 @@ class Serial < CIRCT::SequentialComponent
 
   KEEPS = {
     out: 10, out_left: 4, out_time: 4, into: 8, in_left: 4, in_time: 5, line: 2,
-    allow: 4, format: 8, modem: 5, scratch: 8, divisor: 16, queues: 1, was_sent: 1, lost: 1
+    allow: 4, format: 8, modem: 5, scratch: 8, divisor: 16, queues: 1, was_sent: 1, was_empty: 1, lost: 1
   }
   wires KEEPS
   wires puts_it: 1, loads: 1, next_out: 8, out_empty: 1, out_full: 1
@@ -105,13 +105,14 @@ class Serial < CIRCT::SequentialComponent
     into <= mux(looks & (in_left != 1), cat(line[1], into[7..1]), into)
     lost <= (arrives & in_full) | (lost & ~(re & (at == 5)))
 
-    # Call when the last letter goes out, or if the program allows calls
-    # while the queue is empty. Reading the reason answers the call.
+    # Call when the queue runs empty, or if the program allows calls while
+    # it is empty. Reading the reason answers the call.
     allows = set.(1) & ~format[7]
-    ran_empty = out_empty & (step | (allows & din[1]))
+    ran_empty = out_empty & (~was_empty | (allows & din[1]))
     answered = puts_it | (re & (at == 2) & ~(allow[0] & ~in_empty))
     was_sent <= ran_empty | (was_sent & ~answered)
 
+    was_empty <= out_empty
     allow <= mux(allows, din[3..0], allow)
     queues <= mux(set.(2), din[0], queues)
     format <= mux(set.(3), din, format)

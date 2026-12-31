@@ -1,0 +1,7 @@
+abcdefghijklmno11111111!!!!!!!!!!
+cause 2 at 80000534
+[program 2 did something it may not do]
+pqrstuvwxyzabcde5555555fghijklmnopqrst57777777uvwxyzabcdefgh[program 0 is finished]
+99999000000001111111[program 1 is finished]
+Nobody's left.
+131900 ticks

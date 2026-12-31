@@ -34,6 +34,12 @@ An interrupt gets through if two registers and one bit agree. \code{mip} says wh
 
 \listing{lst-active25}{Is there one that may come through?}{../labs/25_csr.rb}{65}{66}
 
+\begin{figure}[H]
+\centering
+\input{figures/fig-pend25}
+\caption{From the alarm to the processor.}\label{fig-pend25}
+\end{figure}
+
 \noindent Where does an interrupt enter the pipeline? It could come at any time, and we need a place between two instructions. We’ve already got everything for that. When an instruction moves from X to M and an interrupt is waiting, it gets a note, as if it had done something wrong. In M the note is read, and the instruction is thrown away with all those behind it. \code{mepc} has its address, and it’ll be done after the return, as if nothing had happened.
 
 \listing{lst-irq25}{The interrupt has the first word.}{../labs/25_core.rb}{280}{283}
@@ -44,20 +50,21 @@ An interrupt gets through if two registers and one bit agree. \code{mip} says wh
 
 The handler this time is written in C. A function that’s called by an interrupt has to put back \emph{every} register that it uses, and not only \code{s0} to \code{s11}, and it has to end with \code{mret}. The compiler can do that if you tell it.
 
-\listing{lst-control25}{C has no words for control registers. \code{\_\_asm\_\_} puts an instruction into the middle of the program, and \code{\%0} stands for a register of the compiler’s choice.}{../labs/programs/control.h}{2}{5}
+{\inC\listing{lst-control25}{C has no words for control registers. \code{\_\_asm\_\_} puts an instruction into the middle of the program, and \code{\%0} stands for a register of the compiler’s choice.}{../labs/programs/control.h}{2}{5}}
 
-\listing{lst-clock25}{The handler: set the next alarm, count, and print a dot.}{../labs/programs/clock.c}{7}{12}
+{\inC\listing{lst-clock25}{The handler: set the next alarm, count, and print a dot.}{../labs/programs/clock.c}{7}{12}}
 
-\listing{lst-setup25}{Switching it on. The order is worth a thought: what if the last line came first?}{../labs/programs/clock.c}{15}{19}
+{\inC\listing{lst-setup25}{Switching it on. The order is worth a thought: what if the last line came first?}{../labs/programs/clock.c}{15}{19}}
 
 \noindent The rest of the program looks for prime numbers and doesn’t care about any of this.
 
 \begin{terminal}
-10..20....30......40........50.........60.............70..............80.................90.........
+10..20....30......40........50.........60.............
+70..............80.................90.........
 primes: 95, calls: 82
 \end{terminal}
 
-\noindent The dots come at regular intervals, while the primes get rarer. The program was interrupted 82 times, always at a different place, and its result is right.
+\noindent It’s one long line, and we’ve broken it to fit the page. The dots come at regular intervals, while the primes get rarer. The program was interrupted 82 times, always at a different place, and its result is right.
 
 \section{The test}
 

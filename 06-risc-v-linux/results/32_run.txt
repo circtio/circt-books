@@ -1,0 +1,3 @@
+simple       28071   253500 ticks
+at_once      40000   171400 ticks
+with_a_lock  40000   740100 ticks

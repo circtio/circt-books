@@ -1,0 +1,96 @@
+In mode 0:
+64576 instructions, no difference, 5.2 ticks for each
+cause 2       1131 times
+cause 3        135 times
+cause 4         58 times
+cause 5         64 times
+cause 6         58 times
+cause 7         54 times
+cause 8        152 times
+interrupt 1   1275 times
+interrupt 7   1433 times
+In mode 1:
+51440 instructions, no difference, 5.75 ticks for each
+cause 2        617 times
+cause 3        143 times
+cause 4         60 times
+cause 5         64 times
+cause 6         58 times
+cause 7         56 times
+cause 9        154 times
+interrupt 1    425 times
+interrupt 7   1261 times
+In mode 3:
+37111 instructions, no difference, 6.49 ticks for each
+cause 2        283 times
+cause 3        144 times
+cause 4         62 times
+cause 5         64 times
+cause 6         58 times
+cause 7         56 times
+cause 11       158 times
+interrupt 7    758 times
+In mode 0:
+64576 instructions, no difference, 5.2 ticks for each
+cause 2       1131 times
+cause 3        135 times
+cause 4         58 times
+cause 5         64 times
+cause 6         58 times
+cause 7         54 times
+cause 8        152 times
+interrupt 1   1275 times
+interrupt 7   1433 times
+In mode 1:
+51440 instructions, no difference, 5.75 ticks for each
+cause 2        617 times
+cause 3        143 times
+cause 4         60 times
+cause 5         64 times
+cause 6         58 times
+cause 7         56 times
+cause 9        154 times
+interrupt 1    425 times
+interrupt 7   1261 times
+In mode 3:
+37111 instructions, no difference, 6.49 ticks for each
+cause 2        283 times
+cause 3        144 times
+cause 4         62 times
+cause 5         64 times
+cause 6         58 times
+cause 7         56 times
+cause 11       158 times
+interrupt 7    758 times
+In mode 0:
+64576 instructions, no difference, 5.2 ticks for each
+cause 2       1131 times
+cause 3        135 times
+cause 4         58 times
+cause 5         64 times
+cause 6         58 times
+cause 7         54 times
+cause 8        152 times
+interrupt 1   1275 times
+interrupt 7   1433 times
+In mode 1:
+51440 instructions, no difference, 5.75 ticks for each
+cause 2        617 times
+cause 3        143 times
+cause 4         60 times
+cause 5         64 times
+cause 6         58 times
+cause 7         56 times
+cause 9        154 times
+interrupt 1    425 times
+interrupt 7   1261 times
+In mode 3:
+37111 instructions, no difference, 6.49 ticks for each
+cause 2        283 times
+cause 3        144 times
+cause 4         62 times
+cause 5         64 times
+cause 6         58 times
+cause 7         56 times
+cause 11       158 times
+interrupt 7    758 times

@@ -1,0 +1,91 @@
+     365  devintr          
+     504  consoleintr      
+     928  uartputc         
+    1026  wakeup           
+   59614  swtch            
+   63040  usertrap         
+   63652  sys_read         
+   67318  usertrap         
+   67840  sys_read         
+   71195  usertrap         
+   71717  sys_read         
+   74933  usertrap         
+   75455  sys_read         
+   78671  usertrap         
+   79193  sys_read         
+   82409  usertrap         
+   82931  sys_read         
+   86147  usertrap         
+   86669  sys_read         
+   90105  usertrap         
+   90671  sys_fork         
+  166315  uvmcopy          
+  371641  usertrap         
+  372274  sys_wait         
+  377082  swtch              (2 times)
+  380574  usertrap         
+  381264  sys_sbrk         
+  615036  usertrap         
+  615940  sys_exec         
+  660516  wakeup             (2 times)
+  733421  devintr          
+  733535  clockintr        
+  734042  wakeup           
+  768067  swtch              (2 times)
+  807529  wakeup             (5 times)
+  994879  virtio_disk_rw   
+  998034  swtch            
+  998643  devintr          
+  998924  virtio_disk_intr 
+  999533  wakeup           
+ 1068423  swtch            
+ 1069369  wakeup             (7 times)
+ 1443810  virtio_disk_rw   
+ 1446894  swtch            
+ 1447522  devintr          
+ 1447754  virtio_disk_intr 
+ 1448236  wakeup           
+ 1517654  swtch            
+ 1518648  wakeup             (4 times)
+ 1662379  virtio_disk_rw   
+ 1665408  swtch            
+ 1665944  devintr          
+ 1666200  virtio_disk_intr 
+ 1666658  wakeup           
+ 1735598  swtch            
+ 1736520  wakeup             (4 times)
+ 1880539  virtio_disk_rw   
+ 1883508  swtch            
+ 1883948  devintr          
+ 1884133  virtio_disk_intr 
+ 1884544  wakeup           
+ 1953720  swtch            
+ 1954594  wakeup             (7 times)
+ 2252407  uvmunmap           (3 times)
+ 2520498  usertrap         
+ 2521323  sys_write        
+ 2523012  consolewrite     
+ 2524435  uartputc           (2 times)
+ 2526671  usertrap         
+ 2527263  sys_write        
+ 2528449  consolewrite     
+ 2529595  uartputc         
+ 2530953  usertrap         
+ 2531465  sys_exit         
+ 2536328  wakeup           
+ 2575226  swtch              (4 times)
+ 2629367  uvmunmap           (3 times)
+ 2719409  usertrap         
+ 2720115  sys_write        
+ 2721640  consolewrite     
+ 2723228  uartputc         
+ 2724950  usertrap         
+ 2725492  sys_write        
+ 2726797  consolewrite     
+ 2727913  uartputc         
+ 2730088  usertrap         
+ 2730660  sys_read         
+ 2733771  swtch            
+echo hi
+hi
+$ 

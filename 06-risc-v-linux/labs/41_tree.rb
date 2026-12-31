@@ -55,7 +55,9 @@ class Tree
   def branch(name, things)
     words(1)
     fill("#{name}\0")
-    things.each { |key, value| value.is_a?(Hash) ? branch(key, value) : property(key, value) }
+    things.each do |key, value|
+      value.is_a?(Hash) ? branch(key, value) : property(key, value)
+    end
     words(2)
   end
 

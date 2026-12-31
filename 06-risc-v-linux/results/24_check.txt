@@ -1,0 +1,8 @@
+40340 instructions, no difference, 9.74 ticks for each
+cause 2        564 times
+cause 3        538 times
+cause 4        264 times
+cause 5        276 times
+cause 6        271 times
+cause 7        301 times
+cause 11       529 times

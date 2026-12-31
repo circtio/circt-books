@@ -1,0 +1,46 @@
+{:magic=>270544960, :size=>1000, :blocks=>954, :files=>200, :log_length=>30, :log=>2, :files_at=>32, :free_at=>45}
+29 blocks until the shell is there
+$ wc README
+  reads  block 414, data
+  reads  block 415, data
+  reads  block 416, data
+  reads  block 417, data
+  reads  block  47, data
+  reads  block  48, data
+43 286 1982 README
+$ echo hello > new
+  writes block   3, the log
+  writes block   4, the log
+  writes block   5, the log
+  writes block   2, the list of the log
+  writes block  33, about the files
+  writes block  46, data
+  writes block  32, about the files
+  writes block   2, the list of the log
+  reads  block  70, data
+  reads  block  71, data
+  reads  block  72, data
+  reads  block  73, data
+  reads  block  45, which blocks are free
+  reads  block 456, data
+  writes block   3, the log
+  writes block   4, the log
+  writes block   5, the log
+  writes block   2, the list of the log
+  writes block  45, which blocks are free
+  writes block 456, data
+  writes block  33, about the files
+  writes block   2, the list of the log
+  writes block   3, the log
+  writes block   4, the log
+  writes block   2, the list of the log
+  writes block 456, data
+  writes block  33, about the files
+  writes block   2, the list of the log
+
+$ cat new
+  reads  block  49, data
+  reads  block  50, data
+  reads  block  51, data
+  reads  block  52, data
+hello

@@ -1,0 +1,7 @@
+F              36 gates
+F, where next  55 gates
+D              16 gates
+X              43 gates
+M              50 gates
+the longest: 55 gates, to cpu__fetch__pc
+cpu__w_rd > cpu__alu__a > cpu__alu__result > cpu__fetch__turn

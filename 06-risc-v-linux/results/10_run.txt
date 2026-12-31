@@ -1,0 +1,7 @@
+Hello from C
+42
+  458 bytes, about 1 thousand ticks
+303 primes below 2000
+  547 bytes, about 33 thousand ticks
+0 63773 0 mistakes
+  855 bytes, about 67 thousand ticks

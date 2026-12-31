@@ -16,7 +16,7 @@ The decoder looks at an instruction and says what it wants. All of its outputs a
 
 \listing{lst-dec6}{The lowest two bits are always \code{11}, so we leave them out.}{../labs/06_decoder.rb}{16}{29}
 
-\noindent \code{is} is a lambda that compares. Then the number is put together. For the i shape, \code{sign.replicate(21)} and the bits below it make 32. For the u shape, 12 zeros go to the end.
+\noindent The lambda \code{is} compares. Then the number is put together. The i shape gets 21 copies of the sign in front, and together with the other bits that makes 32. That’s what \code{replicate} does. In the u shape, 12 zeros go to the end.
 
 \listing{lst-dec6b}{What the ALU gets, and what it should do.}{../labs/06_decoder.rb}{30}{37}
 
@@ -82,7 +82,7 @@ Leave out the \code{\& (sums | …)} in the line for \code{other}. Which instruc
 \end{exercise}
 
 \begin{exercise}\label{ex-abs6}
-Run the two versions of Example~\ref{exm-abs2} that need no branch on this processor, with $-$7, 7, 0 and \code{80000000}. One of the answers is odd. Why can’t it be right?
+Run the version of Example~\ref{exm-abs2} that needs no branch on this processor, with $-$7, 7, 0 and \code{80000000}. One of the answers is odd. Why can’t it be right?
 \end{exercise}
 
 \exlevel{To think about}

@@ -1,0 +1,8 @@
+x0 is handed on too              program 8: addi at 3c0, instruction 224
+W is asked before M              program 5: srli at 1c8, instruction 111
+D never waits for a load         program 2: andi at 1e8, instruction 117
+D waits for every instruction    not found, 6.21 ticks for each
+a store takes the old value      program 1: lh at 474, instruction 243
+only D is emptied after a jump   program 1: mulhu at 104, instruction 63
+the table never learns           not found, 6.18 ticks for each
+X goes on while M multiplies     program 1: div at 108, instruction 64

@@ -34,7 +34,7 @@ Often one instruction isn’t enough. If you want to take the first page out of 
 
 So we make an agreement. Next to the list there’s a box that says if somebody’s busy with it. Before you touch the list you exchange the box with a 1. If a 0 comes back, it was free, and now it’s yours. If a 1 comes back, somebody else has it and you try again. When you’re finished you write a 0. This is a \index{lock}\emph{lock}.
 
-\listing{lst-lock32}{Wait until it’s free, count, give it back.}{../labs/programs/lock.c}{53}{55}
+{\inC\listing{lst-lock32}{Wait until it’s free, count, give it back.}{../labs/programs/lock.c}{53}{55}}
 
 \noindent It has to be an exchange. If you looked first and then wrote a 1, two could look at the same time, and both would find it free.
 

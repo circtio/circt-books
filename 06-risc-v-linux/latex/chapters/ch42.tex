@@ -23,7 +23,7 @@ Everything is in its place. The firmware is at \code{80000000} and Linux at \cod
 
 \noindent The number in front of each line says how many million ticks have gone by. We’ve left out most of the lines, and cut off the long ones.
 
-Let’s look at a few. “Machine model” comes from our tree, word by word. The line that begins with “SBI” is about our firmware. Linux has asked it which version it is. The one about the PLIC says that it has 32 interrupts and two contexts, which are M and S. Then the driver for the serial port finds the device that we’ve described, and from then on it uses interrupts for sending. Before that, each letter was sent by a simple piece of code that waits.
+Let’s look at a few. “Machine model” comes from our tree, word by word. The line that begins with “SBI” is about our firmware. That’s the name of the document with the fixed numbers from the last chapter, and Linux has asked which version of it we follow. The one about the PLIC says that it has 32 interrupts and two contexts, which are M and S. Then the driver for the serial port finds the device that we’ve described, and from then on it uses interrupts for sending. Before that, each letter was sent by a simple piece of code that waits.
 
 At the end it starts the first program, \code{/sbin/init}, just as xv6 did, and that starts a shell.
 
@@ -62,7 +62,7 @@ The boot took 90 million ticks. How long is that on a board with 50 million tick
 \exlevel{With the computer}
 
 \begin{exercise}\label{ex-commands42}
-Try some more commands, such as \code{ls /}, \code{cat /proc/interrupts} and \code{cat /proc/cpuinfo}. What do the last two tell you about our board?
+Try some more commands, such as \code{ls /} or \code{ls /bin}. The files \code{/proc/interrupts} and \code{/proc/cpuinfo} aren’t on any disk. Linux writes them at the moment when you read them. (First you have to put them in their place, with \code{mount -t proc proc /proc}.) What do they tell you about our board?
 \end{exercise}
 
 \begin{exercise}\label{ex-profile42}

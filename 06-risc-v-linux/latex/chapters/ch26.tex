@@ -10,7 +10,7 @@ The memory stays where it is. A and B have different places in it, and we make s
 
 In C you can put different things together and give the whole a name. That’s a \index{struct}\emph{struct}.
 
-\listing{lst-struct26}{\code{programs[0].kept[2]} is the stack pointer of the first program. \code{struct} describes the box, and the line behind it makes two of them.}{../labs/programs/two.c}{6}{11}
+{\inC\listing{lst-struct26}{\code{programs[0].kept[2]} is the stack pointer of the first program. \code{struct} describes the box, and the line behind it makes two of them.}{../labs/programs/two.c}{6}{11}}
 
 \noindent If you only have a pointer to such a box, you write \code{program-{}>kept} for the thing inside.
 
@@ -18,17 +18,17 @@ In C you can put different things together and give the whole a name. That’s a
 
 At the beginning of the handler, all registers belong to the program. You can’t use a single one. But to store them somewhere you need an address in a register. This is what \code{mscratch} is good for. While a program runs, it holds the address of its box.
 
-\listing{lst-save26}{\code{csrrw a0, mscratch, a0} exchanges the two. Now \code{a0} has the box, and the old \code{a0} is safe in \code{mscratch}.}{../labs/programs/switch.S}{6}{19}
+{\riscv\listing{lst-save26}{\code{csrrw a0, mscratch, a0} exchanges the two. Now \code{a0} has the box, and the old \code{a0} is safe in \code{mscratch}.}{../labs/programs/switch.S}{6}{19}}
 
 \noindent (\code{.irp} repeats the lines up to \code{.endr}, once for each number in the list. It saves us from writing 30 lines by hand.)
 
 Then the handler takes a stack of its own and calls a C function. It gets the box of the program that was interrupted, and gives back the box of the one that should go on.
 
-\listing{lst-choose26}{Whose turn is it? The other one’s.}{../labs/programs/two.c}{16}{23}
+{\inC\listing{lst-choose26}{Whose turn is it? The other one’s.}{../labs/programs/two.c}{16}{23}}
 
 \noindent The way back is the same in the other direction. All registers come from the new box, \code{a0} last of all, and then there’s an \code{mret}.
 
-\listing{lst-goon26}{Going on, with whichever program belongs to this box.}{../labs/programs/switch.S}{22}{32}
+{\riscv\listing{lst-goon26}{Going on, with whichever program belongs to this box.}{../labs/programs/switch.S}{22}{32}}
 
 \noindent It took us a moment to believe that this is all. A goes into the handler, and B comes out.
 
@@ -36,14 +36,14 @@ Then the handler takes a stack of its own and calls a C function. It gets the bo
 
 How does a program start that has never been interrupted? We fill its box as if it had been. The PC is the address of its first instruction, and the stack pointer points to the end of its stack. Then \code{go\_on} does the rest.
 
-\listing{lst-prepare26}{A box for a program that hasn’t run yet.}{../labs/programs/two.c}{39}{42}
+{\inC\listing{lst-prepare26}{A box for a program that hasn’t run yet.}{../labs/programs/two.c}{39}{42}}
 
 \noindent The two programs are endless loops. One prints the letter a, and the other counts.
 
-\listing{lst-a26}{Neither of them ever gives back the processor of its own free will.}{../labs/programs/two.c}{25}{30}
+{\inC\listing{lst-a26}{Neither of them ever gives back the processor of its own free will.}{../labs/programs/two.c}{25}{30}}
 
 \begin{terminal}
-aaaaaaaaaaaa0123456789aaaaaaaaaaa0123456789aaaaaaaaaaaa0123456789aaaaaaaaaaaa0123456789aaaaaaaaaaaa0123456789aaaaaaaaaaa0123456789aaaaaaaaaaaa
+aaaaaaaaaaaa0123456789aaaaaaaaaaa0123456789aaaaaaaaaaaa...
 \end{terminal}
 
 \noindent Each gets a thousand units of the timer, which is 5000 ticks, and then it’s the other’s turn. If it went a thousand times faster, you’d say that they run at the same time.

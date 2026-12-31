@@ -1,0 +1,20 @@
+$ ls
+22725 thousand ticks, 1.36 for each instruction
+  28.8%  mycpu
+  21.7%  push_off
+  14.4%  pop_off
+   8.9%  holding
+   6.5%  acquire
+   4.3%  release
+   3.8%  memset
+   2.4%  wakeup
+$ wc README
+4343 thousand ticks, 1.32 for each instruction
+  22.4%  mycpu
+  20.7%  memset
+  16.6%  push_off
+  11.2%  pop_off
+   7.4%  holding
+   5.1%  acquire
+   3.7%  memmove
+   3.3%  release

@@ -1,0 +1,35 @@
+In mode 0:
+209108 instructions, no difference, 4.09 ticks for each
+cause 2        810 times
+cause 3         78 times
+cause 4         83 times
+cause 6        435 times
+cause 8         96 times
+cause 12      4100 times
+cause 13       880 times
+cause 15      2646 times
+interrupt 1   3515 times
+interrupt 7   3644 times
+In mode 1:
+177985 instructions, no difference, 4.16 ticks for each
+cause 2        415 times
+cause 3         78 times
+cause 4         90 times
+cause 6        445 times
+cause 9         92 times
+cause 12      4100 times
+cause 13       820 times
+cause 15      2602 times
+interrupt 1    653 times
+interrupt 7   3158 times
+In mode 3:
+95514 instructions, no difference, 4.36 ticks for each
+cause 2        180 times
+cause 3         96 times
+cause 4        106 times
+cause 5        588 times
+cause 6        532 times
+cause 7       1564 times
+cause 11       114 times
+cause 15         1 times
+interrupt 7   1402 times

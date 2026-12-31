@@ -1,0 +1,25 @@
+The table at 800ff000:
+  02000000..0200ffff -> 02000000  VRW--  16 pages
+  0c000000..0c3fffff -> 0c000000  VRW--  1024 pages
+  10000000..10001fff -> 10000000  VRW--  2 pages
+  80000000..80009fff -> 80000000  VR-X-  10 pages
+  8000a000..800fffff -> 8000a000  VRW--  246 pages
+  fff7f000..fff7ffff -> 800ba000  VRW--  1 pages
+  fff81000..fff81fff -> 800bb000  VRW--  1 pages
+  ... (61 more like this)
+  ffffd000..ffffdfff -> 800f9000  VRW--  1 pages
+  fffff000..ffffffff -> 80009000  VR-X-  1 pages
+The table at 800a9000:
+  00000000..00000fff -> 800a7000  VRWXU  1 pages
+  00001000..00001fff -> 800a5000  VRWXU  1 pages
+  00002000..00002fff -> 800a4000  VRWX-  1 pages
+  00003000..00003fff -> 800a3000  VRWXU  1 pages
+  ffffe000..ffffefff -> 800b4000  VRW--  1 pages
+  fffff000..ffffffff -> 80009000  VR-X-  1 pages
+The table at 800b8000:
+The table at 80097000:
+  00000000..00000fff -> 80095000  VRWXU  1 pages
+  00001000..00001fff -> 80093000  VRWX-  1 pages
+  00002000..00002fff -> 80092000  VRWXU  1 pages
+  ffffe000..ffffefff -> 800aa000  VRW--  1 pages
+  fffff000..ffffffff -> 80009000  VR-X-  1 pages

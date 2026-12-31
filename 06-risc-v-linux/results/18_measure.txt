@@ -1,0 +1,3 @@
+primes  322900 ticks, 11.59 for each instruction
+sort    697700 ticks, 11.11 for each instruction
+matrix  332800 ticks, 22.61 for each instruction

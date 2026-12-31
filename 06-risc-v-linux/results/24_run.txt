@@ -1,0 +1,6 @@
+where     mcause  mtval     mepc      mstatus
+80000010  11      00000000  80000010  MIE 0, MPIE 0
+80000018  2       ffffffff  80000018  MIE 0, MPIE 0
+80000020  4       00000002  80000020  MIE 0, MPIE 0
+80000030  7       60000000  80000030  MIE 0, MPIE 0
+a0 = 5, s0 = 4

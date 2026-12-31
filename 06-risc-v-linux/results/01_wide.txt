@@ -1,0 +1,2 @@
+sum:    423a35c6
+cycles: 56, with 49 visits to the memory

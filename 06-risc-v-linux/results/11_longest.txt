@@ -1,0 +1,8 @@
+118 gates, one after another, on the way to cpu__registers__cells__cells data
+    0  cpu__pc
+   32  lane3__dout
+   46  cpu__decoder__imm
+   48  cpu__alu__b
+   72  cpu__alu__result
+  104  lane3__dout2
+  118  cpu__registers__value

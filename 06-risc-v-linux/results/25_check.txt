@@ -1,0 +1,9 @@
+63425 instructions, no difference, 7.15 ticks for each
+cause 2        503 times
+cause 3        469 times
+cause 4        228 times
+cause 5        241 times
+cause 6        232 times
+cause 7        252 times
+cause 11       446 times
+interrupt 7   1254 times

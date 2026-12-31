@@ -1,0 +1,32 @@
+\begin{tikzpicture}[x=1bp,y=1bp]
+\useasboundingbox (0,0) rectangle (399,129.18);
+\path[draw,line width=0.82bp] (42.52,78.49) -- (42.52,112.01) -- (107.93,112.01);
+\path[fill=ink] (107.93,112.01) -- (103.43,110.05) -- (103.43,113.98) -- cycle;
+\path[draw,line width=0.82bp] (42.52,50.69) -- (42.52,17.17) -- (107.93,17.17);
+\path[fill=ink] (107.93,17.17) -- (103.43,15.21) -- (103.43,19.13) -- cycle;
+\path[draw,line width=0.82bp] (81.76,64.59) -- (251.83,64.59) -- (251.83,98.11);
+\path[fill=ink] (251.83,98.11) -- (253.79,93.62) -- (249.87,93.62) -- cycle;
+\path[draw,line width=0.82bp] (186.42,112.01) -- (235.48,112.01);
+\path[fill=ink] (235.48,112.01) -- (230.98,110.05) -- (230.98,113.98) -- cycle;
+\path[draw,line width=0.82bp] (268.18,112.01) -- (317.24,112.01);
+\path[fill=ink] (317.24,112.01) -- (312.74,110.05) -- (312.74,113.98) -- cycle;
+\path[draw,line width=0.82bp] (186.42,17.17) -- (317.24,17.17);
+\path[fill=ink] (317.24,17.17) -- (312.74,15.21) -- (312.74,19.13) -- cycle;
+\path[draw,line width=0.82bp,fill=register] (3.27,78.49) rectangle (81.76,50.69);
+\path[draw,line width=0.65bp] (7.36,50.69) -- (11.45,56.42) -- (15.53,50.69);
+\node[lab] at (42.52,62.06) {\bfseries{\fontsize{7.77}{9.32}\selectfont\sffamily address}};
+\path[draw,line width=0.82bp,fill=memory] (107.93,125.91) rectangle (186.42,98.11);
+\node[lab] at (147.17,113.32) {\bfseries{\fontsize{7.77}{9.32}\selectfont\sffamily tags}};
+\node[lab,text=black!80] at (147.17,105.31) {{\fontsize{6.54}{7.85}\selectfont\sffamily 64 × 20 bits}};
+\path[draw,line width=0.82bp,fill=memory] (107.93,31.07) rectangle (186.42,3.27);
+\node[lab] at (147.17,18.48) {\bfseries{\fontsize{7.77}{9.32}\selectfont\sffamily words}};
+\node[lab,text=black!80] at (147.17,10.47) {{\fontsize{6.54}{7.85}\selectfont\sffamily 1024 × 32 bits}};
+\path[draw,line width=0.82bp,fill=white] (235.48,125.91) rectangle (268.18,98.11);
+\node[lab] at (251.83,109.48) {\bfseries{\fontsize{7.77}{9.32}\selectfont\sffamily =}};
+\node[lab] at (356.48,109.48) {{\fontsize{7.77}{9.32}\selectfont\sffamily is it here?}};
+\node[lab] at (356.48,14.64) {{\fontsize{7.77}{9.32}\selectfont\sffamily the word}};
+\node[lab,text=black!87] at (75.22,115.28) {{\fontsize{6.95}{8.34}\selectfont\sffamily bits 11–6}};
+\node[lab,text=black!87] at (75.22,20.44) {{\fontsize{6.95}{8.34}\selectfont\sffamily bits 11–2}};
+\node[lab,text=black!87] at (166.8,67.86) {{\fontsize{6.95}{8.34}\selectfont\sffamily bits 31–12}};
+\node[lab,text=black!87] at (210.95,115.28) {{\fontsize{6.95}{8.34}\selectfont\sffamily tag}};
+\end{tikzpicture}%

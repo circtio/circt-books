@@ -1,0 +1,13 @@
+primes
+   91.1%  work
+    5.0%  waiting for a load
+    2.3%  wrong path
+    1.6%  multiplying
+sort
+   91.2%  work
+    8.8%  wrong path
+matrix
+   90.1%  multiplying
+    9.8%  work
+    0.1%  wrong path
+    0.0%  waiting for a load

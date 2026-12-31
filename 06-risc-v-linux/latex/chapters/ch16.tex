@@ -62,13 +62,13 @@ We’ve had \code{waits}, which stopped F and D. The new one is called \code{go}
 
 \code{matrix} multiplies two tables of 16 by 16 numbers. For each of the 256 results, 16 products are added.
 
-\listing{lst-matrix16}{Filling the tables. \code{a[row][column]} is a table of tables, as in Ruby.}{../labs/programs/matrix.c}{7}{11}
+{\inC\listing{lst-matrix16}{Filling the tables. \code{a[row][column]} is a table of tables, as in Ruby.}{../labs/programs/matrix.c}{7}{11}}
 
-\listing{lst-inner16}{Row by column.}{../labs/programs/matrix.c}{14}{16}
+{\inC\listing{lst-inner16}{Row by column.}{../labs/programs/matrix.c}{14}{16}}
 
 \begin{terminal}
-rv32i  result 136960, 167891 instructions, 184900 ticks
-rv32im result 136960,  14779 instructions, 152400 ticks
+rv32i  result 136960, 167909 instructions, 184900 ticks
+rv32im result 136960,  14777 instructions, 152400 ticks
 \end{terminal}
 
 \noindent We’ve saved nine tenths of the instructions, but only a sixth of the ticks. Most of the time everybody stands around and waits for the multiplier. The subroutine that it replaces wasn’t bad, because it stops as soon as only zeros are left, and the numbers here are small.

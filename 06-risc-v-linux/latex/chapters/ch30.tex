@@ -8,14 +8,14 @@ Suppose a program says that it might need 32 MB for its numbers. Most programs a
 
 The stack is the same. Nobody knows how deep it’ll get. With pages we can put it at the end of a large empty room, and it gets a page whenever it grows into a new one.
 
-\listing{lst-lazy30}{Is this a place where the program may have something? Then it gets a page.}{../labs/programs/lazy.c}{51}{57}
+{\inC\listing{lst-lazy30}{Is this a place where the program may have something? Then it gets a page.}{../labs/programs/lazy.c}{51}{57}}
 
 \noindent Two things are important here. The kernel doesn’t add 4 to \code{kept[0]}, as it does after an \code{ecall}. The instruction has to be done once more, and this time it’ll work. And that’s only possible because our traps are so exact: the instruction that failed hasn’t changed anything, and nothing behind it has either.
 
 \roomfor{31}{42}
 \section{A program that takes what it wants}
 
-\listing{lst-user30}{It writes one number in every megabyte, adds them up, goes 100 calls deep, and then makes a mistake.}{../labs/programs/lazy.c}{31}{38}
+{\inC\listing{lst-user30}{It writes one number in every megabyte, adds them up, goes 100 calls deep, and then makes a mistake.}{../labs/programs/lazy.c}{31}{38}}
 
 \noindent \code{BIG} is at \code{40000000}, and there’s no memory at all at this address. In the kernel’s table there’s nothing for it either when the program starts.
 

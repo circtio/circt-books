@@ -16,7 +16,7 @@ The tree also has the text that’s handed to the kernel, such as where to print
 
 Our \code{Tree} turns the hash into a row of bytes. The format is simple: a 1 opens a branch, a 3 is a property with its length, a 2 closes the branch. The numbers have their highest byte first, for once.
 
-\listing{lst-branch41}{A branch calls itself for each branch in it.}{../labs/41_tree.rb}{55}{60}
+\listing{lst-branch41}{A branch calls itself for each branch in it.}{../labs/41_tree.rb}{55}{62}
 
 \noindent The disk isn’t in our tree. This Linux brings its files along in the memory, so it doesn’t need one.
 
@@ -26,11 +26,17 @@ In Chapter 27 we asked why there are three modes. Here’s the answer at work. L
 
 It’s a system call one floor further down. The numbers are fixed in a document, so that every Linux gets along with every firmware.
 
-\listing{lst-asked41}{What Linux can ask us for. There isn’t much.}{../labs/programs/firmware.c}{27}{43}
+{\inC\listing{lst-asked41}{What Linux can ask us for. There isn’t much.}{../labs/programs/firmware.c}{27}{41}}
+
+\begin{figure}[H]
+\centering
+\input{figures/fig-floors41}
+\caption{Who asks whom. Each floor is called with an \code{ecall} and goes back with a return.}\label{fig-floors41}
+\end{figure}
 
 \noindent The timer goes the same way back. It interrupts M, and M rings for S, as in our kernel of Chapter 27.
 
-\listing{lst-alarm41}{The alarm has two halves. We’ve learned from Chapter 25.}{../labs/programs/firmware.c}{13}{19}
+{\inC\listing{lst-alarm41}{The alarm has two halves. We’ve learned from Chapter 25.}{../labs/programs/firmware.c}{13}{19}}
 
 \section{Instructions that we don’t have}
 
@@ -40,7 +46,7 @@ The programs of this Linux were made for a processor that can also calculate wit
 
 So there’s a trap with cause 2. Linux would stop the program. But the trap comes to our firmware first, and that looks at the instruction. If it’s one of the four that load or store such a register, it does by hand what the instruction should have done, and goes back behind it. The program doesn’t notice. It only takes a little longer.
 
-\listing{lst-pretend41}{Loading and storing registers that exist only in the firmware’s memory.}{../labs/programs/firmware.c}{81}{88}
+{\inC\listing{lst-pretend41}{Loading and storing registers that exist only in the firmware’s memory.}{../labs/programs/firmware.c}{81}{88}}
 
 \noindent If it’s something else, the firmware gives the trap to Linux, exactly as if it had gone there directly.
 
