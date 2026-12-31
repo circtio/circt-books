@@ -191,7 +191,8 @@ class Model
     raise Trap.new(6, at) if at % size != 0
     raise Trap.new(7, at) unless place?(at)
 
-    @memory.write(at, number, size)
+    # What a device does with it, the model doesn't know.
+    @memory.write(at, number, size) if at[31] == 1
   end
 
   # ---- Being called, and going back

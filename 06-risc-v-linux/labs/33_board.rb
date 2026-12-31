@@ -30,6 +30,10 @@ class Board < CIRCT::SequentialComponent
   OUT = {ask: 1, write: 1, at: 30, to_mem: 32, from_mem: 32, beat: 1, over: 1,
          dev_want: 1, dev_store: 1, dev_at: 32, dev_out: 32, dev_in: 32}
   wires OUT
+  CALLS = {time: 64, timer_irq: 1, device_irq: 2}
+  wires CALLS
+  connect :processor, Processor, [:clk, :rst, :start, *CALLS.keys, *OUT.keys, *LOOKS.keys]
+    .to_h { |pin| [pin, pin] }
 
   wires chip_at: 30, chip_write: 1, last: 4
   connect :dram, Dram, clk: :clk, rst: :rst, ask: :ask, write: :write, at: :at, last: :last,
@@ -72,6 +76,9 @@ class Board < CIRCT::SequentialComponent
     plic_at <= dev_at[23..0]
     plic_we <= is_plic & dev_store
     plic_re <= is_plic & ~dev_store
+    disk_irq <= lit(0, width: 1)
+    dev_in <= mux(is_serial, serial_word.replicate(4), mux(is_timer, timer_word,
+              mux(is_plic, plic_word, lit(0, width: 32))))
   end
 
   sequential clock: :clk, reset: :rst, reset_values: {stopped: 0, count: 0} do

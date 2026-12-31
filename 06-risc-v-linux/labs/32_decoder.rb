@@ -51,6 +51,7 @@ class Decoder < CIRCT::Component
     b = cat(sign.replicate(20), inst[7], inst[30..25], inst[11..8], lit(0, width: 1))
     j = cat(sign.replicate(12), inst[19..12], inst[20], inst[30..21], lit(0, width: 1))
     imm <= case_select(op, {
+      0b01011 => lit(0, width: 32),
       0b01101 => u, 0b00101 => u, 0b01000 => s, 0b11000 => b, 0b11011 => j
     }, default: i)
 

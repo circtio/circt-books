@@ -1,6 +1,6 @@
 require_relative '13_registers'
 require_relative '05_alu'
-require_relative '24_decoder'
+require_relative '27_decoder'
 require_relative '19_fetch'
 require_relative '16_muldiv'
 require_relative '27_csr'

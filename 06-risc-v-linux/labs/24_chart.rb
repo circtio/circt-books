@@ -32,5 +32,7 @@ SHORTCUTS.merge!(
   'csrr' => ->(d, n) { [['csrrs', d, n, 'x0']] },
   'csrw' => ->(n, a) { [['csrrw', 'x0', n, a]] },
   'csrs' => ->(n, a) { [['csrrs', 'x0', n, a]] },
-  'csrc' => ->(n, a) { [['csrrc', 'x0', n, a]] }
+  'csrc' => ->(n, a) { [['csrrc', 'x0', n, a]] },
+  'csrwi' => ->(n, a) { [['csrrwi', 'x0', n, a]] },
+  'csrci' => ->(n, a) { [['csrrci', 'x0', n, a]] }
 )

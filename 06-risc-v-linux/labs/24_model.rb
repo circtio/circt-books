@@ -79,6 +79,7 @@ class Model
     @x = [0] * 32
     @known = {}
     @csr = Hash.new(0)
+    @csr[MSTATUS] = 0x1800            # two bits that Chapter 27 needs
   end
 
   # A number of 32 bits becomes a name, three registers and a number.
@@ -186,7 +187,8 @@ class Model
     raise Trap.new(6, at) if at % size != 0
     raise Trap.new(7, at) unless place?(at)
 
-    @memory.write(at, number, size)
+    # What a device does with it, the model doesn't know.
+    @memory.write(at, number, size) if at[31] == 1
   end
 
   # ---- Being called, and going back

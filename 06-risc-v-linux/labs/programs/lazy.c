@@ -1,0 +1,84 @@
+#include "tools.h"
+#include "control.h"
+#include "calls.h"
+#include "pages.h"
+
+#define FOR_USER_CODE __attribute__((section(".user_code"), noinline))
+
+unsigned kept[32];
+unsigned *root;
+unsigned given = 0;
+extern char user_code[];
+void called(void);
+void go_on(unsigned *kept);
+
+#define PROGRAM 0x10000
+#define BIG 0x40000000                 // here begins the room for numbers
+#define BIG_END 0x42000000             // 32 MB, more than anybody needs
+#define STACK_END 0x80000000
+
+// ---- The program uses its memory as if all of it were there.
+
+FOR_USER_CODE unsigned deep(unsigned n) {
+  volatile unsigned here[64];
+  here[0] = n;
+  if (n == 0) return 0;
+  return deep(n - 1) + here[0];
+}
+
+FOR_USER_CODE void user_program(void) {
+  volatile unsigned *big = (volatile unsigned *)BIG;
+  unsigned sum = 0;
+  for (unsigned i = 0; i < 0x800000; i += 0x40000) big[i] = i;
+  for (unsigned i = 0; i < 0x800000; i += 0x40000) sum += big[i];
+  ask(PUT, sum == 0x7c00000 ? '+' : '-');
+  ask(PUT, deep(100) == 5050 ? '+' : '-');
+  *(volatile unsigned *)0 = 1;         // and here's a mistake
+  ask(PUT, '?');
+}
+
+// ---- The kernel gives it a page when it's needed, and not before.
+
+unsigned *choose(unsigned *kept) {
+  unsigned cause = READ(scause);
+  unsigned address = READ(stval);
+  if (cause == 8) {
+    kept[0] += 4;
+    if (kept[17] == PUT) put(kept[10]);
+    return kept;
+  }
+  int is_big = address >= BIG && address < BIG_END;
+  int is_stack = address >= STACK_END - 0x100000 && address < STACK_END;
+  if ((cause == 13 || cause == 15) && (is_big || is_stack)) {
+    map(root, address, (unsigned)new_page(), U | R | W);
+    __asm__ volatile("sfence.vma");
+    given++;
+    return kept;                       // the same instruction once more
+  }
+  print("\ncause ");
+  print_number(cause);
+  print(" at ");
+  print_hex(kept[0]);
+  print(", address ");
+  print_hex(address);
+  print("\npages given: ");
+  print_number(given);
+  put('\n');
+  *(volatile unsigned *)0x100000 = 0;
+  for (;;) {}
+}
+
+int main(void) {
+  root = new_page();
+  root[0x80000000 >> 22] = (0x80000000 >> 12) << 10 | A | D | R | W | X | V;
+  root[0x10000000 >> 22] = (0x10000000 >> 12) << 10 | A | D | R | W | V;
+  map(root, 0x100000, 0x100000, R | W);
+  map(root, PROGRAM, (unsigned)user_code, U | R | X);
+  kept[0] = PROGRAM + ((char *)user_program - user_code);
+  kept[2] = STACK_END;
+  WRITE(stvec, called);
+  WRITE(sstatus, 0);
+  use(root);
+  go_on(kept);
+  return 0;
+}

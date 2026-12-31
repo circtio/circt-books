@@ -5,15 +5,16 @@ AWKWARD = [0, 1, 2, 31, 32, 0x7fff_ffff, 0x8000_0000, 0xffff_fffe, 0xffff_ffff]
 SMALL = {'lb' => 1, 'lbu' => 1, 'lh' => 2, 'lhu' => 2, 'lw' => 4, 'sb' => 1, 'sh' => 2, 'sw' => 4}
 BOXES = 0x10000                             # what x31 points at
 
-# A program that makes no sense, but can't get lost. x30 is always 0,
-# x31 points at a few boxes, and x29 counts how often it all happens.
+# A program that makes no sense, but can't get lost. x30 is where the
+# program begins, x31 points at a few boxes, and x29 counts the rounds.
 # With spread, x31 moves about between so many pages of 4K.
 class Nonsense
-  def initialize(random, length: 300, names: CHART.keys, rounds: 2, spread: 1)
+  def initialize(random, length: 300, names: CHART.keys, rounds: 2, spread: 1, base: 0)
     @random = random
     @length = length
     @rounds = rounds
     @spread = spread
+    @base = base
     @names = names.select { |name| %i[r i shift u s b j].include?(CHART[name][0]) }
     @words = []
   end
@@ -32,13 +33,13 @@ class Nonsense
   def bytes(tidy: false)
     (1..28).each { |r| fill(r, @random.rand(2) == 0 ? pick(AWKWARD) : @random.rand(1 << 32)) }
     fill(29, @rounds)
-    fill(30, 0)
-    fill(31, BOXES)
+    fill(30, @base)
+    fill(31, @base + BOXES)
     body = @words.length
     @last = body + @length
     while @words.length < @last
       one(pick(@names))
-      add('lui', 31, BOXES / 4096 + @random.rand(@spread)) if @spread > 1 && @random.rand(8) == 0
+      add('lui', 31, (@base + BOXES) / 4096 + @random.rand(@spread)) if @spread > 1 && @random.rand(8) == 0
     end
     4.times { add('addi', 0, 0, 0) }        # nobody can jump further than this
     add('addi', 29, 29, -1)

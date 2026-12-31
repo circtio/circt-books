@@ -196,7 +196,8 @@ class Model
     real = translate(at, :write)
     raise Trap.new(7, at) unless place?(real)
 
-    @memory.write(real, number, size)
+    # What a device does with it, the model doesn't know.
+    @memory.write(real, number, size) if real[31] == 1
   end
 
   # ---- Pages

@@ -26,6 +26,9 @@ class Computer < Desk
     set(:typed, @keys += text.length)
   end
 
+  # The memory only answers when the clock runs the quick way.
+  def tick = @ticks < 0 ? super : go(1)
+
   # Let the clock run for so many ticks
   def go(ticks)
     @s.runner_run_cycles(ticks)
